@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>nextroof — AI-Powered Property Management Platform</title>
+<meta name="description" content="The unified property platform for agents, landlords, tenants and contractors. Manage listings, rent, maintenance and compliance across the UK and 6 global markets."/>
+<meta property="og:title" content="nextroof — AI-Powered Property Management"/>
+<meta property="og:type" content="website"/>
+<meta name="theme-color" content="#0B1F33"/>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{font-family:'DM Sans',system-ui,sans-serif;color:#0F172A;background:#fff;overflow-x:hidden;line-height:1.5}
+img{max-width:100%;display:block}a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none;padding:0}ul{list-style:none}svg{display:block;flex-shrink:0}
+:root{
+  --navy:#0B1F33;--nm:#0C3B52;--teal:#0E7490;--tl:#14B8A6;--tll:#2DD4BF;
+  --surf:#F8FAFC;--bdr:#E2E8F0;--t1:#0F172A;--t2:#334155;--t3:#64748B;--t4:#94A3B8;
+  --r:14px;--rl:20px;--rxl:28px;
+}
+.w{max-width:1280px;margin:0 auto;padding:0 20px}
+@media(min-width:640px){.w{padding:0 32px}}@media(min-width:1024px){.w{padding:0 48px}}
+
+/* Animations */
+@keyframes riseIn{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes glow{0%,100%{opacity:.5;transform:scale(1)}50%{opacity:1;transform:scale(1.1)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes ticker{to{transform:translateX(-50%)}}
+.r1{opacity:0;animation:riseIn .65s .1s cubic-bezier(.22,1,.36,1) forwards}
+.r2{opacity:0;animation:riseIn .65s .22s cubic-bezier(.22,1,.36,1) forwards}
+.r3{opacity:0;animation:riseIn .65s .34s cubic-bezier(.22,1,.36,1) forwards}
+.r4{opacity:0;animation:riseIn .65s .46s cubic-bezier(.22,1,.36,1) forwards}
+.r5{opacity:0;animation:riseIn .65s .58s cubic-bezier(.22,1,.36,1) forwards}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
+.rv.on{opacity:1;transform:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}.d4{transition-delay:.4s}
+
+/* ─── NAV ─── */
+.nav{position:fixed;top:0;left:0;right:0;z-index:200;background:rgba(11,31,51,.94);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.07);transition:background .3s}
+.nav-in{display:flex;align-items:center;justify-content:space-between;height:64px;gap:12px}
+.nav-logo{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.nav-logo-mark{width:34px;height:34px;flex-shrink:0}
+.nav-logo-text{font-size:17px;font-weight:800;letter-spacing:-.5px;color:#fff}
+.nav-logo-text span{color:var(--tll)}
+.nav-links{display:none;align-items:center;gap:2px}
+@media(min-width:900px){.nav-links{display:flex}}
+.nav-lnk{font-size:13.5px;font-weight:500;color:rgba(255,255,255,.6);padding:7px 12px;border-radius:10px;transition:all .15s}
+.nav-lnk:hover{color:#fff;background:rgba(255,255,255,.07)}
+.nav-act{display:flex;align-items:center;gap:8px}
+.btn-gst{font-size:13px;font-weight:600;color:rgba(255,255,255,.7);padding:8px 14px;border-radius:10px;transition:all .15s}
+.btn-gst:hover{color:#fff;background:rgba(255,255,255,.08)}
+.btn-cta-nav{font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--teal),var(--tl));padding:9px 20px;border-radius:10px;box-shadow:0 2px 10px rgba(14,116,144,.38);transition:all .2s;display:none}
+@media(min-width:480px){.btn-cta-nav{display:block}}
+.btn-cta-nav:hover{transform:translateY(-1px);box-shadow:0 4px 18px rgba(14,116,144,.52)}
+.ham{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);transition:all .15s}
+@media(min-width:900px){.ham{display:none}}
+.ham:hover{background:rgba(255,255,255,.08);color:#fff}
+.ham-open{display:none}body.mo .ham-close{display:none}body.mo .ham-open{display:block}
+
+/* Mobile drawer */
+.drawer{position:fixed;top:64px;left:0;right:0;bottom:0;z-index:199;background:rgba(11,31,51,.98);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:16px 20px;overflow-y:auto;display:none;flex-direction:column;gap:4px}
+body.mo .drawer{display:flex}
+@media(min-width:900px){.drawer{display:none!important}}
+.dl{font-size:16px;font-weight:600;color:rgba(255,255,255,.65);padding:13px 16px;border-radius:12px;border:1px solid transparent;transition:all .15s}
+.dl:hover{color:#fff;background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+.dd{height:1px;background:rgba(255,255,255,.07);margin:8px 0}
+.dc{display:flex;flex-direction:column;gap:10px;padding-top:8px}
+.btn-dp{display:flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,var(--teal),var(--tl));color:#fff;font-weight:700;font-size:16px;padding:16px;border-radius:14px;box-shadow:0 4px 16px rgba(14,116,144,.38)}
+.btn-ds{display:flex;align-items:center;justify-content:center;border:1.5px solid rgba(255,255,255,.2);color:rgba(255,255,255,.78);font-weight:600;font-size:15px;padding:14px;border-radius:14px}
+
+/* ─── HERO ─── */
+.hero{min-height:100svh;background:linear-gradient(155deg,var(--navy) 0%,var(--nm) 55%,#0D5473 100%);position:relative;overflow:hidden;display:flex;align-items:center;padding:96px 0 56px}
+.hero-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(14,116,144,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(14,116,144,.1) 1px,transparent 1px);background-size:52px 52px;-webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 30%,black 30%,transparent 90%);mask-image:radial-gradient(ellipse 80% 70% at 50% 30%,black 30%,transparent 90%)}
+.hero-glow{position:absolute;width:900px;height:900px;top:-200px;left:50%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 40%,rgba(14,116,144,.24) 0%,transparent 65%);pointer-events:none}
+.hero-body{position:relative;z-index:1;max-width:780px;width:100%}
+.hbadge{display:inline-flex;align-items:center;gap:8px;background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.22);color:var(--tll);border-radius:99px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:6px 14px;margin-bottom:22px}
+.hbadge-dot{width:6px;height:6px;border-radius:50%;background:var(--tll);animation:glow 2s ease-in-out infinite;flex-shrink:0}
+.hero-h1{font-size:clamp(38px,7.5vw,80px);font-weight:800;letter-spacing:-3px;line-height:1.02;color:#fff;margin-bottom:20px}
+.hero-h1 em{font-style:normal;background:linear-gradient(100deg,var(--tll),var(--tl),#38BDF8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{font-size:clamp(15px,2vw,18.5px);color:rgba(255,255,255,.56);max-width:520px;line-height:1.72;margin-bottom:32px}
+.hero-btns{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:40px}
+.btn-hp{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--teal),var(--tl));color:#fff;font-weight:700;font-size:clamp(14px,1.5vw,15.5px);padding:clamp(13px,1.8vw,16px) clamp(20px,3vw,28px);border-radius:var(--r);box-shadow:0 4px 20px rgba(14,116,144,.44);transition:all .25s cubic-bezier(.22,1,.36,1)}
+.btn-hp:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(14,116,144,.58)}
+.btn-hg{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.16);color:rgba(255,255,255,.82);font-weight:600;font-size:clamp(14px,1.5vw,15.5px);padding:clamp(13px,1.8vw,16px) clamp(20px,3vw,28px);border-radius:var(--r);transition:all .2s}
+.btn-hg:hover{background:rgba(255,255,255,.13);color:#fff;border-color:rgba(255,255,255,.28)}
+.trust{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:44px}
+.ti{display:flex;align-items:center;gap:7px;font-size:12.5px;color:rgba(255,255,255,.4)}
+.ti svg{color:var(--tll);flex-shrink:0}
+.hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);border-radius:18px;overflow:hidden}
+.hs{padding:clamp(14px,2.5vw,20px) clamp(12px,2vw,22px);background:rgba(255,255,255,.025)}
+.hs-v{font-family:'DM Mono',monospace;font-size:clamp(21px,3.2vw,29px);font-weight:700;letter-spacing:-1px;color:#fff;line-height:1;margin-bottom:4px}
+.hs-v s{color:var(--tll);text-decoration:none}
+.hs-l{font-size:clamp(10px,1.1vw,11.5px);color:rgba(255,255,255,.36);font-weight:500}
+
+/* ─── TICKER ─── */
+.ticker{background:var(--navy);border-top:1px solid rgba(255,255,255,.05);border-bottom:1px solid rgba(255,255,255,.05);overflow:hidden;padding:12px 0}
+.tk-track{display:flex;width:max-content;animation:ticker 36s linear infinite}
+.tk-item{display:flex;align-items:center;gap:8px;padding:0 28px;white-space:nowrap;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.3)}
+.tk-dot{width:3px;height:3px;border-radius:50%;background:var(--teal);flex-shrink:0}
+
+/* ─── SECTION BASE ─── */
+.sec{padding:clamp(60px,9vw,100px) 0}
+.sec-alt{background:var(--surf)}
+.sec-dark{background:var(--navy)}
+.lbl{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:12px}
+.lbl::before{content:'';width:18px;height:2px;background:var(--teal);border-radius:99px;flex-shrink:0}
+.h2{font-size:clamp(26px,3.8vw,46px);font-weight:800;letter-spacing:-1.5px;line-height:1.08;color:var(--navy);margin-bottom:14px}
+.sub{font-size:clamp(15px,1.8vw,17.5px);color:var(--t3);line-height:1.7;max-width:520px}
+.g2{display:grid;grid-template-columns:1fr;gap:clamp(32px,6vw,56px)}
+@media(min-width:1024px){.g2{grid-template-columns:1fr 1fr;align-items:center}}
+.g3{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:640px){.g3{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1024px){.g3{grid-template-columns:repeat(3,1fr)}}
+
+/* ─── ROLE TABS ─── */
+.rtabs{display:flex;flex-wrap:wrap;gap:8px;margin:32px 0 24px}
+.rt{display:flex;align-items:center;gap:7px;padding:9px 15px;border-radius:99px;border:1.5px solid var(--bdr);font-size:13.5px;font-weight:600;color:var(--t3);cursor:pointer;transition:all .18s;background:#fff}
+.rt:hover{border-color:var(--teal);color:var(--teal)}
+.rt.on{background:var(--navy);color:#fff;border-color:var(--navy);box-shadow:0 4px 14px rgba(11,31,51,.22)}
+.rt svg{width:14px;height:14px}
+.rp{display:none}
+.rp.on{display:grid;grid-template-columns:1fr;gap:24px;animation:fadeIn .3s ease}
+@media(min-width:768px){.rp.on{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.rp.on{grid-template-columns:55fr 45fr}}
+.rfs{display:flex;flex-direction:column;gap:14px}
+.rf{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;background:#fff;border:1px solid var(--bdr);border-radius:var(--r);transition:all .2s}
+.rf:hover{border-color:rgba(14,116,144,.28);box-shadow:0 4px 14px rgba(14,116,144,.07)}
+.rf-ic{width:40px;height:40px;flex-shrink:0;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.rf-t{font-size:14px;font-weight:700;color:var(--t1);margin-bottom:3px}
+.rf-d{font-size:13px;color:var(--t3);line-height:1.6}
+.rdash{background:linear-gradient(155deg,var(--navy) 0%,var(--nm) 100%);border-radius:var(--rxl);padding:clamp(18px,3vw,26px);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 60px rgba(11,31,51,.3)}
+.rdash-lbl{font-size:9.5px;font-weight:700;color:rgba(255,255,255,.32);text-transform:uppercase;letter-spacing:.12em;margin-bottom:14px}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.kp{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:13px}
+.kpv{font-family:'DM Mono',monospace;font-size:clamp(18px,2.4vw,21px);font-weight:700;color:#fff;letter-spacing:-.4px}
+.kpl{font-size:11px;color:rgba(255,255,255,.36);margin-top:3px}
+
+/* ─── STATS BAR ─── */
+.sbg{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(24px,4vw,48px)}
+@media(min-width:768px){.sbg{grid-template-columns:repeat(4,1fr)}}
+.si{text-align:center}
+.sv{font-family:'DM Mono',monospace;font-size:clamp(30px,4.8vw,50px);font-weight:700;letter-spacing:-2px;color:#fff;line-height:1}
+.sv s{color:var(--tll);text-decoration:none}
+.sl{font-size:12.5px;color:rgba(255,255,255,.36);margin-top:8px;font-weight:500}
+
+/* ─── AI ─── */
+.aic{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:clamp(16px,2.5vw,22px);margin-bottom:14px;position:relative;overflow:hidden}
+.aic::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(45,212,191,.42),transparent)}
+.aich{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.aichip{font-size:8.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--tll);background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.2);padding:2.5px 8px;border-radius:99px}
+.aichip.w{color:#F59E0B;background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.22)}
+.aict{font-size:13.5px;color:rgba(255,255,255,.62);line-height:1.65}
+.aicf{display:flex;align-items:center;gap:8px;margin-top:12px}
+.aicbar{flex:1;height:3.5px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.aicfill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--teal),var(--tll));transition:width 1.4s cubic-bezier(.22,1,.36,1)}
+.aicpct{font-size:11px;color:var(--tll);font-weight:700;font-family:'DM Mono',monospace}
+
+/* ─── FEATURES ─── */
+.fcard{border:1px solid var(--bdr);border-radius:var(--rl);padding:clamp(20px,2.8vw,26px);background:#fff;transition:all .2s}
+.fcard:hover{border-color:rgba(14,116,144,.22);box-shadow:0 4px 24px rgba(14,116,144,.08);transform:translateY(-2px)}
+.ficon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;flex-shrink:0}
+.fcard h3{font-size:clamp(14px,1.5vw,15.5px);font-weight:700;color:var(--t1);margin-bottom:8px}
+.fcard p{font-size:14px;color:var(--t3);line-height:1.7}
+
+/* ─── MARKETS ─── */
+.mkg{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:40px}
+@media(min-width:640px){.mkg{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:1024px){.mkg{grid-template-columns:repeat(6,1fr)}}
+.mk{border:1px solid var(--bdr);border-radius:var(--r);padding:clamp(14px,2vw,18px) 12px;text-align:center;background:#fff;transition:all .2s;cursor:pointer}
+.mk:hover{border-color:var(--teal);transform:translateY(-3px);box-shadow:0 8px 22px rgba(14,116,144,.1)}
+.mk-code{font-family:'DM Mono',monospace;font-size:clamp(16px,1.8vw,19px);font-weight:700;color:var(--navy);margin-bottom:4px}
+.mk-name{font-size:11px;color:var(--t3)}.mk-cur{font-size:10px;color:var(--teal);font-weight:700;margin-top:5px}
+
+/* ─── REVIEWS ─── */
+.rvcard{background:#fff;border:1px solid var(--bdr);border-radius:var(--rl);padding:clamp(18px,2.5vw,24px);transition:all .2s}
+.rvcard:hover{border-color:rgba(14,116,144,.2);box-shadow:0 4px 14px rgba(14,116,144,.07)}
+.stars{font-size:13px;color:#F59E0B;letter-spacing:2px;margin-bottom:13px}
+.rvtxt{font-size:14px;color:var(--t2);line-height:1.75;margin-bottom:18px;font-style:italic}
+.rvau{display:flex;align-items:center;gap:10px}
+.rvav{width:36px;height:36px;border-radius:10px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+.rvn{font-size:13px;font-weight:700;color:var(--t1)}.rvr{font-size:11px;color:var(--t3)}
+
+/* ─── APP SECTION ─── */
+.app-sec{background:linear-gradient(155deg,var(--navy) 0%,var(--nm) 65%,#0D5473 100%);overflow:hidden;position:relative}
+.app-glow{position:absolute;width:700px;height:700px;right:-150px;top:-150px;background:radial-gradient(ellipse,rgba(14,116,144,.22) 0%,transparent 68%);pointer-events:none}
+
+/* Store buttons */
+.sbtns{display:flex;flex-direction:column;gap:12px;margin-top:30px}
+@media(min-width:480px){.sbtns{flex-direction:row;flex-wrap:wrap}}
+.sbtn{display:inline-flex;align-items:center;gap:12px;background:#fff;color:var(--navy);padding:clamp(11px,1.8vw,14px) clamp(16px,2.5vw,22px);border-radius:var(--r);box-shadow:0 4px 14px rgba(0,0,0,.18);transition:all .25s cubic-bezier(.22,1,.36,1);width:100%;max-width:200px}
+@media(min-width:480px){.sbtn{width:auto}}
+.sbtn:hover{transform:translateY(-3px);box-shadow:0 8px 28px rgba(0,0,0,.24)}
+.sbtn-ic{width:clamp(22px,2.8vw,28px);height:clamp(22px,2.8vw,28px);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.sbtn-top{font-size:clamp(7.5px,1vw,9px);font-weight:500;color:var(--t3);text-transform:uppercase;letter-spacing:.05em;line-height:1.2}
+.sbtn-main{font-size:clamp(14px,1.8vw,16.5px);font-weight:800;color:var(--navy);letter-spacing:-.3px;line-height:1.2}
+.appf{display:flex;flex-direction:column;gap:12px;margin-top:26px}
+.af{display:flex;align-items:center;gap:11px;font-size:14px;color:rgba(255,255,255,.66)}
+.afchk{width:20px;height:20px;border-radius:6px;flex-shrink:0;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.28);display:flex;align-items:center;justify-content:center}
+
+/* Phone mockup */
+.phwrap{display:flex;justify-content:center}
+.phframe{width:clamp(215px,27vw,272px);background:var(--navy);border-radius:38px;overflow:hidden;border:clamp(6px,1vw,8px) solid rgba(255,255,255,.1);box-shadow:0 36px 72px rgba(0,0,0,.48);animation:float 6s ease-in-out infinite}
+.phn{height:28px;background:var(--navy);display:flex;align-items:flex-end;justify-content:center;padding-bottom:5px}
+.phpill{width:70px;height:5px;background:rgba(255,255,255,.18);border-radius:99px}
+.phsc{background:var(--surf);padding:clamp(10px,2vw,14px)}
+.phhd{background:var(--navy);border-radius:12px;padding:clamp(10px,2vw,13px);margin-bottom:9px}
+.phg{font-size:9px;color:rgba(255,255,255,.44)}.phn2{font-size:clamp(12px,1.8vw,14px);font-weight:800;color:#fff}
+.phkr{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:9px}
+.phk{background:#fff;border-radius:9px;padding:9px;border:1px solid var(--bdr)}
+.phkv{font-family:'DM Mono',monospace;font-size:clamp(11px,1.6vw,13px);font-weight:700;color:var(--navy)}.phkl{font-size:8px;color:var(--t3)}
+.phai{background:linear-gradient(90deg,#1a3a5c,var(--nm));border-radius:9px;padding:9px;margin-bottom:9px}
+.phail{font-size:7.5px;font-weight:700;color:var(--tll);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.phait{font-size:9px;color:rgba(255,255,255,.66);line-height:1.5}
+.phnav{background:#fff;border-top:1px solid var(--bdr);display:flex;justify-content:space-around;padding:9px 0 clamp(12px,2vw,15px)}
+.phni{display:flex;flex-direction:column;align-items:center;gap:2px}
+.phnab{width:14px;height:2px;border-radius:99px;background:var(--teal);margin-bottom:1px}
+.phnic{width:18px;height:18px;border-radius:5px;background:var(--surf);display:flex;align-items:center;justify-content:center}
+.phnil{font-size:6.5px;color:var(--t3)}
+
+/* ─── CTA ─── */
+.cta-sec{background:linear-gradient(135deg,var(--navy),var(--nm));position:relative;overflow:hidden;padding:clamp(68px,11vw,100px) 0;text-align:center}
+.cta-gbg{position:absolute;inset:0;background-image:linear-gradient(rgba(14,116,144,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(14,116,144,.08) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+.ctac{position:relative;z-index:1}
+.ctah{font-size:clamp(26px,4.3vw,50px);font-weight:800;letter-spacing:-1.5px;color:#fff;margin-bottom:14px}
+.ctasub{font-size:clamp(14px,1.8vw,17px);color:rgba(255,255,255,.48);max-width:420px;margin:0 auto 30px}
+.ctabtns{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn-cp{display:inline-flex;align-items:center;gap:8px;background:var(--tll);color:var(--navy);font-weight:800;font-size:clamp(14px,1.5vw,15.5px);padding:clamp(13px,1.8vw,16px) clamp(22px,3vw,32px);border-radius:var(--r);box-shadow:0 4px 18px rgba(45,212,191,.3);transition:all .25s cubic-bezier(.22,1,.36,1)}
+.btn-cp:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(45,212,191,.5)}
+.btn-cs{display:inline-flex;align-items:center;gap:8px;border:1.5px solid rgba(255,255,255,.2);color:rgba(255,255,255,.76);font-weight:600;font-size:clamp(14px,1.5vw,15.5px);padding:clamp(13px,1.8vw,16px) clamp(20px,2.5vw,26px);border-radius:var(--r);transition:all .2s}
+.btn-cs:hover{background:rgba(255,255,255,.08);color:#fff}
+
+/* ─── FOOTER ─── */
+footer{background:var(--navy)}
+.reg-strip{background:rgba(255,255,255,.025);border-bottom:1px solid rgba(255,255,255,.06);padding:10px 0}
+.reg-in{display:flex;align-items:center;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.reg-in::-webkit-scrollbar{display:none}
+.reg-lbl{font-size:11px;font-weight:600;color:rgba(255,255,255,.22);white-space:nowrap;flex-shrink:0}
+.reg-chip{display:flex;align-items:center;padding:5px 11px;border-radius:99px;white-space:nowrap;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);font-size:11px;font-weight:600;color:rgba(255,255,255,.34);transition:all .15s;flex-shrink:0}
+.reg-chip:hover{background:rgba(255,255,255,.08);color:rgba(255,255,255,.78)}
+.ftmain{padding:clamp(40px,7vw,60px) 0 clamp(28px,4.5vw,44px)}
+.ftg{display:grid;grid-template-columns:1fr;gap:clamp(28px,5vw,44px)}
+@media(min-width:640px){.ftg{grid-template-columns:repeat(2,1fr)}.ftbrand{grid-column:1/-1}}
+@media(min-width:1024px){.ftg{grid-template-columns:2.2fr 1fr 1fr 1fr 1fr}.ftbrand{grid-column:1}}
+.ftbname{font-size:19px;font-weight:800;letter-spacing:-.5px;color:#fff;margin-bottom:11px}
+.ftbname span{color:var(--tll)}
+.ftbdesc{font-size:13px;color:rgba(255,255,255,.36);line-height:1.72;max-width:275px;margin-bottom:18px}
+.ftsoc{display:flex;gap:8px;margin-bottom:22px}
+.fts{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.36);transition:all .18s}
+.fts:hover{background:rgba(14,116,144,.2);border-color:rgba(14,116,144,.3);color:var(--tll)}
+.ftaplbl{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.42);margin-bottom:10px}
+.ftabs{display:flex;flex-direction:column;gap:9px}
+@media(min-width:640px) and (max-width:1023px){.ftabs{flex-direction:row;flex-wrap:wrap}}
+.ftab{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px 14px;color:rgba(255,255,255,.78);transition:all .18s;max-width:190px}
+.ftab:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.18);color:#fff}
+.ftab-top{font-size:7.5px;font-weight:500;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.05em}
+.ftab-main{font-size:13px;font-weight:700;color:rgba(255,255,255,.88);letter-spacing:-.2px}
+.fth{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.42);margin-bottom:16px}
+.ftlinks{display:flex;flex-direction:column;gap:10px}
+.ftlinks a{font-size:13.5px;color:rgba(255,255,255,.36);transition:color .15s}
+.ftlinks a:hover{color:rgba(255,255,255,.78)}
+.ftbot{border-top:1px solid rgba(255,255,255,.06);padding:clamp(14px,2vw,20px) 0}
+.ftboti{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
+.ftcopy{font-size:11.5px;color:rgba(255,255,255,.24);line-height:1.6}
+.ftbotlinks{display:flex;gap:16px;flex-wrap:wrap}
+.ftbotlinks a{font-size:11.5px;color:rgba(255,255,255,.24);transition:color .15s}
+.ftbotlinks a:hover{color:rgba(255,255,255,.62)}
+</style>
+</head>
+<body>
+
+<nav class="nav" id="nav-bar">
+  <div class="w nav-in">
+    <a href="/" class="nav-logo" aria-label="nextroof home">
+      <svg class="nav-logo-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="nb" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#0B1F33"/><stop offset="100%" stop-color="#0C3B52"/></linearGradient>
+          <linearGradient id="na" x1="24" y1="4" x2="24" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#2DD4BF"/><stop offset="100%" stop-color="#0891B2"/></linearGradient>
+        </defs>
+        <rect width="48" height="48" rx="13" fill="url(#nb)"/>
+        <rect width="48" height="48" rx="13" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/>
+        <path d="M24 8 L8 26 L24 26 Z" fill="url(#na)" opacity=".95"/>
+        <path d="M24 8 L40 26 L24 26 Z" fill="#0E7490" opacity=".78"/>
+        <line x1="24" y1="8" x2="24" y2="26" stroke="rgba(45,212,191,.32)" stroke-width=".75"/>
+        <rect x="10" y="26" width="28" height="14" rx="2" fill="rgba(255,255,255,.07)"/>
+        <rect x="10" y="26" width="28" height="1" fill="rgba(255,255,255,.14)"/>
+        <rect x="17" y="29" width="3" height="9" rx="1" fill="rgba(255,255,255,.85)"/>
+        <rect x="28" y="29" width="3" height="9" rx="1" fill="rgba(255,255,255,.85)"/>
+        <line x1="17" y1="29" x2="31" y2="38" stroke="rgba(255,255,255,.85)" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="38" cy="10" r="4.5" fill="#0B1F33"/>
+        <circle cx="38" cy="10" r="3.5" fill="#2DD4BF"/>
+        <circle cx="38" cy="10" r="1.5" fill="rgba(255,255,255,.9)"/>
+      </svg>
+      <span class="nav-logo-text"><span>n</span>extroof</span>
+    </a>
+    <ul class="nav-links" role="list">
+      <li><a href="/rent" class="nav-lnk">Rent</a></li>
+      <li><a href="/buy" class="nav-lnk">Buy</a></li>
+      <li><a href="/sell" class="nav-lnk">Sell</a></li>
+      <li><a href="/new-homes" class="nav-lnk">New Homes</a></li>
+      <li><a href="/agents" class="nav-lnk">Agents</a></li>
+      <li><a href="/pricing" class="nav-lnk">Pricing</a></li>
+    </ul>
+    <div class="nav-act">
+      <a href="/login" class="btn-gst">Sign in</a>
+      <a href="/register" class="btn-cta-nav">Get started</a>
+      <button class="ham" id="ham-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-drawer">
+        <span class="ham-open" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></span>
+        <span class="ham-close" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+      </button>
+    </div>
+  </div>
+</nav>
+<div class="drawer" id="nav-drawer" role="dialog" aria-label="Navigation">
+  <a href="/rent" class="dl">Rent</a><a href="/buy" class="dl">Buy</a><a href="/sell" class="dl">Sell</a>
+  <a href="/new-homes" class="dl">New Homes</a><a href="/agents" class="dl">Agents</a>
+  <a href="/pricing" class="dl">Pricing</a><a href="/about" class="dl">About</a>
+  <div class="dd"></div>
+  <div class="dc">
+    <a href="/register" class="btn-dp"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>Get started free</a>
+    <a href="/login" class="btn-ds">Sign in</a>
+  </div>
+</div>
+
+<!-- HERO -->
+<section class="hero" aria-label="Hero">
+  <div class="hero-grid" aria-hidden="true"></div>
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="w">
+    <div class="hero-body">
+      <div class="hbadge r1"><span class="hbadge-dot" aria-hidden="true"></span>AI-powered &middot; 6 global markets</div>
+      <h1 class="hero-h1 r2">Property<br/>management<br/><em>built for everyone</em><br/>in it.</h1>
+      <p class="hero-sub r3">One platform for agents, landlords, tenants, and contractors. From listing to lease to maintenance &mdash; with AI at every step.</p>
+      <div class="hero-btns r4">
+        <a href="/register" class="btn-hp">Start for free <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+        <a href="/rent" class="btn-hg"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/></svg>Browse properties</a>
+      </div>
+      <div class="trust r4">
+        <div class="ti"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>No credit card needed</div>
+        <div class="ti"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>UK GDPR compliant</div>
+        <div class="ti"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 8.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>4.9 &middot; 2,400+ reviews</div>
+      </div>
+      <div class="hstats r5">
+        <div class="hs"><div class="hs-v"><span id="h-p">0</span><s>k</s></div><div class="hs-l">Properties managed</div></div>
+        <div class="hs"><div class="hs-v"><span id="h-u">0</span><s>k</s></div><div class="hs-l">Active users</div></div>
+        <div class="hs"><div class="hs-v"><s>6</s></div><div class="hs-l">Global markets</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TICKER -->
+<div class="ticker" aria-hidden="true"><div class="tk-track">
+  <span class="tk-item"><span class="tk-dot"></span>UK &middot; Nigeria &middot; Ghana &middot; Kenya &middot; South Africa &middot; UAE</span>
+  <span class="tk-item"><span class="tk-dot"></span>Zoopla Alto Integration</span>
+  <span class="tk-item"><span class="tk-dot"></span>Open Banking &middot; Stripe &middot; Paystack</span>
+  <span class="tk-item"><span class="tk-dot"></span>Kiki AI &middot; Automated Maintenance</span>
+  <span class="tk-item"><span class="tk-dot"></span>E-Signing &middot; Blockchain Verified</span>
+  <span class="tk-item"><span class="tk-dot"></span>iOS &amp; Android Apps</span>
+  <span class="tk-item"><span class="tk-dot"></span>UK &middot; Nigeria &middot; Ghana &middot; Kenya &middot; South Africa &middot; UAE</span>
+  <span class="tk-item"><span class="tk-dot"></span>Zoopla Alto Integration</span>
+  <span class="tk-item"><span class="tk-dot"></span>Open Banking &middot; Stripe &middot; Paystack</span>
+  <span class="tk-item"><span class="tk-dot"></span>Kiki AI &middot; Automated Maintenance</span>
+  <span class="tk-item"><span class="tk-dot"></span>E-Signing &middot; Blockchain Verified</span>
+  <span class="tk-item"><span class="tk-dot"></span>iOS &amp; Android Apps</span>
+</div></div>
+
+<!-- ROLES -->
+<section class="sec sec-alt">
+  <div class="w">
+    <div class="rv"><div class="lbl">Built for every role</div><h2 class="h2">One platform.<br/>Every perspective.</h2><p class="sub">nextroof adapts to who you are. Your role determines your dashboard, features and workflow &mdash; no setup required.</p></div>
+    <div class="rtabs rv d1">
+      <button class="rt on" onclick="sr('agent')" data-r="agent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Agents</button>
+      <button class="rt" onclick="sr('landlord')" data-r="landlord"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 22V12h6v10"/></svg>Landlords</button>
+      <button class="rt" onclick="sr('tenant')" data-r="tenant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.78 7.78 5.5 5.5 0 0 1 7.77-7.77zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>Tenants</button>
+      <button class="rt" onclick="sr('contractor')" data-r="contractor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Contractors</button>
+      <button class="rt" onclick="sr('investor')" data-r="investor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>Investors</button>
+    </div>
+    <div class="rp on" id="rp-agent">
+      <div class="rfs">
+        <div class="rf rv"><div class="rf-ic" style="background:rgba(14,116,144,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg></div><div><div class="rf-t">AI CRM Pipeline</div><div class="rf-d">Kiki scores every lead 0&ndash;100. Hot prospects surface instantly, cold leads never fall through.</div></div></div>
+        <div class="rf rv d1"><div class="rf-ic" style="background:rgba(139,92,246,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 6.2L21 10l-4.8 4.7 1.4 6.6-5.6-3-5.6 3 1.4-6.6L3 10l6.6-.8z"/></svg></div><div><div class="rf-t">Smart Listing Intelligence</div><div class="rf-d">AVM valuations, comparable analysis, listing quality scores, and automated SEO descriptions.</div></div></div>
+        <div class="rf rv d2"><div class="rf-ic" style="background:rgba(16,185,129,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg></div><div><div class="rf-t">One-click tenancy documents</div><div class="rf-d">ASTs, KYC, references, and e-signing in a single blockchain-verified workflow.</div></div></div>
+      </div>
+      <div class="rdash rv d1"><div class="rdash-lbl">Agent Dashboard</div><div style="background:rgba(14,116,144,.14);border:1px solid rgba(14,116,144,.24);border-radius:12px;padding:12px;margin-bottom:12px"><div style="font-size:9px;font-weight:700;color:#2DD4BF;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Kiki AI &middot; 3 insights</div><div style="font-size:12px;color:rgba(255,255,255,.66);line-height:1.5">3 hot leads not contacted in 48h. Call now before they go cold.</div></div><div class="kpis"><div class="kp"><div class="kpv">12</div><div class="kpl">Hot Leads</div></div><div class="kp"><div class="kpv">5</div><div class="kpl">Viewings Today</div></div><div class="kp"><div class="kpv">47</div><div class="kpl">Live Listings</div></div><div class="kp"><div class="kpv">&pound;4.8k</div><div class="kpl">Commission MTD</div></div></div></div>
+    </div>
+    <div class="rp" id="rp-landlord">
+      <div class="rfs">
+        <div class="rf"><div class="rf-ic" style="background:rgba(245,158,11,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><div><div class="rf-t">Arrears AI &mdash; 30 days early</div><div class="rf-d">Machine learning flags tenants at risk 30 days before they miss a payment.</div></div></div>
+        <div class="rf"><div class="rf-ic" style="background:rgba(14,116,144,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div><div class="rf-t">Automated rent collection</div><div class="rf-d">Standing orders, open banking, card payments. Landlord payouts processed same day.</div></div></div>
+        <div class="rf"><div class="rf-ic" style="background:rgba(16,185,129,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg></div><div><div class="rf-t">Portfolio analytics</div><div class="rf-d">Yield, occupancy, maintenance costs, and EPC compliance in one clean view.</div></div></div>
+      </div>
+      <div class="rdash"><div class="rdash-lbl">Landlord Dashboard</div><div class="kpis"><div class="kp"><div class="kpv">&pound;2.1M</div><div class="kpl">Portfolio Value</div></div><div class="kp"><div class="kpv">&pound;9,200</div><div class="kpl">Monthly Income</div></div><div class="kp"><div class="kpv">94%</div><div class="kpl">Occupancy</div></div><div class="kp"><div class="kpv">5.8%</div><div class="kpl">Gross Yield</div></div></div><div style="background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:12px;padding:12px;margin-top:12px"><div style="font-size:9px;font-weight:700;color:#FCA5A5;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Arrears Alert</div><div style="font-size:12px;color:rgba(255,255,255,.66)">14 Kensington Gardens &middot; 31 days &middot; &pound;1,850</div></div></div>
+    </div>
+    <div class="rp" id="rp-tenant">
+      <div class="rfs">
+        <div class="rf"><div class="rf-ic" style="background:rgba(59,130,246,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div><div class="rf-t">Pay rent in 3 taps</div><div class="rf-d">Card, bank transfer, or open banking. Receipt instant. Landlord notified automatically.</div></div></div>
+        <div class="rf"><div class="rf-ic" style="background:rgba(14,116,144,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg></div><div><div class="rf-t">Report issues, track progress</div><div class="rf-d">Submit requests with photos. Real-time status as contractors are assigned and complete work.</div></div></div>
+        <div class="rf"><div class="rf-ic" style="background:rgba(16,185,129,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg></div><div><div class="rf-t">Documents always available</div><div class="rf-d">AST, inventory, EPC, receipts &mdash; stored securely, accessible from any device, forever.</div></div></div>
+      </div>
+      <div class="rdash"><div class="rdash-lbl">Tenant Dashboard</div><div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.24);border-radius:12px;padding:16px;margin-bottom:12px"><div style="font-size:9px;font-weight:700;color:#6EE7B7;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Rent Paid</div><div style="font-family:'DM Mono',monospace;font-size:26px;font-weight:800;color:#fff;letter-spacing:-1px">&pound;1,850</div><div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px">1 Feb 2025 &middot; TXN-2025-0234</div></div><div class="kpis"><div class="kp"><div class="kpv">2</div><div class="kpl">Open Issues</div></div><div class="kp"><div class="kpv">3</div><div class="kpl">Documents</div></div></div></div>
+    </div>
+    <div class="rp" id="rp-contractor">
+      <div class="rfs">
+        <div class="rf"><div class="rf-ic" style="background:rgba(14,116,144,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 6.2L21 10l-4.8 4.7 1.4 6.6-5.6-3-5.6 3 1.4-6.6L3 10l6.6-.8z"/></svg></div><div><div class="rf-t">Jobs matched to your trades</div><div class="rf-d">Kiki matches jobs to your certifications and location. Accept or decline with one tap.</div></div></div>
+        <div class="rf"><div class="rf-ic" style="background:rgba(16,185,129,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div><div class="rf-t">Get paid in 2 days</div><div class="rf-d">Submit invoices on completion. Payments within 48 hours. Tax-ready earnings history.</div></div></div>
+      </div>
+      <div class="rdash"><div class="rdash-lbl">Contractor Dashboard</div><div class="kpis"><div class="kp"><div class="kpv">3</div><div class="kpl">Jobs This Week</div></div><div class="kp"><div class="kpv">&pound;525</div><div class="kpl">Earned MTD</div></div><div class="kp"><div class="kpv">4.8</div><div class="kpl">Star Rating</div></div><div class="kp"><div class="kpv">11</div><div class="kpl">Completed</div></div></div></div>
+    </div>
+    <div class="rp" id="rp-investor">
+      <div class="rfs">
+        <div class="rf"><div class="rf-ic" style="background:rgba(14,116,144,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg></div><div><div class="rf-t">Live yield calculator</div><div class="rf-d">Gross yield, net yield, cash-on-cash return, and mortgage sensitivity analysis in real time.</div></div></div>
+        <div class="rf"><div class="rf-ic" style="background:rgba(139,92,246,.1)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 6.2L21 10l-4.8 4.7 1.4 6.6-5.6-3-5.6 3 1.4-6.6L3 10l6.6-.8z"/></svg></div><div><div class="rf-t">Cross-market yield heatmap</div><div class="rf-d">Compare rental yields across all 6 markets side by side. Identify arbitrage opportunities.</div></div></div>
+      </div>
+      <div class="rdash"><div class="rdash-lbl">Investor Dashboard</div><div class="kpis"><div class="kp"><div class="kpv">5.8%</div><div class="kpl">Gross Yield</div></div><div class="kp"><div class="kpv">4.1%</div><div class="kpl">Net Yield</div></div><div class="kp"><div class="kpv">&pound;+340</div><div class="kpl">Monthly CF</div></div><div class="kp"><div class="kpv">Good</div><div class="kpl">Kiki Rating</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<div class="sec sec-dark" style="padding-top:clamp(44px,7vw,60px);padding-bottom:clamp(44px,7vw,60px)">
+  <div class="w"><div class="sbg">
+    <div class="si rv"><div class="sv"><span id="sb-p">0</span><s>k</s></div><div class="sl">Properties on platform</div></div>
+    <div class="si rv d1"><div class="sv"><span id="sb-a">0</span><s>k</s></div><div class="sl">Active estate agents</div></div>
+    <div class="si rv d2"><div class="sv">&pound;<span id="sb-r">0</span><s>M</s></div><div class="sl">Rent processed monthly</div></div>
+    <div class="si rv d3"><div class="sv"><s>6</s></div><div class="sl">Global markets</div></div>
+  </div></div>
+</div>
+
+<!-- KIKI AI -->
+<section class="sec sec-dark">
+  <div class="w"><div class="g2">
+    <div>
+      <div class="lbl" style="color:var(--tll)"><span style="background:var(--tll)"></span>Kiki AI</div>
+      <h2 class="h2 rv" style="color:#fff">Intelligence woven<br/>through every workflow.</h2>
+      <p class="sub rv d1" style="color:rgba(255,255,255,.46)">Kiki doesn&rsquo;t live in a separate tab &mdash; it surfaces insights exactly where you&rsquo;re already working.</p>
+      <div style="margin-top:30px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;gap:10px" class="rv d1"><div style="width:7px;height:7px;border-radius:50%;background:var(--tll);flex-shrink:0"></div><span style="font-size:14px;color:rgba(255,255,255,.56)">Lead scoring and intent prediction</span></div>
+        <div style="display:flex;align-items:center;gap:10px" class="rv d1"><div style="width:7px;height:7px;border-radius:50%;background:var(--tll);flex-shrink:0"></div><span style="font-size:14px;color:rgba(255,255,255,.56)">Arrears risk &mdash; 30 days early warning</span></div>
+        <div style="display:flex;align-items:center;gap:10px" class="rv d2"><div style="width:7px;height:7px;border-radius:50%;background:var(--tll);flex-shrink:0"></div><span style="font-size:14px;color:rgba(255,255,255,.56)">Automated contractor matching for maintenance</span></div>
+        <div style="display:flex;align-items:center;gap:10px" class="rv d2"><div style="width:7px;height:7px;border-radius:50%;background:var(--tll);flex-shrink:0"></div><span style="font-size:14px;color:rgba(255,255,255,.56)">Listing quality scoring and AVM valuations</span></div>
+        <div style="display:flex;align-items:center;gap:10px" class="rv d3"><div style="width:7px;height:7px;border-radius:50%;background:var(--tll);flex-shrink:0"></div><span style="font-size:14px;color:rgba(255,255,255,.56)">Contract risk analysis and clause flags</span></div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:0" class="rv d1">
+      <div class="aic"><div class="aich"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 6.2L21 10l-4.8 4.7 1.4 6.6-5.6-3-5.6 3 1.4-6.6L3 10l6.6-.8z"/></svg><span class="aichip">KIKI AI</span><span style="font-size:11px;color:rgba(255,255,255,.26)">Lead scoring</span></div><div class="aict"><strong style="color:#fff">James Whitfield</strong> &mdash; score <strong style="color:#2DD4BF">91/100</strong>. Viewed 5 properties in 72h. Call within 2 hours.</div><div class="aicf"><div class="aicbar"><div class="aicfill" style="width:91%"></div></div><span class="aicpct">91%</span></div></div>
+      <div class="aic"><div class="aich"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0zM12 9v4M12 17h.01"/></svg><span class="aichip w">KIKI AI</span><span style="font-size:11px;color:rgba(255,255,255,.26)">Arrears risk</span></div><div class="aict"><strong style="color:#fff">14 Kensington Gardens</strong> &mdash; risk band <strong style="color:#F59E0B">High</strong>. Income cover 2.1&times;. Irregular Open Banking. Recommend contact today.</div><div class="aicf"><div class="aicbar"><div class="aicfill" style="width:84%;background:linear-gradient(90deg,#F59E0B,#FBBF24)"></div></div><span class="aicpct" style="color:#F59E0B">84%</span></div></div>
+      <div class="aic"><div class="aich"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span class="aichip">KIKI AI</span><span style="font-size:11px;color:rgba(255,255,255,.26)">Maintenance</span></div><div class="aict">Heating failure at 52 Maple Ave &mdash; <strong style="color:#fff">Emergency</strong>. Best match: <strong style="color:#2DD4BF">Reliable Gas Ltd</strong> &mdash; 4.9&#9733;, 0.4 mi, available now.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="sec">
+  <div class="w">
+    <div style="text-align:center;margin-bottom:44px" class="rv"><div class="lbl" style="justify-content:center">Platform capabilities</div><h2 class="h2" style="margin-left:auto;margin-right:auto">Everything to run<br/>a modern property business.</h2></div>
+    <div class="g3">
+      <div class="fcard rv"><div class="ficon" style="background:rgba(14,116,144,.08)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6"/></svg></div><h3>E-Signing &amp; Blockchain</h3><p>Tenancy agreements, contractor contracts, and compliance certificates signed electronically and anchored to an immutable blockchain record. Every digital handshake is verifiable.</p></div>
+      <div class="fcard rv d1"><div class="ficon" style="background:rgba(16,185,129,.08)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><h3>Compliance Engine</h3><p>Gas safety, EPCs, HMO licences, electrical reports &mdash; tracked with automatic expiry alerts. Contractors booked to renew directly from the alert, no manual chasing.</p></div>
+      <div class="fcard rv d2"><div class="ficon" style="background:rgba(139,92,246,.08)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4M3 5v14a2 2 0 0 0 2 2h16v-5M18 12a2 2 0 0 0 0 4h4v-4z"/></svg></div><h3>Wallet &amp; Open Banking</h3><p>Rent collection, landlord payouts, contractor payments, and diaspora FX in one financial layer. Bank account verification via open banking replaces paper payslips entirely.</p></div>
+      <div class="fcard rv"><div class="ficon" style="background:rgba(245,158,11,.08)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>Real-time Messaging</h3><p>Context-tagged conversations between every party. WhatsApp automation via 360dialog for rent reminders, maintenance updates, and viewing confirmations.</p></div>
+      <div class="fcard rv d1"><div class="ficon" style="background:rgba(59,130,246,.08)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h16a2 2 0 0 1 2 2v18H2V4a2 2 0 0 1 2-2zM9 22V12h6v10M9 7h1M14 7h1M9 12h1M14 12h1"/></svg></div><h3>Developer Hub</h3><p>Unit-by-unit inventory grid, absorption rate analytics, off-plan sales pipeline, and buyer journey management purpose-built for property developers and investors.</p></div>
+      <div class="fcard rv d2"><div class="ficon" style="background:rgba(14,116,144,.08)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zM2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10A15.3 15.3 0 0 1 12 2z"/></svg></div><h3>6-Market Infrastructure</h3><p>Local payment rails, currencies, and compliance. UK GDPR, Nigerian DPA, Kenyan DPA, and UAE PDPL all handled natively. One platform, six countries, zero configuration.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- MARKETS -->
+<section class="sec sec-alt" style="padding-top:clamp(48px,7vw,72px);padding-bottom:clamp(48px,7vw,72px)">
+  <div class="w" style="text-align:center">
+    <div class="rv"><div class="lbl" style="justify-content:center">Global reach</div><h2 class="h2" style="margin-left:auto;margin-right:auto">Available across 6 markets.</h2><p class="sub" style="margin:0 auto">Local payment rails, currencies and compliance in every country. One codebase, six countries.</p></div>
+    <div class="mkg">
+      <a href="/search?region=GB" class="mk rv"><div class="mk-code">GB</div><div class="mk-name">United Kingdom</div><div class="mk-cur">&pound; GBP</div></a>
+      <a href="/search?region=NG" class="mk rv d1"><div class="mk-code">NG</div><div class="mk-name">Nigeria</div><div class="mk-cur">&#8358; NGN</div></a>
+      <a href="/search?region=GH" class="mk rv d2"><div class="mk-code">GH</div><div class="mk-name">Ghana</div><div class="mk-cur">&#8373; GHS</div></a>
+      <a href="/search?region=KE" class="mk rv d1"><div class="mk-code">KE</div><div class="mk-name">Kenya</div><div class="mk-cur">KSh KES</div></a>
+      <a href="/search?region=ZA" class="mk rv d2"><div class="mk-code">ZA</div><div class="mk-name">South Africa</div><div class="mk-cur">R ZAR</div></a>
+      <a href="/search?region=AE" class="mk rv d3"><div class="mk-code">AE</div><div class="mk-name">UAE</div><div class="mk-cur">AED</div></a>
+    </div>
+  </div>
+</section>
+
+<!-- REVIEWS -->
+<section class="sec">
+  <div class="w">
+    <div class="rv"><div class="lbl">What our users say</div><h2 class="h2">Trusted by property<br/>professionals worldwide.</h2></div>
+    <div class="g3" style="margin-top:40px">
+      <div class="rvcard rv"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="rvtxt">&ldquo;Kiki flagged an arrears risk three weeks before the tenant missed a payment. I had the conversation early and avoided the whole formal notice process. Nothing else does that.&rdquo;</p><div class="rvau"><div class="rvav" style="background:linear-gradient(135deg,#0B1F33,#0E7490)">SC</div><div><div class="rvn">Sarah Chen</div><div class="rvr">Senior Agent &middot; Whitfield &amp; Co, London</div></div></div></div>
+      <div class="rvcard rv d1"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="rvtxt">&ldquo;I manage 14 properties across Lagos and Manchester. Before nextroof it was spreadsheets and WhatsApp groups. Now it&rsquo;s one screen, and the payments work in both currencies.&rdquo;</p><div class="rvau"><div class="rvav" style="background:linear-gradient(135deg,#7C3AED,#8B5CF6)">AO</div><div><div class="rvn">Amara Okonkwo</div><div class="rvr">Landlord &middot; Lagos &amp; Manchester</div></div></div></div>
+      <div class="rvcard rv d2"><div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div><p class="rvtxt">&ldquo;Job at 8:30am, on site at 10, invoice at 11:45, payment in my account two days later. It used to take weeks chasing people. The contractor experience is genuinely different.&rdquo;</p><div class="rvau"><div class="rvav" style="background:linear-gradient(135deg,#059669,#10B981)">DT</div><div><div class="rvn">David Torres</div><div class="rvr">Plumber &amp; Gas Engineer &middot; Bristol</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- APP DOWNLOAD -->
+<section class="sec app-sec">
+  <div class="app-glow" aria-hidden="true"></div>
+  <div class="w"><div class="g2">
+    <div>
+      <div class="lbl" style="color:var(--tll)"><span style="background:var(--tll)"></span>iOS &amp; Android</div>
+      <h2 class="h2 rv" style="color:#fff">Your entire property<br/>business. In your pocket.</h2>
+      <p class="sub rv d1" style="color:rgba(255,255,255,.48)">The full nextroof platform &mdash; every role, every workflow &mdash; available natively on iPhone and Android.</p>
+      <div class="appf rv d2">
+        <div class="af"><div class="afchk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>Role-based navigation for all 7 user types</div>
+        <div class="af"><div class="afchk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>Pay rent, accept jobs, report issues &mdash; 3 taps</div>
+        <div class="af"><div class="afchk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>Kiki AI insights, push notifications, messaging</div>
+        <div class="af"><div class="afchk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>Works offline &mdash; syncs when you reconnect</div>
+      </div>
+      <div class="sbtns rv d3">
+        <a href="https://apps.apple.com/app/nextroof/id000000000" class="sbtn" target="_blank" rel="noopener noreferrer" aria-label="Download on App Store">
+          <div class="sbtn-ic" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 814 1000" fill="#0B1F33"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 382.4 28.1 220.5 28.1 178.8c0-77.6 48.8-118.6 94.2-118.6 36.3 0 70.8 31.9 100.9 84.7 26.4 47.3 41.1 83.5 41.1 83.5s13.6-53.5 48.2-106.7C348.5 68.5 386.5 43 416 43c40.8 0 82.2 20.7 115.7 63.9 31 40 46.7 85 46.7 135.1 0 18.2-1.9 35.7-5.8 52.5z"/></svg></div>
+          <div><div class="sbtn-top">Download on the</div><div class="sbtn-main">App Store</div></div>
+        </a>
+        <a href="https://play.google.com/store/apps/details?id=com.nextroof.app" class="sbtn" target="_blank" rel="noopener noreferrer" aria-label="Get on Google Play">
+          <div class="sbtn-ic" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 24 24"><path d="M3.18 23.76c.3.17.64.24.99.21l12.24-12.24L13.17 8.5 3.18 23.76z" fill="#EA4335"/><path d="M20.48 10.56l-3.06-1.74-3.25 3.25 3.25 3.25 3.09-1.76a1.72 1.72 0 000-2.99l-.03-.01z" fill="#FBBC04"/><path d="M3.18.24A1.72 1.72 0 002 1.93v20.14c0 .64.35 1.2.87 1.5l.31.17L16.41 10.5l-.01-.01L3.18.24z" fill="#4285F4"/><path d="M4.17 23.97l12.24-13.47-3.24-3.24L3.18 23.76l.99.21z" fill="#34A853"/></svg></div>
+          <div><div class="sbtn-top">Get it on</div><div class="sbtn-main">Google Play</div></div>
+        </a>
+      </div>
+    </div>
+    <div class="phwrap rv d1" aria-hidden="true">
+      <div class="phframe">
+        <div class="phn"><div class="phpill"></div></div>
+        <div class="phsc">
+          <div class="phhd"><div class="phg">Good morning,</div><div class="phn2">James</div></div>
+          <div class="phkr"><div class="phk"><div class="phkv">12</div><div class="phkl">Hot Leads</div></div><div class="phk"><div class="phkv">5</div><div class="phkl">Viewings</div></div></div>
+          <div class="phai"><div class="phail">Kiki AI</div><div class="phait">3 leads not contacted 48h. Call James W. &mdash; score 91.</div></div>
+          <div class="phkr"><div class="phk"><div class="phkv">47</div><div class="phkl">Listings</div></div><div class="phk"><div class="phkv">&pound;4.8k</div><div class="phkl">Commission</div></div></div>
+          <div class="phnav">
+            <div class="phni"><div class="phnab"></div><div class="phnic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0E7490" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><div class="phnil" style="color:#0E7490">Home</div></div>
+            <div class="phni"><div class="phnic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h16a2 2 0 0 1 2 2v18H2V4a2 2 0 0 1 2-2z"/></svg></div><div class="phnil">Props</div></div>
+            <div class="phni"><div class="phnic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/></svg></div><div class="phnil">Pipeline</div></div>
+            <div class="phni"><div class="phnic"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8"/></svg></div><div class="phnil">Profile</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- CTA -->
+<section class="cta-sec">
+  <div class="cta-gbg" aria-hidden="true"></div>
+  <div class="w ctac">
+    <h2 class="ctah rv">Ready to run a smarter<br/>property business?</h2>
+    <p class="ctasub rv d1">Join thousands of agents, landlords, and tenants using nextroof across the UK and Africa.</p>
+    <div class="ctabtns rv d2">
+      <a href="/register" class="btn-cp">Start for free <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+      <a href="/pricing" class="btn-cs">View pricing</a>
+    </div>
+    <p style="font-size:12px;color:rgba(255,255,255,.26);margin-top:18px" class="rv d3">No credit card &middot; Free up to 5 properties &middot; Cancel anytime</p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="reg-strip"><div class="w reg-in">
+    <span class="reg-lbl">Available in:</span>
+    <a href="/search?region=GB" class="reg-chip">GB &mdash; United Kingdom</a>
+    <a href="/search?region=NG" class="reg-chip">NG &mdash; Nigeria</a>
+    <a href="/search?region=GH" class="reg-chip">GH &mdash; Ghana</a>
+    <a href="/search?region=KE" class="reg-chip">KE &mdash; Kenya</a>
+    <a href="/search?region=ZA" class="reg-chip">ZA &mdash; South Africa</a>
+    <a href="/search?region=AE" class="reg-chip">AE &mdash; UAE</a>
+  </div></div>
+  <div class="ftmain"><div class="w"><div class="ftg">
+    <div class="ftbrand">
+      <div class="ftbname"><span>n</span>extroof</div>
+      <p class="ftbdesc">The future of property. AI-powered platform for agents, landlords, tenants and contractors across 6 global markets.</p>
+      <div class="ftsoc">
+        <a href="https://twitter.com/nextroof" class="fts" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)"><svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.73-8.835L1.254 2.25H8.08l4.253 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+        <a href="https://linkedin.com/company/nextroof" class="fts" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a>
+        <a href="https://instagram.com/nextroof" class="fts" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg></a>
+        <a href="https://youtube.com/@nextroof" class="fts" target="_blank" rel="noopener noreferrer" aria-label="YouTube"><svg width="13" height="13" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></a>
+      </div>
+      <div class="ftaplbl">Get the app</div>
+      <div class="ftabs">
+        <a href="https://apps.apple.com/app/nextroof/id000000000" class="ftab" target="_blank" rel="noopener noreferrer" aria-label="App Store">
+          <svg width="18" height="22" viewBox="0 0 814 1000" fill="currentColor"><path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-57.8-155.5-127.4C46 382.4 28.1 220.5 28.1 178.8c0-77.6 48.8-118.6 94.2-118.6 36.3 0 70.8 31.9 100.9 84.7 26.4 47.3 41.1 83.5 41.1 83.5s13.6-53.5 48.2-106.7C348.5 68.5 386.5 43 416 43c40.8 0 82.2 20.7 115.7 63.9 31 40 46.7 85 46.7 135.1 0 18.2-1.9 35.7-5.8 52.5z"/></svg>
+          <div><div class="ftab-top">Download on the</div><div class="ftab-main">App Store</div></div>
+        </a>
+        <a href="https://play.google.com/store/apps/details?id=com.nextroof.app" class="ftab" target="_blank" rel="noopener noreferrer" aria-label="Google Play">
+          <svg width="18" height="18" viewBox="0 0 24 24"><path d="M3.18 23.76c.3.17.64.24.99.21l12.24-12.24L13.17 8.5 3.18 23.76z" fill="#EA4335"/><path d="M20.48 10.56l-3.06-1.74-3.25 3.25 3.25 3.25 3.09-1.76a1.72 1.72 0 000-2.99l-.03-.01z" fill="#FBBC04"/><path d="M3.18.24A1.72 1.72 0 002 1.93v20.14c0 .64.35 1.2.87 1.5l.31.17L16.41 10.5l-.01-.01L3.18.24z" fill="#4285F4"/><path d="M4.17 23.97l12.24-13.47-3.24-3.24L3.18 23.76l.99.21z" fill="#34A853"/></svg>
+          <div><div class="ftab-top">Get it on</div><div class="ftab-main">Google Play</div></div>
+        </a>
+      </div>
+    </div>
+    <div><h3 class="fth">Property</h3><ul class="ftlinks"><li><a href="/buy">Buy</a></li><li><a href="/rent">Rent</a></li><li><a href="/sell">Sell</a></li><li><a href="/new-homes">New Homes</a></li><li><a href="/search?type=commercial">Commercial</a></li></ul></div>
+    <div><h3 class="fth">Platform</h3><ul class="ftlinks"><li><a href="/pricing">Pricing</a></li><li><a href="/agents">Agents</a></li><li><a href="/partners">Integrations</a></li><li><a href="https://docs.nextroof.co.uk" target="_blank" rel="noopener noreferrer">API Docs</a></li><li><a href="https://status.nextroof.co.uk" target="_blank" rel="noopener noreferrer">Status</a></li></ul></div>
+    <div><h3 class="fth">Company</h3><ul class="ftlinks"><li><a href="/about">About</a></li><li><a href="/blog">Blog</a></li><li><a href="/careers">Careers</a></li><li><a href="/contact">Contact</a></li><li><a href="/help">Help</a></li></ul></div>
+    <div><h3 class="fth">Legal</h3><ul class="ftlinks"><li><a href="/terms">Terms</a></li><li><a href="/privacy">Privacy</a></li><li><a href="/cookies">Cookies</a></li></ul></div>
+  </div></div></div>
+  <div class="ftbot"><div class="w ftboti">
+    <div class="ftcopy"><div>&copy; 2025 nextroof Limited. All rights reserved.</div><div style="margin-top:3px;font-size:11px">Regulated by the FCA &middot; ICO registered &middot; UK GDPR compliant</div></div>
+    <div class="ftbotlinks"><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/cookies">Cookies</a></div>
+  </div></div>
+</footer>
+
+<script>
+'use strict';
+// Hamburger
+const hbtn=document.getElementById('ham-btn'),drawer=document.getElementById('nav-drawer');
+hbtn.addEventListener('click',()=>{const o=document.body.classList.toggle('mo');hbtn.setAttribute('aria-expanded',String(o));document.body.style.overflow=o?'hidden':''});
+drawer.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{document.body.classList.remove('mo');document.body.style.overflow='';hbtn.setAttribute('aria-expanded','false')}));
+// Role switch
+function sr(r){document.querySelectorAll('.rt').forEach(t=>{const a=t.dataset.r===r;t.classList.toggle('on',a);t.setAttribute('aria-selected',String(a))});document.querySelectorAll('.rp').forEach(p=>p.classList.toggle('on',p.id==='rp-'+r))}
+// Scroll reveal
+const ro=new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting){x.target.classList.add('on');ro.unobserve(x.target)}})},{threshold:.1,rootMargin:'0px 0px -28px 0px'});
+document.querySelectorAll('.rv').forEach(el=>ro.observe(el));
+// Counters
+function ac(id,t){const el=document.getElementById(id);if(!el)return;const d=1800,s=Date.now();const f=()=>{const p=Math.min((Date.now()-s)/d,1),e=1-Math.pow(1-p,3);el.textContent=Math.round(e*t);if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+const co=new IntersectionObserver(e=>{if(e[0].isIntersecting){ac('h-p',48);ac('h-u',12);ac('sb-p',48);ac('sb-a',3);ac('sb-r',4);co.disconnect()}},{threshold:.15});
+const se=document.querySelector('.sbg');if(se)co.observe(se);
+// AI bars
+const bo=new IntersectionObserver(e=>{e.forEach(x=>{if(x.isIntersecting){x.target.querySelectorAll('.aicfill').forEach(b=>{const w=b.style.width;b.style.width='0';requestAnimationFrame(()=>b.style.width=w)});bo.unobserve(x.target)}})},{threshold:.25});
+document.querySelectorAll('.aic').forEach(c=>bo.observe(c));
+// Nav opacity
+window.addEventListener('scroll',()=>{document.getElementById('nav-bar').style.background=window.scrollY>48?'rgba(11,31,51,.98)':'rgba(11,31,51,.94)'},{ passive:true});
+</script>
+</body>
+</html>

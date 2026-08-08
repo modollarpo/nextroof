@@ -1,0 +1,95 @@
+{
+  "uid": "nextroof-payments",
+  "title": "NextRoof — Payments & Wallets",
+  "tags": ["nextroof", "payments", "finance"],
+  "timezone": "browser",
+  "refresh": "30s",
+  "schemaVersion": 38,
+  "time": { "from": "now-24h", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "title": "Total Volume (24h)",
+      "targets": [{
+        "expr": "sum(increase(nextroof_payment_amount_total[24h]))",
+        "legendFormat": "Volume"
+      }],
+      "options": { "reduceOptions": { "calcs": ["lastNotNull"] }, "orientation": "auto", "colorMode": "background" },
+      "fieldConfig": { "defaults": { "unit": "currencyGBP", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }] } } }
+    },
+    {
+      "id": 2, "type": "stat", "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "title": "Transaction Count (24h)",
+      "targets": [{ "expr": "sum(increase(nextroof_transactions_total[24h]))", "legendFormat": "Txns" }],
+      "fieldConfig": { "defaults": { "unit": "short", "thresholds": { "steps": [{ "color": "blue", "value": null }] } } }
+    },
+    {
+      "id": 3, "type": "stat", "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "title": "Failed Transactions (24h)",
+      "targets": [{ "expr": "sum(increase(nextroof_transactions_total{status='failed'}[24h]))", "legendFormat": "Failed" }],
+      "fieldConfig": { "defaults": { "unit": "short", "color": { "mode": "thresholds" }, "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "red", "value": 5 }] } } }
+    },
+    {
+      "id": 4, "type": "stat", "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "title": "Fraud Flags (24h)",
+      "targets": [{ "expr": "sum(increase(nextroof_fraud_flags_total[24h]))", "legendFormat": "Fraud Flags" }],
+      "fieldConfig": { "defaults": { "unit": "short", "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }, { "color": "red", "value": 10 }] } } }
+    },
+    {
+      "id": 5, "type": "stat", "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "title": "Escrow Held",
+      "targets": [{ "expr": "nextroof_escrow_total_held", "legendFormat": "Held" }],
+      "fieldConfig": { "defaults": { "unit": "currencyGBP" } }
+    },
+    {
+      "id": 6, "type": "stat", "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "title": "Active Wallets",
+      "targets": [{ "expr": "nextroof_wallets_active_total", "legendFormat": "Wallets" }],
+      "fieldConfig": { "defaults": { "unit": "short" } }
+    },
+    {
+      "id": 7, "type": "timeseries", "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "title": "Transaction Volume by PSP",
+      "targets": [
+        { "expr": "sum by(psp) (rate(nextroof_payment_amount_total[5m]))", "legendFormat": "{{psp}}" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "currencyGBP", "custom": { "lineWidth": 2 } } },
+      "options": { "legend": { "displayMode": "table", "placement": "right" } }
+    },
+    {
+      "id": 8, "type": "timeseries", "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "title": "Transaction Success Rate",
+      "targets": [{
+        "expr": "sum(rate(nextroof_transactions_total{status='completed'}[5m])) / sum(rate(nextroof_transactions_total[5m])) * 100",
+        "legendFormat": "Success Rate %"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percent", "min": 90, "max": 100, "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 97 }, { "color": "green", "value": 99 }] } } }
+    },
+    {
+      "id": 9, "type": "timeseries", "gridPos": { "x": 0, "y": 12, "w": 24, "h": 8 },
+      "title": "Payment Processing Latency P50/P95/P99",
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(nextroof_payment_duration_seconds_bucket[5m])) by (le))", "legendFormat": "P50" },
+        { "expr": "histogram_quantile(0.95, sum(rate(nextroof_payment_duration_seconds_bucket[5m])) by (le))", "legendFormat": "P95" },
+        { "expr": "histogram_quantile(0.99, sum(rate(nextroof_payment_duration_seconds_bucket[5m])) by (le))", "legendFormat": "P99" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "s", "custom": { "lineWidth": 2 } } }
+    },
+    {
+      "id": 10, "type": "table", "gridPos": { "x": 0, "y": 20, "w": 12, "h": 8 },
+      "title": "Top Fraud Alerts (open)",
+      "targets": [{
+        "expr": "topk(10, nextroof_fraud_score) by (entity_type, entity_id)",
+        "legendFormat": "{{entity_type}}:{{entity_id}}"
+      }],
+      "options": { "showHeader": true },
+      "fieldConfig": { "defaults": { "custom": { "displayMode": "color-background" } } }
+    },
+    {
+      "id": 11, "type": "piechart", "gridPos": { "x": 12, "y": 20, "w": 12, "h": 8 },
+      "title": "Volume by Region",
+      "targets": [{ "expr": "sum by(region) (nextroof_payment_amount_total)", "legendFormat": "{{region}}" }],
+      "options": { "pieType": "donut", "legend": { "displayMode": "table" } }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+spec:
+  rules:
+  - host: api.staging.nextroof.co.uk
+    http:
+      paths:
+      - backend:
+          service:
+            name: nextroof-api-gateway
+            port:
+              number: 80
+        path: /
+        pathType: Prefix
+  - host: staging.nextroof.co.uk
+    http:
+      paths:
+      - backend:
+          service:
+            name: nextroof-frontend
+            port:
+              number: 80
+        path: /
+        pathType: Prefix
+  - host: api.nextroof.co.uk
+    http:
+      paths:
+      - backend:
+          service:
+            name: nextroof-api-gateway
+            port:
+              number: 80
+        path: /
+        pathType: Prefix
+  - host: nextroof.co.uk
+    http:
+      paths:
+      - backend:
+          service:
+            name: nextroof-frontend
+            port:
+              number: 80
+        path: /
+        pathType: Prefix
+  tls:
+  - hosts:
+    - api.staging.nextroof.co.uk
+    - staging.nextroof.co.uk
+    - api.nextroof.co.uk
+    - nextroof.co.uk
+    secretName: nextroof-tls-prod

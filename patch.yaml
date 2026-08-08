@@ -1,0 +1,10 @@
+spec:
+  template:
+    spec:
+      containers:
+      - name: blockchain-service
+        env:
+        - name: NEXTROOF_REGISTRY_CONTRACT
+          value: "0x0000000000000000000000000000000000000000"
+        - name: BLOCKCHAIN_PRIVATE_KEY
+          value: "0000000000000000000000000000000000000000000000000000000000000001"

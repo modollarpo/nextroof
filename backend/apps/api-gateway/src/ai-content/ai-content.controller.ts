@@ -1,0 +1,41 @@
+import { Controller, Post, Body, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { AIContentService, DescriptionRequest } from './ai-content.service';
+
+@ApiTags('AI Content')
+@Controller('ai-content')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class AIContentController {
+  constructor(private readonly aiContentService: AIContentService) {}
+
+  @Post('description')
+  @Roles('agent','property_manager','admin','super_admin')
+  @ApiOperation({ summary: 'Generate AI property description' })
+  async generateDescription(@Body() data: DescriptionRequest) {
+    return this.aiContentService.generatePropertyDescription(data);
+  }
+
+  @Post('descriptions')
+  @Roles('agent','property_manager','admin','super_admin')
+  @ApiOperation({ summary: 'Generate multiple description styles' })
+  async generateMultipleStyles(@Body() data: DescriptionRequest) {
+    return this.aiContentService.generateMultipleStyles(data);
+  }
+
+  @Post('social')
+  @Roles('agent','property_manager','admin','super_admin')
+  @ApiOperation({ summary: 'Generate social media posts' })
+  async generateSocialPosts(@Body() data: DescriptionRequest) {
+    return this.aiContentService.generateSocialPosts(data);
+  }
+
+  @Post('email')
+  @Roles('agent','property_manager','admin','super_admin')
+  @ApiOperation({ summary: 'Generate email campaign' })
+  async generateEmailCampaign(@Body() data: DescriptionRequest) {
+    return this.aiContentService.generateEmailCampaign(data);
+  }
+}

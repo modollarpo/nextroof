@@ -1,0 +1,384 @@
+import { Injectable, NotFoundException, Logger, BadRequestException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
+import { InjectRedis } from '@nestjs-modules/ioredis';
+import Redis from 'ioredis';
+import * as argon2 from 'argon2';
+import { KafkaProducerService } from '../kafka/kafka-producer.service';
+import { Agency, User, Property, Tenancy, MaintenanceRequest } from '../common/entities/entities';
+import { FraudAlert } from '../common/entities/entities';
+import { agencyScopedQuery } from '../common/helpers/agency-scoped.repo';
+
+@Injectable()
+export class AdminService {
+  private readonly logger = new Logger(AdminService.name);
+  constructor(
+    @InjectRepository(Agency) private agencies: Repository<Agency>,
+    @InjectRepository(User) private users: Repository<User>,
+    @InjectRepository(Property) private properties: Repository<Property>,
+    @InjectRepository(Tenancy) private tenancies: Repository<Tenancy>,
+    private dataSource: DataSource,
+    @InjectRedis() private redis: Redis,
+    private kafka: KafkaProducerService,
+  ) {}
+
+  // ── Dashboard ─────────────────────────────────────────────────
+  async getDashboard() {
+    const cached = await this.redis.get('admin:dashboard');
+    if (cached) return JSON.parse(cached);
+
+    const [agencyStats, userStats, propertyStats, tenancyStats, maintenanceStats, fraudStats] = await Promise.all([
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active, COUNT(*) FILTER (WHERE status='suspended')::int AS suspended, COUNT(*) FILTER (WHERE "createdAt" >= NOW() - INTERVAL '7 days')::int AS newThisWeek FROM auth.agencies`),
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active, COUNT(*) FILTER (WHERE role='agent')::int AS agents, COUNT(*) FILTER (WHERE role='tenant')::int AS tenants, COUNT(*) FILTER (WHERE role='landlord')::int AS landlords, COUNT(*) FILTER (WHERE role='buyer')::int AS buyers, COUNT(*) FILTER (WHERE "createdAt" >= NOW() - INTERVAL '7 days')::int AS newThisWeek, COUNT(*) FILTER (WHERE "mfaEnabled"=true)::int AS mfaEnabled FROM auth.users`),
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='published')::int AS published, COUNT(*) FILTER (WHERE status='draft')::int AS draft, COUNT(*) FILTER (WHERE status='archived')::int AS archived, COUNT(*) FILTER (WHERE "createdAt" >= NOW() - INTERVAL '7 days')::int AS newThisWeek FROM crm.properties`),
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active, COUNT(*) FILTER (WHERE status='pending')::int AS pending, COUNT(*) FILTER (WHERE "endDate" IS NOT NULL AND "endDate" < NOW() + INTERVAL '30 days' AND status='active')::int AS endingSoon FROM tenancy.tenancies`),
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='open')::int AS open, COUNT(*) FILTER (WHERE urgency='emergency' AND status='open')::int AS emergencies FROM tenancy.maintenance_requests`),
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='open')::int AS openAlerts, COUNT(*) FILTER (WHERE "createdAt" >= NOW() - INTERVAL '7 days')::int AS newThisWeek FROM kiki.fraud_alerts`),
+    ]);
+
+    const dailySignups = await this.dataSource.query(`SELECT to_char("createdAt", 'YYYY-MM-DD') AS date, COUNT(*)::int AS count FROM auth.users WHERE "createdAt" >= NOW() - INTERVAL '14 days' GROUP BY 1 ORDER BY 1`);
+
+    const dailyProperties = await this.dataSource.query(`SELECT to_char("createdAt", 'YYYY-MM-DD') AS date, COUNT(*)::int AS count FROM crm.properties WHERE "createdAt" >= NOW() - INTERVAL '14 days' GROUP BY 1 ORDER BY 1`);
+
+    const result = {
+      agencies: agencyStats[0],
+      users: userStats[0],
+      properties: propertyStats[0],
+      tenancies: tenancyStats[0],
+      maintenance: maintenanceStats[0],
+      fraud: fraudStats[0],
+      trends: {
+        signups: dailySignups,
+        propertyListings: dailyProperties,
+      },
+      generatedAt: new Date().toISOString(),
+    };
+    await this.redis.setex('admin:dashboard', 300, JSON.stringify(result));
+    return result;
+  }
+
+  async getPlatformStats(): Promise<Record<string, unknown>> {
+    const cached = await this.redis.get('admin:platform_stats');
+    if (cached) return JSON.parse(cached);
+    const [agencies, users, properties] = await Promise.all([
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active FROM auth.agencies`),
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE role='agent')::int AS agents, COUNT(*) FILTER (WHERE role='tenant')::int AS tenants FROM auth.users WHERE status='active'`),
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='published')::int AS published FROM crm.properties`),
+    ]);
+    const result = { agencies: agencies[0], users: users[0], properties: properties[0], generatedAt: new Date().toISOString() };
+    await this.redis.setex('admin:platform_stats', 300, JSON.stringify(result));
+    return result;
+  }
+
+  // ── User Management ───────────────────────────────────────────
+  async getUsers(filters: any = {}): Promise<{ results: any[]; total: number }> {
+    const qb = this.dataSource.manager.createQueryBuilder(User, 'u')
+      .select(['u.id', 'u.email', 'u.firstName', 'u.lastName', 'u.role', 'u.status', 'u.isActive', 'u.mfaEnabled', 'u.regionCode', 'u.lastLoginAt', 'u.loginCount', 'u.createdAt', 'u.agencyId'])
+      .orderBy('u.createdAt', 'DESC');
+
+    if (filters.role) qb.andWhere('u.role = :role', { role: filters.role });
+    if (filters.status) qb.andWhere('u.status = :status', { status: filters.status });
+    if (filters.search) qb.andWhere('(u.email ILIKE :search OR u.firstName ILIKE :search OR u.lastName ILIKE :search)', { search: `%${filters.search}%` });
+    if (filters.agencyId) qb.andWhere('u.agencyId = :agencyId', { agencyId: filters.agencyId });
+
+    const page = +filters.page || 1;
+    const limit = +filters.limit || 50;
+    const [results, total] = await qb.skip((page - 1) * limit).take(limit).getManyAndCount();
+    return { results, total };
+  }
+
+  async getUserDetail(userId: string): Promise<any> {
+    const user = await this.users.findOne({ where: { id: userId }, relations: ['agency'] });
+    if (!user) throw new NotFoundException('User not found');
+    const [tenancyCount, ownedProperties] = await Promise.all([
+      this.dataSource.query(`SELECT COUNT(*)::int AS count FROM tenancy.tenancy_tenants WHERE "userId"=$1`, [userId]),
+      this.dataSource.query(`SELECT COUNT(*)::int AS count FROM crm.properties WHERE "landlordId"=$1 OR "agentId"=$1`, [userId]),
+    ]);
+    return { ...user, passwordHash: undefined, tenancyCount: tenancyCount[0]?.count ?? 0, ownedProperties: ownedProperties[0]?.count ?? 0 };
+  }
+
+  async updateUserRole(userId: string, role: string): Promise<any> {
+    const VALID_ROLES = ['tenant', 'landlord', 'buyer', 'agent', 'contractor', 'investor', 'developer', 'admin'];
+    if (!VALID_ROLES.includes(role)) throw new BadRequestException(`Invalid role: ${role}`);
+    await this.users.update(userId, { role } as any);
+    await this.kafka.emit('admin.user.role_changed', { userId, newRole: role });
+    return { id: userId, role };
+  }
+
+  async updateUserStatus(userId: string, status: string): Promise<any> {
+    if (!['active', 'suspended', 'disabled'].includes(status)) throw new BadRequestException('Invalid status');
+    const updates: any = { status, isActive: status === 'active' };
+    await this.users.update(userId, updates);
+    await this.kafka.emit('admin.user.status_changed', { userId, newStatus: status });
+    return { id: userId, status };
+  }
+
+  async resetUserPassword(userId: string, newPassword: string): Promise<void> {
+    if (!newPassword || newPassword.length < 8) throw new BadRequestException('Password must be at least 8 characters');
+    const passwordHash = await argon2.hash(newPassword, { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 4 });
+    await this.users.update(userId, { passwordHash } as any);
+    await this.kafka.emit('admin.user.password_reset', { userId });
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    if (user.role === 'super_admin') throw new BadRequestException('Cannot delete super admin');
+    await this.users.update(userId, { isActive: false, status: 'disabled' } as any);
+    await this.kafka.emit('admin.user.deleted', { userId, email: user.email });
+  }
+
+  // ── Agency Management ─────────────────────────────────────────
+  async getAgencies(filters: any = {}): Promise<{ results: any[]; total: number }> {
+    const qb = this.dataSource.manager.createQueryBuilder(Agency, 'a')
+      .select(['a.id', 'a.name', 'a.slug', 'a.plan', 'a.status', 'a.website', 'a.phone', 'a.createdAt', 'a.suspendedAt', 'a.suspendReason'])
+      .orderBy('a.createdAt', 'DESC');
+
+    if (filters.status) qb.andWhere('a.status = :status', { status: filters.status });
+    if (filters.plan) qb.andWhere('a.plan = :plan', { plan: filters.plan });
+    if (filters.search) qb.andWhere('(a.name ILIKE :search OR a.slug ILIKE :search)', { search: `%${filters.search}%` });
+
+    const page = +filters.page || 1;
+    const limit = +filters.limit || 50;
+    const [results, total] = await qb.skip((page - 1) * limit).take(limit).getManyAndCount();
+
+    const ids = results.map(a => a.id);
+    const [userRows, propRows] = ids.length > 0 ? await Promise.all([
+      this.dataSource.query(`SELECT "agencyId" AS id, COUNT(*)::int AS users, COUNT(*) FILTER (WHERE role='agent')::int AS agents, COUNT(*) FILTER (WHERE role='landlord')::int AS landlords FROM auth.users WHERE "agencyId" = ANY($1::uuid[]) GROUP BY "agencyId"`, [ids]),
+      this.dataSource.query(`SELECT "agencyId" AS id, COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='published')::int AS published FROM crm.properties WHERE "agencyId" = ANY($1::uuid[]) GROUP BY "agencyId"`, [ids]),
+    ]) : [[], []];
+
+    const userMap = userRows.reduce((acc, r) => ({ ...acc, [r.id]: { users: r.users, agents: r.agents, landlords: r.landlords } }), {});
+    const propMap = propRows.reduce((acc, r) => ({ ...acc, [r.id]: { total: r.total, published: r.published } }), {});
+
+    return { results: results.map(a => ({ ...a, ...(userMap[a.id] ?? {}), ...(propMap[a.id] ?? {}) })), total };
+  }
+
+  async getAgencyDetail(agencyId: string): Promise<any> {
+    const agency = await this.agencies.findOne({ where: { id: agencyId } });
+    if (!agency) throw new NotFoundException('Agency not found');
+    const [users, properties, tenancies] = await Promise.all([
+      this.dataSource.query(`SELECT id, email, "firstName", "lastName", role, status, "lastLoginAt", "createdAt" FROM auth.users WHERE "agencyId"=$1 ORDER BY "createdAt" DESC LIMIT 50`, [agencyId]),
+      this.dataSource.query(`SELECT id, "addressLine1", city, postcode, "propertyType", status, price, bedrooms, "createdAt" FROM crm.properties WHERE "agencyId"=$1 ORDER BY "createdAt" DESC LIMIT 50`, [agencyId]),
+      this.dataSource.query(`SELECT id, status, "monthlyRent", "startDate", "endDate", "createdAt" FROM tenancy.tenancies WHERE "agencyId"=$1 ORDER BY "createdAt" DESC LIMIT 50`, [agencyId]),
+    ]);
+    return { ...agency, users, properties, tenancies };
+  }
+
+  async createAgency(dto: Partial<Agency>): Promise<Agency> {
+    const slug = dto.slug || dto.name!.toLowerCase().replace(/[^a-z0-9]/g, '-') + '-' + Date.now().toString(36);
+    const agency = await this.agencies.save(
+      this.agencies.create({ ...dto, slug, status: 'active' as any, plan: dto.plan || 'starter', settings: (dto as any).settings || {} })
+    );
+    await this.kafka.emit('admin.agency.created', { agencyId: agency.id, name: agency.name });
+    return agency;
+  }
+
+  async updateAgency(agencyId: string, dto: Partial<Agency>): Promise<Record<string, unknown>> {
+    const updateData: Partial<Agency> = {};
+    if (dto.name !== undefined) updateData.name = dto.name;
+    if (dto.plan !== undefined) updateData.plan = dto.plan;
+    if (dto.status !== undefined) updateData.status = dto.status as Agency['status'];
+    if (dto.website !== undefined) updateData.website = dto.website;
+    if (dto.phone !== undefined) updateData.phone = dto.phone;
+    if (dto.settings !== undefined) updateData.settings = dto.settings;
+    if (Object.keys(updateData).length === 0) throw new BadRequestException('No fields to update');
+    await this.agencies.update(agencyId, updateData);
+    await this.kafka.emit('admin.agency.updated', { agencyId, changes: updateData });
+    return { id: agencyId, ...updateData };
+  }
+
+  async suspendAgency(agencyId: string, reason: string, adminId: string): Promise<void> {
+    await this.agencies.update(agencyId, { status: 'suspended', suspendedAt: new Date(), suspendedBy: adminId, suspendReason: reason } as any);
+    await this.kafka.emit('admin.agency.suspended', { agencyId, reason, adminId });
+    this.logger.warn(`Agency ${agencyId} suspended by ${adminId}`);
+  }
+
+  async unsuspendAgency(agencyId: string): Promise<void> {
+    await this.agencies.update(agencyId, { status: 'active', suspendedAt: null, suspendedBy: null, suspendReason: null } as any);
+    await this.kafka.emit('admin.agency.unsuspended', { agencyId });
+  }
+
+  // ── Moderation ────────────────────────────────────────────────
+  async getModerationQueue(filters: Partial<Record<string, unknown>> = {}): Promise<{ results: Property[]; total: number }> {
+    const where: Partial<Record<string, unknown>> = {};
+    if (filters.status) where.status = filters.status;
+    if (filters.listingType) where.listingType = filters.listingType;
+    const page = +(filters.page as string) || 1;
+    const limit = +(filters.limit as string) || 50;
+    const [results, total] = await this.properties.findAndCount({
+      where: { ...where, status: 'draft' },
+      order: { createdAt: 'DESC' },
+      take: limit,
+      skip: (page - 1) * limit,
+    });
+    return { results, total };
+  }
+
+  async moderateProperty(propertyId: string, action: string, reason?: string): Promise<Record<string, unknown>> {
+    const statusMap: Record<string, string> = { approve: 'published', reject: 'rejected', flag: 'flagged', archive: 'archived' };
+    const newStatus = statusMap[action];
+    if (!newStatus) throw new BadRequestException(`Invalid action: ${action}`);
+    const updates: any = { status: newStatus };
+    if (action === 'approve') updates.publishedAt = new Date();
+    await this.properties.update(propertyId, updates);
+    await this.kafka.emit('admin.property.moderated', { propertyId, action, reason });
+    return { id: propertyId, status: newStatus };
+  }
+
+  // ── System Health ─────────────────────────────────────────────
+  async getSystemHealth(): Promise<Record<string, unknown>> {
+    const checks = {
+      database: false,
+      redis: false,
+      kafka: false,
+      services: [] as any[],
+    };
+    try { await this.dataSource.query(`SELECT 1`); checks.database = true; } catch { checks.database = false; }
+    try { await this.redis.ping(); checks.redis = true; } catch { checks.redis = false; }
+    try {
+      const [dbSize, activeConnections, longestQuery, tableStats] = await Promise.all([
+        this.dataSource.query(`SELECT pg_database_size(current_database())::bigint AS bytes`),
+        this.dataSource.query(`SELECT COUNT(*)::int AS count FROM pg_stat_activity WHERE state='active' AND pid <> pg_backend_pid()`),
+        this.dataSource.query(`SELECT COALESCE(MAX(EXTRACT(EPOCH FROM NOW() - query_start) * 1000)::int, 0) AS ms FROM pg_stat_activity WHERE state='active' AND pid <> pg_backend_pid()`),
+        this.dataSource.query(`
+          SELECT schemaname AS schema, tablename AS table, n_live_tup AS rows, pg_size_pretty(pg_total_relation_size(schemaname||'.'||tablename)) AS size
+          FROM pg_stat_user_tables ORDER BY n_live_tup DESC LIMIT 10
+        `),
+      ]);
+      checks.services.push({ name: 'PostgreSQL', status: 'healthy', dbSize: dbSize[0]?.bytes, activeConnections: activeConnections[0]?.count, longestQueryMs: longestQuery[0]?.ms, topTables: tableStats });
+    } catch { checks.services.push({ name: 'PostgreSQL', status: 'degraded' }); }
+
+    const [recentErrors, uptime] = await Promise.all([
+      this.dataSource.query(`SELECT event_type, COUNT(*)::int AS count, MAX(created_at) AS last_occurrence FROM audit.audit_logs WHERE created_at >= NOW() - INTERVAL '24 hours' AND event_type LIKE 'error.%' OR event_type LIKE 'auth.%' GROUP BY event_type ORDER BY count DESC LIMIT 10`),
+      this.dataSource.query(`SELECT NOW() - pg_postmaster_start_time() AS interval`),
+    ]);
+
+    return { ...checks, recentErrors, uptime: uptime[0]?.interval, timestamp: new Date().toISOString() };
+  }
+
+  // ── Security ──────────────────────────────────────────────────
+  async getSecurityOverview(): Promise<Record<string, unknown>> {
+    const [failedLogins, mfaStats, userStatusBreakdown, suspiciousActivity] = await Promise.all([
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE created_at >= NOW() - INTERVAL '24 hours')::int AS last24h FROM audit.audit_logs WHERE event_type='LOGIN_FAILED'`),
+      this.dataSource.query(`SELECT COUNT(*) FILTER (WHERE "mfaEnabled"=true)::int AS enabled, COUNT(*) FILTER (WHERE "mfaEnabled"=false)::int AS disabled FROM auth.users WHERE status='active'`),
+      this.dataSource.query(`SELECT status, COUNT(*)::int AS count FROM auth.users GROUP BY status ORDER BY count DESC`),
+      this.dataSource.query(`SELECT event_type, COUNT(*)::int AS count, MAX(created_at) AS last_occurrence FROM audit.audit_logs WHERE created_at >= NOW() - INTERVAL '7 days' AND (event_type='LOGIN_FAILED' OR event_type='ACCOUNT_LOCKED' OR event_type LIKE 'auth.%' OR event_type LIKE 'security.%') GROUP BY event_type ORDER BY count DESC LIMIT 10`),
+    ]);
+
+    const activeSessions = await this.dataSource.query(`SELECT COUNT(*)::int AS count FROM auth.refresh_tokens WHERE "revokedAt" IS NULL AND "expiresAt" > NOW()`);
+
+    return { failedLogins: failedLogins[0], mfa: mfaStats[0], userStatuses: userStatusBreakdown, suspiciousActivity, activeSessions: activeSessions[0]?.count ?? 0 };
+  }
+
+  // ── Audit Log ─────────────────────────────────────────────────
+  async getAuditLog(filters: any = {}): Promise<{ results: any[]; total: number }> {
+    const params: any[] = [];
+    let where = 'WHERE 1=1';
+    let i = 1;
+    if (filters.eventType) { where += ` AND event_type ILIKE $${i++}`; params.push(`%${filters.eventType}%`); }
+    if (filters.userId) { where += ` AND user_id=$${i++}`; params.push(filters.userId); }
+    if (filters.agencyId) { where += ` AND agency_id=$${i++}`; params.push(filters.agencyId); }
+    if (filters.resource) { where += ` AND resource=$${i++}`; params.push(filters.resource); }
+    if (filters.from) { where += ` AND created_at>=$${i++}`; params.push(filters.from); }
+    if (filters.to) { where += ` AND created_at<=$${i++}`; params.push(filters.to); }
+    const limit = +filters.limit || 100;
+    const offset = ((+filters.page || 1) - 1) * limit;
+    const [rows, count] = await Promise.all([
+      this.dataSource.query(`SELECT * FROM audit.audit_logs ${where} ORDER BY created_at DESC LIMIT $${i++} OFFSET $${i++}`, [...params, limit, offset]),
+      this.dataSource.query(`SELECT COUNT(*)::int AS count FROM audit.audit_logs ${where}`, params),
+    ]);
+    return { results: rows, total: count[0]?.count ?? 0 };
+  }
+
+  // ── Billing / Revenue Admin ───────────────────────────────────
+  async getBillingOverview(): Promise<Record<string, unknown>> {
+    const [agencyPlans, recentActivity] = await Promise.all([
+      this.dataSource.query(`SELECT plan, COUNT(*)::int AS count FROM auth.agencies WHERE status='active' GROUP BY plan ORDER BY count DESC`),
+      this.dataSource.query(`SELECT event_type, COUNT(*)::int AS count, MAX(created_at) AS last_occurrence FROM audit.audit_logs WHERE created_at >= NOW() - INTERVAL '30 days' AND (event_type LIKE 'billing.%' OR event_type LIKE 'payment.%' OR event_type LIKE 'subscription.%') GROUP BY event_type ORDER BY count DESC`),
+    ]);
+    return { agencyPlans, recentActivity, timestamp: new Date().toISOString() };
+  }
+
+  // ── Platform Config ───────────────────────────────────────────
+  async getPlatformConfig(): Promise<Record<string, unknown>> {
+    const cached = await this.redis.get('admin:platform_config');
+    if (cached) return JSON.parse(cached);
+
+    const signups7d = await this.dataSource.query(`SELECT to_char("createdAt", 'YYYY-MM-DD') AS date, COUNT(*)::int AS count, COUNT(*) FILTER (WHERE role='agent')::int AS agents, COUNT(*) FILTER (WHERE role='tenant')::int AS tenants, COUNT(*) FILTER (WHERE role='landlord')::int AS landlords FROM auth.users WHERE "createdAt" >= NOW() - INTERVAL '7 days' GROUP BY 1 ORDER BY 1`);
+
+    const topAgencies = await this.dataSource.query(`SELECT a.id, a.name, a.slug, a.plan, COUNT(u.id)::int AS user_count FROM auth.agencies a LEFT JOIN auth.users u ON u."agencyId"=a.id WHERE a.status='active' GROUP BY a.id ORDER BY user_count DESC LIMIT 10`);
+
+    const config = {
+      signups7d,
+      topAgencies,
+      maintenanceMode: false,
+      mfaRequired: false,
+      registrationOpen: true,
+      ...JSON.parse(await this.redis.get('admin:platform_config_flags').catch(() => '{}') || '{}'),
+    };
+    await this.redis.setex('admin:platform_config', 600, JSON.stringify(config));
+    return config;
+  }
+
+  async updatePlatformConfig(updates: any): Promise<any> {
+    const key = 'admin:platform_config_flags';
+    const current = JSON.parse(await this.redis.get(key).catch(() => '{}') || '{}');
+    const merged = { ...current, ...updates };
+    await this.redis.set(key, JSON.stringify(merged));
+    await this.redis.del('admin:platform_config');
+    await this.kafka.emit('admin.config.updated', { changes: updates });
+    return merged;
+  }
+
+  // ── Data Export ───────────────────────────────────────────────
+  async exportData(entity: string, filters: any = {}): Promise<any[]> {
+    const entityMap: Record<string, string> = {
+      users: 'auth.users',
+      agencies: 'auth.agencies',
+      properties: 'crm.properties',
+      tenancies: 'tenancy.tenancies',
+      audit: 'audit.audit_logs',
+    };
+    const table = entityMap[entity];
+    if (!table) throw new BadRequestException(`Unknown entity: ${entity}`);
+
+    const params: any[] = [];
+    let where = '';
+    let i = 1;
+    if (filters.status) { where = ` WHERE status=$${i++}`; params.push(filters.status); }
+    if (filters.agencyId) { where = ` WHERE agency_id=$${i++}`; params.push(filters.agencyId); }
+
+    const rows = await this.dataSource.query(`SELECT * FROM ${table} ${where} ORDER BY created_at DESC LIMIT 10000`, params);
+    return rows;
+  }
+
+  // ── Team Management ───────────────────────────────────────────
+  async getTeamMembers(agencyId: string, page: number, limit: number) {
+    const members = await this.users.find(
+      agencyScopedQuery(this.users, agencyId, { take: limit, skip: (page - 1) * limit }),
+    ).catch(() => []);
+    return { results: members, total: members.length, page, limit };
+  }
+
+  async inviteTeamMember(agencyId: string, dto: any) {
+    const { email, role, firstName = '', lastName = '', invitedBy } = dto;
+    const user = await this.users.findOne({ where: { email } as any }).catch(() => null);
+    if (user) {
+      await this.users.update({ id: user.id } as any, { agencyId, role } as any).catch(() => null);
+      return { ...user, role, status: 'invited' };
+    }
+    const newUser = this.users.create({ email, role, agencyId, firstName, lastName, status: 'invited' } as any);
+    await this.users.save(newUser as any).catch(() => null);
+    return newUser;
+  }
+
+  async updateTeamMemberRole(agencyId: string, memberId: string, role: string) {
+    await this.users.update({ id: memberId, agencyId } as any, { role } as any).catch(() => null);
+    return { id: memberId, role, agencyId };
+  }
+
+  async removeTeamMember(agencyId: string, memberId: string) {
+    await this.users.update({ id: memberId, agencyId } as any, { agencyId: undefined as any }).catch(() => null);
+  }
+}

@@ -1,0 +1,92 @@
+{
+  "uid": "nextroof-kiki-ai",
+  "title": "NextRoof — Kiki AI Intelligence",
+  "tags": ["nextroof", "kiki", "ai", "ml"],
+  "timezone": "browser",
+  "refresh": "1m",
+  "schemaVersion": 38,
+  "time": { "from": "now-7d", "to": "now" },
+  "panels": [
+    {
+      "id": 1, "type": "stat", "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "title": "Fraud Detection Rate",
+      "description": "% of transactions scanned by Kiki",
+      "targets": [{ "expr": "nextroof_kiki_fraud_coverage_percent", "legendFormat": "Coverage" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "thresholds": { "steps": [{ "color": "red", "value": null }, { "color": "yellow", "value": 90 }, { "color": "green", "value": 99 }] } } }
+    },
+    {
+      "id": 2, "type": "stat", "gridPos": { "x": 4, "y": 0, "w": 4, "h": 4 },
+      "title": "Avg Fraud Score (24h)",
+      "targets": [{ "expr": "avg(nextroof_kiki_fraud_score) by (entity_type)", "legendFormat": "{{entity_type}}" }],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1 } }
+    },
+    {
+      "id": 3, "type": "stat", "gridPos": { "x": 8, "y": 0, "w": 4, "h": 4 },
+      "title": "High-Risk Transactions Blocked (24h)",
+      "targets": [{ "expr": "sum(increase(nextroof_kiki_auto_blocked_total[24h]))", "legendFormat": "Blocked" }],
+      "fieldConfig": { "defaults": { "unit": "short", "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 50 }, { "color": "red", "value": 500 }] } } }
+    },
+    {
+      "id": 4, "type": "stat", "gridPos": { "x": 12, "y": 0, "w": 4, "h": 4 },
+      "title": "AVM Valuations (24h)",
+      "targets": [{ "expr": "sum(increase(nextroof_kiki_valuations_total[24h]))", "legendFormat": "Valuations" }],
+      "fieldConfig": { "defaults": { "unit": "short" } }
+    },
+    {
+      "id": 5, "type": "stat", "gridPos": { "x": 16, "y": 0, "w": 4, "h": 4 },
+      "title": "Lead Scores Generated (24h)",
+      "targets": [{ "expr": "sum(increase(nextroof_kiki_lead_scores_total[24h]))", "legendFormat": "Scores" }],
+      "fieldConfig": { "defaults": { "unit": "short" } }
+    },
+    {
+      "id": 6, "type": "stat", "gridPos": { "x": 20, "y": 0, "w": 4, "h": 4 },
+      "title": "Model Inference Latency P99",
+      "targets": [{ "expr": "histogram_quantile(0.99, sum(rate(nextroof_kiki_inference_duration_seconds_bucket[5m])) by (le))", "legendFormat": "P99" }],
+      "fieldConfig": { "defaults": { "unit": "ms", "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 100 }, { "color": "red", "value": 500 }] } } }
+    },
+    {
+      "id": 7, "type": "timeseries", "gridPos": { "x": 0, "y": 4, "w": 24, "h": 8 },
+      "title": "Fraud Score Distribution Over Time",
+      "targets": [
+        { "expr": "histogram_quantile(0.50, sum(rate(nextroof_kiki_fraud_score_bucket[1h])) by (le))", "legendFormat": "P50 (Median)" },
+        { "expr": "histogram_quantile(0.90, sum(rate(nextroof_kiki_fraud_score_bucket[1h])) by (le))", "legendFormat": "P90" },
+        { "expr": "histogram_quantile(0.99, sum(rate(nextroof_kiki_fraud_score_bucket[1h])) by (le))", "legendFormat": "P99 (High Risk)" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit", "min": 0, "max": 1, "custom": { "lineWidth": 2 } } }
+    },
+    {
+      "id": 8, "type": "timeseries", "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "title": "AVM Accuracy — Predicted vs Actual",
+      "description": "Mean Absolute Percentage Error (MAPE) of property valuations",
+      "targets": [{ "expr": "nextroof_kiki_avm_mape_percent", "legendFormat": "MAPE %" }],
+      "fieldConfig": { "defaults": { "unit": "percent", "thresholds": { "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 10 }, { "color": "red", "value": 20 }] } } }
+    },
+    {
+      "id": 9, "type": "timeseries", "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "title": "Lead Score Conversion Rate",
+      "description": "Do high Kiki scores correlate with won leads?",
+      "targets": [
+        { "expr": "nextroof_kiki_lead_score_conversion_rate{tier='high'}", "legendFormat": "High score (80+) conversion" },
+        { "expr": "nextroof_kiki_lead_score_conversion_rate{tier='medium'}", "legendFormat": "Medium score (50-79)" },
+        { "expr": "nextroof_kiki_lead_score_conversion_rate{tier='low'}", "legendFormat": "Low score (<50)" }
+      ],
+      "fieldConfig": { "defaults": { "unit": "percentunit" } }
+    },
+    {
+      "id": 10, "type": "heatmap", "gridPos": { "x": 0, "y": 20, "w": 24, "h": 8 },
+      "title": "Fraud Signal Heatmap by Region",
+      "targets": [{ "expr": "sum by (region, signal_type) (nextroof_kiki_fraud_signals_total)", "legendFormat": "{{region}} — {{signal_type}}" }],
+      "options": { "calculate": false, "color": { "mode": "scheme", "scheme": "Oranges" } }
+    },
+    {
+      "id": 11, "type": "table", "gridPos": { "x": 0, "y": 28, "w": 24, "h": 8 },
+      "title": "Model Registry — Active Models",
+      "description": "Currently deployed Kiki model versions",
+      "targets": [{
+        "expr": "nextroof_kiki_model_info",
+        "legendFormat": "{{model_name}} v{{model_version}} — acc {{accuracy}}"
+      }],
+      "fieldConfig": { "defaults": { "custom": { "align": "left" } } }
+    }
+  ]
+}

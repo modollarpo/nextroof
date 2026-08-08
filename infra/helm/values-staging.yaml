@@ -1,0 +1,89 @@
+# ============================================================
+# NextRoof — Helm Values: Staging (Azure AKS)
+# infra/helm/values-staging.yaml
+# Layered on top of values.yaml by scripts/deploy-azure.sh
+# ============================================================
+
+global:
+  environment: staging
+  imageTag: latest
+  hostAliases:
+    - ip: "10.241.0.4"
+      hostnames:
+        - "nextroof-staging-s1-pg.postgres.database.azure.com"
+
+api-gateway:
+  replicaCount: 2
+  image:
+    pullPolicy: Always
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 75
+  env:
+    NODE_ENV: production
+    SERVICE_NAME: api-gateway
+    ALLOWED_ORIGINS: "https://nextroof.co.uk,https://www.nextroof.co.uk,https://app.nextroof.co.uk"
+
+frontend:
+  replicaCount: 1
+  image:
+    pullPolicy: Always
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 3
+    targetCPUUtilizationPercentage: 80
+  env:
+    NEXT_PUBLIC_API_URL: "https://api.nextroof.co.uk/api/v1"
+    NEXT_PUBLIC_ENVIRONMENT: "production"
+
+kiki-service:
+  image:
+    pullPolicy: Always
+
+blockchain-service:
+  image:
+    pullPolicy: Always
+
+payments-service:
+  image:
+    pullPolicy: Always
+
+ingress:
+  enabled: true
+  className: nginx
+  apiHost: api.nextroof.co.uk
+  appHost: nextroof.co.uk
+  tls:
+    enabled: true
+    secretName: nextroof-tls-prod
+    clusterIssuer: letsencrypt-prod
+
+redis:
+  enabled: true
+
+externalSecrets:
+  refreshInterval: 5m
+  secrets:
+    - secretKey: DATABASE_URL
+      remoteKey: database-url
+    - secretKey: REDIS_URL
+      remoteKey: redis-url
+    - secretKey: JWT_SECRET
+      remoteKey: jwt-secret
+    - secretKey: JWT_REFRESH_SECRET
+      remoteKey: jwt-refresh-secret
+    - secretKey: ENCRYPTION_KEY
+      remoteKey: encryption-key
+    - secretKey: KAFKA_BROKERS
+      remoteKey: kafka-brokers
+    - secretKey: KAFKA_SASL_PASSWORD
+      remoteKey: kafka-sasl-password
+    - secretKey: STRIPE_SECRET_KEY
+      remoteKey: stripe-secret-key
+    - secretKey: GOOGLE_CLIENT_SECRET
+      remoteKey: google-client-secret
+    - secretKey: SENDGRID_API_KEY
+      remoteKey: sendgrid-api-key

@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nextroof-seed-runner
+  namespace: nextroof-staging
+spec:
+  restartPolicy: Never
+  serviceAccountName: nextroof-backend-sa
+  containers:
+  - name: seed
+    image: nextroofstagingacr.azurecr.io/nextroof-api-gateway:latest
+    command: ["node","dist/apps/api-gateway/scripts/seed-demo-data.js"]
+    env:
+    - name: FORCE_SEED
+      value: "1"
+    envFrom:
+    - secretRef:
+        name: nextroof-backend-secrets
+    resources:
+      requests: {cpu: 250m, memory: 512Mi}
+      limits: {cpu: 500m, memory: 1Gi}
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsNonRoot: true
+      runAsUser: 1001

@@ -1,0 +1,131 @@
+import { IsString, IsOptional, IsNumber, IsUUID, IsArray, IsIn, IsObject, IsBoolean, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { PartialType } from '@nestjs/mapped-types';
+
+export class CreateSavedSearchDto {
+  @ApiProperty()
+  @IsObject()
+  filters: Record<string, unknown>;
+
+  @ApiPropertyOptional({ enum: ['instant', 'daily', 'weekly'] })
+  @IsOptional() @IsIn(['instant', 'daily', 'weekly'])
+  alertFrequency?: string;
+}
+
+export class CreatePropertyDto {
+  @ApiProperty({ enum: ['lettings', 'rental', 'rent', 'sale', 'commercial'] })
+  @IsIn(['lettings', 'rental', 'rent', 'sale', 'commercial'])
+  listingType: string;
+
+  @ApiProperty()
+  @IsString()
+  propertyType: string;
+
+  @ApiProperty()
+  @IsNumber() @Min(0)
+  bedrooms: number;
+
+  @ApiProperty()
+  @IsNumber() @Min(0)
+  bathrooms: number;
+
+  @ApiProperty()
+  @IsNumber()
+  price: number;
+
+  @ApiProperty()
+  @IsString()
+  currency: string;
+
+  @ApiProperty()
+  @IsString()
+  addressLine1: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  addressLine2?: string;
+
+  @ApiProperty()
+  @IsString()
+  city: string;
+
+  @ApiProperty()
+  @IsString()
+  postcode: string;
+
+  @ApiProperty()
+  @IsString()
+  countryCode: string;
+
+  @ApiProperty()
+  @IsNumber()
+  lat: number;
+
+  @ApiProperty()
+  @IsNumber()
+  lon: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  sqm?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  sqft?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  floor?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  totalFloors?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  yearBuilt?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  epcRating?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsArray() @IsString({ each: true })
+  features?: string[];
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsArray() @IsString({ each: true })
+  nearbyAmenities?: string[];
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  description?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  regionCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  agentId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  landlordId?: string;
+}
+
+export class UpdatePropertyDto extends PartialType(CreatePropertyDto) {}
+
+export class SaveVirtualTourDto {
+  @ApiProperty()
+  @IsString()
+  tourUrl: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  provider?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsObject()
+  metadata?: Record<string, unknown>;
+}

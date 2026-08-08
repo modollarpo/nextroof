@@ -1,0 +1,33 @@
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1mdeleting Resource Group "nextroof-staging-rg": the Resource Group still contains Resources.
+[31m│[0m [0m
+[31m│[0m [0mTerraform is configured to check for Resources within the Resource Group when deleting the Resource Group - and
+[31m│[0m [0mraise an error if nested Resources still exist to avoid unintentionally deleting these Resources.
+[31m│[0m [0m
+[31m│[0m [0mTerraform has detected that the following Resources still exist within the Resource Group:
+[31m│[0m [0m
+[31m│[0m [0m* `/subscriptions/CHANGE_ME/resourceGroups/nextroof-staging-rg/providers/Microsoft.ContainerService/managedClusters/test-aks-sc`
+[31m│[0m [0m* `/subscriptions/CHANGE_ME/resourceGroups/nextroof-staging-rg/providers/Microsoft.Network/privateDnsZones/nextroof-staging.private.postgres.database.azure.com`
+[31m│[0m [0m
+[31m│[0m [0mThis feature is intended to avoid the unintentional destruction of nested Resources provisioned through some
+[31m│[0m [0mother means (for example, an ARM Template Deployment) - as such you must either remove these Resources, or
+[31m│[0m [0mdisable this behaviour using the feature flag `prevent_deletion_if_contains_resources` within the `features`
+[31m│[0m [0mblock when configuring the Provider, for example:
+[31m│[0m [0m
+[31m│[0m [0mprovider "azurerm" {
+[31m│[0m [0m  features {
+[31m│[0m [0m    resource_group {
+[31m│[0m [0m      prevent_deletion_if_contains_resources = false
+[31m│[0m [0m    }
+[31m│[0m [0m  }
+[31m│[0m [0m}
+[31m│[0m [0m
+[31m│[0m [0mWhen that feature flag is set, Terraform will skip checking for any Resources within the Resource Group and
+[31m│[0m [0mdelete this using the Azure API directly (which will clear up any nested resources).
+[31m│[0m [0m
+[31m│[0m [0mMore information on the `features` block can be found in the documentation:
+[31m│[0m [0mhttps://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/guides/features-block
+[31m│[0m [0m[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m
+[31m╵[0m[0m

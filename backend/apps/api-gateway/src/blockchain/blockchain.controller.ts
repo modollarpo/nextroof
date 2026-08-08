@@ -1,0 +1,58 @@
+import { Controller, Get, Post, Body, Param, Query, UseGuards, Req, Inject } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import { firstValueFrom } from 'rxjs';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { BlockchainService } from './blockchain.service';
+
+@Controller('blockchain')
+@UseGuards(JwtAuthGuard, RolesGuard)
+export class BlockchainController {
+  constructor(
+    @Inject('BLOCKCHAIN_SERVICE') private readonly blockchainClient: ClientProxy,
+    private readonly blockchainService: BlockchainService,
+  ) {}
+
+  @Get('documents')
+  documents(
+    @Query('category') category?: string,
+    @Query('search') search?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsedLimit = limit ? parseInt(limit, 10) : undefined;
+    return this.blockchainService.listDocuments({
+      category,
+      search,
+      limit: Number.isFinite(parsedLimit) && parsedLimit! > 0 ? parsedLimit : 50,
+    });
+  }
+
+  @Post('anchor')
+  @Roles('agent','property_manager','admin','super_admin')
+  anchor(@Body() body: any, @Req() req: any) {
+    return firstValueFrom(this.blockchainClient.send({ cmd: 'blockchain.anchor' }, { ...body, submittedBy: req.user.id, agencyId: req.user.agencyId }));
+  }
+
+  @Get('property/:propertyId/anchors')
+  getAnchors(@Param('propertyId') id: string) { 
+    return firstValueFrom(this.blockchainClient.send({ cmd: 'blockchain.getPropertyAnchors' }, id));
+  }
+
+  @Post('verify/:anchorId')
+  @Roles('agent','property_manager','admin','super_admin')
+  verify(@Param('anchorId') id: string, @Req() req: any) {
+    return firstValueFrom(this.blockchainClient.send({ cmd: 'blockchain.verify' }, { anchorId: id, userId: req.user.id, ip: req.ip }));
+  }
+
+  @Get('lookup/:hash')
+  lookup(@Param('hash') hash: string) { 
+    return firstValueFrom(this.blockchainClient.send({ cmd: 'blockchain.lookup' }, hash));
+  }
+
+  @Post(':anchorId/revoke')
+  @Roles('agent','property_manager','admin','super_admin')
+  revoke(@Param('anchorId') id: string, @Body() body: { reason: string }, @Req() req: any) {
+    return firstValueFrom(this.blockchainClient.send({ cmd: 'blockchain.revoke' }, { anchorId: id, reason: body.reason, userId: req.user.id }));
+  }
+}

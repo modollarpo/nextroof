@@ -1,0 +1,161 @@
+## infra/helm/values.yaml — NextRoof canonical defaults (single backend + frontend)
+## Overridden per-environment by values-staging.yaml / values-production.yaml
+## and at runtime by scripts/deploy-azure.sh (--set global.acrLoginServer, backend.image.tag, ingress.apiHost, ingress.appHost, serviceAccount.workloadIdentityClientId, keyVault.name).
+
+global:
+  environment: staging
+  imageTag: latest
+  acrLoginServer: ""        # set by CI: <acrName>.azurecr.io
+  namespace: nextroof
+  tenantId: ""             # Azure AD tenant (for AKS Workload Identity)
+
+serviceAccount:
+  # Created by infra/k8s/azure/workload-identity.yaml (applied by deploy-azure.sh)
+  # so the AKS Workload Identity annotation lives in one place.
+  create: false
+  name: nextroof-backend-sa
+  workloadIdentityClientId: ""   # set at deploy time from the AKS managed identity
+
+api-gateway:
+  image:
+    repository: nextroof-api-gateway
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 2
+  port: 3000
+  env:
+    NODE_ENV: production
+    SERVICE_NAME: api-gateway
+    ALLOWED_ORIGINS: ""
+  resources:
+    requests: { cpu: "250m", memory: "512Mi" }
+    limits:   { cpu: "1000m", memory: "1Gi" }
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 75
+
+kiki-service:
+  image:
+    repository: nextroof-kiki-service
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  env:
+    NODE_ENV: production
+    SERVICE_NAME: kiki-service
+  probes:
+    enabled: false
+  resources:
+    requests: { cpu: "100m", memory: "256Mi" }
+    limits:   { cpu: "500m", memory: "512Mi" }
+
+blockchain-service:
+  image:
+    repository: nextroof-blockchain-service
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  env:
+    NODE_ENV: production
+    SERVICE_NAME: blockchain-service
+  probes:
+    enabled: false
+  resources:
+    requests: { cpu: "100m", memory: "256Mi" }
+    limits:   { cpu: "500m", memory: "512Mi" }
+
+payments-service:
+  image:
+    repository: nextroof-payments-service
+    tag: ""
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  env:
+    NODE_ENV: production
+    SERVICE_NAME: payments-service
+  probes:
+    enabled: false
+  resources:
+    requests: { cpu: "100m", memory: "256Mi" }
+    limits:   { cpu: "500m", memory: "512Mi" }
+
+frontend:
+  image:
+    repository: nextroof-frontend
+    tag: ""                  # defaults to global.imageTag
+    pullPolicy: IfNotPresent
+  replicaCount: 1
+  port: 3000
+  env:
+    NEXT_PUBLIC_API_URL: ""  # e.g. https://api.nextroof.co.uk/api/v1
+  resources:
+    requests: { cpu: "100m", memory: "256Mi" }
+    limits:   { cpu: "500m", memory: "512Mi" }
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  apiHost: ""                # set per env (e.g. api.nextroof.co.uk)
+  appHost: ""                # set per env (e.g. nextroof.co.uk)
+  tls:
+    enabled: true
+    secretName: nextroof-tls
+    clusterIssuer: letsencrypt-prod
+  annotations: {}
+
+externalSecrets:
+  enabled: true
+  secretStore: nextroof-azure-kv
+  refreshInterval: 1h
+  targetSecret: nextroof-backend-secrets
+  # remoteKey = the Azure Key Vault secret name (lowercase, dashes).
+  # These are created by: terraform (database-url, kafka-brokers, kafka-sasl-password)
+  # and by `deploy-azure.sh secrets` (from .env.deploy, lowercased/dashed).
+  secrets:
+    - secretKey: DATABASE_URL
+      remoteKey: database-url
+    - secretKey: REDIS_URL
+      remoteKey: redis-url
+    - secretKey: JWT_SECRET
+      remoteKey: jwt-secret
+    - secretKey: JWT_REFRESH_SECRET
+      remoteKey: jwt-refresh-secret
+    - secretKey: ENCRYPTION_KEY
+      remoteKey: encryption-key
+    - secretKey: KAFKA_BROKERS
+      remoteKey: kafka-brokers
+    - secretKey: KAFKA_SASL_PASSWORD
+      remoteKey: kafka-sasl-password
+    - secretKey: GOOGLE_CLIENT_SECRET
+      remoteKey: google-client-secret
+    - secretKey: STRIPE_SECRET_KEY
+      remoteKey: stripe-secret-key
+    - secretKey: STRIPE_WEBHOOK_SECRET
+      remoteKey: stripe-webhook-secret
+    - secretKey: ANTHROPIC_API_KEY
+      remoteKey: anthropic-api-key
+    - secretKey: AZURE_OPENAI_KEY
+      remoteKey: azure-openai-key
+    - secretKey: SENDGRID_API_KEY
+      remoteKey: sendgrid-api-key
+    - secretKey: TWILIO_AUTH_TOKEN
+      remoteKey: twilio-auth-token
+    - secretKey: MAPBOX_TOKEN
+      remoteKey: mapbox-token
+    - secretKey: OPENAI_API_KEY
+      remoteKey: openai-api-key
+    - secretKey: ONFIDO_API_TOKEN
+      remoteKey: onfido-api-token
+    - secretKey: PAYSTACK_SECRET_KEY
+      remoteKey: paystack-secret-key
+    - secretKey: FLUTTERWAVE_SECRET_KEY
+      remoteKey: flutterwave-secret-key
+    - secretKey: FLUTTERWAVE_PUBLIC_KEY
+      remoteKey: flutterwave-public-key

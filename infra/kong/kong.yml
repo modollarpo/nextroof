@@ -1,0 +1,354 @@
+_format_version: "3.0"
+_transform: true
+
+# ============================================================
+# NextRoof — Kong API Gateway Declarative Configuration
+# infra/kong/kong.yml
+# ============================================================
+
+# ── Services ──────────────────────────────────────────────────
+services:
+
+  - name: auth-service
+    url: http://auth-service:3000
+    connect_timeout: 5000
+    read_timeout: 10000
+    write_timeout: 10000
+    retries: 2
+
+  - name: crm-service
+    url: http://crm-service:3000
+    connect_timeout: 5000
+    read_timeout: 15000
+    write_timeout: 15000
+
+  - name: property-service
+    url: http://property-service:3000
+    connect_timeout: 5000
+    read_timeout: 10000
+    write_timeout: 10000
+
+  - name: payment-service
+    url: http://payment-service:3000
+    connect_timeout: 5000
+    read_timeout: 30000  # Longer for PSP calls
+    write_timeout: 30000
+
+  - name: contract-service
+    url: http://contract-service:3000
+    connect_timeout: 5000
+    read_timeout: 30000
+    write_timeout: 30000
+
+  - name: tenancy-service
+    url: http://tenancy-service:3000
+    connect_timeout: 5000
+    read_timeout: 10000
+    write_timeout: 10000
+
+  - name: kiki-service
+    url: http://kiki-service:3000
+    connect_timeout: 5000
+    read_timeout: 60000  # AI inference can be slow
+    write_timeout: 60000
+
+  - name: region-service
+    url: http://region-service:3000
+    connect_timeout: 3000
+    read_timeout: 5000
+    write_timeout: 5000
+
+  - name: contractor-service
+    url: http://contractor-service:3000
+    connect_timeout: 5000
+    read_timeout: 10000
+    write_timeout: 10000
+
+  - name: notification-service
+    url: http://notification-service:3000
+    connect_timeout: 3000
+    read_timeout: 10000
+    write_timeout: 10000
+
+  - name: marketplace-service
+    url: http://marketplace-service:3000
+    connect_timeout: 5000
+    read_timeout: 10000
+    write_timeout: 10000
+
+  - name: admin-service
+    url: http://admin-service:3000
+    connect_timeout: 5000
+    read_timeout: 30000
+    write_timeout: 30000
+
+  - name: frontend
+    url: http://frontend:3000
+    connect_timeout: 5000
+    read_timeout: 30000
+    write_timeout: 30000
+
+# ── Routes ────────────────────────────────────────────────────
+routes:
+
+  # Auth
+  - name: auth-public
+    service: auth-service
+    paths: ["/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/refresh"]
+    methods: ["POST"]
+    strip_path: false
+
+  - name: auth-protected
+    service: auth-service
+    paths: ["/api/v1/auth"]
+    strip_path: false
+
+  # Properties (public search + detail)
+  - name: properties-public
+    service: property-service
+    paths: ["/api/v1/properties/search", "/api/v1/properties/featured"]
+    methods: ["GET"]
+    strip_path: false
+
+  - name: properties-detail-public
+    service: property-service
+    paths: ["/api/v1/properties/~"]
+    methods: ["GET"]
+    strip_path: false
+
+  - name: properties-protected
+    service: property-service
+    paths: ["/api/v1/properties"]
+    strip_path: false
+
+  # CRM
+  - name: crm-routes
+    service: crm-service
+    paths: ["/api/v1/crm", "/api/v1/leads", "/api/v1/clients",
+            "/api/v1/viewings", "/api/v1/offers"]
+    strip_path: false
+
+  # Payments
+  - name: payments-routes
+    service: payment-service
+    paths: ["/api/v1/wallets", "/api/v1/payments", "/api/v1/virtual-cards"]
+    strip_path: false
+
+  # Payment webhooks (no JWT auth — signature-verified instead)
+  - name: payment-webhooks
+    service: payment-service
+    paths: ["/api/v1/payments/webhooks"]
+    methods: ["POST"]
+    strip_path: false
+
+  # Contracts
+  - name: contracts-routes
+    service: contract-service
+    paths: ["/api/v1/contracts"]
+    strip_path: false
+
+  # Tenancies
+  - name: tenancies-routes
+    service: tenancy-service
+    paths: ["/api/v1/tenancies"]
+    strip_path: false
+
+  # Kiki AI
+  - name: kiki-routes
+    service: kiki-service
+    paths: ["/api/v1/kiki"]
+    strip_path: false
+
+  # Region
+  - name: region-routes
+    service: region-service
+    paths: ["/api/v1/regions"]
+    methods: ["GET"]
+    strip_path: false
+
+  # Contractors
+  - name: contractor-routes
+    service: contractor-service
+    paths: ["/api/v1/contractors", "/api/v1/jobs"]
+    strip_path: false
+
+  # Notifications
+  - name: notification-routes
+    service: notification-service
+    paths: ["/api/v1/notifications"]
+    strip_path: false
+
+  # Marketplace
+  - name: marketplace-routes
+    service: marketplace-service
+    paths: ["/api/v1/marketplace"]
+    strip_path: false
+
+  # Marketplace webhooks (signature-verified)
+  - name: marketplace-webhooks
+    service: marketplace-service
+    paths: ["/api/v1/marketplace/webhooks"]
+    methods: ["POST"]
+    strip_path: false
+
+  # Admin (restricted)
+  - name: admin-routes
+    service: admin-service
+    paths: ["/api/v1/admin"]
+    strip_path: false
+
+  # Health (internal monitoring)
+  - name: health-route
+    service: auth-service
+    paths: ["/api/v1/health"]
+    methods: ["GET"]
+    strip_path: false
+
+  # Frontend (catch-all, lowest priority)
+  - name: frontend-route
+    service: frontend
+    paths: ["/"]
+    strip_path: false
+
+# ── Plugins (Global) ──────────────────────────────────────────
+plugins:
+
+  # CORS — global
+  - name: cors
+    config:
+      origins:
+        - https://nextroof.co.uk
+        - https://www.nextroof.co.uk
+        - https://app.nextroof.co.uk
+        - https://staging.nextroof.co.uk
+        - http://localhost:3000
+        - http://localhost:3001
+      methods:
+        - GET
+        - POST
+        - PATCH
+        - PUT
+        - DELETE
+        - OPTIONS
+      headers:
+        - Authorization
+        - Content-Type
+        - X-Region-Code
+        - X-Request-ID
+        - X-Agency-ID
+      exposed_headers:
+        - X-Region-Code
+        - X-Region-Currency
+        - X-Request-ID
+        - X-RateLimit-Remaining
+      credentials: true
+      max_age: 3600
+
+  # Request ID — global
+  - name: request-id
+    config:
+      header_name: X-Request-ID
+      generator: uuid#counter
+      echo_downstream: true
+
+  # Response transformer — global security headers
+  - name: response-transformer
+    config:
+      add:
+        headers:
+          - "X-Content-Type-Options: nosniff"
+          - "X-Frame-Options: DENY"
+          - "X-XSS-Protection: 1; mode=block"
+          - "Referrer-Policy: strict-origin-when-cross-origin"
+          - "Permissions-Policy: camera=(), microphone=(), geolocation=(self)"
+
+  # Standard rate limit — global
+  - name: rate-limiting
+    config:
+      minute: 300
+      hour: 5000
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+      redis_password: "${REDIS_PASSWORD}"
+      fault_tolerant: true
+      hide_client_headers: false
+
+  # IP restriction for admin routes
+  - name: ip-restriction
+    route: admin-routes
+    config:
+      allow:
+        - 10.0.0.0/8     # VPC internal
+        - 172.16.0.0/12  # Docker/K8s
+        - 127.0.0.1
+
+  # Stricter rate limit for auth endpoints
+  - name: rate-limiting
+    route: auth-public
+    config:
+      minute: 20
+      hour: 100
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+      redis_password: "${REDIS_PASSWORD}"
+      fault_tolerant: true
+
+  # No rate limit on public property search (CDN-cached)
+  - name: proxy-cache
+    route: properties-public
+    config:
+      response_code: [200]
+      request_method: ["GET"]
+      content_type: ["application/json"]
+      cache_ttl: 30
+      strategy: memory
+
+  # Stricter rate limit for payments
+  - name: rate-limiting
+    route: payments-routes
+    config:
+      minute: 60
+      hour: 500
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+      redis_password: "${REDIS_PASSWORD}"
+
+  # Stricter for Kiki (expensive AI calls)
+  - name: rate-limiting
+    route: kiki-routes
+    config:
+      minute: 30
+      hour: 200
+      policy: redis
+      redis_host: redis
+      redis_port: 6379
+      redis_password: "${REDIS_PASSWORD}"
+
+  # JWT validation (all protected routes)
+  - name: jwt
+    config:
+      key_claim_name: kid
+      claims_to_verify:
+        - exp
+        - nbf
+      uri_param_names: []
+      cookie_names: []
+      run_on_preflight: false
+
+  # Request size limit
+  - name: request-size-limiting
+    config:
+      allowed_payload_size: 10  # MB
+      size_unit: megabytes
+
+  # Prometheus metrics
+  - name: prometheus
+    config:
+      per_consumer: false
+      status_code_metrics: true
+      latency_metrics: true
+      bandwidth_metrics: true
+      upstream_health_metrics: true

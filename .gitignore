@@ -1,0 +1,65 @@
+# ── Secrets (NEVER commit) ────────────────────────────────────
+.env
+.env.*
+!.env.deploy.template
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# ── Node ──────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.yarn/cache
+.yarn/unplugged
+
+# ── Next.js ───────────────────────────────────────────────────
+frontend/.next/
+frontend/out/
+frontend/.vercel
+
+# ── Build outputs ─────────────────────────────────────────────
+dist/
+build/
+*.tsbuildinfo
+.turbo/
+
+# ── Terraform ─────────────────────────────────────────────────
+infra/terraform/**/.terraform/
+infra/terraform/**/*.tfstate
+infra/terraform/**/*.tfstate.*
+infra/terraform/**/*.tfplan
+!infra/terraform/**/.terraform.lock.hcl
+
+# ── Mobile ────────────────────────────────────────────────────
+mobile/.expo/
+mobile/android/
+mobile/ios/
+mobile/*.jks
+mobile/*.keystore
+
+# ── Test artefacts ────────────────────────────────────────────
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+e2e/results/
+
+# ── OS / IDE ──────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/settings.json
+*.swp
+
+# ── Helm secrets ─────────────────────────────────────────────
+infra/helm/secrets*.yaml
+
+# ── Secret provisioning scripts (may embed live credentials) ─
+scripts/patch-secret-azure.sh
+scripts/patch-secret-azure2.sh
+scripts/provision-secret.sh

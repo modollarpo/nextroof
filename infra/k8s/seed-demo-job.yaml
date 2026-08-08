@@ -1,0 +1,29 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: nextroof-seed-demo
+  namespace: nextroof-staging
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: nextroof-backend-sa
+      containers:
+      - name: seed
+        image: nextroofstagingacr.azurecr.io/nextroof-api-gateway:latest
+        command: ["node","dist/apps/api-gateway/scripts/seed-demo-data.js"]
+        env:
+        - name: FORCE_SEED
+          value: "1"
+        envFrom:
+        - secretRef:
+            name: nextroof-backend-secrets
+        resources:
+          requests: {cpu: 250m, memory: 512Mi}
+          limits: {cpu: 500m, memory: 1Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1001

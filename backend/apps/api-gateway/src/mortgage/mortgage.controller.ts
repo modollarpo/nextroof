@@ -1,0 +1,34 @@
+import { Controller, Get, Post, Body, Param, Query, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Roles } from '../common/decorators/roles.decorator';
+import { Public } from '../common/decorators/public.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { AgencyId } from '../common/decorators/agency-id.decorator';
+import { MortgageService } from './mortgage.service';
+import { AffordabilityDto, RequestDipDto } from './dto/mortgage.dto';
+
+@ApiTags('Mortgage') @ApiBearerAuth()
+@Controller('mortgage') @UseGuards(JwtAuthGuard, RolesGuard)
+export class MortgageController {
+  constructor(private readonly svc: MortgageService) {}
+
+  @Post('affordability') @Public()
+  affordability(@Body() dto: AffordabilityDto) { return this.svc.calculateAffordability(dto); }
+
+  @Get('products') @Public()
+  products(@Query('propertyValue') pv: string, @Query('depositAmount') dep: string, @Query('termYears') term: string) {
+    return this.svc.compareProducts({ propertyValue: +pv, depositAmount: +dep, termYears: term ? +term : 25 });
+  }
+
+  @Post('dip')
+  @Roles('tenant','buyer','investor','agent','admin','super_admin')
+  requestDip(@Body() dto: RequestDipDto, @CurrentUser('sub') uid: string, @AgencyId() agencyId: string) {
+    return this.svc.requestDip(uid, agencyId, dto);
+  }
+
+  @Get('dip/:id')
+  @Roles('tenant','buyer','investor','agent','admin','super_admin')
+  getDip(@Param('id') id: string) { return this.svc.getDip(id); }
+}

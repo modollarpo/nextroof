@@ -1,0 +1,30 @@
+# ============================================================
+# NextRoof — Helm Azure overrides
+# infra/helm/values-azure.yaml
+#
+# Selected by scripts/deploy-azure.sh when no values-<env>.yaml exists.
+# (staging/production both have dedicated files, so this is the fallback.)
+#
+# Runtime values (acrLoginServer, ingress hosts, workload identity client id)
+# are injected via --set by the deploy script; left blank here.
+# ============================================================
+
+global:
+  cloudProvider: azure
+  acrLoginServer: ""
+  namespace: nextroof
+
+serviceAccount:
+  create: false
+  name: nextroof-backend-sa
+  workloadIdentityClientId: ""
+
+ingress:
+  className: nginx
+  tls:
+    clusterIssuer: letsencrypt-prod
+
+externalSecrets:
+  enabled: true
+  secretStore: nextroof-azure-kv
+  targetSecret: nextroof-backend-secrets

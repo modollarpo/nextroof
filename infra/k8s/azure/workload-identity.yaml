@@ -1,0 +1,42 @@
+# ============================================================
+# NextRoof — AKS Workload Identity patch
+# infra/k8s/azure/workload-identity.yaml
+#
+# Replaces the GKE annotation:
+#   iam.gke.io/gcp-service-account: nextroof-backend@PROJECT.iam.gserviceaccount.com
+#
+# With the AKS equivalent:
+#   azure.workload.identity/client-id: <managed-identity-client-id>
+#
+# Applied automatically by the Azure CI/CD pipeline (deploy-azure.yml)
+# when CLOUD_PROVIDER=azure.
+# ============================================================
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nextroof-backend-sa
+  namespace: ${NAMESPACE}
+  annotations:
+    # AKS Workload Identity — pods get Azure AD token, no secret files
+    azure.workload.identity/client-id: "${AZURE_WORKLOAD_IDENTITY_CLIENT_ID}"
+    azure.workload.identity/tenant-id: "${AZURE_TENANT_ID}"
+  labels:
+    azure.workload.identity/use: "true"
+---
+# Federated credential binding — ties the K8s SA to the Azure Managed Identity.
+# Terraform (azure-main.tf) creates the azurerm_federated_identity_credential
+# "nextroof-<env>-backend-federated" against the AKS identity
+# "nextroof-<env>-aks-identity" with subject
+# system:serviceaccount:<namespace>:nextroof-backend-sa. No manual az step required.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nextroof-cloud-config
+  namespace: ${NAMESPACE}
+data:
+  CLOUD_PROVIDER: "azure"
+  AZURE_TENANT_ID: "${AZURE_TENANT_ID}"
+  AZURE_KEY_VAULT_URI: "${AZURE_KEY_VAULT_URI}"
+  AZURE_STORAGE_CONTAINER: "nextroof-documents"
+  CONTRACTS_BUCKET: "nextroof-documents"
+  IMAGE_BUCKET: "nextroof-media"

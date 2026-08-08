@@ -1,0 +1,221 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextroof-api-gateway
+  namespace: nextroof-staging
+  labels:
+    app: nextroof-api-gateway
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nextroof-api-gateway
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: nextroof-api-gateway
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: api-gateway
+          image: nextroofstagingacr.azurecr.io/nextroof-api-gateway:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            - name: SERVICE_NAME
+              value: "api-gateway"
+            - name: ALLOWED_ORIGINS
+              value: "https://staging.nextroof.co.uk,https://www.staging.nextroof.co.uk"
+          envFrom:
+            - secretRef:
+                name: nextroof-backend-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nextroof-api-gateway
+  namespace: nextroof-staging
+  labels:
+    app: nextroof-api-gateway
+spec:
+  selector:
+    app: nextroof-api-gateway
+  ports:
+    - port: 80
+      targetPort: 3000
+      name: http
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextroof-kiki-service
+  namespace: nextroof-staging
+  labels:
+    app: nextroof-kiki-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nextroof-kiki-service
+  template:
+    metadata:
+      labels:
+        app: nextroof-kiki-service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: kiki-service
+          image: nextroofstagingacr.azurecr.io/nextroof-kiki-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: SERVICE_NAME
+              value: "kiki-service"
+            - name: REDIS_HOST
+              value: "nextroof-redis"
+            - name: REDIS_PORT
+              value: "6379"
+          envFrom:
+            - secretRef:
+                name: nextroof-backend-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextroof-blockchain-service
+  namespace: nextroof-staging
+  labels:
+    app: nextroof-blockchain-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nextroof-blockchain-service
+  template:
+    metadata:
+      labels:
+        app: nextroof-blockchain-service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: blockchain-service
+          image: nextroofstagingacr.azurecr.io/nextroof-blockchain-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: SERVICE_NAME
+              value: "blockchain-service"
+            - name: REDIS_HOST
+              value: "nextroof-redis"
+            - name: REDIS_PORT
+              value: "6379"
+          envFrom:
+            - secretRef:
+                name: nextroof-backend-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextroof-payments-service
+  namespace: nextroof-staging
+  labels:
+    app: nextroof-payments-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nextroof-payments-service
+  template:
+    metadata:
+      labels:
+        app: nextroof-payments-service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: payments-service
+          image: nextroofstagingacr.azurecr.io/nextroof-payments-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: SERVICE_NAME
+              value: "payments-service"
+            - name: REDIS_HOST
+              value: "nextroof-redis"
+            - name: REDIS_PORT
+              value: "6379"
+          envFrom:
+            - secretRef:
+                name: nextroof-backend-secrets
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      terminationGracePeriodSeconds: 30

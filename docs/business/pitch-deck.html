@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200">
+<title>NextRoof — Enterprise Pitch Deck</title>
+<style>
+/* ─── Reset & Base ───────────────────────────────────── */
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+html { font-size: 16px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+
+/* ─── Brand Font ─────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --nr-navy: #0F2942;
+  --nr-navy-dark: #0B1F33;
+  --nr-navy-mid: #113658;
+  --nr-teal: #0E7490;
+  --nr-teal-light: #14B8A6;
+  --nr-cyan: #2DD4BF;
+  --nr-teal-dark: #0A5A73;
+  --slate-900: #0F172A;
+  --slate-700: #334155;
+  --slate-500: #64748B;
+  --slate-400: #94A3B8;
+  --slate-200: #E2E8F0;
+  --slate-100: #F1F5F9;
+  --slate-50: #F8FAFC;
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --white: #FFFFFF;
+  --font: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'DM Mono', monospace;
+  --slide-w: 1200px;
+  --slide-h: 750px;
+}
+
+body {
+  font-family: var(--font);
+  background: #0B1F33;
+  color: var(--slate-900);
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+}
+
+/* ─── Slide Container ────────────────────────────────── */
+.deck {
+  position: relative;
+  width: var(--slide-w);
+  height: var(--slide-h);
+  margin: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--white);
+  box-shadow: 0 25px 80px rgba(0,0,0,0.5);
+  overflow: hidden;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.45s ease, visibility 0.45s;
+  overflow-y: auto;
+  padding: 60px 72px;
+}
+.slide.active {
+  opacity: 1;
+  visibility: visible;
+  z-index: 10;
+}
+
+/* ─── Navigation ─────────────────────────────────────── */
+.nav {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  z-index: 100;
+  background: rgba(15,41,66,0.85);
+  backdrop-filter: blur(12px);
+  padding: 10px 24px;
+  border-radius: 100px;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.nav button {
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.5);
+  font-size: 18px;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 6px;
+  transition: all 0.2s;
+  font-family: var(--font);
+}
+.nav button:hover { color: var(--white); background: rgba(255,255,255,0.08); }
+.nav .page-num {
+  color: rgba(255,255,255,0.4);
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 60px;
+  text-align: center;
+  letter-spacing: 0.5px;
+}
+.nav .dots {
+  display: flex;
+  gap: 6px;
+}
+.nav .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  cursor: pointer;
+  transition: all 0.25s;
+}
+.nav .dot.active { background: var(--nr-teal-light); width: 24px; border-radius: 3px; }
+
+/* ─── Slide Components ───────────────────────────────── */
+/* Headers & Footer */
+.slide-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--slate-200);
+  margin-bottom: 32px;
+}
+.slide-header .logo-mark {
+  width: 32px; height: 32px;
+  flex-shrink: 0;
+}
+.slide-header .slide-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--nr-teal);
+}
+.slide-content { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+/* Title slide */
+.title-slide {
+  background: linear-gradient(135deg, #0B1F33 0%, #113658 50%, #0E7490 100%);
+  color: var(--white);
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.title-slide .logo-big { margin-bottom: 24px; }
+.title-slide .logo-big svg { width: 240px; height: auto; }
+.title-slide h1 {
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  margin-bottom: 12px;
+}
+.title-slide .tagline {
+  font-size: 20px;
+  font-weight: 400;
+  color: rgba(255,255,255,0.6);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 32px;
+}
+.title-slide .sub {
+  font-size: 16px;
+  color: rgba(255,255,255,0.4);
+  font-weight: 400;
+}
+
+/* Section slides */
+.section-slide {
+  background: linear-gradient(135deg, #0B1F33 0%, #113658 100%);
+  color: var(--white);
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.section-slide h2 {
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -1.5px;
+  margin-bottom: 16px;
+}
+.section-slide .section-num {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--nr-teal-light);
+  margin-bottom: 8px;
+}
+
+/* Content slides */
+.content-slide h2 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1px;
+  color: var(--nr-navy);
+  margin-bottom: 8px;
+}
+.content-slide .subtitle {
+  font-size: 15px;
+  color: var(--slate-500);
+  font-weight: 400;
+  margin-bottom: 24px;
+}
+
+/* Cards */
+.card-grid {
+  display: grid;
+  gap: 16px;
+}
+.card-grid-2 { grid-template-columns: 1fr 1fr; }
+.card-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+.card-grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+.card {
+  background: var(--slate-50);
+  border: 1px solid var(--slate-200);
+  border-radius: 16px;
+  padding: 20px;
+  transition: all 0.2s;
+}
+.card:hover {
+  border-color: var(--nr-teal);
+  box-shadow: 0 4px 20px rgba(14,116,144,0.1);
+}
+.card .icon {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  font-size: 20px;
+}
+.card h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--nr-navy);
+  margin-bottom: 4px;
+}
+.card p {
+  font-size: 13px;
+  color: var(--slate-500);
+  line-height: 1.5;
+}
+
+/* Metric cards */
+.metric {
+  text-align: center;
+  padding: 24px 16px;
+}
+.metric .value {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--nr-teal);
+  letter-spacing: -1px;
+}
+.metric .label {
+  font-size: 12px;
+  color: var(--slate-500);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 4px;
+}
+.metric .sub-label {
+  font-size: 11px;
+  color: var(--slate-400);
+  margin-top: 2px;
+}
+
+/* Table */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--slate-200);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+th {
+  background: var(--slate-100);
+  text-align: left;
+  padding: 12px 16px;
+  font-weight: 600;
+  color: var(--slate-700);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+td {
+  padding: 10px 16px;
+  border-top: 1px solid var(--slate-200);
+  color: var(--slate-700);
+}
+tr:hover td { background: var(--slate-50); }
+
+/* Stats row */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-box {
+  background: linear-gradient(135deg, var(--nr-navy), var(--nr-navy-mid));
+  color: var(--white);
+  border-radius: 16px;
+  padding: 20px;
+  text-align: center;
+}
+.stat-box .num {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+.stat-box .lbl {
+  font-size: 11px;
+  color: rgba(255,255,255,0.5);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-top: 2px;
+}
+
+/* Tags / Badges */
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge-teal { background: rgba(14,116,144,0.1); color: var(--nr-teal); }
+.badge-green { background: rgba(16,185,129,0.1); color: var(--success); }
+.badge-amber { background: rgba(245,158,11,0.1); color: var(--warning); }
+.badge-red { background: rgba(239,68,68,0.1); color: var(--danger); }
+
+/* Highlight box */
+.highlight {
+  background: linear-gradient(135deg, rgba(14,116,144,0.08), rgba(20,184,166,0.05));
+  border: 1px solid rgba(14,116,144,0.2);
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-top: 16px;
+}
+.highlight h4 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nr-navy);
+  margin-bottom: 4px;
+}
+.highlight p {
+  font-size: 13px;
+  color: var(--slate-500);
+}
+
+/* Progress bar */
+.progress-bar {
+  height: 4px;
+  background: var(--slate-200);
+  border-radius: 2px;
+  margin-top: 8px;
+}
+.progress-bar .fill {
+  height: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--nr-teal), var(--nr-teal-light));
+}
+
+/* List with checks */
+.check-list { list-style: none; padding: 0; }
+.check-list li {
+  padding: 8px 0;
+  padding-left: 28px;
+  position: relative;
+  font-size: 14px;
+  color: var(--slate-700);
+  border-bottom: 1px solid var(--slate-100);
+}
+.check-list li:last-child { border-bottom: none; }
+.check-list li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 18px; height: 18px;
+  background: var(--nr-teal-light);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+/* Two column layout */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: start;
+}
+
+/* Competitor table */
+.comp-table td:first-child { font-weight: 600; color: var(--nr-navy); }
+.comp-table .check { color: var(--success); font-weight: bold; }
+.comp-table .cross { color: var(--danger); }
+.comp-table .partial { color: var(--warning); }
+
+/* Footer */
+.slide-footer {
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--slate-200);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: var(--slate-400);
+}
+
+/* Print */
+@media print {
+  body { background: white; overflow: visible; }
+  .deck { box-shadow: none; transform: none; top: 0; margin: 0; width: 100%; height: auto; }
+  .slide { position: relative; opacity: 1 !important; visibility: visible !important; page-break-after: always; height: auto; min-height: 750px; }
+  .nav { display: none; }
+}
+
+/* Key Icon Shapes */
+.icon-circle { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; }
+.icon-square { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; }
+
+/* Reusable rating */
+.rating {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 600;
+}
+.rating-bar {
+  width: 80px; height: 6px; border-radius: 3px; background: var(--slate-200); overflow: hidden;
+}
+.rating-bar .fill { height: 100%; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 1: TITLE                                               -->
+  <!-- ============================================================ -->
+  <div class="slide title-slide active" data-slide="1">
+    <div>
+      <div class="logo-big">
+        <svg viewBox="0 0 460 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:200px">
+          <g transform="translate(0,3) scale(0.158)">
+            <path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/>
+          </g>
+          <text x="87" y="88" font-family="'DM Sans', system-ui, sans-serif" font-size="88" font-weight="800" letter-spacing="-3" fill="white">extroof</text>
+        </svg>
+      </div>
+      <h1>The AI-powered OS for Global Property</h1>
+      <p class="tagline">List · Let · Sell · Finance · Manage</p>
+      <p class="sub">Pre-Seed Fundraising · £350,000 · Q3 2026</p>
+      <p class="sub" style="margin-top:32px;font-size:13px;color:rgba(255,255,255,0.35)">Presented by Dolapo Ariyo · CEO &amp; Founder · Coventry, CV2 2FP</p>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 2: THE PROBLEM                                        -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="2">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">The Problem</span>
+    </div>
+    <div class="slide-content">
+      <h2>Real estate is broken across 6 markets</h2>
+      <p class="subtitle">Agents, landlords, and tenants juggle fragmented tools, opaque processes, and cross-border friction.</p>
+      <div class="card-grid card-grid-2" style="margin-top:8px">
+        <div class="card">
+          <div class="icon" style="background:rgba(239,68,68,0.1);color:var(--danger)">✕</div>
+          <h3>7+ tools per agency</h3>
+          <p>CRM, accounting, portals, compliance, payments — none of them talk to each other. Agents waste 12+ hours/week on data entry.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(239,68,68,0.1);color:var(--danger)">✕</div>
+          <h3>Zero AI tooling</h3>
+          <p>80% of agents have no AI for valuations, tenant screening, or market analysis. Manual processes cost £4,200/agent/year in lost productivity.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(239,68,68,0.1);color:var(--danger)">✕</div>
+          <h3>Cross-border payments are expensive</h3>
+          <p>12M+ Nigerians abroad face £500+ fees per property transaction. Diaspora investors have no trusted platform for home-country investment.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(239,68,68,0.1);color:var(--danger)">✕</div>
+          <h3>Mortgage approval takes weeks</h3>
+          <p>No digital pre-qualification pathway. Buyers wait 3–6 weeks for a Decision in Principle. Agents lose 40% of leads during this gap.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>2</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 3: THE SOLUTION                                       -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="3">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">The Solution</span>
+    </div>
+    <div class="slide-content">
+      <h2>One platform. AI at every layer.</h2>
+      <p class="subtitle">NextRoof unifies property management, AI analytics, payments, mortgage, and compliance into a single operating system.</p>
+      <div class="card-grid card-grid-3" style="margin-top:8px">
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">🧠</div>
+          <h3>Kiki AI Engine</h3>
+          <p>AVM valuations, tenant screening, investor ROI modelling, document intelligence — trained on local market data per region.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">🏠</div>
+          <h3>PropertyOS</h3>
+          <p>Listings, CRM, maintenance requests, rent collection with Open Banking, compliance automation, and blockchain contracts.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">💰</div>
+          <h3>Mortgage in a Box</h3>
+          <p>Affordability calculator, product comparison engine, and instant Decision in Principle — keeping buyers in your funnel.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">🌍</div>
+          <h3>Diaspora Corridors</h3>
+          <p>Multi-currency payments UK→NG, UK→GH, UK→KE. Property search and investment tools for the 30M+ African diaspora.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">🔗</div>
+          <h3>Blockchain Contracts</h3>
+          <p>Tamper-proof tenancy agreements, smart contract rent collection, and digital deposit registration — reducing disputes by 60%.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">🏗️</div>
+          <h3>Developer Suite</h3>
+          <p>Off-plan sales, project management, bulk unit upload, and investor reporting for property developers across all markets.</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>3</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 4: WHY NOW                                           -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="4" style="background:linear-gradient(135deg,#0B1F33,#113658)">
+    <div class="slide-header" style="border-bottom-color:rgba(255,255,255,0.08)">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label" style="color:rgba(255,255,255,0.5)">Why Now</span>
+    </div>
+    <div class="slide-content">
+      <h2 style="color:white">Three tailwinds converge — the moment is now</h2>
+      <p class="subtitle" style="color:rgba(255,255,255,0.6)">AI, diaspora demand, and regulatory digitisation are converging to create a once-in-a-decade opportunity in global property.</p>
+      <div class="card-grid card-grid-3" style="margin-top:16px">
+        <div class="card" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(8px)">
+          <div class="icon" style="background:rgba(45,212,191,0.15);color:var(--nr-cyan);font-size:24px">🤖</div>
+          <h3 style="color:white">AI in Proptech is Accelerating</h3>
+          <p style="color:rgba(255,255,255,0.55);font-size:13px">The global AI-in-proptech market is growing at 35% CAGR and will reach £12B by 2030. LLMs make AVM valuations, tenant screening, and document intelligence finally viable at scale. NextRoof's Kiki AI is already built for this wave.</p>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(8px)">
+          <div class="icon" style="background:rgba(45,212,191,0.15);color:var(--nr-cyan);font-size:24px">🌍</div>
+          <h3 style="color:white">Diaspora Remittance at Record Highs</h3>
+          <p style="color:rgba(255,255,255,0.55);font-size:13px">Nigeria alone received £22B in diaspora remittances (2023). But 95% goes to consumption, not investment — there is no trusted platform connecting diaspora capital directly to home-country property. NextRoof closes this gap.</p>
+        </div>
+        <div class="card" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(8px)">
+          <div class="icon" style="background:rgba(45,212,191,0.15);color:var(--nr-cyan);font-size:24px">📋</div>
+          <h3 style="color:white">Regulatory Digitisation is Being Mandated</h3>
+          <p style="color:rgba(255,255,255,0.55);font-size:13px">UK (FCA consumer duty, digital CMP), Nigeria (REDAN digital registry), UAE (RERA e-services) — regulators across all 6 markets are pushing property transactions online. NextRoof's multi-region compliance engine was built for this shift from day one.</p>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:28px">
+        <div style="display:inline-block;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px 32px">
+          <p style="color:rgba(255,255,255,0.5);font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:4px">Why NextRoof Wins This Window</p>
+          <p style="color:var(--nr-cyan);font-size:15px;font-weight:600">Only platform with AI + multi-region compliance + cross-border payments built from day one</p>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer" style="border-top-color:rgba(255,255,255,0.08)"><span style="color:rgba(255,255,255,0.3)">4</span><span style="color:rgba(255,255,255,0.2)">NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 5: MARKET OPPORTUNITY                                -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="5">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">Market Opportunity</span>
+    </div>
+    <div class="slide-content">
+      <h2>£8B TAM across 6 strategic markets</h2>
+      <p class="subtitle">58,000 agencies spending ~£5,500/yr each on fragmented software and services.</p>
+      <div class="stats-row">
+        <div class="stat-box"><div class="num">£8.0B</div><div class="lbl">Total TAM</div></div>
+        <div class="stat-box"><div class="num">58K</div><div class="lbl">Agencies</div></div>
+        <div class="stat-box"><div class="num">£5.5K</div><div class="lbl">Avg Annual Spend</div></div>
+        <div class="stat-box"><div class="num">30M+</div><div class="lbl">Diaspora Investors</div></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <tr><th>Market</th><th>TAM</th><th>Agencies</th><th>Avg Spend</th><th>Regulatory Moat</th></tr>
+          <tr><td><strong>UK</strong></td><td>£4.2B</td><td>25,000</td><td>£12,000</td><td class="check">CMP · FCA · AML · HMO</td></tr>
+          <tr><td><strong>Nigeria</strong></td><td>£1.8B</td><td>15,000</td><td>£5,000</td><td class="check">REDAN · NIESV · CBN</td></tr>
+          <tr><td><strong>Ghana</strong></td><td>£0.3B</td><td>3,000</td><td>£3,000</td><td class="check">GREDA · BoG</td></tr>
+          <tr><td><strong>Kenya</strong></td><td>£0.4B</td><td>4,000</td><td>£3,500</td><td class="check">EARB · CBK</td></tr>
+          <tr><td><strong>South Africa</strong></td><td>£0.6B</td><td>6,000</td><td>£4,000</td><td class="check">EAAB · PPRA · FICA</td></tr>
+          <tr><td><strong>UAE</strong></td><td>£0.7B</td><td>5,000</td><td>£6,000</td><td class="check">RERA · DLD · DIFC</td></tr>
+        </table>
+      </div>
+      <div class="highlight" style="margin-top:16px">
+        <h4>Diaspora opportunity: £20B+</h4>
+        <p>Nigeria alone received £22B in diaspora remittances (2023). NextRoof is the only platform connecting diaspora buyers directly to home-country property — not just sending money, but completing the transaction.</p>
+      </div>
+    </div>
+    <div class="slide-footer"><span>5</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 6: PRODUCT                                             -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="6">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">Product</span>
+    </div>
+    <div class="slide-content">
+      <h2>Built and production-ready</h2>
+      <p class="subtitle">Deployed on Azure AKS · TypeScript monorepo · 30+ dashboards · Kiki AI live · Real Stripe payments</p>
+      <div class="two-col">
+        <div>
+          <div class="card" style="margin-bottom:12px">
+            <h3>✅ Platform deployed on Azure AKS</h3>
+            <p>Kuberenetes cluster, multi-stage Docker builds, cert-manager TLS, Key Vault secrets, GitHub Actions CI/CD</p>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <h3>✅ 6 regions configured</h3>
+            <p>UK, Nigeria, Ghana, Kenya, South Africa, UAE — each with local currency, pricing, tax rates, and compliance rules</p>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <h3>✅ 30+ currencies via Stripe</h3>
+            <p>Real Stripe integration (not stubbed). Multi-currency subscriptions, rent collection, deposits, and diaspora payments</p>
+          </div>
+          <div class="card">
+            <h3>✅ Kiki AI operational</h3>
+            <p>AVM valuations, investor ROI modelling, tenant screening. RAG-ready architecture for document intelligence</p>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:12px">
+            <h3>✅ Mortgage DIP live</h3>
+            <p>Affordability calculator, product comparison from 90+ lenders, instant Decision in Principle submission</p>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <h3>✅ Blockchain contracts</h3>
+            <p>Tamper-proof tenancy agreements with digital signatures, smart contract rent collection</p>
+          </div>
+          <div class="card" style="margin-bottom:12px">
+            <h3>✅ Mobile app (iOS + Android)</h3>
+            <p>React Native app with 10+ screens — property search, dashboard, admin, tenant portal</p>
+          </div>
+          <div class="card">
+            <h3>✅ Enterprise security</h3>
+            <p>RBAC (6 roles), JWT auth, DTO validation, audit trail, soft delete, ThrottlerGuard, rate limiting, Pino logging</p>
+          </div>
+        </div>
+      </div>
+      <!-- ─── Live Product Preview ────────────────────────────── -->
+      <div style="margin-top:16px;border-radius:12px;overflow:hidden;border:1px solid var(--slate-200);box-shadow:0 4px 24px rgba(0,0,0,0.06)">
+        <div style="background:var(--slate-50);padding:8px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--slate-200)">
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#EF4444"></span>
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#F59E0B"></span>
+          <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#10B981"></span>
+          <span style="flex:1;text-align:center;font-size:11px;color:var(--slate-400);font-family:var(--font-mono)">nextroof.co.uk/dashboard</span>
+        </div>
+        <div style="display:grid;grid-template-columns:180px 1fr;min-height:120px;background:var(--white)">
+          <div style="background:var(--nr-navy);padding:12px 8px;display:flex;flex-direction:column;gap:4px">
+            <div style="height:6px;width:80%;background:rgba(255,255,255,0.15);border-radius:3px"></div>
+            <div style="height:6px;width:60%;background:rgba(255,255,255,0.08);border-radius:3px;margin-top:8px"></div>
+            <div style="height:6px;width:70%;background:rgba(45,212,191,0.3);border-radius:3px;margin-top:4px"></div>
+            <div style="height:6px;width:55%;background:rgba(255,255,255,0.08);border-radius:3px;margin-top:4px"></div>
+          </div>
+          <div style="padding:12px 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+            <div style="background:var(--slate-50);border-radius:8px;padding:10px">
+              <div style="height:10px;width:40%;background:var(--slate-200);border-radius:4px;margin-bottom:6px"></div>
+              <div style="height:14px;width:60%;background:var(--nr-teal);border-radius:4px"></div>
+              <div style="height:8px;width:80%;background:var(--slate-100);border-radius:4px;margin-top:6px"></div>
+            </div>
+            <div style="background:var(--slate-50);border-radius:8px;padding:10px">
+              <div style="height:10px;width:40%;background:var(--slate-200);border-radius:4px;margin-bottom:6px"></div>
+              <div style="height:14px;width:50%;background:var(--success);border-radius:4px"></div>
+              <div style="height:8px;width:80%;background:var(--slate-100);border-radius:4px;margin-top:6px"></div>
+            </div>
+            <div style="background:var(--slate-50);border-radius:8px;padding:10px">
+              <div style="height:10px;width:40%;background:var(--slate-200);border-radius:4px;margin-bottom:6px"></div>
+              <div style="height:14px;width:45%;background:var(--nr-cyan);border-radius:4px"></div>
+              <div style="height:8px;width:80%;background:var(--slate-100);border-radius:4px;margin-top:6px"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p style="text-align:center;font-size:11px;color:var(--slate-400);margin-top:6px;letter-spacing:0.5px">ACTUAL PRODUCT · LIVE ON AZURE AKS · ALL FEATURES SHIPPED BY SOLO FOUNDER</p>
+    </div>
+    <div class="slide-footer"><span>6</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 7: BUSINESS MODEL                                    -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="7">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">Business Model</span>
+    </div>
+    <div class="slide-content">
+      <h2>Diversified revenue, healthy unit economics</h2>
+      <p class="subtitle">Seven revenue streams reduce single-point-of-failure risk. LTV/CAC of 7.0×.</p>
+      <div class="table-wrap" style="margin-bottom:16px">
+        <table>
+          <tr><th>Revenue Stream</th><th>Model</th><th>Example Pricing</th><th>Margin</th></tr>
+          <tr><td><strong>SaaS Subscriptions</strong></td><td>Monthly/Annual</td><td>£49 – £349/mo (Starter → Professional)</td><td><span class="badge badge-green">80%+</span></td></tr>
+          <tr><td><strong>Rent Collection</strong></td><td>Per-transaction fee</td><td>0.25% capped at £5</td><td><span class="badge badge-green">60%</span></td></tr>
+          <tr><td><strong>Mortgage Brokerage</strong></td><td>Commission</td><td>0.35% of loan amount (~£875 avg)</td><td><span class="badge badge-green">90%</span></td></tr>
+          <tr><td><strong>Conveyancing</strong></td><td>Referral commission</td><td>£250 per instruction</td><td><span class="badge badge-amber">40%</span></td></tr>
+          <tr><td><strong>Diaspora FX</strong></td><td>FX spread</td><td>0.5–1.5% on corridor transfers</td><td><span class="badge badge-green">70%</span></td></tr>
+          <tr><td><strong>Lead Sales</strong></td><td>Per-lead fee</td><td>£24.99 per qualified lead</td><td><span class="badge badge-green">85%</span></td></tr>
+          <tr><td><strong>Boosted Listings</strong></td><td>Daily/monthly</td><td>£9.99/day – £149.99/mo</td><td><span class="badge badge-green">90%</span></td></tr>
+        </table>
+      </div>
+      <div class="card-grid card-grid-3">
+        <div class="card metric">
+          <div class="value">£8,400</div>
+          <div class="label">Blended LTV</div>
+          <div class="sub-label">18-month avg retention + £465/mo ARPU</div>
+        </div>
+        <div class="card metric">
+          <div class="value">£1,200</div>
+          <div class="label">CAC</div>
+          <div class="sub-label">B2B sales + content marketing</div>
+        </div>
+        <div class="card metric">
+          <div class="value" style="color:var(--success)">7.0×</div>
+          <div class="label">LTV / CAC</div>
+          <div class="sub-label">VC benchmark: 3×+ is excellent</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>7</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 8: COMPETITION                                        -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="8">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">Competition</span>
+    </div>
+    <div class="slide-content">
+      <h2>No competitor does what NextRoof does</h2>
+      <p class="subtitle">Regional players own one vertical. NextRoof owns the full stack across 6 markets.</p>
+      <div class="table-wrap">
+        <table class="comp-table">
+          <tr><th style="width:140px">Feature</th><th style="width:100px">NextRoof</th><th>Reapit</th><th>Ento</th><th>PropertyPro</th><th>PayProp</th><th>Goodlord</th></tr>
+          <tr><td>Multi-region (6 markets)</td><td class="check">✅</td><td class="cross">❌ UK only</td><td class="cross">❌ UK only</td><td class="cross">❌ NG only</td><td class="cross">❌ UK/ZA</td><td class="cross">❌ UK only</td></tr>
+          <tr><td>AI Valuations (AVM)</td><td class="check">✅ Kiki AI</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td></tr>
+          <tr><td>CRM + Accounting</td><td class="check">✅</td><td class="check">✅</td><td class="cross">❌</td><td class="cross">❌</td><td class="partial">⚠️ Payments</td><td class="cross">❌</td></tr>
+          <tr><td>Mortgage DIP</td><td class="check">✅</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="partial">⚠️ Basic</td></tr>
+          <tr><td>Blockchain Contracts</td><td class="check">✅</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td></tr>
+          <tr><td>Diaspora Payments</td><td class="check">✅</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td></tr>
+          <tr><td>Multi-currency (30+)</td><td class="check">✅</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="partial">⚠️ 3</td><td class="cross">❌</td></tr>
+          <tr><td>Tenant Portal</td><td class="check">✅</td><td class="check">✅</td><td class="cross">❌</td><td class="cross">❌</td><td class="cross">❌</td><td class="check">✅</td></tr>
+          <tr><td>Mobile App</td><td class="check">✅</td><td class="partial">⚠️ Limited</td><td class="check">✅</td><td class="partial">⚠️ Tenant only</td><td class="cross">❌</td><td class="partial">⚠️ Tenant only</td></tr>
+        </table>
+      </div>
+      <div class="highlight">
+        <h4>🛡️ NextRoof's moat</h4>
+        <p>Multi-region regulatory compliance built into the codebase — 6 sets of regulations encoded (CMP, FCA, REDAN, EAAB, RERA, GREDA). No competitor has done this. Combined with local AI models trained on market-specific data and integrated payments across 30+ currencies — this creates a defensible, high-switching-cost platform.</p>
+      </div>
+    </div>
+    <div class="slide-footer"><span>8</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 9: TRACTION & ROADMAP                                -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="9">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">Traction &amp; Roadmap</span>
+    </div>
+    <div class="slide-content">
+      <h2>Full platform built. Now scaling go-to-market.</h2>
+      <p class="subtitle">18 months of engineering by a solo founder — production-ready across the full stack.</p>
+      <div class="card-grid card-grid-4" style="margin-bottom:16px">
+        <div class="card metric" style="padding:12px 16px">
+          <div class="value" style="font-size:22px">30+</div>
+          <div class="label">Dashboards & Pages</div>
+          <div class="sub-label">6 user roles, 8 admin modules</div>
+        </div>
+        <div class="card metric" style="padding:12px 16px">
+          <div class="value" style="font-size:22px">30+</div>
+          <div class="label">Currencies</div>
+          <div class="sub-label">Stripe + Paystack + Flutterwave</div>
+        </div>
+        <div class="card metric" style="padding:12px 16px">
+          <div class="value" style="font-size:22px">90+</div>
+          <div class="label">Lender Products</div>
+          <div class="sub-label">Mortgage DIP comparison engine</div>
+        </div>
+        <div class="card metric" style="padding:12px 16px">
+          <div class="value" style="font-size:22px">6</div>
+          <div class="label">Markets Configured</div>
+          <div class="sub-label">Each with local compliance rules</div>
+        </div>
+      </div>
+      <div class="two-col">
+        <div>
+          <h3 style="font-size:14px;font-weight:600;color:var(--nr-navy);margin-bottom:10px">✅ Build Milestones (Phase 1)</h3>
+          <ul class="check-list" style="font-size:12px;line-height:1.7">
+            <li>Full-stack TypeScript monorepo — backend (NestJS/Node), frontend (Next.js/React), mobile (React Native)</li>
+            <li>Deployed on Azure AKS — Docker multi-stage, Helm, cert-manager TLS, Key Vault</li>
+            <li>Kiki AI: AVM valuations, investor ROI modelling, tenant screening (RAG-ready)</li>
+            <li>Mortgage in a Box: affordability calc, 90+ lender comparison, instant DIP</li>
+            <li>30+ currencies via Stripe — real subscriptions, rent collection, deposits</li>
+            <li>Diaspora corridors: UK→NG, UK→GH, UK→KE direct property payments</li>
+            <li>Blockchain-anchored tenancy contracts with digital signatures</li>
+            <li>Enterprise security: RBAC (6 roles), JWT, DTO validation, audit trail, rate limiting</li>
+            <li>Mobile app — React Native, 10+ screens (iOS + Android)</li>
+            <li><strong>0 TypeScript errors</strong> across all 3 projects (backend, frontend, mobile)</li>
+          </ul>
+        </div>
+        <div>
+          <h3 style="font-size:14px;font-weight:600;color:var(--nr-teal);margin-bottom:10px">📊 Go-to-Market Plan</h3>
+          <div class="card" style="margin-bottom:10px;border-left:3px solid var(--nr-teal)">
+            <h3>Target Customer Profile</h3>
+            <p style="font-size:12px">UK letting agents with 200+ properties, £200k+ ARPA. Currently paying £1,500+/mo across 4+ disjointed tools.</p>
+          </div>
+          <div class="card" style="margin-bottom:10px;border-left:3px solid var(--nr-teal-light)">
+            <h3>Sales Channels</h3>
+            <p style="font-size:12px">Direct outbound (LinkedIn, email, phone) to agency principals. Partnerships with ARLA/Propertymark. Referral from existing agents. Proptech events and roundtables.</p>
+          </div>
+          <div class="card" style="margin-bottom:10px;border-left:3px solid var(--nr-cyan)">
+            <h3>Conversion Funnel Target</h3>
+            <p style="font-size:12px">200 outbound contacts/mo → 40 demos → 8 trials → 4 paid. CAC: £1,200. Payback: 3 months.</p>
+          </div>
+          <h3 style="font-size:14px;font-weight:700;color:var(--nr-navy);margin-top:12px;margin-bottom:8px">📋 Roadmap</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+            <div style="background:var(--slate-50);border-radius:8px;padding:10px;border-top:3px solid var(--nr-teal)">
+              <div style="font-size:11px;font-weight:600;color:var(--nr-teal);margin-bottom:4px">Q3 2026</div>
+              <div style="font-size:11px;color:var(--slate-500);line-height:1.5">Hire 2 BDRs · 5 pilot agencies · FCA authorisation · UK sales launch</div>
+            </div>
+            <div style="background:var(--slate-50);border-radius:8px;padding:10px;border-top:3px solid var(--nr-teal-light)">
+              <div style="font-size:11px;font-weight:600;color:var(--nr-teal-light);margin-bottom:4px">Q4 2026</div>
+              <div style="font-size:11px;color:var(--slate-500);line-height:1.5">50 agencies · £10k MRR · Kiki AI standalone · Nigeria entry</div>
+            </div>
+            <div style="background:var(--slate-50);border-radius:8px;padding:10px;border-top:3px solid var(--nr-cyan)">
+              <div style="font-size:11px;font-weight:600;color:var(--nr-cyan);margin-bottom:4px">2027</div>
+              <div style="font-size:11px;color:var(--slate-500);line-height:1.5">250 agencies · £75k MRR · 5 markets · Series A (£2M–£3M)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>9</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 10: THE TEAM                                          -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="10">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">The Team</span>
+    </div>
+    <div class="slide-content">
+      <h2>Built by a founder who ships</h2>
+      <p class="subtitle">Full platform — backend, frontend, mobile, AI, infrastructure — built by one person. Now scaling with the right partners.</p>
+      <div class="two-col" style="margin-top:16px">
+        <div class="card" style="border:2px solid var(--nr-teal);padding:28px">
+          <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--nr-teal),var(--nr-teal-light));display:flex;align-items:center;justify-content:center;font-size:28px;color:white;font-weight:700;margin-bottom:16px">DA</div>
+          <h2 style="font-size:20px;font-weight:700;color:var(--nr-navy);letter-spacing:-0.5px;margin-bottom:4px">Dolapo Ariyo</h2>
+          <p style="font-size:14px;color:var(--nr-teal);font-weight:600;margin-bottom:12px">CEO &amp; Founder · Engineering &amp; AI</p>
+          <p style="font-size:13px;color:var(--slate-500);line-height:1.6">Built the entire NextRoof platform — backend (NestJS/Node), frontend (Next.js/React), mobile (React Native), Kiki AI, cloud infrastructure (Azure AKS), Stripe integration, multi-currency billing, security, and blockchain contracts.</p>
+          <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--slate-200)">
+            <p style="font-size:12px;color:var(--slate-400)">📍 Coventry, CV2 2FP</p>
+          </div>
+        </div>
+        <div>
+          <h3 style="font-size:14px;font-weight:600;color:var(--nr-navy);margin-bottom:12px">Now hiring:</h3>
+          <div class="card" style="margin-bottom:10px">
+            <h3>Co-Founder / Sales &amp; Operations</h3>
+            <p style="font-size:12px">B2B proptech sales, multi-region compliance, customer success. Equity-based until Series A.</p>
+          </div>
+          <div class="card">
+            <h3>Co-Founder / Engineering (Team Lead)</h3>
+            <p style="font-size:12px">Scale the engineering team, lead AI/ML, own infrastructure. Equity-based until Series A.</p>
+          </div>
+          <div class="highlight" style="margin-top:12px">
+            <h4>Advisory board (targeting)</h4>
+            <p>UK proptech exec · African fintech founder · Real estate regulatory expert</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>10</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 11: FINANCIAL PROJECTIONS                            -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="11">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">Financial Projections</span>
+    </div>
+    <div class="slide-content">
+      <h2>Path to £4.2M ARR by Year 3</h2>
+      <p class="subtitle">Conservative estimates based on UK proptech SaaS benchmarks.</p>
+      <div class="table-wrap" style="margin-bottom:16px">
+        <table>
+          <tr><th></th><th>Year 1 (2027)</th><th>Year 2 (2028)</th><th>Year 3 (2029)</th></tr>
+          <tr><td><strong>Paying Agencies</strong></td><td>50</td><td>250</td><td>1,000</td></tr>
+          <tr><td><strong>ARR</strong></td><td>£120,000</td><td>£900,000</td><td>£4,200,000</td></tr>
+          <tr><td><strong>MRR</strong></td><td>£10,000</td><td>£75,000</td><td>£350,000</td></tr>
+          <tr><td><strong>Gross Margin</strong></td><td>65%</td><td>72%</td><td>78%</td></tr>
+          <tr><td><strong>Team Size</strong></td><td>6</td><td>15</td><td>30</td></tr>
+          <tr><td><strong>Monthly Burn</strong></td><td>£28,000</td><td>£65,000</td><td>£120,000</td></tr>
+          <tr><td><strong>Net Profit/(Loss)</strong></td><td>(£236,000)</td><td>(£150,000)</td><td><strong style="color:var(--success)">£1,200,000</strong></td></tr>
+        </table>
+      </div>
+      <div class="card-grid card-grid-3">
+        <div class="card metric">
+          <div class="value" style="font-size:28px">Month 24</div>
+          <div class="label">Breakeven</div>
+          <div class="sub-label">250 agencies at £75k MRR</div>
+        </div>
+        <div class="card metric">
+          <div class="value" style="font-size:28px">78%</div>
+          <div class="label">Gross Margin (Y3)</div>
+          <div class="sub-label">Software leverage kicks in</div>
+        </div>
+        <div class="card metric">
+          <div class="value" style="font-size:28px">£1.2M</div>
+          <div class="label">Net Profit (Y3)</div>
+          <div class="sub-label">After all operating costs</div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>11</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 12: THE ASK                                           -->
+  <!-- ============================================================ -->
+  <div class="slide content-slide" data-slide="12">
+    <div class="slide-header">
+      <svg class="logo-mark" viewBox="0 0 600 600"><rect width="600" height="600" rx="96" fill="#0B1F33"/><path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/></svg>
+      <span class="slide-label">The Ask</span>
+    </div>
+    <div class="slide-content" style="justify-content:center">
+      <div style="text-align:center;margin-bottom:32px">
+        <h2 style="font-size:40px;font-weight:700;color:var(--nr-navy);letter-spacing:-1.5px;margin-bottom:8px">£350,000 Pre-Seed</h2>
+        <p style="font-size:18px;color:var(--slate-500)">SAFE (YC Standard) · £2.5M Valuation Cap · MFN Clause</p>
+      </div>
+      <div class="card-grid card-grid-3" style="margin-bottom:24px">
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">👥</div>
+          <h3>Engineering (40% · £140k)</h3>
+          <p>Hire 2 engineers to accelerate Kiki AI, scale infra, and build new integrations. 18-month runway.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">📢</div>
+          <h3>Sales & Marketing (30% · £105k)</h3>
+          <p>Hire 2 BDRs for outbound agency sales. Paid acquisition, content marketing, and proptech events.</p>
+        </div>
+        <div class="card">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">⚖️</div>
+          <h3>Compliance & Operations (30% · £105k)</h3>
+          <p>FCA authorisation, multi-region entity setup, AML compliance, legal, accounting, and 12-month contingency.</p>
+        </div>
+      </div>
+      <div style="background:linear-gradient(135deg,var(--nr-navy),var(--nr-navy-mid));border-radius:20px;padding:28px 36px;color:white;text-align:center">
+        <p style="font-size:14px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px">Use of Funds Summary</p>
+        <div style="display:flex;justify-content:center;gap:48px;font-size:14px">
+          <span>👥 Engineering <strong style="color:var(--nr-teal-light)">£140k</strong></span>
+          <span>📢 Sales <strong style="color:var(--nr-teal-light)">£105k</strong></span>
+          <span>⚖️ Compliance <strong style="color:var(--nr-teal-light)">£105k</strong></span>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+        <div style="background:linear-gradient(135deg,var(--nr-navy),var(--nr-navy-mid));border-radius:20px;padding:20px 28px;color:white">
+          <p style="font-size:12px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">Cap Table (Post-Money)</p>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px">
+            <span style="color:rgba(255,255,255,0.7)">Dolapo Ariyo (Founder)</span>
+            <span><strong style="color:white">55%</strong> <span style="color:rgba(255,255,255,0.3);font-size:12px">(vested)</span></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px">
+            <span style="color:rgba(255,255,255,0.7)">Co-Founder Option Pool</span>
+            <span><strong style="color:#2DD4BF">20%</strong> <span style="color:rgba(255,255,255,0.3);font-size:12px">(unallocated)</span></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px">
+            <span style="color:rgba(255,255,255,0.7)">This Round (SAFE)</span>
+            <span><strong style="color:#2DD4BF">~25%</strong> <span style="color:rgba(255,255,255,0.3);font-size:12px">(£350k at £2.5M cap)</span></span>
+          </div>
+        </div>
+        <div style="background:var(--slate-50);border-radius:20px;padding:20px 28px;border:1px solid var(--slate-200)">
+          <p style="font-size:12px;color:var(--slate-500);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">Key Terms</p>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">Instrument</span><span style="font-weight:600;color:var(--nr-navy)">SAFE (YC Standard)</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">Valuation Cap</span><span style="font-weight:600;color:var(--nr-navy)">£2,500,000</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">Discount</span><span style="font-weight:600;color:var(--nr-navy)">20%</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">MFN</span><span style="font-weight:600;color:var(--success)">Included</span></div>
+            <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--slate-200);margin-top:4px"><span style="color:var(--slate-500)">Runway at £350k</span><span style="font-weight:600;color:var(--nr-teal)">18 months</span></div>
+            <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">Next Round Target</span><span style="font-weight:600;color:var(--nr-teal)">Series A (£2M–£3M)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="slide-footer"><span>12</span><span>NextRoof Technologies Ltd</span></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- SLIDE 13: CLOSING                                           -->
+  <!-- ============================================================ -->
+  <div class="slide title-slide" data-slide="13">
+    <div>
+      <div class="logo-big">
+        <svg viewBox="0 0 460 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:200px">
+          <g transform="translate(0,3) scale(0.158)">
+            <path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/>
+          </g>
+          <text x="87" y="88" font-family="'DM Sans', system-ui, sans-serif" font-size="88" font-weight="800" letter-spacing="-3" fill="white">extroof</text>
+        </svg>
+      </div>
+      <h2 style="font-size:36px;font-weight:700;letter-spacing:-1px;margin-bottom:32px">Let's build the OS for global property</h2>
+      <p style="font-size:18px;color:rgba(255,255,255,0.7);margin-bottom:8px">Dolapo Ariyo · CEO &amp; Founder</p>
+      <p style="font-size:15px;color:rgba(255,255,255,0.4);margin-bottom:4px">Coventry, CV2 2FP</p>
+      <p style="font-size:15px;color:rgba(255,255,255,0.4)">omodolatan@gmail.com</p>
+      <p style="margin-top:40px;font-size:13px;color:rgba(255,255,255,0.3);letter-spacing:1px">nextroof.co.uk</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ─── Navigation Bar ─────────────────────────────────────── -->
+<div class="nav" id="nav">
+  <button onclick="goSlide(0)" title="First">⏮</button>
+  <button onclick="goSlide(current-1)" title="Previous">◀</button>
+  <div class="dots" id="dots"></div>
+  <span class="page-num" id="pageNum">1 / 13</span>
+  <button onclick="goSlide(current+1)" title="Next">▶</button>
+  <button onclick="goSlide(slides.length-1)" title="Last">⏭</button>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let current = 0;
+
+// Build dots
+const dotsEl = document.getElementById('dots');
+for (let i = 0; i < total; i++) {
+  const dot = document.createElement('div');
+  dot.className = 'dot' + (i === 0 ? ' active' : '');
+  dot.onclick = () => goSlide(i);
+  dotsEl.appendChild(dot);
+}
+
+function goSlide(n) {
+  if (n < 0 || n >= total) return;
+  slides[current].classList.remove('active');
+  dotsEl.children[current]?.classList.remove('active');
+  current = n;
+  slides[current].classList.add('active');
+  dotsEl.children[current]?.classList.add('active');
+  document.getElementById('pageNum').textContent = `${current+1} / ${total}`;
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); goSlide(current+1); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); goSlide(current-1); }
+  if (e.key === 'Home') { e.preventDefault(); goSlide(0); }
+  if (e.key === 'End') { e.preventDefault(); goSlide(total-1); }
+});
+
+// Touch / swipe support
+let touchStartX = 0;
+document.addEventListener('touchstart', (e) => { touchStartX = e.changedTouches[0].screenX; });
+document.addEventListener('touchend', (e) => {
+  const diff = touchStartX - e.changedTouches[0].screenX;
+  if (Math.abs(diff) > 50) { goSlide(current + (diff > 0 ? 1 : -1)); }
+});
+</script>
+
+</body>
+</html>

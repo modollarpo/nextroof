@@ -1,0 +1,1 @@
+export { TenancyStatusCard } from './index';

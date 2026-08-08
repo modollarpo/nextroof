@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "apps/api-gateway/src",
+  "compilerOptions": {
+    "deleteOutDir": true,
+    "webpack": false,
+    "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+  },
+  "monorepo": true,
+  "root": "apps/api-gateway",
+  "projects": {
+    "api-gateway": {
+      "type": "application",
+      "root": "apps/api-gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/api-gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+      }
+    },
+    "kiki-service": {
+      "type": "application",
+      "root": "apps/kiki-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/kiki-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/kiki-service/tsconfig.app.json"
+      }
+    },
+    "blockchain-service": {
+      "type": "application",
+      "root": "apps/blockchain-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/blockchain-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/blockchain-service/tsconfig.app.json"
+      }
+    },
+    "payments-service": {
+      "type": "application",
+      "root": "apps/payments-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/payments-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/payments-service/tsconfig.app.json"
+      }
+    }
+  }
+}

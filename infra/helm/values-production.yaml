@@ -1,0 +1,75 @@
+# ============================================================
+# NextRoof — Helm Values: Production (Azure AKS)
+# infra/helm/values-production.yaml
+# Layered on top of values.yaml by scripts/deploy-azure.sh
+# ============================================================
+
+global:
+  environment: production
+  imageTag: latest
+
+api-gateway:
+  replicaCount: 3
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 65
+  env:
+    NODE_ENV: production
+    SERVICE_NAME: api-gateway
+    ALLOWED_ORIGINS: "https://nextroof.co.uk,https://www.nextroof.co.uk,https://app.nextroof.co.uk"
+
+frontend:
+  replicaCount: 2
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+  env:
+    NEXT_PUBLIC_API_URL: "https://api.nextroof.co.uk/api/v1"
+    NEXT_PUBLIC_ENVIRONMENT: "production"
+
+ingress:
+  enabled: true
+  className: nginx
+  apiHost: api.nextroof.co.uk
+  appHost: nextroof.co.uk
+  tls:
+    enabled: true
+    secretName: nextroof-tls-prod
+    clusterIssuer: letsencrypt-prod
+
+redis:
+  enabled: true
+
+externalSecrets:
+  refreshInterval: 1h
+  secrets:
+    - secretKey: DATABASE_URL
+      remoteKey: database-url
+    - secretKey: REDIS_URL
+      remoteKey: redis-url
+    - secretKey: JWT_SECRET
+      remoteKey: jwt-secret
+    - secretKey: JWT_REFRESH_SECRET
+      remoteKey: jwt-refresh-secret
+    - secretKey: ENCRYPTION_KEY
+      remoteKey: encryption-key
+    - secretKey: KAFKA_BROKERS
+      remoteKey: kafka-brokers
+    - secretKey: KAFKA_SASL_PASSWORD
+      remoteKey: kafka-sasl-password
+    - secretKey: STRIPE_SECRET_KEY
+      remoteKey: stripe-secret-key
+    - secretKey: GOOGLE_CLIENT_SECRET
+      remoteKey: google-client-secret
+    - secretKey: SENDGRID_API_KEY
+      remoteKey: sendgrid-api-key
+    - secretKey: TWILIO_AUTH_TOKEN
+      remoteKey: twilio-auth-token
+    - secretKey: ANTHROPIC_API_KEY
+      remoteKey: anthropic-api-key
+    - secretKey: MAPBOX_TOKEN
+      remoteKey: mapbox-token

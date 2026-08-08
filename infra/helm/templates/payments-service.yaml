@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextroof-payments-service
+  namespace: {{ include "nextroof.namespace" . }}
+  labels:
+    {{- include "nextroof.labels" . | nindent 4 }}
+    app: nextroof-payments-service
+spec:
+  replicas: {{ (index .Values "payments-service").replicaCount }}
+  selector:
+    matchLabels:
+      app: nextroof-payments-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: nextroof-payments-service
+        {{- include "nextroof.labels" . | nindent 8 }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      {{- if .Values.serviceAccount.workloadIdentityClientId }}
+      automountServiceAccountToken: false
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      {{- include "nextroof.hostAliases" . | nindent 6 }}
+      containers:
+        - name: payments-service
+          image: {{ include "nextroof.paymentsImage" . }}
+          imagePullPolicy: {{ (index .Values "payments-service").image.pullPolicy }}
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: NODE_ENV
+              value: {{ (index .Values "payments-service").env.NODE_ENV | quote }}
+            - name: SERVICE_NAME
+              value: {{ (index .Values "payments-service").env.SERVICE_NAME | quote }}
+            - name: REDIS_HOST
+              value: "nextroof-redis"
+            - name: REDIS_PORT
+              value: "6379"
+          envFrom:
+            - secretRef:
+                name: {{ .Values.externalSecrets.targetSecret }}
+          resources:
+            {{- toYaml (index .Values "payments-service").resources | nindent 12 }}
+          {{- if (index .Values "payments-service").probes.enabled }}
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          {{- end }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+      terminationGracePeriodSeconds: 30
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nextroof-payments-service
+  namespace: {{ include "nextroof.namespace" . }}
+  labels:
+    {{- include "nextroof.labels" . | nindent 4 }}
+    app: nextroof-payments-service
+spec:
+  selector:
+    app: nextroof-payments-service
+  ports:
+    - port: 80
+      targetPort: 3000
+      name: http
+  type: ClusterIP

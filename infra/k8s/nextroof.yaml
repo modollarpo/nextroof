@@ -1,0 +1,296 @@
+# ============================================================
+# NextRoof Enterprise — Kubernetes Manifests (monolith topology)
+# infra/k8s/nextroof.yaml
+#
+# Reference / non-Helm deployment. The canonical deployment is the
+# Helm chart in ../helm (used by scripts/deploy-azure.sh).
+# This file documents the equivalent raw resources:
+#   - single NestJS backend (nextroof-backend) + Next.js frontend (nextroof-frontend)
+#   - AKS Workload Identity service account
+#   - Azure Key Vault secrets via External Secrets Operator
+#   - nginx ingress (API -> backend, web -> frontend)
+# ============================================================
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nextroof
+  labels:
+    app.kubernetes.io/part-of: nextroof
+
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nextroof-cloud-config
+  namespace: nextroof
+data:
+  CLOUD_PROVIDER: "azure"
+  AZURE_TENANT_ID: "${AZURE_TENANT_ID}"
+  AZURE_KEY_VAULT_URI: "${AZURE_KEY_VAULT_URI}"
+
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nextroof-backend-sa
+  namespace: nextroof
+  annotations:
+    azure.workload.identity/client-id: "${AZURE_WORKLOAD_IDENTITY_CLIENT_ID}"
+    azure.workload.identity/tenant-id: "${AZURE_TENANT_ID}"
+  labels:
+    azure.workload.identity/use: "true"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextroof-backend
+  namespace: nextroof
+  labels:
+    app: nextroof-backend
+    app.kubernetes.io/part-of: nextroof
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nextroof-backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: nextroof-backend
+        app.kubernetes.io/part-of: nextroof
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "3000"
+        prometheus.io/path: "/metrics"
+    spec:
+      serviceAccountName: nextroof-backend-sa
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: nextroof-backend
+          image: ${ACR_LOGIN_SERVER}/nextroof-backend:${IMAGE_TAG}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            - name: SERVICE_NAME
+              value: "nextroof"
+            - name: ALLOWED_ORIGINS
+              value: "https://nextroof.co.uk,https://www.nextroof.co.uk"
+          envFrom:
+            - secretRef:
+                name: nextroof-backend-secrets
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/live
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/ready
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
+      terminationGracePeriodSeconds: 30
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nextroof-backend
+  namespace: nextroof
+  labels:
+    app: nextroof-backend
+spec:
+  selector:
+    app: nextroof-backend
+  ports:
+    - port: 80
+      targetPort: 3000
+      name: http
+  type: ClusterIP
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextroof-frontend
+  namespace: nextroof
+  labels:
+    app: nextroof-frontend
+    app.kubernetes.io/part-of: nextroof
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nextroof-frontend
+  template:
+    metadata:
+      labels:
+        app: nextroof-frontend
+        app.kubernetes.io/part-of: nextroof
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        fsGroup: 1001
+      containers:
+        - name: nextroof-frontend
+          image: ${ACR_LOGIN_SERVER}/nextroof-frontend:${IMAGE_TAG}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+              name: http
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: PORT
+              value: "3000"
+            - name: NEXT_PUBLIC_API_URL
+              value: "https://api.nextroof.co.uk/api/v1"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nextroof-frontend
+  namespace: nextroof
+  labels:
+    app: nextroof-frontend
+spec:
+  selector:
+    app: nextroof-frontend
+  ports:
+    - port: 80
+      targetPort: 3000
+      name: http
+  type: ClusterIP
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: nextroof-ingress
+  namespace: nextroof
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - api.nextroof.co.uk
+        - nextroof.co.uk
+      secretName: nextroof-tls
+  rules:
+    - host: api.nextroof.co.uk
+      http:
+        paths:
+          - path: /api/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: nextroof-backend
+                port:
+                  number: 80
+          - path: /health
+            pathType: Prefix
+            backend:
+              service:
+                name: nextroof-backend
+                port:
+                  number: 80
+    - host: nextroof.co.uk
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nextroof-frontend
+                port:
+                  number: 80
+
+---
+# Azure Key Vault secrets surfaced as a K8s Secret via External Secrets Operator.
+# Requires the SecretStore `nextroof-azure-kv` (see infra/k8s/azure/external-secrets.yaml).
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+  name: nextroof-backend-secrets
+  namespace: nextroof
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: nextroof-azure-kv
+    kind: SecretStore
+  target:
+    name: nextroof-backend-secrets
+    creationPolicy: Owner
+  data:
+    - secretKey: DATABASE_URL
+      remoteRef: { key: database-url }
+    - secretKey: REDIS_URL
+      remoteRef: { key: redis-url }
+    - secretKey: JWT_SECRET
+      remoteRef: { key: jwt-secret }
+    - secretKey: JWT_REFRESH_SECRET
+      remoteRef: { key: jwt-refresh-secret }
+    - secretKey: ENCRYPTION_KEY
+      remoteRef: { key: encryption-key }
+    - secretKey: KAFKA_BROKERS
+      remoteRef: { key: kafka-brokers }
+    - secretKey: KAFKA_SASL_PASSWORD
+      remoteRef: { key: kafka-sasl-password }

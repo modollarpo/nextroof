@@ -1,0 +1,8 @@
+spec:
+  tls:
+  - hosts:
+    - api.staging.nextroof.co.uk
+    - staging.nextroof.co.uk
+    - api.nextroof.co.uk
+    - nextroof.co.uk
+    secretName: nextroof-tls-prod

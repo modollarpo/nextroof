@@ -1,0 +1,141 @@
+{
+    "apiVersion": "networking.k8s.io/v1",
+    "kind": "Ingress",
+    "metadata": {
+        "annotations": {
+            "cert-manager.io/cluster-issuer": "letsencrypt-staging",
+            "kubernetes.io/ingress.class": "nginx",
+            "meta.helm.sh/release-name": "nextroof-staging",
+            "meta.helm.sh/release-namespace": "nextroof-staging",
+            "nginx.ingress.kubernetes.io/proxy-body-size": "50m",
+            "nginx.ingress.kubernetes.io/proxy-read-timeout": "120",
+            "nginx.ingress.kubernetes.io/proxy-send-timeout": "120",
+            "nginx.ingress.kubernetes.io/ssl-redirect": "true"
+        },
+        "labels": {
+            "app.kubernetes.io/instance": "nextroof-staging",
+            "app.kubernetes.io/managed-by": "Helm",
+            "app.kubernetes.io/name": "nextroof",
+            "app.kubernetes.io/part-of": "nextroof",
+            "helm.sh/chart": "nextroof-3.0.0"
+        },
+        "name": "nextroof-staging-ingress",
+        "namespace": "nextroof-staging"
+    },
+    "spec": {
+        "ingressClassName": "nginx",
+        "rules": [
+            {
+                "host": "api.staging.nextroof.co.uk",
+                "http": {
+                    "paths": [
+                        {
+                            "backend": {
+                                "service": {
+                                    "name": "nextroof-backend",
+                                    "port": {
+                                        "number": 80
+                                    }
+                                }
+                            },
+                            "path": "/api/v1",
+                            "pathType": "Prefix"
+                        },
+                        {
+                            "backend": {
+                                "service": {
+                                    "name": "nextroof-backend",
+                                    "port": {
+                                        "number": 80
+                                    }
+                                }
+                            },
+                            "path": "/health",
+                            "pathType": "Prefix"
+                        }
+                    ]
+                }
+            },
+            {
+                "host": "staging.nextroof.co.uk",
+                "http": {
+                    "paths": [
+                        {
+                            "backend": {
+                                "service": {
+                                    "name": "nextroof-frontend",
+                                    "port": {
+                                        "number": 80
+                                    }
+                                }
+                            },
+                            "path": "/",
+                            "pathType": "Prefix"
+                        }
+                    ]
+                }
+            },
+            {
+                "host": "api.nextroof.co.uk",
+                "http": {
+                    "paths": [
+                        {
+                            "backend": {
+                                "service": {
+                                    "name": "nextroof-backend",
+                                    "port": {
+                                        "number": 80
+                                    }
+                                }
+                            },
+                            "path": "/api/v1",
+                            "pathType": "Prefix"
+                        },
+                        {
+                            "backend": {
+                                "service": {
+                                    "name": "nextroof-backend",
+                                    "port": {
+                                        "number": 80
+                                    }
+                                }
+                            },
+                            "path": "/health",
+                            "pathType": "Prefix"
+                        }
+                    ]
+                }
+            },
+            {
+                "host": "nextroof.co.uk",
+                "http": {
+                    "paths": [
+                        {
+                            "backend": {
+                                "service": {
+                                    "name": "nextroof-frontend",
+                                    "port": {
+                                        "number": 80
+                                    }
+                                }
+                            },
+                            "path": "/",
+                            "pathType": "Prefix"
+                        }
+                    ]
+                }
+            }
+        ],
+        "tls": [
+            {
+                "hosts": [
+                    "api.staging.nextroof.co.uk",
+                    "staging.nextroof.co.uk",
+                    "api.nextroof.co.uk",
+                    "nextroof.co.uk"
+                ],
+                "secretName": "nextroof-tls-staging"
+            }
+        ]
+    }
+}

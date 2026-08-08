@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nextroof-create-schemas
+  namespace: nextroof-staging
+spec:
+  restartPolicy: Never
+  serviceAccountName: nextroof-backend-sa
+  containers:
+  - name: schemas
+    image: nextroofstagingacr.azurecr.io/nextroof-api-gateway:latest
+    command:
+    - node
+    - -e
+    - |
+      const { Client } = require('pg');
+      (async () => {
+        const client = new Client({ connectionString: process.env.DATABASE_URL });
+        await client.connect();
+        const schemas = [
+          'auth','crm','portal','contracts','tenancy','contractors',
+          'region','marketplace','kiki','compliance','blockchain',
+          'arrears','search','vision','diaspora','iot','ai_training'
+        ];
+        for (const s of schemas) {
+          try {
+            await client.query(`CREATE SCHEMA IF NOT EXISTS "${s}"`);
+            console.log('✓ schema ' + s);
+          } catch (e) {
+            console.error('✗ ' + s + ': ' + e.message);
+          }
+        }
+        await client.end();
+        console.log('Done.');
+      })();
+    envFrom:
+    - secretRef:
+        name: nextroof-backend-secrets
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {cpu: 200m, memory: 256Mi}

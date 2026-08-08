@@ -1,0 +1,86 @@
+import {
+  Controller, Get, Post, Body, Param, Query, UseGuards,
+} from '@nestjs/common';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../common/guards/roles.guard';
+import { Public } from '../common/decorators/public.decorator';
+import { Roles } from '../common/decorators/roles.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { AgencyId } from '../common/decorators/agency-id.decorator';
+import { BillingService } from './billing.service';
+import { QuoteDto, ChangePlanDto, LtvSnapshotDto } from './dto/billing.dto';
+
+@ApiTags('Billing') @ApiBearerAuth()
+@Controller('billing') @UseGuards(JwtAuthGuard, RolesGuard)
+export class BillingController {
+  constructor(private readonly svc: BillingService) {}
+
+  /** All supported regions + starter price (public — shown on pricing page) */
+  @Get('regions') @Public()
+  getAllRegions() {
+    return this.svc.getAllRegions();
+  }
+
+  /** Plans + commission + add-ons for a specific region (public — pricing page) */
+  @Get('plans/:region') @Public()
+  getRegionalPlans(@Param('region') region: string) {
+    return this.svc.getRegionalPlans(region);
+  }
+
+  /** Generate a live revenue quote */
+  @Post('quote')
+  @Roles('admin', 'super_admin', 'agent')
+  quote(
+    @AgencyId() agencyId: string,
+    @Body() body: QuoteDto,
+  ) {
+    return this.svc.calculateRevenue({ agencyId, ...body });
+  }
+
+  /** Change agency plan */
+  @Post('plan')
+  @Roles('admin', 'super_admin')
+  changePlan(
+    @AgencyId() agencyId: string,
+    @Body() body: ChangePlanDto,
+  ) {
+    return this.svc.changePlan(agencyId, body);
+  }
+
+  /** Get current billing for agency */
+  @Get('current')
+  @Roles('admin', 'super_admin', 'accountant')
+  getCurrent(@AgencyId() agencyId: string) {
+    return this.svc.getCurrentBilling(agencyId);
+  }
+
+  /** LTV snapshot — record a revenue event */
+  @Post('ltv/snapshot')
+  @Roles('admin', 'super_admin')
+  ltvSnapshot(@Body() body: LtvSnapshotDto, @AgencyId() agencyId: string) {
+    return this.svc.recordLtvSnapshot({ agencyId, ...body });
+  }
+
+  /** CAC model for the agency */
+  @Get('cac')
+  @Roles('admin', 'super_admin', 'accountant')
+  getCac(@AgencyId() agencyId: string) {
+    return this.svc.computeCac(agencyId);
+  }
+
+  /** Commission calculator */
+  @Get('commission/:region/:type')
+  @Public()
+  commission(
+    @Param('region')   region: string,
+    @Param('type')     type:   string,
+    @Query('amount')   amount: string,
+  ) {
+    return this.svc.calculateCommission({
+      region,
+      type,
+      baseAmount: parseFloat(amount ?? '0'),
+    });
+  }
+}

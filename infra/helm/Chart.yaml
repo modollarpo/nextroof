@@ -1,0 +1,15 @@
+## infra/helm/Chart.yaml
+apiVersion: v2
+name: nextroof
+description: NextRoof Enterprise Platform — all microservices
+type: application
+version: 3.0.0
+appVersion: "3.0.0"
+keywords:
+  - nextroof
+  - proptech
+  - real-estate
+home: https://nextroof.co.uk
+maintainers:
+  - name: NextRoof Engineering
+    email: engineering@nextroof.co.uk

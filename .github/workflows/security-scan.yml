@@ -31,19 +31,30 @@ jobs:
           ignore-unfixed: true
       - name: Upload Trivy results to Security tab
         uses: github/codeql-action/upload-sarif@v3
-        with: { sarif_file: 'trivy-results.sarif' }
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        with:
+          sarif_file: 'trivy-results.sarif'
 
   # ── Trivy Docker image scan ───────────────────────────────────
   trivy-images:
-    name: Trivy Image Scan
+    name: Trivy Image Scan (${{ matrix.service }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        service: [auth, payments, properties, crm, kiki, contracts, tenancies, contractors, region, notifications, marketplace, admin, frontend]
+        service: [api-gateway, payments-service, blockchain-service, kiki-service, frontend]
     steps:
       - uses: actions/checkout@v4
       - name: Build ${{ matrix.service }} image
-        run: docker build -f backend/Dockerfile --target production -t nextroof-${{ matrix.service }}:scan .
+        run: |
+          if [ "${{ matrix.service }}" == "frontend" ]; then
+            docker build -f frontend/Dockerfile \
+              -t nextroof-frontend:scan .
+          else
+            docker build -f backend/Dockerfile --target production \
+              --build-arg APP_NAME=${{ matrix.service }} \
+              -t nextroof-${{ matrix.service }}:scan ./backend
+          fi
       - name: Trivy image scan
         uses: aquasecurity/trivy-action@master
         with:
@@ -53,7 +64,9 @@ jobs:
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
       - uses: github/codeql-action/upload-sarif@v3
-        with: { sarif_file: 'trivy-${{ matrix.service }}.sarif' }
+        if: always() && hashFiles(format('trivy-{0}.sarif', matrix.service)) != ''
+        with:
+          sarif_file: 'trivy-${{ matrix.service }}.sarif'
 
   # ── OWASP Dependency Check ────────────────────────────────────
   owasp:
@@ -68,12 +81,12 @@ jobs:
           path: '.'
           format: 'SARIF'
           args: >
-            --suppression suppression.xml
             --failOnCVSS 7
             --enableRetired
       - uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with: { sarif_file: 'reports/dependency-check-report.sarif' }
+        if: always() && hashFiles('reports/dependency-check-report.sarif') != ''
+        with:
+          sarif_file: 'reports/dependency-check-report.sarif'
 
   # ── Secrets detection ─────────────────────────────────────────
   secrets:
@@ -83,6 +96,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - name: Gitleaks
+        if: env.GITLEAKS_LICENSE != ''
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -99,12 +113,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
-        with: { languages: ${{ matrix.language }}, queries: security-extended }
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-extended
       - name: Autobuild
         uses: github/codeql-action/autobuild@v3
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
-        with: { category: '/language:${{ matrix.language }}' }
+        with:
+          category: '/language:${{ matrix.language }}'
 
   # ── SBOM generation ───────────────────────────────────────────
   sbom:

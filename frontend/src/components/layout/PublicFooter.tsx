@@ -73,29 +73,29 @@ export function PublicFooter() {
               
               {/* Social Links */}
               <div className="ftsoc">
-                <span className="fts" aria-label="Facebook" title="Facebook coming soon"><Facebook size={16} /></span>
-                <span className="fts" aria-label="Twitter" title="Twitter coming soon"><Twitter size={16} /></span>
-                <span className="fts" aria-label="Instagram" title="Instagram coming soon"><Instagram size={16} /></span>
-                <span className="fts" aria-label="LinkedIn" title="LinkedIn coming soon"><Linkedin size={16} /></span>
+                <a className="fts" aria-label="Facebook" href="https://www.facebook.com/nextroof" target="_blank" rel="noopener noreferrer"><Facebook size={16} /></a>
+                <a className="fts" aria-label="Twitter / X" href="https://twitter.com/nextroof" target="_blank" rel="noopener noreferrer"><Twitter size={16} /></a>
+                <a className="fts" aria-label="Instagram" href="https://www.instagram.com/nextroof" target="_blank" rel="noopener noreferrer"><Instagram size={16} /></a>
+                <a className="fts" aria-label="LinkedIn" href="https://www.linkedin.com/company/nextroof" target="_blank" rel="noopener noreferrer"><Linkedin size={16} /></a>
               </div>
 
               {/* App Links */}
               <div className="ftaplbl">Mobile ecosystem</div>
               <div className="ftabs">
-                <span className="ftab" title="App Store coming soon">
+                <a className="ftab" href="https://nextroof.co.uk" target="_blank" rel="noopener noreferrer" title="NextRoof Web App">
                   <Apple size={20} />
                   <div>
                     <div className="ftab-top">Download on</div>
                     <div className="ftab-main">App Store</div>
                   </div>
-                </span>
-                <span className="ftab" title="Google Play coming soon">
+                </a>
+                <a className="ftab" href="https://play.google.com/store/search?q=nextroof" target="_blank" rel="noopener noreferrer" title="NextRoof on Google Play">
                   <PlayCircle size={20} />
                   <div>
                     <div className="ftab-top">Get it on</div>
                     <div className="ftab-main">Google Play</div>
                   </div>
-                </span>
+                </a>
               </div>
             </div>
 

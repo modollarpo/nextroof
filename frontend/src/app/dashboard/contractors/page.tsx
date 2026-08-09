@@ -36,9 +36,9 @@ export default function ContractorsPage() {
         {tab === 'jobs' && (
           <div className="table-container">
             <table className="table">
-              <thead><tr><th>Job</th><th>Property</th><th>Urgency</th><th>Contractor</th><th>Cost</th><th>Status</th><th></th></tr></thead>
+              <thead><tr><th>Job</th><th>Property</th><th>Urgency</th><th>Contractor</th><th>Cost</th><th>Status</th></tr></thead>
               <tbody>
-                {jobsLoading ? [...Array(3)].map((_,i) => <tr key={i}><td colSpan={7}><div className="skeleton h-10 rounded m-1"/></td></tr>) :
+                {jobsLoading ? [...Array(3)].map((_,i) => <tr key={i}><td colSpan={6}><div className="skeleton h-10 rounded m-1"/></td></tr>) :
                  (jobs?.results ?? []).length ? (jobs.results ?? []).map((j: any) => (
                   <tr key={j.id}>
                     <td><p className="font-medium">{j.title}</p><p className="text-xs text-slate-500 capitalize">{j.category}</p></td>
@@ -47,9 +47,8 @@ export default function ContractorsPage() {
                     <td className="text-sm">{j.contractor?.businessName ?? <span className="text-slate-400">Unassigned</span>}</td>
                     <td className="tabular-nums text-sm">{j.actualCost ? `${j.currency} ${Number(j.actualCost).toLocaleString()}` : '—'}</td>
                     <td><Badge color={jobStatusColor[j.status] ?? 'slate'}>{j.status.replace(/_/g,' ')}</Badge></td>
-                    <td><Link href="/dashboard/maintenance" className="btn-ghost btn-sm">View</Link></td>
                   </tr>
-                )) : <tr><td colSpan={7}><EmptyState title="No jobs yet" /></td></tr>}
+                )) : <tr><td colSpan={6}><EmptyState title="No jobs yet" /></td></tr>}
               </tbody>
             </table>
           </div>

@@ -99,7 +99,7 @@ export default function InspectionsPage() {
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    {ins.reportUrl && <button className="btn-secondary btn-sm gap-1.5"><Camera className="w-3.5 h-3.5" />View Report</button>}
+                    {ins.reportUrl && <a href={ins.reportUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-sm gap-1.5"><Camera className="w-3.5 h-3.5" />View Report</a>}
                   </div>
                 </div>
               );

@@ -43,14 +43,14 @@ export const AppPromotion: React.FC = () => {
             </div>
 
             <div className="sbtns rv d3">
-              <a href="https://apps.apple.com/app/nextroof/id000000000" className="sbtn" target="_blank" rel="noopener noreferrer">
+              <a href="https://nextroof.co.uk" className="sbtn" target="_blank" rel="noopener noreferrer">
                 <div className="sbtn-ic"><Apple size={22} /></div>
                 <div>
                   <div className="sbtn-top">Download on the</div>
                   <div className="sbtn-main">App Store</div>
                 </div>
               </a>
-              <a href="https://play.google.com/store/apps/details?id=com.nextroof.app" className="sbtn" target="_blank" rel="noopener noreferrer">
+              <a href="https://play.google.com/store/search?q=nextroof" className="sbtn" target="_blank" rel="noopener noreferrer">
                 <div className="sbtn-ic"><PlayCircle size={22} /></div>
                 <div>
                   <div className="sbtn-top">Get it on</div>

@@ -153,7 +153,7 @@ export default function EmailPage() {
         {tab === 'templates' && (
           <div className="section-gap">
             <div className="flex justify-end">
-              <Button variant="primary" size="sm" leftIcon={<Plus className="w-4 h-4" />}>New Template</Button>
+              <Button variant="primary" size="sm" leftIcon={<Plus className="w-4 h-4" />} onClick={() => setComposeOpen(true)}>New Template</Button>
             </div>
             <EmptyState icon={<Mail className="w-6 h-6" />} title="No templates yet"
               description="Create reusable email templates for common responses"

@@ -168,7 +168,7 @@ export function QuickActionsBar() {
 
   const actions = [
     { label: 'New Listing',       icon: Home,     onClick: () => router.push('/dashboard/properties/new'), color: 'bg-blue-50 text-blue-600 hover:bg-blue-100' },
-    { label: 'Add Lead',          icon: Plus,     onClick: () => router.push('/dashboard/crm'), color: 'bg-purple-50 text-purple-600 hover:bg-purple-100' },
+    { label: 'Add Lead',          icon: Plus,     onClick: () => router.push('/dashboard/crm/leads/new'), color: 'bg-purple-50 text-purple-600 hover:bg-purple-100' },
     { label: 'Schedule Viewing',  icon: Calendar, onClick: () => router.push('/dashboard/crm'), color: 'bg-amber-50 text-amber-600 hover:bg-amber-100' },
     { label: 'Request Payment',   icon: DollarSign, onClick: () => router.push('/dashboard/wallet'), color: 'bg-emerald-50 text-emerald-600 hover:bg-emerald-100' },
   ];

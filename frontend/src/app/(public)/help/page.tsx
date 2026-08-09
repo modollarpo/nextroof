@@ -158,10 +158,10 @@ export default function HelpPage() {
               <p className="text-slate-500 mb-8">Our support team is available Mon–Fri 9am–6pm GMT.</p>
               <div className="space-y-4">
                 {[
-                  { icon: MessageSquare, label: 'Live chat', desc: 'Typical response: under 2 minutes', action: 'Start chat' },
-                  { icon: Mail,          label: 'Email',     desc: 'support@nextroof.co.uk',           action: 'Send email' },
-                  { icon: Phone,         label: 'Phone',     desc: '+44 (0)20 1234 5678',            action: 'Call us' },
-                ].map(({ icon: Icon, label, desc, action }) => (
+                  { icon: MessageSquare, label: 'Live chat', desc: 'Typical response: under 2 minutes', action: 'Start chat', href: '#contact-form' },
+                  { icon: Mail,          label: 'Email',     desc: 'support@nextroof.co.uk',           action: 'Send email', href: 'mailto:support@nextroof.co.uk' },
+                  { icon: Phone,         label: 'Phone',     desc: '+44 (0)20 1234 5678',            action: 'Call us',    href: 'tel:+442012345678' },
+                ].map(({ icon: Icon, label, desc, action, href }) => (
                   <div key={label} className="card p-4 flex items-center gap-4">
                     <div className="w-10 h-10 rounded-xl bg-teal-50 text-[rgb(var(--nr-teal))] flex items-center justify-center flex-shrink-0">
                       <Icon className="w-5 h-5" />
@@ -170,14 +170,14 @@ export default function HelpPage() {
                       <p className="text-sm font-semibold text-slate-900">{label}</p>
                       <p className="text-xs text-slate-500">{desc}</p>
                     </div>
-                    <button className="btn btn-secondary btn-sm flex-shrink-0">{action}</button>
+                    <a href={href} className="btn btn-secondary btn-sm flex-shrink-0">{action}</a>
                   </div>
                 ))}
               </div>
             </div>
 
             {/* Contact form */}
-            <div>
+            <div id="contact-form">
               <h3 className="text-lg font-bold text-slate-900 mb-4">Send us a message</h3>
               {sent ? (
                 <div className="alert alert-success p-6">

@@ -24,6 +24,27 @@ export default function ReceiptsPage() {
   });
   const receipts: any[] = data?.results ?? [];
 
+  const exportCsv = () => {
+    const header = ['Reference', 'Type', 'Date', 'Amount', 'Description'];
+    const rows = receipts.map(r => [
+      r.reference ?? r.id,
+      TYPE_CFG[r.type]?.label ?? r.type,
+      r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-GB') : '',
+      `${r.currency ?? ''} ${Number(r.amount || 0).toFixed(2)}`,
+      r.description ?? '',
+    ]);
+    const csv = [header, ...rows]
+      .map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nextroof-receipts-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <DashboardShell title="Receipts & Statements" subtitle="All payment records and financial documents">
       <div className="page-container space-y-6">
@@ -36,7 +57,7 @@ export default function ReceiptsPage() {
             <option value="all">All types</option>
             {Object.entries(TYPE_CFG).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </select>
-          <button className="btn-secondary btn-sm gap-2"><Download className="w-4 h-4" />Export all</button>
+          <button onClick={exportCsv} disabled={receipts.length === 0} className="btn-secondary btn-sm gap-2"><Download className="w-4 h-4" />Export all</button>
         </div>
 
         {isLoading ? (

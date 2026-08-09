@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { Repository, DataSource, Between } from 'typeorm';
+import { Repository, DataSource, Between, MoreThanOrEqual } from 'typeorm';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import Redis from 'ioredis';
@@ -164,6 +164,54 @@ export class TenanciesService {
       tenancyId, agencyId,
       propertyId: tenancy.propertyId,
       endDate, reason,
+    });
+
+    return this.getTenancy(tenancyId);
+  }
+
+  async raiseRent(
+    tenancyId: string,
+    dto: { newRent: number; effectiveDate?: string; reason?: string },
+    agencyId: string,
+  ): Promise<any> {
+    const tenancy = await this.tenancies.findOne({ where: { id: tenancyId, agencyId } });
+    if (!tenancy) throw new NotFoundException();
+    if (tenancy.status !== 'active') {
+      throw new BadRequestException(`Cannot change rent on a tenancy in status '${tenancy.status}'`);
+    }
+    const oldRent = Number(tenancy.monthlyRent ?? tenancy.rentAmount ?? 0);
+    const newRent = Number(dto.newRent);
+    if (!newRent || newRent <= 0 || Number.isNaN(newRent)) {
+      throw new BadRequestException('New rent must be a positive number');
+    }
+    const effective = dto.effectiveDate ? new Date(dto.effectiveDate) : new Date();
+
+    await this.dataSource.transaction(async (em) => {
+      await em.update('tenancy.tenancies', tenancyId, {
+        rentAmount: newRent,
+        notes: dto.reason
+          ? `${tenancy.notes ? tenancy.notes + '\n' : ''}[${effective.toISOString().slice(0, 10)}] Rent raised from ${oldRent} to ${newRent}: ${dto.reason}`
+          : tenancy.notes,
+      });
+
+      // Apply the new amount to upcoming unpaid schedule entries
+      const upcoming: any[] = await em.find('tenancy.rent_schedule', {
+        where: { tenancyId, status: 'pending', dueDate: MoreThanOrEqual(effective) },
+      });
+      for (const entry of upcoming) {
+        await em.update('tenancy.rent_schedule', entry.id, { amount: newRent });
+      }
+    });
+
+    await this.kafka.emit('tenancy.rent.changed', {
+      tenancyId,
+      agencyId,
+      propertyId: tenancy.propertyId,
+      oldRent,
+      newRent,
+      currency: tenancy.currency,
+      effectiveDate: effective,
+      reason: dto.reason,
     });
 
     return this.getTenancy(tenancyId);

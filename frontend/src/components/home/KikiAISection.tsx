@@ -42,7 +42,7 @@ const FEATURES = [
 
 export const KikiAISection: React.FC = () => {
   return (
-    <section className="sec sec-dark">
+    <section className="sec sec-dark" id="ai">
       <div className="w">
         <div className="g2">
           <div>

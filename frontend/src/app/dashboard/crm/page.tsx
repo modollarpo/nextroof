@@ -1,6 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
 import { Plus, Phone, Mail, SlidersHorizontal } from 'lucide-react';
 import { getLeads } from '@/lib/api/index';
 import { DashboardShell } from '@/components/layout/Sidebar';
@@ -26,7 +28,7 @@ function ScoreDot({ score }: { score: number }) {
 
 function LeadCard({ lead }: { lead: any }) {
   return (
-    <div className="card p-3 cursor-pointer hover:shadow-card-hover transition-shadow">
+    <Link href={`/dashboard/crm/leads/${lead.id}`} className="card p-3 cursor-pointer hover:shadow-card-hover transition-shadow block">
       <div className="flex items-start justify-between mb-2">
         <div>
           <p className="text-sm font-semibold text-[rgb(var(--text-primary))] leading-tight">
@@ -43,18 +45,22 @@ function LeadCard({ lead }: { lead: any }) {
           Budget: {lead.budgetCurrency} {Number(lead.budget).toLocaleString()}
         </p>
       )}
-      <div className="flex gap-2">
-        <button className="p-1.5 rounded-md hover:bg-[rgb(var(--surface-muted))] text-[rgb(var(--text-faint))] hover:text-[rgb(var(--text-secondary))] transition-colors">
-          <Phone className="w-3.5 h-3.5" />
-        </button>
-        <button className="p-1.5 rounded-md hover:bg-[rgb(var(--surface-muted))] text-[rgb(var(--text-faint))] hover:text-[rgb(var(--text-secondary))] transition-colors">
-          <Mail className="w-3.5 h-3.5" />
-        </button>
+      <div className="flex gap-2 items-center">
+        {lead.client?.phone && (
+          <span className="p-1.5 rounded-md text-[rgb(var(--text-faint))]" title={lead.client.phone}>
+            <Phone className="w-3.5 h-3.5" />
+          </span>
+        )}
+        {lead.client?.email && (
+          <span className="p-1.5 rounded-md text-[rgb(var(--text-faint))]" title={lead.client.email}>
+            <Mail className="w-3.5 h-3.5" />
+          </span>
+        )}
         <span className="text-xs text-[rgb(var(--text-faint))] ml-auto self-center">
           {new Date(lead.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
         </span>
       </div>
-    </div>
+    </Link>
   );
 }
 
@@ -63,11 +69,38 @@ export default function CrmPage() {
     queryKey: ['leads'],
     queryFn: () => getLeads(),
   });
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [hiddenStages, setHiddenStages] = useState<string[]>([]);
 
   return (
     <DashboardShell title="CRM Pipeline">
       <div className="page-container">
-        <PageHeader actions={<div className="flex gap-2"><button className="btn-secondary gap-2"><SlidersHorizontal className="w-4 h-4" /> Filter</button><button className="btn-primary gap-2"><Plus className="w-4 h-4" /> Add Lead</button></div>} />
+        <PageHeader actions={<div className="flex gap-2">
+          <div className="relative">
+            <button className="btn-secondary gap-2" onClick={() => setFilterOpen(o => !o)}><SlidersHorizontal className="w-4 h-4" /> Filter</button>
+            {filterOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setFilterOpen(false)} />
+                <div className="absolute right-0 z-40 mt-2 w-56 card p-3 shadow-lg">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[rgb(var(--text-faint))] mb-2">Show stages</p>
+                  {STAGES.map(s => {
+                    const checked = !hiddenStages.includes(s.key);
+                    return (
+                      <label key={s.key} className="flex items-center gap-2 py-1.5 text-sm text-[rgb(var(--text-primary))] cursor-pointer">
+                        <input type="checkbox" checked={checked} onChange={() => setHiddenStages(h => checked ? [...h, s.key] : h.filter(k => k !== s.key))} className="accent-[rgb(var(--primary))]" />
+                        {s.label}
+                      </label>
+                    );
+                  })}
+                  {hiddenStages.length > 0 && (
+                    <button className="btn-ghost btn-sm mt-1 w-full" onClick={() => { setHiddenStages([]); setFilterOpen(false); }}>Reset</button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+          <Link href="/dashboard/crm/leads/new" className="btn-primary gap-2"><Plus className="w-4 h-4" /> Add Lead</Link>
+        </div>} />
 
         <QueryBoundary
           query={query}
@@ -108,7 +141,7 @@ export default function CrmPage() {
 
             return (
               <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-thin">
-                {STAGES.map(stage => {
+                {STAGES.filter(s => !hiddenStages.includes(s.key)).map(stage => {
                   const stageleads = byStage(stage.key);
                   return (
                     <div key={stage.key} className="flex-shrink-0 w-64">

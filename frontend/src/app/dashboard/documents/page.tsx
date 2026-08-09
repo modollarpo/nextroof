@@ -93,8 +93,8 @@ export default function DocumentsPage() {
                       <p className="text-xs text-slate-400">{new Date(doc.createdAt).toLocaleDateString('en-GB')}</p>
                     </div>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button className="p-2 rounded-lg hover:bg-slate-100"><Eye className="w-4 h-4 text-slate-500" /></button>
-                      <button className="p-2 rounded-lg hover:bg-slate-100"><Download className="w-4 h-4 text-slate-500" /></button>
+                      {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" aria-label="View document" className="p-2 rounded-lg hover:bg-slate-100"><Eye className="w-4 h-4 text-slate-500" /></a>}
+                      {doc.url && <a href={doc.url} download target="_blank" rel="noopener noreferrer" aria-label="Download document" className="p-2 rounded-lg hover:bg-slate-100"><Download className="w-4 h-4 text-slate-500" /></a>}
                     </div>
                   </div>
                 ))}

@@ -1,7 +1,8 @@
 'use client';
 
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Download, FileText, TrendingDown } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
@@ -18,8 +19,16 @@ function RiskBadge({ score }: { score: number }) {
 
 export default function TenancyDetailPage() {
   const { id }       = useParams<{ id: string }>();
+  const router       = useRouter();
   const qc           = useQueryClient();
   const [activeTab, setActiveTab] = useState('payments');
+  const [confirmEnd, setConfirmEnd] = useState(false);
+
+  const endTenancy = useMutation({
+    mutationFn: () => api.post(`/tenancies/${id}/end`),
+    onSuccess: () => { toast.success('Tenancy ended'); qc.invalidateQueries({ queryKey: ['tenancy', id] }); setConfirmEnd(false); },
+    onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Failed to end tenancy'),
+  });
 
   const { data: tenancy, isLoading: tLoading } = useQuery({
     queryKey: ['tenancy', id],
@@ -100,13 +109,21 @@ export default function TenancyDetailPage() {
             </div>
 
             <div className="flex gap-2 flex-wrap">
-              <button className="btn btn-secondary btn-sm gap-1.5">
+              <Link href={`/dashboard/tenancies/${t.id}/rent`} className="btn btn-secondary btn-sm gap-1.5">
                 <TrendingDown className="w-4 h-4" /> Raise Rent
-              </button>
-              <button className="btn btn-secondary btn-sm gap-1.5">
+              </Link>
+              <Link href="/dashboard/documents" className="btn btn-secondary btn-sm gap-1.5">
                 <FileText className="w-4 h-4" /> Add Document
-              </button>
-              <button className="btn btn-danger btn-sm">End Tenancy</button>
+              </Link>
+              {confirmEnd ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-red-600 font-semibold">End this tenancy?</span>
+                  <button onClick={() => endTenancy.mutate()} disabled={endTenancy.isPending} className="btn btn-danger btn-sm">Confirm</button>
+                  <button onClick={() => setConfirmEnd(false)} className="btn btn-secondary btn-sm">Cancel</button>
+                </div>
+              ) : (
+                <button onClick={() => setConfirmEnd(true)} className="btn btn-danger btn-sm">End Tenancy</button>
+              )}
             </div>
           </div>
 
@@ -220,7 +237,7 @@ export default function TenancyDetailPage() {
                 icon={<FileText className="w-12 h-12 text-slate-300" />}
                 title="No documents"
                 description="Upload tenancy agreement, inventory, and check-in reports."
-                action={{ label: 'Upload Document', onClick: () => {} }}
+                action={{ label: 'Upload Document', onClick: () => router.push('/dashboard/documents') }}
               />
             ) : (
               <div className="space-y-2">
@@ -231,9 +248,11 @@ export default function TenancyDetailPage() {
                       <p className="text-sm font-medium text-slate-900 truncate">{doc.name}</p>
                       <p className="text-xs text-slate-500">{new Date(doc.uploadedAt).toLocaleDateString('en-GB')}</p>
                     </div>
-                    <a href={doc.url} download className="btn btn-secondary btn-sm gap-1">
-                      <Download className="w-3.5 h-3.5" /> Download
-                    </a>
+                    {doc.url ? (
+                      <a href={doc.url} download target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm gap-1">
+                        <Download className="w-3.5 h-3.5" /> Download
+                      </a>
+                    ) : null}
                   </div>
                 ))}
               </div>

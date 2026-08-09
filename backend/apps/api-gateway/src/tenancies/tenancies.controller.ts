@@ -7,7 +7,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
-import { CreateTenancyDto, EndTenancyDto, RaiseMaintenanceDto, UpdateMaintenanceStatusDto, SharePassportDto } from './dto/tenancies.dto';
+import { CreateTenancyDto, EndTenancyDto, RaiseRentDto, RaiseMaintenanceDto, UpdateMaintenanceStatusDto, SharePassportDto } from './dto/tenancies.dto';
 
 @ApiTags('Tenancies') @ApiBearerAuth()
 @Controller('tenancies') @UseGuards(JwtAuthGuard, RolesGuard)
@@ -37,6 +37,11 @@ export class TenanciesController {
   @Post(':id/end') @Roles('agent','property_manager','admin','super_admin')
   end(@Param('id', ParseUUIDPipe) id: string, @Body() dto: EndTenancyDto, @AgencyId() aid: string) {
     return this.ten.endTenancy(id, new Date(dto.endDate), dto.reason, aid);
+  }
+
+  @Post(':id/raise-rent') @Roles('agent','property_manager','admin','super_admin')
+  raiseRent(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RaiseRentDto, @AgencyId() aid: string) {
+    return this.ten.raiseRent(id, dto as any, aid);
   }
 
   @Get(':id/rent-schedule')

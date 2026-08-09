@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import {
   Receipt, Check, Zap, Shield, Sparkles,
   Building2, TrendingUp, Calculator, Loader2,
@@ -242,9 +243,9 @@ export default function BillingPage() {
                         Active Plan
                       </div>
                     ) : isCustom ? (
-                      <button className="btn-secondary w-full text-sm gap-2">
+                      <Link href="/contact" className="btn-secondary w-full text-sm gap-2">
                         <ArrowUpRight className="w-4 h-4" /> Contact Sales
-                      </button>
+                      </Link>
                     ) : (
                       <button
                         onClick={() => doChangePlan(key)}

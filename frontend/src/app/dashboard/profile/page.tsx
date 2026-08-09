@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { User, Mail, Phone, MapPin, Camera, Save, Loader2, Shield, Bell } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { useAuthStore } from '@/stores/auth.store';
@@ -21,6 +22,16 @@ export default function ProfilePage() {
     mutationFn: () => api.patch('/auth/profile', form),
     onSuccess: () => toast.success('Profile updated'),
     onError: () => toast.error('Failed to update profile'),
+  });
+
+  const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const changePassword = useMutation({
+    mutationFn: () => api.post('/auth/change-password', { currentPassword: pw.currentPassword, newPassword: pw.newPassword }),
+    onSuccess: () => {
+      toast.success('Password updated');
+      setPw({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Failed to update password'),
   });
 
   return (
@@ -95,15 +106,25 @@ export default function ProfilePage() {
           <div className="card p-6 space-y-5">
             <div>
               <h3 className="font-bold text-slate-900 mb-4">Change Password</h3>
-              {['Current password', 'New password', 'Confirm new password'].map(l => (
-                <div key={l} className="mb-4"><label className="label">{l}</label><input type="password" className="input w-full" /></div>
-              ))}
-              <button className="btn-teal">Update Password</button>
+              <div className="mb-4"><label className="label">Current password</label><input type="password" className="input w-full" value={pw.currentPassword} onChange={e => setPw(p => ({ ...p, currentPassword: e.target.value }))} /></div>
+              <div className="mb-4"><label className="label">New password</label><input type="password" className="input w-full" value={pw.newPassword} onChange={e => setPw(p => ({ ...p, newPassword: e.target.value }))} /></div>
+              <div className="mb-4"><label className="label">Confirm new password</label><input type="password" className="input w-full" value={pw.confirmPassword} onChange={e => setPw(p => ({ ...p, confirmPassword: e.target.value }))} /></div>
+              <button
+                onClick={() => {
+                  if (!pw.currentPassword || !pw.newPassword) return toast.error('Fill in all password fields');
+                  if (pw.newPassword !== pw.confirmPassword) return toast.error('New passwords do not match');
+                  changePassword.mutate();
+                }}
+                disabled={changePassword.isPending}
+                className="btn-teal gap-2"
+              >
+                {changePassword.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : null}Update Password
+              </button>
             </div>
             <div className="pt-5 border-t border-slate-200">
               <h3 className="font-bold text-slate-900 mb-2">Two-factor authentication</h3>
               <p className="text-sm text-slate-500 mb-3">Add an extra layer of security to your account.</p>
-              <button className="btn-secondary gap-2"><Shield className="w-4 h-4" />Enable 2FA</button>
+              <Link href="/dashboard/settings/security" className="btn-secondary gap-2"><Shield className="w-4 h-4" />Enable 2FA</Link>
             </div>
           </div>
         )}

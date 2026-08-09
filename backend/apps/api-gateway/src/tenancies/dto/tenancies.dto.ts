@@ -65,6 +65,20 @@ export class EndTenancyDto {
   notes?: string;
 }
 
+export class RaiseRentDto {
+  @ApiProperty({ minimum: 0.01 })
+  @IsNumber() @Min(0.01)
+  newRent: number;
+
+  @ApiPropertyOptional({ description: 'Date from which the new rent applies. Defaults to today.' })
+  @IsOptional() @IsDateString()
+  effectiveDate?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  reason?: string;
+}
+
 export class RaiseMaintenanceDto {
   @ApiProperty()
   @IsString()

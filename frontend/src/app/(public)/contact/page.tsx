@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useSeo } from '@/lib/use-seo';
 
 export default function ContactPage() {
@@ -10,6 +11,8 @@ export default function ContactPage() {
     focusKeyphrase: 'contact NextRoof',
     keywords: ['contact NextRoof', 'NextRoof support', 'property platform support', 'customer service', 'live chat support'],
   });
+  const [form, setForm] = useState({ name: '', email: '', company: '', message: '' });
+  const [sent, setSent] = useState(false);
   return (
     <main className="sec">
       <div className="w">
@@ -35,25 +38,34 @@ export default function ContactPage() {
               <p className="text-sm text-slate-300 leading-relaxed">1 Canada Square, Canary Wharf<br />London E14 5AB<br />United Kingdom</p>
             </div>
           </div>
-          <form className="space-y-4 card p-6" onSubmit={(e) => e.preventDefault()}>
+          <form className="space-y-4 card p-6" onSubmit={(e) => { e.preventDefault(); if (form.name && form.email && form.message) setSent(true); }}>
             <h2 className="font-bold text-slate-900 text-lg mb-2">Send us a message</h2>
-            <div>
-              <label className="label">Your name</label>
-              <input className="input" placeholder="John Doe" />
-            </div>
-            <div>
-              <label className="label">Email address</label>
-              <input type="email" className="input" placeholder="john@example.com" />
-            </div>
-            <div>
-              <label className="label">Company (optional)</label>
-              <input className="input" placeholder="Agency or company name" />
-            </div>
-            <div>
-              <label className="label">Message</label>
-              <textarea className="textarea" rows={4} placeholder="How can we help?" />
-            </div>
-            <button className="btn btn-teal w-full justify-center">Send message</button>
+            {sent ? (
+              <div className="alert alert-success p-6">
+                <p className="font-semibold">Message sent!</p>
+                <p className="text-sm mt-1 opacity-80">We&apos;ll get back to you within 1 business day.</p>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <label className="label">Your name</label>
+                  <input className="input" placeholder="John Doe" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="label">Email address</label>
+                  <input type="email" className="input" placeholder="john@example.com" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="label">Company (optional)</label>
+                  <input className="input" placeholder="Agency or company name" value={form.company} onChange={e => setForm(f => ({ ...f, company: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="label">Message</label>
+                  <textarea className="textarea" rows={4} placeholder="How can we help?" value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} />
+                </div>
+                <button type="submit" disabled={!form.name || !form.email || !form.message} className="btn btn-teal w-full justify-center">Send message</button>
+              </>
+            )}
           </form>
         </div>
       </div>

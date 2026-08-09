@@ -314,6 +314,11 @@ export async function getTenancy(id: string) {
   return r.data;
 }
 
+export async function raiseTenancyRent(id: string, dto: { newRent: number; effectiveDate?: string; reason?: string }) {
+  const r = await api.post(`/tenancies/${id}/raise-rent`, dto);
+  return r.data;
+}
+
 export async function getRentSchedule(id: string) {
   const r = await api.get(`/tenancies/${id}/rent-schedule`);
   return r.data;

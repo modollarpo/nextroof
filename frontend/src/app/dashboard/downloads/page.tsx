@@ -85,10 +85,16 @@ export default function DownloadsPage() {
                       {f.blockchainHash.slice(0,24)}…
                     </p>
                   )}
-                  <a href={f.url ?? f.pdfUrl ?? '#'} download={f.name} target="_blank" rel="noopener noreferrer"
-                    className="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-700 transition-all">
-                    <Download className="w-4 h-4"/>Download
-                  </a>
+                  {(f.url || f.pdfUrl) ? (
+                    <a href={f.url ?? f.pdfUrl} download={f.name} target="_blank" rel="noopener noreferrer"
+                      className="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-700 transition-all">
+                      <Download className="w-4 h-4"/>Download
+                    </a>
+                  ) : (
+                    <span className="w-full flex items-center justify-center gap-2 py-2 rounded-xl border border-slate-100 text-sm font-semibold text-slate-300">
+                      <Download className="w-4 h-4"/>No file
+                    </span>
+                  )}
                 </div>
               );
             })}

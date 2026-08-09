@@ -464,31 +464,49 @@ export class KikiService {
   // ══════════════════════════════════════════════════════════
   // AI CONTENT GENERATION (Azure OpenAI)
   // ══════════════════════════════════════════════════════════
-  async generatePropertyDescription(propertyId: string, style: 'standard' | 'luxury' | 'modern' = 'standard'): Promise<ContentGenResult> {
-    const property = await this.properties.findOne({ where: { id: propertyId } });
+  async generatePropertyDescription(input: {
+    propertyType?: string;
+    bedrooms?: number;
+    bathrooms?: number;
+    location?: string;
+    features?: string[];
+    tone?: string;
+    style?: string;
+    propertyId?: string;
+  } = {}): Promise<ContentGenResult> {
+    let property: any = null;
+    if (input.propertyId) {
+      property = await this.properties.findOne({ where: { id: input.propertyId } });
+    }
+
+    const tone = input.tone ?? input.style ?? 'standard';
+    const type = input.propertyType ?? property?.propertyType ?? 'property';
+    const bedrooms = input.bedrooms ?? property?.bedrooms ?? 0;
+    const bathrooms = input.bathrooms ?? property?.bathrooms ?? 0;
+    const location = input.location
+      ?? [property?.addressLine1, property?.city, property?.postcode].filter(Boolean).join(', ');
+    const features = input.features ?? property?.features ?? [];
 
     const systemPrompt = `You are a professional UK estate agent copywriter.
     Write compelling, accurate property descriptions in British English.
-    Style: ${style}. Be specific, avoid superlatives unless warranted.
+    Tone: ${tone}. Be specific, avoid superlatives unless warranted.
     Include: location highlights, key features, room details, transport links if relevant.
     Length: 150-250 words. Never invent features not listed.`;
 
     const userPrompt = `Write a property listing description for:
-    Type: ${property.propertyType} | ${property.tenureType || 'freehold'}
-    Bedrooms: ${property.bedrooms} | Bathrooms: ${property.bathrooms}
-    Location: ${property.addressLine1}, ${property.city}, ${property.postcode}
-    Price: £${property.price.toLocaleString()}${property.listingType === 'lettings' ? ' pcm' : ''}
-    Floor area: ${property.floorAreaSqm ? property.floorAreaSqm + 'm²' : 'not specified'}
-    Features: ${property.features?.join(', ') || 'standard'}
-    EPC Rating: ${property.epcRating || 'not specified'}`;
+    Type: ${type}
+    Bedrooms: ${bedrooms} | Bathrooms: ${bathrooms}
+    Location: ${location || 'not specified'}
+    Features: ${features?.join(', ') || 'standard'}`;
 
     const result = await this.ai.chatCompletion([
       { role: 'system', content: systemPrompt },
       { role: 'user', content: userPrompt },
-    ], { maxTokens: 500 });
+    ], { maxTokens: 500, deployment: 'gpt-4o' });
 
+    const entityId = input.propertyId ?? (location || 'external');
     const record = await this.contentGen.save({
-      entityType: 'property', entityId: propertyId,
+      entityType: 'property', entityId,
       contentType: 'property_description',
       prompt: userPrompt, output: result.content ?? '',
       model: 'gpt-4o', tokensUsed: result.tokensUsed,
@@ -501,30 +519,37 @@ export class KikiService {
       modelName: 'gpt-4o',
       modelVersion: '2.3.1',
       entityType: 'property',
-      entityId: propertyId,
+      entityId,
     }).catch(err => this.logger.error('recordOutcome failed', err as Error));
 
     const output = result.content ?? '';
     return {
       content: output, wordCount: output.split(/\s+/).length,
-      seoScore: this.computeSeoScore(output, property),
+      seoScore: this.computeSeoScore(output, { city: location ?? '', postcode: '' }),
       readabilityScore: this.computeReadabilityScore(output),
       model: 'gpt-4o', tokensUsed: result.tokensUsed,
     };
   }
 
   async generateEmail(context: {
-    recipientName: string;
-    purpose: string;
-    propertyRef?: string;
-    agentName: string;
-    regionCode: string;
-    customData?: Record<string, any>;
+    recipientName?: string;
+    subject?: string;
+    context?: string;
+    tone?: string;
+    templateName?: string;
   }): Promise<ContentGenResult> {
+    const { recipientName, subject, context: emailContext, tone } = context;
+    const systemPrompt = `You are a professional property agent writing concise, personable emails.`
+      + (tone ? ` Tone: ${tone}.` : '');
+
+    const userPrompt = emailContext
+      ? `Write an email${recipientName ? ` for ${recipientName}` : ''}.${subject ? `\nSubject: ${subject}` : ''}\n\n${emailContext}`
+      : `Write an email for: ${JSON.stringify(context)}`;
+
     const result = await this.ai.chatCompletion([
-      { role: 'system', content: 'You are a professional property agent writing concise, personable emails. Use British English for GB region.' },
-      { role: 'user', content: `Write an email for: ${JSON.stringify(context)}` },
-    ], { maxTokens: 400 });
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userPrompt },
+    ], { maxTokens: 400, deployment: 'gpt-4o' });
 
     // Record content generation for training pipeline
     this.feedbackService.recordOutcome({
@@ -1241,23 +1266,34 @@ Give 2 specific, actionable improvements to increase listing performance. Be con
   // TENANT SCREENING AGENT
   // ════════════════════════════════════════════════════════════
   async screenTenant(params: {
-    applicantId: string; tenancyId?: string; agencyId: string;
-    monthlyRent: number; annualIncome?: number; creditScore?: number;
-    employmentStatus?: string; regionCode?: string;
+    applicantId?: string;
+    tenantId?: string;
+    tenancyId?: string;
+    agencyId: string;
+    monthlyRent?: number;
+    annualIncome?: number;
+    monthlyIncome?: number;
+    creditScore?: number;
+    employmentStatus?: string;
+    regionCode?: string;
     openBankingPassport?: any;
   }): Promise<any> {
-    const {
-      applicantId, tenancyId, agencyId, monthlyRent,
-      annualIncome = 0, creditScore, employmentStatus = 'employed',
-      regionCode = 'GB', openBankingPassport,
-    } = params;
+    const applicantId = params.applicantId ?? params.tenantId ?? 'unknown';
+    const tenancyId = params.tenancyId;
+    const agencyId = params.agencyId;
+    const monthlyRent = params.monthlyRent ?? 0;
+    const annualIncome = params.annualIncome ?? (params.monthlyIncome != null ? params.monthlyIncome * 12 : 0);
+    const creditScore = params.creditScore;
+    const employmentStatus = params.employmentStatus ?? 'employed';
+    const regionCode = params.regionCode ?? 'GB';
+    const openBankingPassport = params.openBankingPassport;
 
     const cacheKey = `kiki:screening:${applicantId}:${tenancyId ?? 'na'}`;
     const cached   = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
     const annualRentThreshold = monthlyRent * 12;
-    const incomeMultiple = annualIncome > 0 ? annualIncome / annualRentThreshold : 0;
+    const incomeMultiple = monthlyRent > 0 ? annualIncome / annualRentThreshold : 0;
     const affordabilityPass = incomeMultiple >= 2.5;
 
     const obAffordable = openBankingPassport
@@ -1410,20 +1446,22 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
 
     const postcodePrefix = postcode.slice(0, postcode.length - 2).trim();
     const comparables = await this.dataSource.query(
-      `SELECT address_line1 AS address, bedrooms, property_type,
-              monthly_rent AS monthly_rent, created_at,
+      `SELECT p."addressLine1" AS address, p.bedrooms, p."propertyType" AS property_type,
+              t."rentAmount" AS monthly_rent, t."createdAt" AS created_at,
               ST_Distance(
-                ST_GeomFromText('POINT(' || longitude || ' ' || latitude || ')', 4326)::geography,
-                (SELECT ST_GeomFromText('POINT(' || AVG(longitude) || ' ' || AVG(latitude) || ')', 4326)::geography
-                 FROM properties WHERE postcode LIKE $1)
+                ST_GeomFromEWKB(decode(p."geoPoint", 'hex'))::geography,
+                (SELECT ST_Centroid(ST_Collect(ST_GeomFromEWKB(decode(p2."geoPoint", 'hex'))))::geography
+                 FROM crm.properties p2 WHERE p2.postcode LIKE $1 AND p2."geoPoint" IS NOT NULL)
               ) / 1609.34 AS distance_miles
-       FROM properties
-       WHERE postcode LIKE $1
-         AND bedrooms = $2
-         AND monthly_rent > 0
-         AND status IN ('let', 'under_offer', 'active')
-         AND created_at > NOW() - INTERVAL '180 days'
-       ORDER BY distance_miles ASC, created_at DESC
+       FROM tenancy.tenancies t
+       JOIN crm.properties p ON p.id = t."propertyId"
+       WHERE p.postcode LIKE $1
+         AND p.bedrooms = $2
+         AND t."rentAmount" > 0
+         AND p."geoPoint" IS NOT NULL
+         AND p.status IN ('let', 'under_offer', 'active')
+         AND t."createdAt" > NOW() - INTERVAL '180 days'
+       ORDER BY distance_miles ASC, t."createdAt" DESC
        LIMIT 20`,
       [postcodePrefix + '%', bedrooms]
     ).catch(() => []);

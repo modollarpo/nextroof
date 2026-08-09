@@ -12,6 +12,11 @@ import { PWAUpdatePrompt } from '@/components/pwa/PWAUpdatePrompt';
 
 import './globals.css';
 
+// Revalidate static pages every 60s so CDN HTML caches (Cloudflare) can never
+// hold stale markup for a year after a deploy. Old asset hashes then expire
+// within a minute instead of breaking the site until a manual purge.
+export const revalidate = 60;
+
 const dmSans = DM_Sans({
   subsets: ['latin'],
   display: 'swap',

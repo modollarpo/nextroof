@@ -110,6 +110,9 @@ export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   async onModuleInit(): Promise<void> {
+    // Prevent unhandled 'error' from crashing the process (SIGABRT) on Redis
+    // reconnect/retry exhaustion of the shared client.
+    this.redis.on('error', (err) => this.logger.error('Shared Redis error:', err.message));
     this.logger.log('Redis Streams event bus initialized');
   }
 
@@ -182,12 +185,18 @@ export class KafkaConsumerService implements OnModuleInit, OnModuleDestroy {
   private readonly consumerName = `consumer-${randomUUID().slice(0, 8)}`;
   private readonly handlers = new Map<string, Handler[]>();
   private running = false;
-  private pollInterval: ReturnType<typeof setInterval> | null = null;
+  private readonly redis: Redis;
 
-  constructor(
-    private config: ConfigService,
-    @InjectRedis() private redis: Redis,
-  ) {}
+  constructor(private config: ConfigService) {
+    // Dedicated connection for blocking stream reads. The shared @InjectRedis()
+    // client is used by application handlers (AVM cache, AI client, ...); a
+    // long-running XREADGROUP BLOCK on that same connection would queue every
+    // other command behind it, hanging request handlers.
+    this.redis = new Redis(this.config.get<string>('REDIS_URL')!, {
+      maxRetriesPerRequest: null,
+    });
+    this.redis.on('error', (err) => this.logger.error('Stream consumer Redis error:', err.message));
+  }
 
   async onModuleInit() {
     // Create consumer group (idempotent)
@@ -201,13 +210,13 @@ export class KafkaConsumerService implements OnModuleInit, OnModuleDestroy {
 
     this.registerHandlers();
     this.running = true;
-    this.startPolling();
+    void this.pollLoop();
     this.logger.log('Redis Streams consumer started');
   }
 
   async onModuleDestroy() {
     this.running = false;
-    if (this.pollInterval) clearInterval(this.pollInterval);
+    this.redis.disconnect();
   }
 
   // ── Handler registration ──────────────────────────────────
@@ -216,15 +225,17 @@ export class KafkaConsumerService implements OnModuleInit, OnModuleDestroy {
     this.handlers.get(topic)!.push(handler);
   }
 
-  private startPolling() {
-    this.pollInterval = setInterval(async () => {
-      if (!this.running) return;
+  // Sequential polling: never start a new blocking read until the previous one
+  // returns, so blocking commands cannot pile up on the same connection.
+  private async pollLoop() {
+    while (this.running) {
       try {
         await this.poll();
-      } catch (err) {
-        this.logger.error('Poll error:', err);
+      } catch (err: any) {
+        this.logger.error('Poll error:', err.message ?? err);
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
-    }, 100); // Poll every 100ms for low latency
+    }
   }
 
   private async poll() {

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, ParseUUIDPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, ParseUUIDPipe, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { AiComplianceService } from './ai-compliance.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -23,6 +23,29 @@ export class AiComplianceController {
     return this.svc.getComplianceHistory(propertyId);
   }
 
+  @Get('stats')
+  getStats(@AgencyId() agencyId: string) {
+    return this.svc.getStats(agencyId);
+  }
+
+  @Get('renewals')
+  getRenewals(@AgencyId() agencyId: string) {
+    return this.svc.getRenewals(agencyId);
+  }
+
+  @Get('checks')
+  getChecks(@AgencyId() agencyId: string, @Query('limit') limit?: string) {
+    const parsed = limit ? parseInt(limit, 10) : undefined;
+    return this.svc.getChecks(agencyId, Number.isFinite(parsed) && parsed! > 0 ? parsed : 50);
+  }
+
+  @Post('checks')
+  @Roles('agent','property_manager', 'admin', 'super_admin')
+  runCheckByProperty(@Body('propertyId') propertyId: string, @Body('checkType') checkType: string, @AgencyId() agencyId: string) {
+    if (!propertyId) throw new BadRequestException('propertyId is required');
+    return this.svc.runCheckByPropertyId(propertyId, agencyId, checkType);
+  }
+
   @Post('certificate')
   @Roles('agent','property_manager', 'admin', 'super_admin')
   generateCertificate(@Body() dto: GenerateCertificateDto) {
@@ -30,8 +53,9 @@ export class AiComplianceController {
   }
 
   @Get('certificates')
-  getCertificates(@AgencyId() agencyId: string, @Query('propertyId') propertyId?: string) {
-    return this.svc.getCertificates(agencyId, propertyId);
+  async getCertificates(@AgencyId() agencyId: string, @Query('propertyId') propertyId?: string) {
+    const certificates = await this.svc.getCertificates(agencyId, propertyId);
+    return { certificates };
   }
 
   @Post('renewal-schedule')

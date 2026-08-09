@@ -39,6 +39,25 @@ export class BlockchainController {
     return firstValueFrom(this.blockchainClient.send({ cmd: 'blockchain.getPropertyAnchors' }, id));
   }
 
+  @Get('anchors')
+  async listAnchors(
+    @Req() req: any,
+    @Query('agencyId') agencyId?: string,
+    @Query('propertyId') propertyId?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const parsedLimit = limit ? parseInt(limit, 10) : undefined;
+    const anchors = await firstValueFrom(this.blockchainClient.send(
+      { cmd: 'blockchain.listAnchors' },
+      {
+        agencyId: agencyId ?? req.user.agencyId,
+        propertyId,
+        limit: Number.isFinite(parsedLimit) && parsedLimit! > 0 ? parsedLimit : 100,
+      },
+    ));
+    return { data: anchors };
+  }
+
   @Post('verify/:anchorId')
   @Roles('agent','property_manager','admin','super_admin')
   verify(@Param('anchorId') id: string, @Req() req: any) {

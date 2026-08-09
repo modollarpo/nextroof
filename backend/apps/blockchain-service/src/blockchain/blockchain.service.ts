@@ -275,6 +275,18 @@ export class BlockchainService {
     });
   }
 
+  // ── List anchors (optionally scoped to an agency) ───────────
+  async listAnchors(filter?: { agencyId?: string; propertyId?: string; limit?: number }): Promise<TitleAnchor[]> {
+    const where: any = {};
+    if (filter?.agencyId) where.agencyId = filter.agencyId;
+    if (filter?.propertyId) where.propertyId = filter.propertyId;
+    return this.anchorRepo.find({
+      where,
+      order: { createdAt: 'DESC' },
+      take: filter?.limit && filter.limit > 0 ? Math.min(filter.limit, 200) : 100,
+    });
+  }
+
   // ── Verify by document hash (public lookup) ─────────────────
   async lookupByHash(documentHash: string): Promise<TitleAnchor | null> {
     return this.anchorRepo.findOne({ where: { documentHash } });

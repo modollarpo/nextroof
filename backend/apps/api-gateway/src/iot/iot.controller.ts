@@ -19,6 +19,9 @@ export class IoTController {
   @Get('property/:propertyId/health')
   health(@Param('propertyId') id: string) { return this.svc.getPropertyDeviceHealth(id); }
 
+  @Get('property/:propertyId/predictions')
+  predictions(@Param('propertyId') id: string) { return this.svc.getPropertyPredictions(id); }
+
   @Post('telemetry')
   @Roles('agent','property_manager','admin','super_admin','landlord')
   ingest(@Body() dto: IngestTelemetryDto) { return this.svc.ingestTelemetry(dto); }

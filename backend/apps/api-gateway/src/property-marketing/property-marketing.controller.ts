@@ -103,6 +103,16 @@ export class PropertyMarketingController {
     return this.marketingService.syncToPortals(dto.propertyId, dto, agencyId);
   }
 
+  @Post('syndication/connect')
+  @Roles('admin', 'super_admin', 'agent')
+  @HttpCode(HttpStatus.OK)
+  connectSyndication(
+    @Body() body: { portal: string; apiKey: string },
+    @AgencyId() agencyId: string,
+  ) {
+    return this.marketingService.connectSyndication(body.portal, body.apiKey, agencyId);
+  }
+
   @Post('syndicate')
   @Roles('admin', 'super_admin', 'agent')
   @HttpCode(HttpStatus.OK)

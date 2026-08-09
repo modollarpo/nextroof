@@ -19,6 +19,7 @@ import { authenticator } from 'otplib';
 import { AuditService } from '../common/services/audit.service';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { RegionService } from '../region/region.service';
+import { NotificationsService } from '../notifications/notifications.service';
 import { Agency, User, RefreshToken } from '../common/entities/entities';
 import { Wallet } from '../payments/payments.entities';
 
@@ -59,6 +60,7 @@ export class AuthService {
     private kafka: KafkaProducerService,
     private region: RegionService,
     private dataSource: DataSource,
+    private notifications: NotificationsService,
   ) {}
 
   // ── Registration ─────────────────────────────────────────
@@ -444,6 +446,76 @@ export class AuthService {
     await this.users.update(userId, { passwordHash: newHash } as any);
     await this.redis.lpush(`audit:pw_changes:${userId}`, JSON.stringify({ at: new Date(), ip: 'api' }));
     await this.kafka.emit('auth.password.changed', { userId });
+  }
+
+  // ── Forgot password (request reset link) ─────────────────
+  async requestPasswordReset(email: string, ipAddress: string): Promise<{ message: string }> {
+    const user = await this.users.findOne({ where: { email: email.toLowerCase().trim() } });
+
+    // Always respond with the same message to avoid user enumeration
+    if (!user) {
+      this.logger.warn(`Password reset requested for unknown email: ${email}`);
+      return { message: 'If an account exists for that email, a reset link has been sent.' };
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = this.hashToken(token);
+    const ttlSeconds = 60 * 60; // 1 hour
+    await this.redis.setex(`auth:reset:${tokenHash}`, ttlSeconds, user.id);
+
+    const appUrl = (this.config.get('FRONTEND_URL') ?? this.config.get('APP_URL') ?? 'https://nextroof.co.uk').replace(/\/+$/, '');
+    const resetUrl = `${appUrl}/reset-password?token=${token}`;
+
+    await this.notifications.send({
+      userId: user.id,
+      type: 'password_reset',
+      title: 'Reset your NextRoof password',
+      body: `We received a request to reset the password for ${user.email}. Use the link below (valid for 1 hour):\n\n${resetUrl}\n\nIf you did not request this, you can ignore this email.`,
+      channels: ['email'],
+      priority: 'high',
+      data: { resetUrl },
+    });
+
+    await this.kafka.emit('auth.password.reset_requested', { userId: user.id });
+    await this.audit.log({
+      userId: user.id, ipAddress, action: 'PASSWORD_RESET_REQUESTED', resource: 'user', resourceId: user.id,
+    });
+
+    return { message: 'If an account exists for that email, a reset link has been sent.' };
+  }
+
+  // ── Validate password reset token ─────────────────────────
+  async validatePasswordResetToken(token: string): Promise<{ valid: boolean }> {
+    if (!token) return { valid: false };
+    const userId = await this.redis.get(`auth:reset:${this.hashToken(token)}`);
+    return { valid: !!userId };
+  }
+
+  // ── Complete password reset ───────────────────────────────
+  async resetPassword(token: string, newPassword: string): Promise<{ message: string }> {
+    if (!token) throw new BadRequestException('Reset token is required');
+
+    const tokenHash = this.hashToken(token);
+    const userId = await this.redis.get(`auth:reset:${tokenHash}`);
+    if (!userId) throw new BadRequestException('Reset link is invalid or has expired');
+
+    if (newPassword.length < 12) {
+      throw new BadRequestException('Password must be at least 12 characters');
+    }
+    if (!/[A-Z]/.test(newPassword) || !/\d/.test(newPassword)) {
+      throw new BadRequestException('Password must include an uppercase letter and a number');
+    }
+
+    const newHash = await argon2.hash(newPassword);
+    await this.users.update(userId, { passwordHash: newHash } as any);
+
+    // Invalidate the token and revoke existing sessions for security
+    await this.redis.del(`auth:reset:${tokenHash}`);
+    await this.redis.lpush(`audit:pw_changes:${userId}`, JSON.stringify({ at: new Date(), ip: 'reset-flow' }));
+    await this.revokeAllSessions(userId);
+
+    await this.kafka.emit('auth.password.reset_completed', { userId });
+    return { message: 'Password updated successfully' };
   }
 
   // ── List active sessions ──────────────────────────────────

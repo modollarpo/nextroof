@@ -1,5 +1,5 @@
 import {
-  Controller, Post, Get, Delete, Patch, Body, Param, HttpCode, UseGuards, Req, Res, Ip,
+  Controller, Post, Get, Delete, Patch, Body, Param, HttpCode, UseGuards, Req, Res, Ip, Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -118,6 +118,32 @@ export class AuthController {
     @Body() body: { currentPassword: string; newPassword: string },
   ) {
     return this.authService.changePassword(userId, body.currentPassword, body.newPassword);
+  }
+
+  // ── Password reset (public) ───────────────────────────────
+  @Post('forgot-password')
+  @Public()
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiOperation({ summary: 'Request a password reset link' })
+  forgotPassword(@Body('email') email: string, @Req() req: any) {
+    return this.authService.requestPasswordReset(email, req.ip);
+  }
+
+  @Get('reset-password/validate')
+  @Public()
+  @ApiOperation({ summary: 'Validate a password reset token' })
+  validateReset(@Query('token') token: string) {
+    return this.authService.validatePasswordResetToken(token);
+  }
+
+  @Post('reset-password')
+  @Public()
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiOperation({ summary: 'Set a new password using a reset token' })
+  resetPassword(@Body() body: { token: string; password: string }) {
+    return this.authService.resetPassword(body.token, body.password);
   }
 
   // ── Sessions ──────────────────────────────────────────────

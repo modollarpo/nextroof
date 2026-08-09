@@ -211,7 +211,7 @@ export class DiasporaService {
 
     const intent = await this.intentRepo.findOne({ where: { id: intentId, userId } });
     if (!intent) throw new NotFoundException('Transfer intent not found');
-    if (!['approved', 'quoted'].includes(intent.status)) {
+    if (!['approved', 'quoted', 'compliance_review'].includes(intent.status)) {
       throw new BadRequestException(`Cannot submit transfer in status: ${intent.status}`);
     }
 
@@ -234,6 +234,38 @@ export class DiasporaService {
     await this.kafka.emit('diaspora.transfer.submitted', { intentId, providerRef, userId });
 
     return { providerRef, status: 'submitted' };
+  }
+
+  // ── Store recipient bank details on an intent (frontend flow) ──
+  async saveRecipientDetails(intentId: string, recipient: { name?: string; bankName?: string; accountNumber?: string; sortCode?: string }): Promise<void> {
+    if (!recipient?.accountNumber) return;
+    const { encrypt } = await import('../common/utils/crypto.util');
+    const encKey = this.config.getOrThrow('ENCRYPTION_KEY');
+    await this.intentRepo.update(intentId, {
+      destBankName:   recipient.bankName ?? null,
+      destAccountEnc: encrypt(recipient.accountNumber, encKey),
+      destRoutingEnc: encrypt(recipient.sortCode ?? '', encKey),
+    });
+  }
+
+  // ── Confirm an intent using previously stored recipient details ──
+  async confirmTransfer(intentId: string, userId: string): Promise<{ providerRef: string; status: TransferStatus }> {
+    const intent = await this.intentRepo
+      .createQueryBuilder('i')
+      .addSelect('i.destAccountEnc')
+      .addSelect('i.destRoutingEnc')
+      .where('i.id = :id AND i.userId = :userId', { id: intentId, userId })
+      .getOne();
+    if (!intent) throw new NotFoundException('Transfer intent not found');
+
+    const { decrypt } = await import('../common/utils/crypto.util');
+    const encKey = this.config.getOrThrow('ENCRYPTION_KEY');
+
+    return this.submitTransfer(intentId, userId, {
+      bankName:       intent.destBankName ?? 'NextRoof Transfer',
+      accountNumber:  decrypt(intent.destAccountEnc, encKey),
+      routingCode:    decrypt(intent.destRoutingEnc, encKey),
+    });
   }
 
   // ── Refresh FX rates cache ───────────────────────────────────

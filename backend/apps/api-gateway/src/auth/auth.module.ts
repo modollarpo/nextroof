@@ -23,6 +23,7 @@ import { KafkaModule } from '../kafka/kafka.module';
 import { Agency, User, RefreshToken } from '../common/entities/entities';
 
 import { RegionModule } from '../region/region.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { Global } from '@nestjs/common';
 
 @Global()
@@ -40,6 +41,7 @@ import { Global } from '@nestjs/common';
     }),
     KafkaModule,
     RegionModule,
+    NotificationsModule,
   ],
   controllers: [AuthController, GdprController],
   providers: [AuthService, GdprService, GoogleStrategy],

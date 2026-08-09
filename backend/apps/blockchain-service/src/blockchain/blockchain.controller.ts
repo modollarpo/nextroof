@@ -16,6 +16,11 @@ export class BlockchainController {
     return this.svc.getPropertyAnchors(propertyId); 
   }
 
+  @MessagePattern({ cmd: 'blockchain.listAnchors' })
+  listAnchors(@Payload() filter: { agencyId?: string; propertyId?: string; limit?: number }) {
+    return this.svc.listAnchors(filter);
+  }
+
   @MessagePattern({ cmd: 'blockchain.verify' })
   verify(@Payload() data: { anchorId: string, userId: string, ip: string }) {
     return this.svc.verifyAnchor(data.anchorId, data.userId, data.ip);

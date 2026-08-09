@@ -12,10 +12,10 @@ import { KafkaModule } from '../kafka/kafka.module';
 
 import { AiComplianceCheck, AiComplianceCertificate, AiRenewalSchedule } from './ai-compliance.entity';
 import { AiModule } from '../common/ai/ai.module';
-import { TokenUsage } from '../common/entities/entities';
+import { TokenUsage, Property } from '../common/entities/entities';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([TokenUsage]),
-    AiModule,    TypeOrmModule.forFeature([AiComplianceCheck, AiComplianceCertificate, AiRenewalSchedule,]),    KafkaModule,    ScheduleModule,  ],  controllers: [AiComplianceController],  providers: [AiComplianceService],  exports: [AiComplianceService],})
+    AiModule,    TypeOrmModule.forFeature([AiComplianceCheck, AiComplianceCertificate, AiRenewalSchedule, Property]),    KafkaModule,    ScheduleModule,  ],  controllers: [AiComplianceController],  providers: [AiComplianceService],  exports: [AiComplianceService],})
 export class AiComplianceModule {}

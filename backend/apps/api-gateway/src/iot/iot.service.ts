@@ -325,6 +325,37 @@ export class IoTService {
     return this.predictForDevice(device);
   }
 
+  // ── List predictions for a property ───────────────────────
+  async getPropertyPredictions(propertyId: string): Promise<PredictionResult[]> {
+    const devices = await this.deviceRepo.find({ where: { propertyId } });
+    if (!devices.length) return [];
+
+    const predictions = await this.predictionRepo.find({
+      where: { propertyId },
+      order: { createdAt: 'DESC' },
+      take: 50,
+    });
+
+    const deviceByKey = new Map(devices.map(d => [d.deviceId, d]));
+
+    return predictions.map(p => ({
+      predictionId:       p.id,
+      deviceId:           p.deviceId,
+      propertyId:         p.propertyId,
+      predictionType:     p.predictionType,
+      failureProbability: Number(p.failureProbability ?? 0),
+      predictedFailureAt: p.predictedFailureAt,
+      confidence:         Number(p.confidence ?? 0),
+      signals:            p.signals ?? [],
+      recommendedAction:  p.recommendedAction ?? '',
+      urgency:            p.urgency ?? 'low',
+      jobCreated:         !!p.jobId,
+      jobId:              p.jobId ?? undefined,
+      acknowledged:       p.acknowledged,
+      createdAt:          p.createdAt,
+    }));
+  }
+
   async registerDevice(
     propertyId: string, agencyId: string,
     data: Partial<IoTDevice>, commissionedBy: string,

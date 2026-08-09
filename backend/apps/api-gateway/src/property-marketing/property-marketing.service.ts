@@ -184,6 +184,26 @@ export class PropertyMarketingService {
 
   // ── Portal Syndication ─────────────────────────────────────
 
+  // ── Portal Syndication ────────────────────────────────────
+  async connectSyndication(
+    portal: string,
+    apiKey: string,
+    agencyId: string,
+  ): Promise<{ portal: string; connected: boolean; connectedAt: Date; status: string }> {
+    if (!portal || !apiKey) {
+      throw new BadRequestException('portal and apiKey are required');
+    }
+
+    const { encrypt } = await import('../common/utils/crypto.util');
+    const encKey = this.config.getOrThrow('ENCRYPTION_KEY');
+    const key = `marketing:portal:${agencyId}:${portal.toLowerCase().replace(/\s+/g, '_')}`;
+
+    await this.redis.setex(key, 86400 * 30, encrypt(apiKey, encKey));
+
+    await this.kafka.emit('marketing.portal.connected', { portal, agencyId });
+    return { portal, connected: true, connectedAt: new Date(), status: 'connected' };
+  }
+
   async syncToPortals(
     propertyId: string,
     dto: SyncToPortalsDto,

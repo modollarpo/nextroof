@@ -1,12 +1,13 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, LessThanOrEqual } from 'typeorm';
+import { Repository, LessThanOrEqual, In } from 'typeorm';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { AzureOpenAIClient } from '../common/ai/azure-openai.client';
+import { Property } from '../common/entities/entities';
 import { AiComplianceCheck, AiComplianceCertificate, AiRenewalSchedule } from './ai-compliance.entity';
 
 @Injectable()
@@ -17,6 +18,7 @@ export class AiComplianceService {
     @InjectRepository(AiComplianceCheck) private checks: Repository<AiComplianceCheck>,
     @InjectRepository(AiComplianceCertificate) private certificates: Repository<AiComplianceCertificate>,
     @InjectRepository(AiRenewalSchedule) private renewalSchedules: Repository<AiRenewalSchedule>,
+    @InjectRepository(Property) private properties: Repository<Property>,
     @InjectRedis() private redis: Redis,
     private config: ConfigService,
     private kafka: KafkaProducerService,
@@ -91,6 +93,106 @@ export class AiComplianceService {
     const allActive = await this.renewalSchedules.count({ where: { agencyId, status: 'active' } });
 
     return { totalActive: allActive, expiringSoon: expiringSoon.length, renewals: expiringSoon };
+  }
+
+  // ── Stats (agency dashboard) ──────────────────────────────
+  async getStats(agencyId: string): Promise<any> {
+    const now = new Date();
+    const upcoming = new Date(now.getTime() + 30 * 86400000);
+
+    const [allChecks, allActiveRenewals, certificates] = await Promise.all([
+      this.checks.find({ where: { agencyId }, order: { createdAt: 'DESC' } }),
+      this.renewalSchedules.find({ where: { agencyId, status: 'active', nextRenewalDate: LessThanOrEqual(upcoming) } }),
+      this.certificates.find({ where: { agencyId } }),
+    ]);
+
+    const completed = allChecks.filter(c => c.status === 'completed' && c.score != null);
+    const compliant = completed.filter(c => Number(c.score) >= 80).length;
+    const nonCompliant = completed.length - compliant;
+    const overallScore = completed.length
+      ? Math.round(completed.reduce((s, c) => s + Number(c.score), 0) / completed.length)
+      : 0;
+
+    return {
+      totalChecks: allChecks.length,
+      compliant,
+      nonCompliant,
+      renewalsDue: allActiveRenewals.length,
+      activeCertificates: certificates.filter(c => c.status === 'active').length,
+      overallScore,
+    };
+  }
+
+  // ── Renewals list (agency dashboard) ──────────────────────
+  async getRenewals(agencyId: string): Promise<any> {
+    const now = new Date();
+    const upcoming = new Date(now.getTime() + 30 * 86400000);
+
+    const due = await this.renewalSchedules.find({
+      where: { agencyId, status: 'active', nextRenewalDate: LessThanOrEqual(upcoming) },
+      order: { nextRenewalDate: 'ASC' },
+    });
+
+    const propertyIds = [...new Set(due.map(r => r.propertyId))];
+    const props = propertyIds.length
+      ? await this.properties.find({ where: { id: In(propertyIds) } })
+      : [];
+    const addressByProp = new Map(props.map(p => [p.id, `${p.addressLine1}, ${p.city}`]));
+
+    return {
+      renewals: due.map(r => {
+        const expiryDate = r.nextRenewalDate ?? r.currentExpiryDate;
+        const daysLeft = Math.max(0, Math.ceil((new Date(expiryDate).getTime() - now.getTime()) / 86400000));
+        return {
+          id: r.id,
+          propertyId: r.propertyId,
+          propertyAddress: addressByProp.get(r.propertyId) ?? r.propertyId,
+          certificateType: r.documentType,
+          expiryDate: new Date(expiryDate).toISOString().slice(0, 10),
+          daysLeft,
+          urgent: daysLeft <= 14,
+          autoRenew: r.autoRenew,
+        };
+      }),
+    };
+  }
+
+  // ── Checks list (agency dashboard) ────────────────────────
+  async getChecks(agencyId: string, limit = 50): Promise<any> {
+    const rows = await this.checks.find({
+      where: { agencyId },
+      order: { createdAt: 'DESC' },
+      take: limit,
+    });
+
+    const propertyIds = [...new Set(rows.map(r => r.propertyId))];
+    const props = propertyIds.length
+      ? await this.properties.find({ where: { id: In(propertyIds) } })
+      : [];
+    const addressByProp = new Map(props.map(p => [p.id, `${p.addressLine1}, ${p.city}`]));
+
+    return {
+      checks: rows.map(c => {
+        const score = Number(c.score ?? 0);
+        return {
+          id: c.id,
+          propertyId: c.propertyId,
+          propertyAddress: addressByProp.get(c.propertyId) ?? c.propertyId,
+          checkType: c.checkType,
+          status: c.status === 'completed' ? (score >= 80 ? 'compliant' : 'non-compliant') : c.status,
+          score,
+          checksPassed: c.result?.checksPassed ?? (score >= 80 ? 1 : 0),
+          totalChecks: c.result?.totalChecks ?? 1,
+          lastCheckDate: c.checkedAt ? new Date(c.checkedAt).toISOString().slice(0, 10) : null,
+          nextCheckDate: c.nextCheckAt ? new Date(c.nextCheckAt).toISOString().slice(0, 10) : null,
+        };
+      }),
+    };
+  }
+
+  // ── Run a check by propertyId (POST /ai-compliance/checks) ──
+  async runCheckByPropertyId(propertyId: string, agencyId: string, checkType = 'comprehensive'): Promise<any> {
+    return this.runPropertyCheck(propertyId, { agencyId, checkType });
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_6AM)

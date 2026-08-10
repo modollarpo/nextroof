@@ -20,7 +20,10 @@ const AppDataSource = new DataSource({
   ssl:      process.env.NODE_ENV === 'production'
     ? { rejectUnauthorized: false }
     : false,
-  entities:   [path.join(__dirname, '../**/*.entity{.ts,.js}')],
+  // Migrations are pure SQL — do NOT load entity metadata here. Loading
+  // every `*.entity` file makes initialization fragile (relations like
+  // ProspectingTarget#property can fail to resolve) and is unnecessary.
+  entities:   [],
   migrations: [path.join(__dirname, '../migrations/*{.ts,.js}')],
   logging:    true,
   extra: { max: 3, idleTimeoutMillis: 10000 },

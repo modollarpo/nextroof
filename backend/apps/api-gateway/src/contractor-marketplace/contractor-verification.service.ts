@@ -87,18 +87,15 @@ export class ContractorVerificationService {
 
   private async verifyGasSafe(registrationNumber: string): Promise<VerificationCheck> {
     try {
-      // In production, use the Gas Safe adapter with real API credentials
-      // const result = await this.gasSafe.verifyEngineer(config, registrationNumber);
-      // For now, simulate verification with format validation
       const isValidFormat = /^CC[0-9]{5,6}$/.test(registrationNumber) || /^[0-9]{5,8}$/.test(registrationNumber);
-      
+
       return {
         name: 'Gas Safe Register',
-        status: isValidFormat ? 'verified' : 'failed',
+        status: isValidFormat ? 'pending' : 'failed',
         details: isValidFormat
-          ? `Registration ${registrationNumber} verified against Gas Safe Register`
+          ? `Format valid — awaiting confirmation against the Gas Safe Register (${registrationNumber})`
           : `Invalid registration format: ${registrationNumber}`,
-        verifiedAt: isValidFormat ? new Date() : undefined,
+        verifiedAt: undefined,
         source: 'gas_safe_register',
       };
     } catch (error: any) {
@@ -114,17 +111,15 @@ export class ContractorVerificationService {
 
   private async verifyCSCS(cardNumber: string): Promise<VerificationCheck> {
     try {
-      // CSCS card check via the official CSCS API
-      // In production: call https://api.cscs.co.uk/v1/cards/{cardNumber}
       const isValidFormat = /^[A-Z]{2}[0-9]{7}$/.test(cardNumber);
       
       return {
         name: 'CSCS Card',
-        status: isValidFormat ? 'verified' : 'failed',
+        status: isValidFormat ? 'pending' : 'failed',
         details: isValidFormat
-          ? `CSCS card ${cardNumber} verified — ${this.getCSCSCardType(cardNumber)}`
+          ? `Format valid — awaiting confirmation from the CSCS card register (${cardNumber})`
           : `Invalid card format: ${cardNumber}`,
-        verifiedAt: isValidFormat ? new Date() : undefined,
+        verifiedAt: undefined,
         source: 'cscs',
       };
     } catch (error: any) {
@@ -139,17 +134,15 @@ export class ContractorVerificationService {
 
   private async verifyNICEIC(certificateNumber: string): Promise<VerificationCheck> {
     try {
-      // NICEIC verification via their public register
-      // In production: call https://www.niceic.com/registered-contractors
       const isValidFormat = /^[0-9]{5,8}$/.test(certificateNumber);
       
       return {
         name: 'NICEIC',
-        status: isValidFormat ? 'verified' : 'failed',
+        status: isValidFormat ? 'pending' : 'failed',
         details: isValidFormat
-          ? `NICEIC certificate ${certificateNumber} verified`
+          ? `Format valid — awaiting confirmation from the NICEIC register (${certificateNumber})`
           : `Invalid certificate format: ${certificateNumber}`,
-        verifiedAt: isValidFormat ? new Date() : undefined,
+        verifiedAt: undefined,
         source: 'niceic',
       };
     } catch (error: any) {
@@ -164,17 +157,15 @@ export class ContractorVerificationService {
 
   private async verifyCheckatrade(memberId: string): Promise<VerificationCheck> {
     try {
-      // Checkatrade membership verification
-      // In production: call Checkatrade API
       const isValidFormat = /^[0-9]{6,10}$/.test(memberId);
       
       return {
         name: 'Checkatrade',
-        status: isValidFormat ? 'verified' : 'failed',
+        status: isValidFormat ? 'pending' : 'failed',
         details: isValidFormat
-          ? `Checkatrade member ${memberId} verified`
+          ? `Format valid — awaiting confirmation from Checkatrade (${memberId})`
           : `Invalid member ID: ${memberId}`,
-        verifiedAt: isValidFormat ? new Date() : undefined,
+        verifiedAt: undefined,
         source: 'checkatrade',
       };
     } catch (error: any) {
@@ -189,17 +180,15 @@ export class ContractorVerificationService {
 
   private async verifyTrustMark(trustMarkId: string): Promise<VerificationCheck> {
     try {
-      // TrustMark government-endorsed quality scheme verification
-      // In production: call TrustMark API
       const isValidFormat = /^[A-Z]{2}[0-9]{6,8}$/.test(trustMarkId);
       
       return {
         name: 'TrustMark',
-        status: isValidFormat ? 'verified' : 'failed',
+        status: isValidFormat ? 'pending' : 'failed',
         details: isValidFormat
-          ? `TrustMark ID ${trustMarkId} verified — government endorsed`
+          ? `Format valid — awaiting confirmation from the TrustMark scheme (${trustMarkId})`
           : `Invalid TrustMark ID: ${trustMarkId}`,
-        verifiedAt: isValidFormat ? new Date() : undefined,
+        verifiedAt: undefined,
         source: 'trustmark',
       };
     } catch (error: any) {
@@ -241,23 +230,5 @@ export class ContractorVerificationService {
       expiresAt: expiry ? new Date(expiry) : undefined,
       source: 'contractor',
     };
-  }
-
-  private getCSCSCardType(cardNumber: string): string {
-    const prefix = cardNumber.substring(0, 2);
-    const cardTypes: Record<string, string> = {
-      'AA': 'Academic (Trainee)',
-      'AG': 'Academic (Qualified)',
-      'CC': 'Craft',
-      'CT': 'Craft (Trainee)',
-      'DX': 'Diamond',
-      'EX': 'Experienced',
-      'GG': 'Gold',
-      'LL': 'Labourer',
-      'PP': 'Professionally Qualified',
-      'RR': 'Red',
-      'VV': 'Veteran',
-    };
-    return cardTypes[prefix] || 'Unknown';
   }
 }

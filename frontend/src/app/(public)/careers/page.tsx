@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { MapPin, Clock, ChevronRight, X, Briefcase } from 'lucide-react';
 import { useSeo } from '@/lib/use-seo';
+import { submitContactMessage } from '@/lib/api';
 
 const ROLES = [
   { id: '1', title: 'Senior Backend Engineer',   dept: 'Engineering',  location: 'Lagos / Remote', type: 'Full-time', team: 'Platform' },
@@ -42,6 +43,8 @@ interface ApplyModalProps {
 
 function ApplyModal({ role, onClose }: ApplyModalProps) {
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', email: '', linkedin: '', message: '' });
 
   return (
@@ -70,6 +73,7 @@ function ApplyModal({ role, onClose }: ApplyModalProps) {
             </div>
           ) : (
             <div className="space-y-4">
+              {error && <div className="alert alert-error p-4 text-sm">{error}</div>}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label">Full name</label>
@@ -89,11 +93,32 @@ function ApplyModal({ role, onClose }: ApplyModalProps) {
                 <textarea className="textarea" rows={3} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} placeholder="Tell us why you'd be a great fit…" />
               </div>
               <button
-                onClick={() => setSubmitted(true)}
-                disabled={!form.name || !form.email}
+                onClick={async () => {
+                  if (!form.name || !form.email) return;
+                  setSending(true); setError('');
+                  try {
+                    await submitContactMessage({
+                      source: 'careers', name: form.name, email: form.email,
+                      subject: `Application: ${role.title} (${role.location})`,
+                      message: [
+                        `Role: ${role.title}`,
+                        `Department: ${role.dept} · Location: ${role.location}`,
+                        `LinkedIn/Portfolio: ${form.linkedin || 'N/A'}`,
+                        '',
+                        form.message || 'No additional message.',
+                      ].join('\n'),
+                    });
+                    setSubmitted(true);
+                  } catch (err: any) {
+                    setError(err?.response?.data?.message ?? 'Something went wrong. Please email careers@nextroof.co.uk instead.');
+                  } finally {
+                    setSending(false);
+                  }
+                }}
+                disabled={!form.name || !form.email || sending}
                 className="btn btn-teal w-full justify-center"
               >
-                Submit application
+                {sending ? 'Submitting…' : 'Submit application'}
               </button>
             </div>
           )}

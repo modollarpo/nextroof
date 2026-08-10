@@ -1415,6 +1415,16 @@ export async function getRraStats() {
   return r.data;
 }
 
+// ── Public contact / enquiries ───────────────────────────────
+export async function submitContactMessage(data: {
+  source: 'contact' | 'help' | 'careers' | 'support' | 'demo' | 'new_homes';
+  name: string; email: string; message: string;
+  company?: string; subject?: string; phone?: string;
+}) {
+  const r = await api.post('/contact/messages', data);
+  return r.data;
+}
+
 // ── Postcode Lookup ──────────────────────────────────────────
 export async function lookupPostcode(postcode: string, country = 'GB') {
   const r = await api.get(`/postcode/lookup?postcode=${encodeURIComponent(postcode)}&country=${country}`);

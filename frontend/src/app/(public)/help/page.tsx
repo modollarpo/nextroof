@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Search, ChevronDown, ChevronUp, MessageSquare, Mail, Phone } from 'lucide-react';
 import { useSeo } from '@/lib/use-seo';
+import { submitContactMessage } from '@/lib/api';
 
 const FAQS = [
   {
@@ -70,6 +71,8 @@ export default function HelpPage() {
 
   const [search, setSearch] = useState('');
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
 
   const filtered = FAQS.map(cat => ({
@@ -186,6 +189,7 @@ export default function HelpPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
+                  {error && <div className="alert alert-error p-4 text-sm">{error}</div>}
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="label">Name</label>
@@ -205,11 +209,25 @@ export default function HelpPage() {
                     <textarea className="textarea" rows={4} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} placeholder="Describe your issue or question…" />
                   </div>
                   <button
-                    onClick={() => setSent(true)}
-                    disabled={!form.name || !form.email || !form.message}
+                    onClick={async () => {
+                      if (!form.name || !form.email || !form.message) return;
+                      setSending(true); setError('');
+                      try {
+                        await submitContactMessage({
+                          source: 'help', name: form.name, email: form.email,
+                          subject: form.subject || 'Support request', message: form.message,
+                        });
+                        setSent(true);
+                      } catch (err: any) {
+                        setError(err?.response?.data?.message ?? 'Something went wrong. Please try again or email support@nextroof.co.uk.');
+                      } finally {
+                        setSending(false);
+                      }
+                    }}
+                    disabled={!form.name || !form.email || !form.message || sending}
                     className="btn btn-teal w-full justify-center"
                   >
-                    Send message
+                    {sending ? 'Sending…' : 'Send message'}
                   </button>
                 </div>
               )}

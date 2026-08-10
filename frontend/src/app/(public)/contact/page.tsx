@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useSeo } from '@/lib/use-seo';
+import { submitContactMessage } from '@/lib/api';
 
 export default function ContactPage() {
   useSeo({
@@ -13,6 +14,8 @@ export default function ContactPage() {
   });
   const [form, setForm] = useState({ name: '', email: '', company: '', message: '' });
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
   return (
     <main className="sec">
       <div className="w">
@@ -38,7 +41,22 @@ export default function ContactPage() {
               <p className="text-sm text-slate-300 leading-relaxed">1 Canada Square, Canary Wharf<br />London E14 5AB<br />United Kingdom</p>
             </div>
           </div>
-          <form className="space-y-4 card p-6" onSubmit={(e) => { e.preventDefault(); if (form.name && form.email && form.message) setSent(true); }}>
+          <form className="space-y-4 card p-6" onSubmit={async (e) => {
+            e.preventDefault();
+            if (!form.name || !form.email || !form.message) return;
+            setSending(true); setError('');
+            try {
+              await submitContactMessage({
+                source: 'contact', name: form.name, email: form.email,
+                company: form.company || undefined, subject: 'Website enquiry', message: form.message,
+              });
+              setSent(true);
+            } catch (err: any) {
+              setError(err?.response?.data?.message ?? 'Something went wrong. Please try again or email support@nextroof.co.uk.');
+            } finally {
+              setSending(false);
+            }
+          }}>
             <h2 className="font-bold text-slate-900 text-lg mb-2">Send us a message</h2>
             {sent ? (
               <div className="alert alert-success p-6">
@@ -47,6 +65,7 @@ export default function ContactPage() {
               </div>
             ) : (
               <>
+                {error && <div className="alert alert-error p-4 text-sm">{error}</div>}
                 <div>
                   <label className="label">Your name</label>
                   <input className="input" placeholder="John Doe" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
@@ -63,7 +82,9 @@ export default function ContactPage() {
                   <label className="label">Message</label>
                   <textarea className="textarea" rows={4} placeholder="How can we help?" value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} />
                 </div>
-                <button type="submit" disabled={!form.name || !form.email || !form.message} className="btn btn-teal w-full justify-center">Send message</button>
+                <button type="submit" disabled={!form.name || !form.email || !form.message || sending} className="btn btn-teal w-full justify-center">
+                  {sending ? 'Sending…' : 'Send message'}
+                </button>
               </>
             )}
           </form>

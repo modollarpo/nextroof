@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
-import { Phone, Mail, MapPin, CheckCircle, Star, Landmark, Building2, Scale, ArrowRight } from 'lucide-react';
+import { Phone, Mail, MapPin, CheckCircle, Star, Landmark, Building2, Globe, Scale, ArrowRight } from 'lucide-react';
 import { api } from '@/lib/api/index';
 import { PropertyCard } from '@/components/property/PropertyCard';
 import { StarRating } from '@/components/ui/atoms';
@@ -64,7 +64,7 @@ export default function AgentProfilePage() {
             )}
             {agent.verified && <span className="badge badge-teal mt-2">Verified Agent</span>}
 
-            {agent.rating !== undefined && (
+            {agent.rating != null && agent.rating > 0 && (
               <div className="flex items-center justify-center gap-2 mt-3">
                 <StarRating value={Math.round(agent.rating)} />
                 <span className="text-sm text-slate-600 font-medium">
@@ -91,6 +91,46 @@ export default function AgentProfilePage() {
               )}
             </div>
           </div>
+
+          {/* Agency / company */}
+          {agent.agencyId && (
+            <div className="card p-5">
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3 flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5" /> Company / Agency
+              </p>
+              <Link href={`/agencies/${agent.agencyId}`} className="flex items-center gap-3 group">
+                {agent.agencyLogoUrl ? (
+                  <Image src={agent.agencyLogoUrl} alt={agent.agencyName ?? 'Agency'}
+                    width={44} height={44} className="rounded-xl object-cover" unoptimized />
+                ) : (
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-navy to-teal-600 flex items-center justify-center text-white font-bold">
+                    {(agent.agencyName ?? 'A').split(' ').map((w: string) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase()}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate group-hover:text-[rgb(var(--nr-teal))]">
+                    {agent.agencyName ?? 'View agency'}
+                  </p>
+                  {agent.agencyWebsite && (
+                    <p className="text-xs text-slate-500 truncate">{agent.agencyWebsite}</p>
+                  )}
+                </div>
+              </Link>
+              <div className="flex flex-col gap-2 mt-3">
+                {agent.agencyWebsite && (
+                  <a href={agent.agencyWebsite.startsWith('http') ? agent.agencyWebsite : `https://${agent.agencyWebsite}`}
+                    target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm justify-center gap-2">
+                    <Globe className="w-3.5 h-3.5" /> Visit website
+                  </a>
+                )}
+                {agent.agencyPhone && (
+                  <a href={`tel:${agent.agencyPhone}`} className="btn btn-secondary btn-sm justify-center gap-2">
+                    <Phone className="w-3.5 h-3.5" /> {agent.agencyPhone}
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Stats */}
           <div className="card p-5 grid grid-cols-2 gap-4">

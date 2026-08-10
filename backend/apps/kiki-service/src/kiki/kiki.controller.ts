@@ -22,8 +22,8 @@ export class KikiController {
   }
 
   @MessagePattern({ cmd: 'kiki.assessFraud' })
-  fraud(@Payload() data: { entityType: string, entityId: string }) { 
-    return this.kiki.assessFraud(data.entityType, data.entityId, {}); 
+  async fraud(@Payload() data: { entityType: string, entityId: string }) { 
+    return this.kiki.assessFraudWithContext(data.entityType, data.entityId); 
   }
 
   @MessagePattern({ cmd: 'kiki.generatePropertyDescription' })

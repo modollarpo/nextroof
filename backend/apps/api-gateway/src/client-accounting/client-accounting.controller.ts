@@ -13,7 +13,7 @@ export class ClientAccountingController {
   constructor(private readonly svc: ClientAccountingService) {}
 
   @Post('ledgers')
-  @Roles('agent','property_manager','admin','super_admin')
+  @Roles('agent','senior_agent','property_manager','accountant','admin','super_admin')
   createLedger(@Body() dto: CreateLedgerDto) {
     return this.svc.getOrCreateLedger(dto.agencyId, dto.clientId, dto.clientType, dto.currency, dto.propertyId, dto.tenancyId);
   }
@@ -34,31 +34,31 @@ export class ClientAccountingController {
   }
 
   @Post('ledgers/:id/entries')
-  @Roles('agent','property_manager','admin','super_admin')
+  @Roles('agent','senior_agent','property_manager','accountant','admin','super_admin')
   recordEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RecordEntryDto) {
     return this.svc.recordEntry(id, dto);
   }
 
   @Post('invoices')
-  @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Roles('agent','senior_agent','property_manager','accountant','admin','super_admin')
   createInvoice(@Body() dto: CreateInvoiceDto) {
     return this.svc.createInvoice(dto);
   }
 
   @Patch('invoices/:id')
-  @Roles('agent','property_manager','admin','super_admin')
+  @Roles('agent','senior_agent','property_manager','accountant','admin','super_admin')
   updateInvoice(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateInvoiceDto) {
     return this.svc.updateInvoice(id, dto);
   }
 
   @Post('invoices/:id/send')
-  @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Roles('agent','senior_agent','property_manager','accountant','admin','super_admin')
   sendInvoice(@Param('id', ParseUUIDPipe) id: string) {
     return this.svc.sendInvoice(id);
   }
 
   @Post('invoices/:id/payments')
-  @Roles('agent','property_manager','admin','super_admin')
+  @Roles('agent','senior_agent','property_manager','accountant','admin','super_admin')
   recordPayment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: RecordInvoicePaymentDto) {
     return this.svc.recordInvoicePayment(id, dto);
   }
@@ -70,26 +70,26 @@ export class ClientAccountingController {
   }
 
   @Post('statements')
-  @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Roles('agent','senior_agent','property_manager','accountant','admin','super_admin')
   generateStatement(@Body() dto: GenerateStatementDto, @AgencyId() agencyId: string, @Query('clientId') clientId: string) {
     return this.svc.generateStatement(agencyId, clientId, new Date(dto.periodStart), new Date(dto.periodEnd));
   }
 
   @Get('financial-summary')
-  @Roles('admin', 'super_admin')
+  @Roles('admin','super_admin','agent','senior_agent','property_manager','accountant')
   getFinancialSummary(@AgencyId() agencyId: string) {
     return this.svc.getAgencyFinancialSummary(agencyId);
   }
 
   @Get('aged-debtor')
-  @Roles('admin', 'super_admin')
+  @Roles('admin','super_admin','agent','senior_agent','property_manager','accountant')
   async getAgedDebtor(@AgencyId() agencyId: string) {
     const rows = await this.svc.getAgedDebtorReport(agencyId);
     return { rows };
   }
 
   @Get('stats')
-  @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Roles('agent','senior_agent','property_manager','accountant','admin','super_admin')
   async getStats(@AgencyId() agencyId: string) {
     const s = await this.svc.getAgencyFinancialSummary(agencyId);
     return {

@@ -83,6 +83,7 @@ import { DirectoryModule } from './directory/directory.module';
 import { TenantExperienceModule } from './tenant-experience/tenant-experience.module';
 import { WorkflowBuilderModule } from './workflow-builder/workflow-builder.module';
 import { ActivityModule } from './activity/activity.module';
+import { ContactModule } from './contact/contact.module';
 
 @Module({
   imports: [
@@ -200,6 +201,7 @@ import { ActivityModule } from './activity/activity.module';
     TenantExperienceModule,
     WorkflowBuilderModule,
     ActivityModule,
+    ContactModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

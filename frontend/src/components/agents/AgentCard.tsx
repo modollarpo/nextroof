@@ -70,7 +70,7 @@ export function AgentCard({ agent, variant = 'card' }: AgentCardProps) {
           </div>
 
           {/* Rating */}
-          {agent.rating !== undefined && (
+          {agent.rating != null && (
             <div className="flex items-center gap-1.5 mt-1.5">
               <StarRating value={Math.round(agent.rating)} size="sm" />
               <span className="text-xs text-slate-500 tabular-nums">

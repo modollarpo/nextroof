@@ -83,7 +83,7 @@ export class DirectoryService {
               u."regionCode", u.preferences, u."createdAt",
               u."agencyId",
               a.name AS agency_name, a.slug AS agency_slug, a."logoUrl" AS agency_logo_url,
-              a.website AS agency_website, a.status AS agency_status,
+              a.website AS agency_website, a.phone AS agency_phone, a.status AS agency_status,
               COALESCE(a.settings->>'autoCreated','false') = 'true' AS agency_auto_created,
               (SELECT COUNT(*)::int FROM crm.properties p
                 WHERE p."agentId" = u.id AND p.status = 'published') AS listing_count,
@@ -353,6 +353,8 @@ export class DirectoryService {
       agencyName: hasAgency ? r.agency_name : null,
       agencySlug: hasAgency ? r.agency_slug : null,
       agencyLogoUrl: hasAgency ? r.agency_logo_url : null,
+      agencyWebsite: hasAgency ? r.agency_website ?? null : null,
+      agencyPhone: hasAgency ? r.agency_phone ?? null : null,
       independent: !hasAgency,
       verified,
       listingCount,

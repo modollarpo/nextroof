@@ -1,8 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
-import { firstValueFrom } from 'rxjs';
 import { Redis } from 'ioredis';
 import { InjectRedis } from '@nestjs-modules/ioredis';
+import { InjectRepository, InjectDataSource } from '@nestjs/typeorm';
+import { Repository, DataSource } from 'typeorm';
+import { VerificationRecord } from './verification.entity';
 
 export interface AgentVerification {
   id: string;
@@ -62,12 +64,15 @@ export class VerificationService {
   constructor(
     private readonly http: HttpService,
     @InjectRedis() private readonly redis: Redis,
+    @InjectRepository(VerificationRecord)
+    private readonly verifications: Repository<VerificationRecord>,
+    @InjectDataSource() private readonly dataSource: DataSource,
   ) {}
 
   // ── Agent Verification ─────────────────────────────────────
   async verifyAML(agentId: string, country: string): Promise<{ required: boolean; status: string; details?: string }> {
     const requirements = this.getAMLRequirements(country);
-    
+
     return {
       required: requirements.required,
       status: 'pending',
@@ -77,7 +82,7 @@ export class VerificationService {
 
   async verifyProfessionalMembership(agentId: string, country: string): Promise<{ required: boolean; bodies: string[]; status: string }> {
     const bodies = this.getProfessionalBodies(country);
-    
+
     return {
       required: bodies.length > 0,
       bodies: bodies.map(b => b.name),
@@ -85,22 +90,46 @@ export class VerificationService {
     };
   }
 
-  async verifyIdentity(agentId: string, documents: { type: string; url: string }[]): Promise<{ verified: boolean; checks: Record<string, boolean> }> {
-    // In production: use identity verification API (Onfido, Jumio, etc.)
+  /**
+   * Store the submitted identity documents as a `submitted` verification
+   * record. Documents are NOT auto-verified — a compliance officer must
+   * review them and flip the record to `verified`.
+   */
+  async verifyIdentity(
+    agentId: string,
+    documents: { type: string; url: string }[],
+  ): Promise<{ id: string; verified: boolean; status: string; checks: Record<string, boolean> }> {
+    const clean = (Array.isArray(documents) ? documents : []).filter(d => d?.type && d?.url);
+    if (!clean.length) {
+      throw new BadRequestException('At least one identity document (type + url) is required');
+    }
+
+    const checks: Record<string, boolean> = {
+      photoId: clean.some(d => ['passport', 'driving_licence', 'national_id'].includes(d.type)),
+      proofOfAddress: clean.some(d => ['utility_bill', 'bank_statement', 'council_tax'].includes(d.type)),
+    };
+
+    const record = this.verifications.create({
+      agentId,
+      verificationType: 'identity',
+      status: 'submitted',
+      documents: clean.map(d => ({ ...d, uploadedAt: new Date().toISOString() })),
+      metadata: { checks },
+    });
+    const saved = await this.verifications.save(record);
+
     return {
-      verified: documents.length > 0,
-      checks: {
-        photoId: documents.some(d => d.type === 'passport' || d.type === 'driving_licence'),
-        proofOfAddress: documents.some(d => d.type === 'utility_bill' || d.type === 'bank_statement'),
-      },
+      id: saved.id,
+      verified: false,
+      status: saved.status,
+      checks,
     };
   }
 
   // ── Trust Score ────────────────────────────────────────────
   async calculateTrustScore(agentId: string): Promise<TrustScore> {
-    // In production: query database for agent data
     const verifications = await this.getVerifications(agentId);
-    
+
     return {
       overall: this.calculateOverallScore(verifications),
       aml: verifications.some(v => v.verificationType === 'aml' && v.status === 'verified'),
@@ -116,14 +145,27 @@ export class VerificationService {
 
   // ── Partner Verification ───────────────────────────────────
   async verifyPartner(partnerId: string, partnerType: string): Promise<PartnerVerification> {
-    const credentials = await this.getPartnerCredentials(partnerId);
-    
+    const credentials = await this.getPartnerCredentials(partnerId, partnerType);
+
+    let status = 'pending';
+    if (partnerType === 'contractor') {
+      const row = await this.dataSource.query(
+        `SELECT status FROM contractors.contractors WHERE id = $1`,
+        [partnerId],
+      ).then(r => r[0]).catch(() => null);
+      status = row?.status ?? (credentials.length > 0 ? 'verified' : 'pending');
+    } else if (credentials.length > 0 && credentials.every(c => c.verified)) {
+      status = 'verified';
+    }
+
+    const insurance = credentials.find(c => c.type === 'public_liability_insurance');
     return {
       id: partnerId,
       partnerId,
       partnerType,
-      status: credentials.length > 0 ? 'verified' : 'pending',
+      status,
       credentials,
+      insuranceExpiry: insurance?.expiryDate ? new Date(insurance.expiryDate) : undefined,
     };
   }
 
@@ -184,14 +226,14 @@ export class VerificationService {
 
   private calculateOverallScore(verifications: AgentVerification[]): number {
     if (verifications.length === 0) return 0;
-    
+
     const verified = verifications.filter(v => v.status === 'verified').length;
     return Math.round((verified / verifications.length) * 100);
   }
 
   private calculateBadges(verifications: AgentVerification[]): string[] {
     const badges: string[] = [];
-    
+
     if (verifications.some(v => v.verificationType === 'aml' && v.status === 'verified')) {
       badges.push('AML Verified');
     }
@@ -207,17 +249,58 @@ export class VerificationService {
     if (verifications.length >= 4 && verifications.every(v => v.status === 'verified')) {
       badges.push('Fully Verified');
     }
-    
+
     return badges;
   }
 
   private async getVerifications(agentId: string): Promise<AgentVerification[]> {
-    // In production: query database
-    return [];
+    const rows = await this.verifications
+      .find({ where: { agentId }, order: { createdAt: 'DESC' } })
+      .catch(() => []);
+
+    return rows.map(r => ({
+      id: r.id,
+      agentId: r.agentId,
+      verificationType: r.verificationType,
+      status: r.status as AgentVerification['status'],
+      documents: (r.documents ?? []).map(d => ({
+        type: d.type,
+        url: d.url,
+        uploadedAt: new Date(d.uploadedAt ?? r.createdAt),
+        verified: r.status === 'verified',
+      })),
+      verifiedAt: r.verifiedAt,
+      expiresAt: r.expiresAt,
+      verifiedBy: r.verifiedBy,
+      metadata: r.metadata ?? {},
+    }));
   }
 
-  private async getPartnerCredentials(partnerId: string): Promise<PartnerCredential[]> {
-    // In production: query database
+  private async getPartnerCredentials(partnerId: string, partnerType?: string): Promise<PartnerCredential[]> {
+    if (partnerType === 'contractor') {
+      const rows = await this.dataSource.query(
+        `SELECT "insuranceRef", "insuranceExpiry", "verifiedAt", status, "businessName"
+         FROM contractors.contractors WHERE id = $1`,
+        [partnerId],
+      ).catch(() => []);
+
+      const row = rows[0];
+      if (!row) return [];
+
+      const credentials: PartnerCredential[] = [];
+      if (row.insuranceRef) {
+        credentials.push({
+          type: 'public_liability_insurance',
+          number: String(row.insuranceRef),
+          issuingBody: 'Insurer',
+          issueDate: row.verifiedAt ? new Date(row.verifiedAt).toISOString() : '',
+          expiryDate: row.insuranceExpiry ? new Date(row.insuranceExpiry).toISOString() : undefined,
+          verified: !!row.verifiedAt,
+        });
+      }
+      return credentials;
+    }
+
     return [];
   }
 }

@@ -2,9 +2,10 @@
 
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Shield, Key } from 'lucide-react';
+import Link from 'next/link';
+import { Shield, Key, Bell, ArrowRight } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
-import { Tabs, Button, Input, Alert } from '@/components/ui/index';
+import { Tabs, Button, Input } from '@/components/ui/index';
 import { useAuthStore } from '@/stores/auth.store';
 import { api } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
@@ -15,12 +16,13 @@ export default function SettingsPage() {
   const [tab, setTab] = useState('profile');
   const [firstName, setFirstName] = useState(user?.firstName ?? '');
   const [lastName, setLastName] = useState(user?.lastName ?? '');
+  const [phone, setPhone] = useState(user?.phone ?? '');
   const [currency, setCurrency] = useState(getUserCurrency(user?.regionCode, user?.preferences));
 
   const updateProfile = useMutation({
-    mutationFn: async (d: any) => { await (api as any).patch('/auth/me', d); },
+    mutationFn: async (d: any) => { await api.patch('/auth/profile', d); },
     onSuccess: () => toast.success('Profile updated'),
-    onError: () => toast.error('Update failed'),
+    onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Update failed'),
   });
 
   const updateCurrency = useMutation({
@@ -42,8 +44,9 @@ export default function SettingsPage() {
             <div className="grid grid-cols-2 gap-4">
               <Input label="First Name" value={firstName} onChange={e => setFirstName(e.target.value)} />
               <Input label="Last Name" value={lastName} onChange={e => setLastName(e.target.value)} />
+              <Input label="Phone" value={phone} onChange={e => setPhone(e.target.value)} />
             </div>
-            <Button variant="primary" onClick={() => updateProfile.mutate({ firstName, lastName })} loading={updateProfile.isPending}>Save Changes</Button>
+            <Button variant="primary" onClick={() => updateProfile.mutate({ firstName, lastName, phone })} loading={updateProfile.isPending}>Save Changes</Button>
 
             <div className="mt-6 pt-4 border-t border-slate-100">
               <p className="text-sm font-semibold text-slate-700 mb-2">Currency</p>
@@ -64,32 +67,52 @@ export default function SettingsPage() {
         )}
         {tab === 'security' && (
           <div className="card p-6 space-y-6">
-            <div>
-              <h3 className="font-semibold mb-3">Change Password</h3>
-              <div className="space-y-3"><Input label="Current Password" type="password" /><Input label="New Password" type="password" /><Input label="Confirm" type="password" /><Button variant="primary">Update Password</Button></div>
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center flex-shrink-0">
+                  <Shield className="w-5 h-5 text-teal-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold">Password, MFA & sessions</h3>
+                  <p className="text-sm text-slate-500 mt-0.5">Change your password, enable two-factor authentication and manage active sessions.</p>
+                </div>
+              </div>
             </div>
-            <div className="border-t border-slate-100 pt-5">
-              <h3 className="font-semibold mb-3">Two-Factor Authentication</h3>
-              <Button variant="secondary"><Shield className="w-4 h-4 mr-2"/>Enable MFA</Button>
-            </div>
+            <Link href="/dashboard/settings/security" className="btn-teal w-full justify-center gap-2">
+              Open Security Center <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         )}
         {tab === 'notifications' && (
-          <div className="card p-6 space-y-3">
-            {['New lead assigned','Viewing reminders','Offer received','Rent overdue','Contract signed','Fraud alert','Weekly digest'].map((label, i) => (
-              <div key={label} className="flex items-center justify-between py-2 border-b border-slate-50 last:border-0">
-                <p className="text-sm font-medium text-slate-900">{label}</p>
-                <div className={`w-10 h-5 rounded-full transition-colors relative cursor-pointer ${i < 6 ? 'bg-blue-600' : 'bg-slate-200'}`}>
-                  <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${i < 6 ? 'translate-x-5' : ''}`}/>
-                </div>
+          <div className="card p-6 space-y-6">
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center flex-shrink-0">
+                <Bell className="w-5 h-5 text-teal-600" />
               </div>
-            ))}
+              <div>
+                <h3 className="font-semibold">Notification preferences</h3>
+                <p className="text-sm text-slate-500 mt-0.5">Control which emails and alerts you receive, and read your full notification history.</p>
+              </div>
+            </div>
+            <Link href="/dashboard/notifications" className="btn-teal w-full justify-center gap-2">
+              Open Notification Centre <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         )}
         {tab === 'api' && (
-          <div className="card p-6 space-y-4">
-            <Alert variant="info">API keys provide programmatic access. Never expose them in client-side code.</Alert>
-            <Button variant="secondary"><Key className="w-4 h-4 mr-2"/>Generate API Key</Button>
+          <div className="card p-6 space-y-6">
+            <div className="flex items-start gap-4">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center flex-shrink-0">
+                <Key className="w-5 h-5 text-teal-600" />
+              </div>
+              <div>
+                <h3 className="font-semibold">API keys & webhooks</h3>
+                <p className="text-sm text-slate-500 mt-0.5">Generate scoped API keys, view usage and configure webhook endpoints for programmatic access.</p>
+              </div>
+            </div>
+            <Link href="/dashboard/public-api" className="btn-teal w-full justify-center gap-2">
+              Manage API Keys <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         )}
       </div>

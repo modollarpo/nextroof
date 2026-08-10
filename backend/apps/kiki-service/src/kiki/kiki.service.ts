@@ -419,6 +419,96 @@ export class KikiService {
     };
   }
 
+  async assessFraudWithContext(entityType: string, entityId: string): Promise<FraudAssessment> {
+    const context = await this.loadFraudContext(entityType, entityId);
+    return this.assessFraud(entityType, entityId, context);
+  }
+
+  private async loadFraudContext(entityType: string, entityId: string): Promise<Record<string, any>> {
+    const ctx: Record<string, any> = {};
+    try {
+      if (entityType === 'listing') {
+        const property = await this.properties.findOne({ where: { id: entityId } as any });
+        if (!property) return ctx;
+        ctx.price = Number(property.price) || 0;
+        ctx.avgAreaPrice = await this.getAreaAvgPrice(property.postcode);
+        ctx.imagesDuplicated = await this.hasDuplicatedImages(property.id);
+        ctx.accountAgeDays = Math.floor((Date.now() - new Date(property.createdAt).getTime()) / 86400000);
+      } else if (entityType === 'transaction') {
+        const tx = await this.transactions.findOne({ where: { id: entityId } as any });
+        if (!tx) return ctx;
+        ctx.amount = Number(tx.amount) || 0;
+        ctx.avgTxAmount = await this.getAvgTxAmount(tx.walletId);
+        ctx.txCountLastHour = await this.getTxCountLastHour(tx.walletId);
+        const walletRows = await this.dataSource.query('SELECT region_code FROM wallets WHERE id = $1', [tx.walletId]);
+        const region = walletRows[0]?.region_code ?? 'GB';
+        ctx.registeredCountry = region;
+        ctx.countryCode = region;
+        const meta = (tx as any).metadata ?? {};
+        ctx.pepMatch = meta.pepMatch ?? false;
+        ctx.sanctionMatch = meta.sanctionMatch ?? false;
+      } else if (entityType === 'identity') {
+        const row = await this.dataSource.query(
+          `SELECT v.*, a.region_code
+           FROM verification_requests v
+           LEFT JOIN title_anchors a ON a.id = v.anchor_id
+           WHERE v.id = $1`,
+          [entityId],
+        ).catch(() => []);
+        if (!row[0]) return ctx;
+        ctx.livenessCheckPassed = row[0].result === 'verified';
+        ctx.documentExpired = false;
+      }
+    } catch (e) {
+      this.logger.warn(`loadFraudContext failed for ${entityType}/${entityId}: ${e.message}`);
+    }
+    return ctx;
+  }
+
+  private async getAreaAvgPrice(postcode: string): Promise<number> {
+    try {
+      const district = (postcode || '').split(' ')[0];
+      if (!district) return 0;
+      const rows = await this.dataSource.query(
+        `SELECT AVG(price) AS avg FROM properties WHERE postcode LIKE $1 || '%' AND status = 'sold' AND price > 0`,
+        [district],
+      );
+      return Number(rows[0]?.avg) || 0;
+    } catch (e) {
+      this.logger.warn(`getAreaAvgPrice failed: ${e.message}`);
+      return 0;
+    }
+  }
+
+  private async hasDuplicatedImages(propertyId: string): Promise<boolean> {
+    try {
+      const rows = await this.dataSource.query(
+        `SELECT COUNT(*) AS cnt
+         FROM media m
+         JOIN media m2 ON m2.url = m.url AND m2.property_id <> m.property_id
+         WHERE m.property_id = $1`,
+        [propertyId],
+      );
+      return Number(rows[0]?.cnt) > 0;
+    } catch (e) {
+      this.logger.warn(`hasDuplicatedImages failed: ${e.message}`);
+      return false;
+    }
+  }
+
+  private async getTxCountLastHour(walletId: string): Promise<number> {
+    try {
+      const rows = await this.dataSource.query(
+        `SELECT COUNT(*) AS cnt FROM transactions WHERE wallet_id = $1 AND created_at > NOW() - INTERVAL '1 hour'`,
+        [walletId],
+      );
+      return Number(rows[0]?.cnt) || 0;
+    } catch (e) {
+      this.logger.warn(`getTxCountLastHour failed: ${e.message}`);
+      return 0;
+    }
+  }
+
   // ══════════════════════════════════════════════════════════
   // DYNAMIC PRICING ENGINE
   // ══════════════════════════════════════════════════════════
@@ -991,46 +1081,82 @@ export class KikiService {
       return d.toLocaleString('en-GB', { month: 'short' });
     });
 
-    const scoreKeys = await this.redis.keys(`kiki:lead:score:${agencyId}:*`);
-    const scores    = await Promise.all(
-      scoreKeys.map(async k => {
-        const v = await this.redis.get(k);
-        return v ? JSON.parse(v) : null;
-      }),
-    );
-    const validScores = scores.filter(Boolean).map((s: any) => s.finalScore ?? s.score ?? 50);
+    const leadPredictionRows = await this.dataSource.query(
+      `SELECT date_trunc('month', "createdAt") AS month, AVG(score) AS avg_score
+       FROM kiki.predictions
+       WHERE "entityType" = 'lead'
+         AND score IS NOT NULL
+         AND "createdAt" > NOW() - INTERVAL '6 months'
+       GROUP BY 1
+       ORDER BY 1`,
+    ).catch(() => []);
 
-    const buckets   = [0, 20, 40, 60, 80, 100];
-    const scoreDistribution = buckets.slice(0, -1).map((low, i) => {
-      const high  = buckets[i + 1];
-      const count = validScores.filter((s: number) => s >= low && s < high).length;
-      return { range: `${low}-${high}`, count };
-    });
+    const scoreByMonth = new Map<string, number>();
+    for (const r of leadPredictionRows) {
+      const label = new Date(r.month).toLocaleString('en-GB', { month: 'short' });
+      scoreByMonth.set(label, Math.round(Number(r.avg_score)));
+    }
 
-    const avg = validScores.length > 0
-      ? Math.round(validScores.reduce((s: number, v: number) => s + v, 0) / validScores.length)
-      : 55;
-    const scoreHistory = months.map((month, i) => ({
+    const scoreHistory = months.map((month) => ({
       month,
-      avg: Math.max(0, Math.min(100, avg - 10 + i * 2 + Math.round((Math.random() * 4) - 2))),
+      avg: scoreByMonth.get(month) ?? 0,
     }));
 
-    const fraudKeys    = await this.redis.keys(`kiki:fraud:${agencyId}:*`);
-    const fraudAssessments = await Promise.all(
-      fraudKeys.slice(0, 100).map(async k => {
-        const v = await this.redis.get(k);
-        return v ? JSON.parse(v) : null;
-      }),
-    );
-    const validFraud = fraudAssessments.filter(Boolean);
+    const scoreRows = await this.dataSource.query(
+      `SELECT
+         CASE WHEN score < 20 THEN '0-20'
+              WHEN score < 40 THEN '20-40'
+              WHEN score < 60 THEN '40-60'
+              WHEN score < 80 THEN '60-80'
+              ELSE '80-100' END AS bucket,
+         COUNT(*) AS cnt
+       FROM kiki.predictions
+       WHERE "entityType" = 'lead'
+         AND score IS NOT NULL
+         AND "createdAt" > NOW() - INTERVAL '6 months'
+       GROUP BY 1`,
+    ).catch(() => []);
+
+    const bucketCounts = new Map<string, number>();
+    for (const r of scoreRows) bucketCounts.set(r.bucket, Number(r.cnt));
+
+    const scoreDistribution = ['0-20', '20-40', '40-60', '60-80', '80-100'].map((range) => ({
+      range,
+      count: bucketCounts.get(range) ?? 0,
+    }));
+
+    const fraudRows = await this.dataSource.query(
+      `SELECT
+         CASE WHEN "fraudScore" >= 0.7 THEN 'Critical'
+              WHEN "fraudScore" >= 0.5 THEN 'High'
+              WHEN "fraudScore" >= 0.3 THEN 'Medium'
+              ELSE 'Low' END AS level,
+         COUNT(*) AS cnt
+       FROM kiki.fraud_alerts
+       WHERE "createdAt" > NOW() - INTERVAL '6 months'
+       GROUP BY 1`,
+    ).catch(() => []);
+
+    const fraudLevels = new Map<string, number>();
+    for (const r of fraudRows) fraudLevels.set(r.level, Number(r.cnt));
+
     const fraudDistribution = [
-      { name: 'Low',      value: validFraud.filter((f: any) => f.riskLevel === 'low').length      || 70 },
-      { name: 'Medium',   value: validFraud.filter((f: any) => f.riskLevel === 'medium').length   || 20 },
-      { name: 'High',     value: validFraud.filter((f: any) => f.riskLevel === 'high').length     || 8  },
-      { name: 'Critical', value: validFraud.filter((f: any) => f.riskLevel === 'critical').length || 2  },
+      { name: 'Low',      value: fraudLevels.get('Low')      ?? 0 },
+      { name: 'Medium',   value: fraudLevels.get('Medium')   ?? 0 },
+      { name: 'High',     value: fraudLevels.get('High')     ?? 0 },
+      { name: 'Critical', value: fraudLevels.get('Critical') ?? 0 },
     ];
 
-    const result = { scoreHistory, scoreDistribution, fraudDistribution, totalLeadsScored: scoreKeys.length };
+    const totalLeadsScoredRow = await this.dataSource.query(
+      `SELECT COUNT(*) AS cnt FROM kiki.predictions WHERE "entityType" = 'lead' AND score IS NOT NULL`,
+    ).catch(() => []);
+
+    const result = {
+      scoreHistory,
+      scoreDistribution,
+      fraudDistribution,
+      totalLeadsScored: Number(totalLeadsScoredRow[0]?.cnt) || 0,
+    };
     await this.redis.setex(cacheKey, 300, JSON.stringify(result));
     return result;
   }

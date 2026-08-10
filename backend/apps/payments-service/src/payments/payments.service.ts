@@ -61,6 +61,7 @@ export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
   private readonly MIN_TRANSFER = 0.01;
   private readonly MAX_SINGLE_TX = 1_000_000;
+  private readonly cardEncKey: Buffer;
 
   constructor(
     @InjectRepository(Wallet) private wallets: Repository<Wallet>,
@@ -80,7 +81,15 @@ export class PaymentsService {
     private flutterwave: FlutterwaveProvider,
     private stripe: StripeProvider,
     private openBanking: OpenBankingProvider,
-  ) {}
+  ) {
+    const encKey = this.config.get<string>('CARD_ENCRYPTION_KEY')
+      ?? this.config.get<string>('PAYMENT_SERVICE_SECRET')
+      ?? this.config.get<string>('JWT_SECRET');
+    this.cardEncKey = crypto.createHash('sha256').update(encKey ?? 'nextroof-card-encryption').digest();
+    if (!encKey) {
+      this.logger.warn('CARD_ENCRYPTION_KEY not set — using derived key; configure a stable 32-byte hex key in production');
+    }
+  }
 
   // ══════════════════════════════════════════════════════════
   // WALLET MANAGEMENT
@@ -771,8 +780,14 @@ export class PaymentsService {
   }
 
   private encryptCardData(data: string): string {
-    // AES-256-GCM encryption — key from KMS in production
-    return Buffer.from(data).toString('base64');
+    // AES-256-GCM authenticated encryption. Key is a 256-bit SHA-256 digest
+    // of CARD_ENCRYPTION_KEY (or a stable service secret); set
+    // CARD_ENCRYPTION_KEY to a 32-byte hex value in production.
+    const iv = crypto.randomBytes(12);
+    const cipher = crypto.createCipheriv('aes-256-gcm', this.cardEncKey, iv);
+    const encrypted = Buffer.concat([cipher.update(data, 'utf8'), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    return ['v1', iv.toString('base64'), tag.toString('base64'), encrypted.toString('base64')].join('.');
   }
 
   private async logCardDecline(card: any, data: any, reason: string): Promise<void> {

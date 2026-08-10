@@ -4,9 +4,10 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import Image from 'next/image';
-import { MapPin, Calendar, Check } from 'lucide-react';
+import { MapPin, Check } from 'lucide-react';
 import { api } from '@/lib/api/index';
-import { Spinner, Alert, Badge, Modal } from '@/components/ui/index';
+import { submitContactMessage } from '@/lib/api';
+import { Spinner, Alert, Modal } from '@/components/ui/index';
 import { useSeo } from '@/lib/use-seo';
 import { DEFAULT_CURRENCY } from '@/lib/currency';
 
@@ -19,6 +20,8 @@ export default function NewHomeDevelopmentPage() {
     path: `/new-homes/${id}`,
   });
   const [interestSent, setInterestSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [submitError, setSubmitError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [form, setForm] = useState({ name: '', email: '', phone: '', beds: '' });
 
@@ -31,6 +34,16 @@ export default function NewHomeDevelopmentPage() {
   if (error || !dev) return <div className="max-w-2xl mx-auto px-4 py-12"><Alert variant="error">Development not found</Alert></div>;
 
   const primaryPhoto = dev.media?.find((m: any) => m.isPrimary) ?? dev.media?.[0];
+
+  const availability = (() => {
+    const s = (dev.status ?? '').toLowerCase();
+    if (s === 'available') return { label: 'Available now', color: 'bg-emerald-500', note: 'This home is available to buy today.' };
+    if (s === 'sold')      return { label: 'Sold', color: 'bg-slate-400', note: 'This home has been sold.' };
+    if (s === 'reserved')  return { label: 'Reserved', color: 'bg-amber-500', note: 'Currently under offer — join the reserve list.' };
+    if (s === 'planning' || s === 'pre_construction' || s === 'off_plan') return { label: 'Launching soon', color: 'bg-amber-500', note: 'This development is not yet available to buy.' };
+    if (s === 'published' || s === 'active') return { label: 'Now on the market', color: 'bg-teal-500', note: 'Contact us to arrange a viewing.' };
+    return { label: 'Contact for availability', color: 'bg-slate-400', note: 'Get in touch for the latest availability.' };
+  })();
 
   return (
     <div className="animate-fade-in">
@@ -100,18 +113,18 @@ export default function NewHomeDevelopmentPage() {
             </div>
           )}
 
-          {/* Availability calendar placeholder */}
+          {/* Availability */}
           <div className="card p-6">
             <h3 className="section-title mb-4">Availability</h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {[1, 2, 3, 4, 5, 6].map(unit => (
-                <div key={unit} className={`p-3 rounded-xl border text-center ${unit <= 3 ? 'border-emerald-200 bg-emerald-50' : 'border-slate-200 bg-slate-50 opacity-60'}`}>
-                  <p className="text-sm font-semibold text-slate-900">Unit {unit}</p>
-                  <p className={`text-xs mt-0.5 ${unit <= 3 ? 'text-emerald-600' : 'text-slate-400'}`}>
-                    {unit <= 3 ? 'Available' : 'Reserved'}
-                  </p>
-                </div>
-              ))}
+            <div className="flex items-start gap-3 p-4 rounded-xl border border-slate-200">
+              <span className={`w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0 ${availability.color}`} />
+              <div>
+                <p className="font-semibold text-slate-900">{availability.label}</p>
+                <p className="text-sm text-slate-500 mt-0.5">{availability.note}</p>
+                <p className="text-sm text-slate-500 mt-2">
+                  From {dev.currency ?? DEFAULT_CURRENCY} {Number(dev.price).toLocaleString()}{dev.bedrooms ? ` · ${dev.bedrooms} bedroom${dev.bedrooms !== 1 ? 's' : ''}` : ''}
+                </p>
+              </div>
             </div>
           </div>
         </div>
@@ -139,11 +152,11 @@ export default function NewHomeDevelopmentPage() {
             <h3 className="text-sm font-semibold text-slate-900 mb-3">Development details</h3>
             <div className="space-y-2.5 text-sm">
               {[
-                { label: 'Developer', value: dev.agencyName ?? 'NextRoof Developments' },
-                { label: 'Completion', value: dev.completionYear ?? 'Q4 2025' },
-                { label: 'Tenure', value: dev.tenure ?? 'Leasehold' },
-                { label: 'EPC Rating', value: dev.epcRating ?? 'B' },
-              ].map(({ label, value }) => (
+                { label: 'Developer', value: dev.agencyName },
+                { label: 'Completion', value: dev.completionYear ? String(dev.completionYear) : undefined },
+                { label: 'Tenure', value: dev.tenure },
+                { label: 'EPC Rating', value: dev.epcRating },
+              ].filter(i => i.value).map(({ label, value }) => (
                 <div key={label} className="flex justify-between">
                   <span className="text-slate-500">{label}</span>
                   <span className="font-medium text-slate-900">{value}</span>
@@ -157,12 +170,30 @@ export default function NewHomeDevelopmentPage() {
       <Modal open={showModal} onClose={() => setShowModal(false)} title="Register your interest"
         description={`Stay updated on ${dev.addressLine1}`}
         footer={
-          <button onClick={() => { setInterestSent(true); setShowModal(false); }}
-            disabled={!form.name || !form.email}
+          <button
+            onClick={async () => {
+              if (!form.name || !form.email || sending) return;
+              setSending(true); setSubmitError('');
+              try {
+                await submitContactMessage({
+                  source: 'new_homes', name: form.name, email: form.email,
+                  phone: form.phone || undefined,
+                  subject: `Interest in ${dev.addressLine1}, ${dev.city ?? ''}`,
+                  message: `Interested in ${dev.addressLine1}${dev.bedrooms ? ` (${form.beds || 'any'} bedroom)` : ''}.`,
+                });
+                setInterestSent(true); setShowModal(false);
+              } catch (err: any) {
+                setSubmitError(err?.response?.data?.message ?? 'Something went wrong. Please email us at support@nextroof.co.uk.');
+              } finally {
+                setSending(false);
+              }
+            }}
+            disabled={!form.name || !form.email || sending}
             className="btn btn-teal w-full justify-center">
-            Register interest
+            {sending ? 'Sending…' : 'Register interest'}
           </button>
         }>
+        {submitError && <div className="alert alert-error p-4 text-sm mb-4">{submitError}</div>}
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div><label className="label">Name</label><input className="input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Your name" /></div>

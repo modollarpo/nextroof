@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft } from 'lucide-react';
 import { ForgotPasswordForm } from '@/components/auth/ForgotPasswordForm';
+
+export const metadata: Metadata = {
+  title: 'Reset Your Password — NextRoof',
+  description: 'Reset your NextRoof account password securely. Enter your email and we will send you a password reset link.',
+  robots: { index: false, follow: false },
+};
 
 export default function ForgotPasswordPage() {
   return (

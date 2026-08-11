@@ -13,7 +13,7 @@ export function useAuth() {
       .then(setUser)
       .catch(() => clearAuth())
       .finally(() => setLoading(false));
-  }, []);
+  }, [user, setLoading, setUser, clearAuth]);
 
   return { user, loading, isAuthenticated: !!user };
 }

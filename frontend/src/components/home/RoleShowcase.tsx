@@ -263,13 +263,14 @@ export const RoleShowcase: React.FC = () => {
         </div>
 
         {/* Tabs */}
-        <div className="rtabs rv d1">
+        <div className="rtabs rv d1" role="tablist" aria-label="Choose your role">
           {(Object.keys(ROLE_DATA) as RoleId[]).map((id) => (
             <button
               key={id}
+              role="tab"
+              aria-selected={activeRole === id}
               className={`rt ${activeRole === id ? 'on' : ''}`}
               onClick={() => setActiveRole(id)}
-              aria-selected={activeRole === id}
             >
               <div className="flex items-center gap-2">
                 <span className="w-[14px] h-[14px] flex items-center justify-center">

@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Partners & Integrations',
-  description: 'nextroof integrates with Stripe, open banking providers, credit bureaus, identity verification platforms and more.',
-  keywords: ['nextroof integrations', 'proptech partners', 'property software integrations'],
+  description: 'NextRoof partners with Stripe, Paystack, open banking providers, credit bureaus, identity verification platforms and market data providers to power global property management.',
+  keywords: ['nextroof integrations', 'proptech partners', 'property software integrations', 'Stripe property payments', 'open banking rent collection', 'Paystack'],
+  alternates: { canonical: '/partners' },
 };
 
 export default function PartnersPage() {

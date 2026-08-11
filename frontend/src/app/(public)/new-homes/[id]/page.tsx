@@ -14,11 +14,6 @@ import { DEFAULT_CURRENCY } from '@/lib/currency';
 export default function NewHomeDevelopmentPage() {
   const { id } = useParams<{ id: string }>();
 
-  useSeo({
-    title: 'New Homes Development',
-    description: 'View new-build development details, plots, pricing and availability.',
-    path: `/new-homes/${id}`,
-  });
   const [interestSent, setInterestSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -28,6 +23,16 @@ export default function NewHomeDevelopmentPage() {
   const { data: dev, isLoading, error } = useQuery({
     queryKey: ['development', id],
     queryFn: async () => { const r = await (api as any).get(`/properties/${id}`); return r.data; },
+  });
+
+  useSeo({
+    title: dev?.addressLine1 ? `${dev.addressLine1} — New Build Development` : 'New Homes Development',
+    description: dev?.addressLine1
+      ? `View ${dev.addressLine1}${dev.city ? `, ${dev.city}` : ''} — prices from ${dev.currency ?? '£'}${Number(dev.price ?? 0).toLocaleString()}, completion dates and availability for this new build development.`
+      : 'View new-build development details, plots, pricing and availability.',
+    path: `/new-homes/${id}`,
+    focusKeyphrase: dev?.city ? `new build homes ${dev.city}` : 'new build homes',
+    keywords: ['new build homes', 'off-plan development', 'new homes for sale', 'new build apartments', 'development plots'],
   });
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><Spinner size="lg" /></div>;

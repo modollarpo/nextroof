@@ -63,10 +63,10 @@ function FAQItem({ q, a }: { q: string; a: string }) {
 export default function HelpPage() {
   useSeo({
     title: 'Help Centre & Support',
-    description: 'Guides, FAQs and support for buying, selling, renting and managing property with NextRoof.',
+    description: 'Guides, FAQs and support for buying, selling, renting and managing property with NextRoof. Get answers in minutes, 24/7.',
     path: '/help',
     focusKeyphrase: 'help centre',
-    keywords: ['help centre', 'customer support', 'property FAQs', 'NextRoof support', 'contact us', 'how to use NextRoof'],
+    keywords: ['help centre', 'customer support', 'property FAQs', 'NextRoof support', 'contact us', 'how to use NextRoof', 'property management guide'],
   });
 
   const [search, setSearch] = useState('');

@@ -27,11 +27,11 @@ const HOW_STEPS = [
 
 export default function RentPage() {
   useSeo({
-    title: 'Rent Property',
-    description: 'Find rental homes and flats with tenant screening, digital contracts and rent collection. Secure your perfect tenancy with NextRoof.',
+    title: 'Rent a Property — Houses & Flats to Rent',
+    description: 'Find verified houses and flats to rent with tenant screening, digital tenancy agreements and secure rent collection. Search rentals on NextRoof.',
     path: '/rent',
-    focusKeyphrase: 'rent property',
-    keywords: ['rent property', 'flats to rent', 'houses to rent', 'lettings', 'tenant screening', 'digital tenancy'],
+    focusKeyphrase: 'houses to rent',
+    keywords: ['houses to rent', 'flats to rent', 'apartments to rent', 'property to rent', 'rental listings', 'tenant screening', 'digital tenancy agreement', 'rent payment online'],
   });
 
   const [income, setIncome] = useState('');

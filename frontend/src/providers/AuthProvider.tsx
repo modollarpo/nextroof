@@ -21,6 +21,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const isPublic  = PUBLIC_PATHS.some(p => pathname.startsWith(p)) ||
                     pathname.startsWith('/(public)') ||
                     !pathname.startsWith('/dashboard');
+  const hasSession = !!user;
 
   // ── Bootstrap: fetch user on mount if token present ─────────
   useEffect(() => {
@@ -29,7 +30,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       clearUser();
       router.replace(`/login?redirect=${encodeURIComponent(pathname)}`);
     });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, isPublic, pathname, setUser, clearUser, router]);
 
   // ── Redirect unauthenticated users ──────────────────────────
   useEffect(() => {
@@ -55,11 +56,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-  }, [user, loading, pathname]);
+  }, [user, loading, pathname, isPublic, router]);
 
   // ── Token refresh loop ───────────────────────────────────────
   useEffect(() => {
-    if (!user) return;
+    if (!hasSession) return;
 
     const refresh = async () => {
       try {
@@ -73,11 +74,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refresh();
     timerRef.current = setInterval(refresh, TOKEN_REFRESH_MS);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
-  }, [!!user]); // only re-run when auth state changes
+  }, [hasSession, clearUser, router]); // only re-run when auth state changes
 
   // ── Idle timeout — 30 min ────────────────────────────────────
   useEffect(() => {
-    if (!user) return;
+    if (!hasSession) return;
     let lastActivity = Date.now();
     const onActivity = () => { lastActivity = Date.now(); };
     const events = ['mousedown', 'keydown', 'touchstart', 'scroll'];
@@ -88,7 +89,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }, 5 * 60 * 1000);
     return () => { events.forEach(e => window.removeEventListener(e, onActivity)); clearInterval(idleCheck); };
-  }, [!!user]);
+  }, [hasSession, clearUser, router]);
 
   // ── Service worker registration ──────────────────────────────
   useEffect(() => {

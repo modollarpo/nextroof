@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { SectionHeader } from '@/components/ui/index';
 export const metadata: Metadata = {
-  title: 'Privacy Policy',
-  description: 'NextRoof Privacy Policy — how we collect, use and protect your personal data under UK GDPR, POPIA and international data protection law.',
-  keywords: ['privacy policy', 'data protection', 'GDPR compliance', 'NextRoof privacy', 'personal data'],
+  title: 'Privacy Policy — Data Protection & GDPR',
+  description: 'How NextRoof collects, uses and protects personal data under UK GDPR, POPIA, NDPR and international data protection law — your rights and privacy controls explained.',
+  keywords: ['privacy policy', 'data protection', 'GDPR compliance', 'NextRoof privacy', 'personal data', 'POPIA', 'NDPR', 'privacy controls'],
   robots: { index: true, follow: true },
+  alternates: { canonical: '/privacy' },
 };
 
 const SECTIONS = [

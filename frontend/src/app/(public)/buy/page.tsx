@@ -30,11 +30,11 @@ const FTB_STEPS = [
 
 export default function BuyPage() {
   useSeo({
-    title: 'Buy Property',
-    description: 'Browse and buy residential and commercial properties across the UK, Nigeria, Ghana, Kenya, South Africa and UAE. AI-powered search with verified listings, blockchain contracts, and mortgage tools.',
+    title: 'Buy Property Online — Houses & Flats for Sale',
+    description: 'Search verified houses and flats for sale across the UK, Nigeria, Ghana, Kenya, South Africa and UAE. AI match scores, mortgage and stamp duty calculators built in.',
     path: '/buy',
-    focusKeyphrase: 'buy property',
-    keywords: ['buy house', 'property for sale', 'residential properties', 'commercial properties', 'real estate'],
+    focusKeyphrase: 'houses for sale',
+    keywords: ['houses for sale', 'flats for sale', 'apartments for sale', 'buy property', 'property for sale', 'buy a house online', 'new build homes for sale', 'mortgage calculator'],
   });
 
   const [openStep, setOpenStep] = useState<number | null>(null);

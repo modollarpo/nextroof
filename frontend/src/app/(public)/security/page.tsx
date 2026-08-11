@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { SectionHeader } from '@/components/ui/index';
 export const metadata: Metadata = {
-  title: 'Security',
-  description: 'How NextRoof protects your data — end-to-end encryption, SOC 2 compliance, infrastructure hardening and operational security.',
-  keywords: ['NextRoof security', 'data encryption', 'property platform security', 'SOC 2 compliance', 'secure property management'],
+  title: 'Security — SOC 2, Encryption & Compliance',
+  description: 'How NextRoof protects your data — end-to-end encryption, SOC 2 Type II compliance, infrastructure hardening and operational security across six regions.',
+  keywords: ['NextRoof security', 'data encryption', 'property platform security', 'SOC 2 Type II compliance', 'secure property management', 'zero trust', 'penetration testing'],
   robots: { index: true, follow: true },
+  alternates: { canonical: '/security' },
 };
 
 const SECTIONS = [

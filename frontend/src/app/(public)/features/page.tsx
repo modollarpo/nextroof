@@ -8,7 +8,7 @@ import { SectionHeader } from '@/components/ui/index';
 import { CTASection } from '@/components/home/CTASection';
 
 export const metadata: Metadata = {
-  title: 'Features',
+  title: 'Features — Property Management, CRM & AI Tools',
   description:
     'Explore NextRoof features for estate and letting agents, landlords and tenants — sales & lettings CRM, property management, Kiki AI, compliance, client accounting, marketing and 40+ integrations in one platform.',
   keywords: [
@@ -16,6 +16,7 @@ export const metadata: Metadata = {
     'property management dashboard', 'client accounting software', 'property portals',
     'AI property management', 'Kiki AI', 'compliance software', 'nextroof features',
   ],
+  alternates: { canonical: '/features' },
 };
 
 const STATS = [

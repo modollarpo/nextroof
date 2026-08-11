@@ -368,7 +368,8 @@ export default function PublicPropertyDetailPage() {
     description: p?.description?.slice(0, 160) ?? 'View full property details, photos, floor plans and enquiry options.',
     path: `/properties/${id}`,
     ogImage: p?.media?.[0]?.url,
-    keywords: p?.city ? [p.city, p.propertyType].filter(Boolean) : undefined,
+    focusKeyphrase: p ? `${p.propertyType ?? 'property'} for ${p.listingType === 'lettings' ? 'rent' : 'sale'}${p.city ? ` in ${p.city}` : ''}` : 'property details',
+    keywords: p?.city ? [p.city, p.propertyType, p.listingType === 'lettings' ? 'to rent' : 'for sale'].filter(Boolean) : undefined,
   });
 
   async function toggleSave() {

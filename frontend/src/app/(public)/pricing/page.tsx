@@ -96,11 +96,11 @@ function FeatureValue({ value }: { value: string | boolean }) {
 
 export default function PricingPage() {
   useSeo({
-    title: 'Pricing & Plans',
-    description: 'Simple, transparent pricing for agents, landlords and property managers. Start free, scale to Enterprise.',
+    title: 'Pricing & Plans — Start Free, Scale Up',
+    description: 'Simple, transparent pricing for agents, landlords and property managers. Start free, scale to Enterprise — no hidden fees.',
     path: '/pricing',
     focusKeyphrase: 'property management pricing',
-    keywords: ['property management pricing', 'estate agent pricing', 'lettings software pricing', 'proptech plans', 'free property management'],
+    keywords: ['property management pricing', 'estate agent pricing', 'lettings software pricing', 'proptech plans', 'free property management software', 'property software cost'],
   });
 
   const [annual, setAnnual] = useState(true);

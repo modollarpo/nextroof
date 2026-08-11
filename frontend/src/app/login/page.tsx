@@ -1,7 +1,14 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CheckCircle } from 'lucide-react';
 import { LoginForm } from '@/components/auth/LoginForm';
+
+export const metadata: Metadata = {
+  title: 'Login — NextRoof Property Management',
+  description: 'Log in to your NextRoof account to manage properties, tenancies, rent collection and listings from a single dashboard.',
+  robots: { index: false, follow: false },
+};
 
 const TRUST_SIGNALS = [
   'SOC 2 Type II certified',

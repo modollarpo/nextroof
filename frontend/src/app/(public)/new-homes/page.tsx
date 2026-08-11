@@ -68,11 +68,11 @@ function DevCard({ dev }: { dev: any }) {
 
 export default function NewHomesPage() {
   useSeo({
-    title: 'New Homes & Developments',
-    description: 'Discover new-build homes, off-plan properties and developments from verified developers across the globe.',
+    title: 'New Build Homes & Off-Plan Developments',
+    description: 'Browse new build homes, off-plan apartments and developments from verified developers across 6 markets. Check prices, completion dates and availability.',
     path: '/new-homes',
-    focusKeyphrase: 'new homes',
-    keywords: ['new homes', 'new build homes', 'property developments', 'off-plan properties', 'real estate developers'],
+    focusKeyphrase: 'new build homes',
+    keywords: ['new build homes', 'new homes for sale', 'off-plan developments', 'new build apartments', 'property developers', 'new build price', 'off-plan property investment'],
   });
 
   const [region, setRegion]       = useState('');

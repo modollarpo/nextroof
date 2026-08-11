@@ -3,7 +3,7 @@ import { PublicHeader } from '@/components/layout/PublicHeader';
 import { PublicFooter } from '@/components/layout/PublicFooter';
 import { ScrollReveal } from '@/components/home/ScrollReveal';
 import { KikiChatWidget } from '@/components/kiki/ChatWidget';
-import { SITE_URL, TWITTER_HANDLE } from '@/lib/seo';
+import { TWITTER_HANDLE } from '@/lib/seo';
 import '../landing.css';
 
 export const metadata: Metadata = {
@@ -25,7 +25,6 @@ export const metadata: Metadata = {
     images: [{ url: '/og-image.svg', width: 1200, height: 630, type: 'image/svg+xml' }],
   },
   twitter: { card: 'summary_large_image', site: TWITTER_HANDLE, creator: TWITTER_HANDLE },
-  alternates: { canonical: SITE_URL },
 };
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {

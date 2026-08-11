@@ -2,9 +2,10 @@ import type { Metadata } from 'next';
 import { SectionHeader } from '@/components/ui/index';
 
 export const metadata: Metadata = {
-  title: 'About NextRoof - Enterprise Property Platform',
-  description: 'Learn about NextRoof, the AI-powered property platform operating across UK, Nigeria, Ghana, Kenya, South Africa and US. Meet the team behind the technology.',
-  keywords: ['about NextRoof', 'proptech company', 'property platform', 'AI real estate', 'enterprise property management'],
+  title: 'About NextRoof — AI-Powered Property Platform',
+  description: 'NextRoof is the AI-powered property platform for estate and letting agents, landlords and tenants across the UK, Nigeria, Ghana, Kenya, South Africa and UAE. Meet the team.',
+  keywords: ['about NextRoof', 'proptech company', 'property platform', 'AI real estate', 'enterprise property management', 'NextRoof mission', 'property technology team'],
+  alternates: { canonical: '/about' },
 };
 
 const TEAM = [

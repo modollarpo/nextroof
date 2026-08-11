@@ -19,11 +19,11 @@ const ALERT_FREQUENCIES = [
 
 export default function SavedSearchesPage() {
   useSeo({
-    title: 'Saved Searches',
+    title: 'Saved Searches & Property Alerts',
     description: 'Manage your saved property searches and get instant alerts when new matching properties are listed on NextRoof.',
     path: '/saved-searches',
     focusKeyphrase: 'saved property searches',
-    keywords: ['saved property searches', 'property alerts', 'new listing alerts', 'property notifications', 'saved searches'],
+    keywords: ['saved property searches', 'property alerts', 'new listing alerts', 'property notifications', 'property email alerts', 'saved searches'],
   });
 
   const user = useAuthStore(s => s.user);

@@ -106,17 +106,19 @@ function AgentTeamCard({ agent }: { agent: any }) {
 export default function AgencyProfilePage() {
   const { id } = useParams<{ id: string }>();
 
-  useSeo({
-    title: 'Agency Profile',
-    description: 'View agency profile, team of agents, property listings and how the local market works.',
-    path: `/agencies/${id}`,
-    focusKeyphrase: 'estate agency',
-    keywords: ['estate agency', 'letting agency', 'property agency', 'real estate broker', 'agency team'],
-  });
-
   const { data: agency, isLoading, error } = useQuery({
     queryKey: ['agency', id],
     queryFn: async () => { const r = await (api as any).get(`/agencies/${id}`); return r.data; },
+  });
+
+  useSeo({
+    title: agency?.name ? `${agency.name} — Estate & Letting Agency` : 'Agency Profile',
+    description: agency?.name
+      ? `View ${agency.name}'s agent team, property listings and how the local property market works on NextRoof.`
+      : 'View agency profile, team of agents, property listings and how the local market works.',
+    path: `/agencies/${id}`,
+    focusKeyphrase: agency?.name ? `${agency.name} estate agency` : 'estate agency',
+    keywords: ['estate agency', 'letting agency', 'property agency', 'real estate broker', 'agency team', 'local property agents'],
   });
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><Spinner size="lg" /></div>;

@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   description: 'News, announcements and media resources from NextRoof — the AI-native property platform scaling across six global markets.',
   keywords: ['NextRoof press', 'proptech news', 'property technology media', 'NextRoof announcements', 'press releases'],
   robots: { index: true, follow: true },
+  alternates: { canonical: '/press' },
 };
 
 const RELEASES = [

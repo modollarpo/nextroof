@@ -141,6 +141,10 @@ export default function MessagingPage() {
 
   const activeConv = conversations.find((c: any) => c.id === activeConvId);
 
+  const scrollToBottom = useCallback(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, []);
+
   // ── WebSocket setup ───────────────────────────────────────
   useEffect(() => {
     const token = typeof window !== 'undefined'
@@ -173,7 +177,7 @@ export default function MessagingPage() {
     });
 
     return () => { socket.disconnect(); };
-  }, [activeConvId, user?.id]);
+  }, [activeConvId, user?.id, scrollToBottom, qc]);
 
   // ── Join/leave conversation rooms ─────────────────────────
   useEffect(() => {
@@ -192,11 +196,7 @@ export default function MessagingPage() {
     return () => {
       socketRef.current?.emit('chat:leave', { conversationId: activeConvId });
     };
-  }, [activeConvId]);
-
-  const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, []);
+  }, [activeConvId, scrollToBottom, qc]);
 
   // ── Send message ──────────────────────────────────────────
   const sendMessage = useCallback(() => {

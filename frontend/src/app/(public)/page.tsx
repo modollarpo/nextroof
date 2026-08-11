@@ -22,12 +22,12 @@ import { useSeo } from '@/lib/use-seo';
 
 export default function LandingPage() {
   useSeo({
-    title: 'NextRoof — Enterprise Property Platform',
-    description: 'AI-powered property management platform for agents, landlords & tenants. Search 222,000+ verified properties, manage tenancies, collect rent, and sign blockchain contracts — all in one app across 6 global markets.',
+    title: 'NextRoof — AI-Powered Property Management',
+    description: 'Search 222,000+ verified properties for sale and rent, manage tenancies and collect rent with AI. Property management for agents, landlords and tenants across 6 markets.',
     path: '/',
     type: 'website',
-    focusKeyphrase: 'property management platform',
-    keywords: ['property management', 'estate agent software', 'lettings platform', 'proptech', 'AI property management', 'landlord tenant portal', 'property search', 'rent collection'],
+    focusKeyphrase: 'AI property management platform',
+    keywords: ['property management platform', 'property management software', 'buy property', 'rent property', 'estate agent software', 'lettings platform', 'AI property search', 'landlord tenant portal', 'rent collection', 'property valuation'],
   });
 
   useEffect(() => {

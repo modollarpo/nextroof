@@ -89,11 +89,11 @@ function IntegrationCard({ item }: { item: IntegrationItem }) {
 
 export default function IntegrationsPage() {
   useSeo({
-    title: 'Integrations',
+    title: 'Integrations — 40+ Property Tools & Portals',
     description: 'Connect NextRoof to the tools that power modern property management — portals, accounting, compliance, communications, CRM and market data.',
     path: '/integrations',
     focusKeyphrase: 'property management integrations',
-    keywords: ['property integrations', 'property portals', 'Xero', 'Sage', 'Rightmove', 'Zoopla', 'client accounting', 'compliance software'],
+    keywords: ['property integrations', 'property portals', 'Xero', 'Sage', 'Rightmove', 'Zoopla', 'client accounting', 'compliance software', 'property CRM integration'],
   });
 
   const [category, setCategory] = useState('all');

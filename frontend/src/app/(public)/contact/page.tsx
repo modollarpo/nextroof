@@ -6,11 +6,11 @@ import { submitContactMessage } from '@/lib/api';
 
 export default function ContactPage() {
   useSeo({
-    title: 'Contact Us',
-    description: 'Get in touch with the NextRoof team. We respond within 2 business hours via live chat, email or phone.',
+    title: 'Contact Us — Sales & Support',
+    description: 'Get in touch with the NextRoof team. We respond within 2 business hours via live chat, email or phone. Sales and support for 6 markets.',
     path: '/contact',
     focusKeyphrase: 'contact NextRoof',
-    keywords: ['contact NextRoof', 'NextRoof support', 'property platform support', 'customer service', 'live chat support'],
+    keywords: ['contact NextRoof', 'NextRoof support', 'property platform support', 'customer service', 'live chat support', 'NextRoof sales'],
   });
   const [form, setForm] = useState({ name: '', email: '', company: '', message: '' });
   const [sent, setSent] = useState(false);

@@ -17,11 +17,11 @@ import { useSeo } from '@/lib/use-seo';
 
 export default function SelfServePortalPage() {
   useSeo({
-    title: 'Tenant & Landlord Portal',
-    description: 'Access your tenant or landlord portal to manage tenancies, maintenance requests and rent payments on NextRoof.',
+    title: 'Tenant & Landlord Portal — Manage Tenancy Online',
+    description: 'Access your tenant or landlord portal to manage tenancies, pay or collect rent online, and track maintenance requests on NextRoof.',
     path: '/portal',
     focusKeyphrase: 'tenant landlord portal',
-    keywords: ['tenant portal', 'landlord portal', 'manage tenancy', 'rent payments', 'maintenance requests', 'property management portal'],
+    keywords: ['tenant portal', 'landlord portal', 'manage tenancy', 'pay rent online', 'rent payments', 'maintenance requests', 'property management portal'],
   });
 
   const user = useAuthStore(s => s.user);

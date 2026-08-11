@@ -28,11 +28,11 @@ const HOW_STEPS = [
 
 export default function SellPage() {
   useSeo({
-    title: 'Sell Your Property',
-    description: 'List and sell your property with AI-powered valuation, marketing and lead management. Connect with verified agents on NextRoof.',
+    title: 'Sell Your Property Fast — Free AI Valuation',
+    description: 'Get a free AI property valuation, list with verified agents and sell faster. Compare estate agents, track offers and sign contracts digitally with NextRoof.',
     path: '/sell',
-    focusKeyphrase: 'sell property',
-    keywords: ['sell property', 'property valuation', 'estate agents', 'list property', 'sell my house', 'free property valuation'],
+    focusKeyphrase: 'sell property with free valuation',
+    keywords: ['sell property', 'free property valuation', 'sell my house fast', 'compare estate agents', 'list property', 'property marketing', 'AI house valuation', 'sell property online'],
   });
 
   const user   = useAuthStore(s => s.user);

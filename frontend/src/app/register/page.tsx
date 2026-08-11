@@ -1,6 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { RegisterForm } from '@/components/auth/RegisterForm';
+
+export const metadata: Metadata = {
+  title: 'Create Account — NextRoof',
+  description: 'Create your free NextRoof account for estate and letting agents, landlords and tenants. AI-powered property management in minutes.',
+  robots: { index: false, follow: false },
+};
 
 export default function RegisterPage() {
   return (

@@ -73,13 +73,13 @@ function SearchPageInner() {
   const loc = sp.get('location') ?? '';
 
   useSeo({
-    title: loc ? `Properties for sale and rent in ${loc}` : 'Search Properties',
+    title: loc ? `Properties for Sale and Rent in ${loc}` : 'Search Properties',
     description: loc
       ? `Browse ${loc} properties for sale and rent on NextRoof. Find houses, flats and apartments across the UK, Nigeria, Ghana, Kenya, South Africa and UAE.`
       : 'Search thousands of properties for sale and rent across the UK, Nigeria, Ghana, Kenya, South Africa and UAE on NextRoof.',
     path: `/search${loc ? `?location=${encodeURIComponent(loc)}` : ''}`,
     focusKeyphrase: loc ? `properties in ${loc}` : 'search properties',
-    keywords: ['search properties', loc, 'property listings'].filter(Boolean) as string[],
+    keywords: ['search properties', 'property listings', 'houses for sale', 'properties to rent', loc].filter(Boolean) as string[],
   });
 
   const [viewMode, setViewMode] = useState<'grid' | 'map'>('grid');

@@ -14,15 +14,19 @@ import { useSeo } from '@/lib/use-seo';
 export default function AgentProfilePage() {
   const { id } = useParams<{ id: string }>();
 
-  useSeo({
-    title: 'Estate Agent Profile',
-    description: 'View agent profile, listings, reviews and contact details.',
-    path: `/agents/${id}`,
-  });
-
   const { data: agent, isLoading, error } = useQuery({
     queryKey: ['agent', id],
     queryFn: async () => { const r = await (api as any).get(`/agents/${id}`); return r.data; },
+  });
+
+  useSeo({
+    title: agent ? `${agent.firstName} ${agent.lastName} — Estate Agent` : 'Estate Agent Profile',
+    description: agent
+      ? `View ${agent.firstName} ${agent.lastName}'s property listings, client reviews and contact details on NextRoof.`
+      : 'View agent profile, listings, reviews and contact details.',
+    path: `/agents/${id}`,
+    focusKeyphrase: agent ? `${agent.firstName} ${agent.lastName} estate agent` : 'estate agent profile',
+    keywords: ['estate agent', 'property agent profile', 'letting agent', 'agent reviews', 'local estate agent'],
   });
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><Spinner size="lg" /></div>;

@@ -13,11 +13,11 @@ import { useSeo } from '@/lib/use-seo';
 
 export default function ComparePage() {
   useSeo({
-    title: 'Compare Properties',
+    title: 'Compare Properties Side by Side',
     description: 'Compare properties side by side on price, features and location. Make smarter buying and renting decisions with NextRoof.',
     path: '/compare',
     focusKeyphrase: 'compare properties',
-    keywords: ['compare properties', 'property comparison tool', 'compare houses', 'side by side comparison', 'property features comparison'],
+    keywords: ['compare properties', 'property comparison tool', 'compare houses', 'compare flats', 'side by side property comparison', 'property price comparison'],
   });
 
   const user = useAuthStore(s => s.user);

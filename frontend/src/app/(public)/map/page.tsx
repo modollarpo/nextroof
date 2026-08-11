@@ -66,11 +66,11 @@ function PropertyMarker({ property, isSaved, onToggleSave }: { property: any; is
 
 export default function MapSearchPage() {
   useSeo({
-    title: 'Property Map Search',
-    description: 'Explore properties for sale and rent on an interactive map with filters, geo search, and instant pricing.',
+    title: 'Property Map — Search Properties Near Me',
+    description: 'Explore properties for sale and rent on an interactive map with filters, geo search and instant pricing. Find properties near you on NextRoof.',
     path: '/map',
     focusKeyphrase: 'property map search',
-    keywords: ['property map search', 'search property map', 'interactive property map', 'find properties near me', 'geo property search'],
+    keywords: ['property map search', 'search property map', 'interactive property map', 'find properties near me', 'geo property search', 'property map near me'],
   });
 
   const user = useAuthStore(s => s.user);

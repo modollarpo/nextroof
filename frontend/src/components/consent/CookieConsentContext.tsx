@@ -41,20 +41,6 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
   const [consent, setConsent] = useState<CookieConsent | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
 
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: CookieConsent = JSON.parse(stored);
-        if (parsed.version === CONSENT_VERSION) {
-          setConsent(parsed);
-          setHasInteracted(true);
-          applyConsentScripts(parsed);
-        }
-      }
-    } catch {}
-  }, []);
-
   const applyConsentScripts = useCallback((c: CookieConsent) => {
     if (c.analytics) {
       // Enable analytics scripts (e.g., Plausible, Azure App Insights)
@@ -68,6 +54,20 @@ export function CookieConsentProvider({ children }: { children: ReactNode }) {
       window.dispatchEvent(new CustomEvent('consent:marketing', { detail: false }));
     }
   }, []);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        const parsed: CookieConsent = JSON.parse(stored);
+        if (parsed.version === CONSENT_VERSION) {
+          setConsent(parsed);
+          setHasInteracted(true);
+          applyConsentScripts(parsed);
+        }
+      }
+    } catch {}
+  }, [applyConsentScripts]);
 
   const setCategory = useCallback((cat: CookieCategory, value: boolean) => {
     if (cat === 'essential') return; // essential always true

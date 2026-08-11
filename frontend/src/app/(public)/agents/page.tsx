@@ -82,11 +82,11 @@ function AgentCard({ agent }: { agent: any }) {
 
 export default function AgentsPage() {
   useSeo({
-    title: 'Estate Agents',
-    description: 'Find and compare verified estate agents and letting agents near you. Read reviews and choose the best agent on NextRoof.',
+    title: 'Estate Agents & Letting Agents — Find & Compare',
+    description: 'Find and compare verified estate agents and letting agents near you. Read reviews, check track records and get in touch in one click.',
     path: '/agents',
-    focusKeyphrase: 'estate agents',
-    keywords: ['estate agents', 'letting agents', 'property agents', 'real estate brokers', 'find an agent', 'property managers'],
+    focusKeyphrase: 'estate agents near me',
+    keywords: ['estate agents near me', 'letting agents', 'find an estate agent', 'compare estate agents', 'reviews of estate agents', 'property agents', 'local estate agent'],
   });
 
   const router = useRouter();

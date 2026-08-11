@@ -1,8 +1,15 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { ResetPasswordForm } from '@/components/auth/ResetPasswordForm';
+
+export const metadata: Metadata = {
+  title: 'Set New Password — NextRoof',
+  description: 'Set a new password for your NextRoof account. Choose a strong password to keep your property data secure.',
+  robots: { index: false, follow: false },
+};
 
 export default function ResetPasswordPage() {
   return (

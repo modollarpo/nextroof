@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   description: 'NextRoof Terms of Service — the agreement governing use of the NextRoof property platform across all supported regions.',
   keywords: ['terms of service', 'NextRoof terms', 'user agreement', 'platform terms', 'property platform agreement'],
   robots: { index: true, follow: true },
+  alternates: { canonical: '/terms' },
 };
 
 const SECTIONS = [

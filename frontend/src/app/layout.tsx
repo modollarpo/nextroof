@@ -48,18 +48,7 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, 'max-video-preview': -1, 'max-image-preview': 'large', 'max-snippet': -1 },
   },
-  alternates: {
-    canonical: '/',
-    languages: {
-      'en-GB': SITE_URL,
-      'en-NG': `${SITE_URL}/ng`,
-      'en-GH': `${SITE_URL}/gh`,
-      'en-KE': `${SITE_URL}/ke`,
-      'en-ZA': `${SITE_URL}/za`,
-      'en-AE': `${SITE_URL}/ae`,
-      'x-default': SITE_URL,
-    },
-  },
+  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     siteName: 'NextRoof',
@@ -120,8 +109,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://js.stripe.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://maps.googleapis.com" crossOrigin="anonymous" />
         <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
-        <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
-        <link rel="dns-prefetch" href="https://fonts.gstatic.com" />
         <link rel="dns-prefetch" href={API_ORIGIN} />
         <link rel="dns-prefetch" href={CDN_URL} />
         <meta name="apple-mobile-web-app-capable" content="yes" />

@@ -130,11 +130,11 @@ function ApplyModal({ role, onClose }: ApplyModalProps) {
 
 export default function CareersPage() {
   useSeo({
-    title: 'Careers at NextRoof',
+    title: 'Careers at NextRoof — Proptech Jobs',
     description: 'Join the team building the future of property technology. Explore engineering, product and commercial roles across 6 markets.',
     path: '/careers',
     focusKeyphrase: 'proptech careers',
-    keywords: ['proptech careers', 'property technology jobs', 'NextRoof careers', 'real estate startup jobs', 'remote proptech jobs'],
+    keywords: ['proptech careers', 'property technology jobs', 'NextRoof careers', 'real estate startup jobs', 'remote proptech jobs', 'jobs at NextRoof'],
   });
 
   const [dept, setDept] = useState('All');

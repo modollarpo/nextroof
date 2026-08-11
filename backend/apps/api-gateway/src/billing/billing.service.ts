@@ -540,24 +540,51 @@ export class BillingService {
   // ── CAC model — estimate cost to acquire a user ───────────────
   async computeCac(agencyId: string): Promise<{
     avgCac: number; cacByRole: Record<string, number>; currency: string;
+    available: boolean; notice?: string;
   }> {
     const cacheKey = `billing:cac:${agencyId}`;
     const cached   = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
-    // CAC model: fixed cost assumptions per role per region
-    // In production these would come from an ads/marketing spend DB
-    const cacByRole = {
-      agent:       45,
-      landlord:    38,
-      tenant:      12,
-      contractor:  22,
-      developer:   120,
-      buyer:       55,
-    };
-    const allRoles   = Object.values(cacByRole);
-    const avgCac     = Math.round(allRoles.reduce((s, v) => s + v, 0) / allRoles.length);
-        const result     = { avgCac, cacByRole, currency: 'GBP' };
+    // CAC is derived from real per-user acquisition costs recorded by
+    // recordLtvSnapshot (billing.ltv.updated events), never fabricated.
+    const keys  = await this.redis.keys('ltv:*');
+    const snaps = keys.length ? await this.redis.mget(...keys) : [];
+    const rows  = snaps
+      .filter(Boolean)
+      .map((s: string) => { try { return JSON.parse(s); } catch { return null; } })
+      .filter(Boolean)
+      .filter((r: any) => r.agencyId === agencyId);
+
+    const userCosts = new Map<string, number>();
+    for (const r of rows) {
+      userCosts.set(r.userId, (userCosts.get(r.userId) ?? 0) + Number(r.totalCost ?? 0));
+    }
+
+    if (rows.length === 0 || userCosts.size === 0) {
+      const empty = {
+        avgCac: 0, cacByRole: {}, currency: 'GBP',
+        available: false,
+        notice: 'No acquisition cost data recorded yet.',
+      };
+      await this.redis.setex(cacheKey, 3600, JSON.stringify(empty));
+      return empty;
+    }
+
+    const roleTotals = new Map<string, { cost: number; users: Set<string> }>();
+    for (const r of rows) {
+      const entry = roleTotals.get(r.userRole) ?? { cost: 0, users: new Set() };
+      entry.cost += Number(r.totalCost ?? 0);
+      entry.users.add(r.userId);
+      roleTotals.set(r.userRole, entry);
+    }
+    const cacByRole: Record<string, number> = {};
+    for (const [role, e] of roleTotals) {
+      cacByRole[role] = Math.round(e.cost / e.users.size);
+    }
+    const avgCac = Math.round([...userCosts.values()].reduce((s, v) => s + v, 0) / userCosts.size);
+
+    const result = { avgCac, cacByRole, currency: 'GBP', available: true };
     await this.redis.setex(cacheKey, 3600, JSON.stringify(result));
     return result;
   }

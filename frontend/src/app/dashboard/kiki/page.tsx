@@ -60,10 +60,10 @@ export default function KikiPage() {
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {[
-            { label:'Avg Lead Score', value:'67', icon:TrendingUp, color:'text-[#0E7490]', bg:'bg-teal-50' },
+            { label:'Avg Lead Score', value:analyticsData?.avgLeadScore ?? '—', icon:TrendingUp, color:'text-[#0E7490]', bg:'bg-teal-50' },
             { label:'Open Fraud Alerts', value:fraudAlerts?.total ?? '—', icon:AlertTriangle, color:'text-red-600', bg:'bg-red-50' },
-            { label:'AVM Requests/Day', value:'142', icon:Activity, color:'text-teal-600', bg:'bg-teal-50' },
-            { label:'Model Accuracy', value:'94.2%', icon:Brain, color:'text-[#8B5CF6]', bg:'bg-purple-50' },
+            { label:'AVM Requests (30d)', value:analyticsData?.avmRequests30d ?? '—', icon:Activity, color:'text-teal-600', bg:'bg-teal-50' },
+            { label:'Leads Scored', value:analyticsData?.leadsScored ?? '—', icon:Brain, color:'text-[#8B5CF6]', bg:'bg-purple-50' },
           ].map(({ label, value, icon:Icon, color, bg }) => (
             <div key={label} className="stat-card">
               <div className="flex items-start justify-between">

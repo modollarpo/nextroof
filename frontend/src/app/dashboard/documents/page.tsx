@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { FileText, Download, Eye, Upload, Search, Shield, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
+import { FileText, Download, Eye, Search, Shield, Clock, CheckCircle, AlertTriangle } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, EmptyState } from '@/components/ui/index';
 import { api } from '@/lib/api/index';
@@ -53,12 +53,6 @@ export default function DocumentsPage() {
                 </button>
               );
             })}
-            <div className="pt-3">
-              <label className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl border-2 border-dashed border-slate-200 hover:border-teal-300 cursor-pointer transition-colors text-sm text-slate-500 hover:text-teal-600">
-                <Upload className="w-4 h-4" />Upload document
-                <input type="file" className="hidden" accept=".pdf,.doc,.docx" />
-              </label>
-            </div>
           </div>
 
           {/* Document list */}

@@ -1151,11 +1151,22 @@ export class KikiService {
       `SELECT COUNT(*) AS cnt FROM kiki.predictions WHERE "entityType" = 'lead' AND score IS NOT NULL`,
     ).catch(() => []);
 
+    const statsRow = await this.dataSource.query(
+      `SELECT
+         AVG(score) FILTER (WHERE "entityType" = 'lead' AND "createdAt" > NOW() - INTERVAL '6 months') AS avg_lead_score,
+         COUNT(*) FILTER (WHERE "predictionType" = 'property_valuation' AND "createdAt" > NOW() - INTERVAL '30 days') AS avm_requests_30d,
+         COUNT(*) FILTER (WHERE "entityType" = 'lead') AS leads_scored
+       FROM kiki.predictions`,
+    ).catch(() => []);
+
     const result = {
       scoreHistory,
       scoreDistribution,
       fraudDistribution,
       totalLeadsScored: Number(totalLeadsScoredRow[0]?.cnt) || 0,
+      avgLeadScore: Math.round(Number(statsRow[0]?.avg_lead_score) || 0),
+      avmRequests30d: Number(statsRow[0]?.avm_requests_30d) || 0,
+      leadsScored: Number(statsRow[0]?.leads_scored) || 0,
     };
     await this.redis.setex(cacheKey, 300, JSON.stringify(result));
     return result;
@@ -1298,6 +1309,7 @@ Rate this investment (Poor/Fair/Good/Excellent) and give one actionable recommen
 
     let assessment = '';
     let rating = '';
+    let source: 'ai' | 'rules' = 'rules';
     try {
       const res = await this.ai.chatCompletion([
         { role: 'system', content: 'You are Kiki, NextRoof investment analyst.' },
@@ -1307,9 +1319,10 @@ Rate this investment (Poor/Fair/Good/Excellent) and give one actionable recommen
       const ratingMatch = text.match(/\b(Poor|Fair|Good|Excellent)\b/i);
       rating     = ratingMatch?.[0] ?? (grossYield > 7 ? 'Good' : grossYield > 5 ? 'Fair' : 'Poor');
       assessment = text;
+      source     = 'ai';
     } catch {
       rating     = grossYield > 7 ? 'Good' : grossYield > 5 ? 'Fair' : 'Poor';
-      assessment = `Gross yield of ${grossYield}% with ${cocReturn}% cash-on-cash return.`;
+      assessment = `Gross yield of ${grossYield}% with ${cocReturn}% cash-on-cash return. This is a rule-based estimate (AI analysis unavailable).`;
     }
 
     return {
@@ -1324,7 +1337,7 @@ Rate this investment (Poor/Fair/Good/Excellent) and give one actionable recommen
       cocReturn,
       exitValue: Math.round(exitValue),
       totalProfit: Math.round(exitValue - purchasePrice + cashflow * holdingYears),
-      holdingYears, rating, assessment,
+      holdingYears, rating, assessment, source,
     };
   }
 
@@ -1614,7 +1627,32 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     const trendKey = `kiki:trend:${postcodePrefix}`;
     let trend = await this.redis.get(trendKey);
     if (!trend) {
-      trend = JSON.stringify({ marketTrend: 'stable', trendPct: 1.2 });
+      const trendRows = await this.dataSource.query(
+        `WITH recent AS (
+           SELECT AVG(t."rentAmount") AS avg_now
+           FROM tenancy.tenancies t
+           JOIN crm.properties p ON p.id = t."propertyId"
+           WHERE p.postcode LIKE $1 AND p.bedrooms = $2 AND t."rentAmount" > 0
+             AND t."createdAt" > NOW() - INTERVAL '3 months'
+         ),
+         past AS (
+           SELECT AVG(t."rentAmount") AS avg_past
+           FROM tenancy.tenancies t
+           JOIN crm.properties p ON p.id = t."propertyId"
+           WHERE p.postcode LIKE $1 AND p.bedrooms = $2 AND t."rentAmount" > 0
+             AND t."createdAt" BETWEEN NOW() - INTERVAL '6 months' AND NOW() - INTERVAL '3 months'
+         )
+         SELECT recent.avg_now AS avg_now, past.avg_past AS avg_past
+         FROM recent CROSS JOIN past`,
+        [postcodePrefix + '%', bedrooms],
+      ).catch(() => []);
+      const r = trendRows[0];
+      let trendPct = 0;
+      if (r && r.avg_now != null && r.avg_past != null && Number(r.avg_past) > 0) {
+        trendPct = (Number(r.avg_now) / Number(r.avg_past) - 1) * 100;
+      }
+      const marketTrend = trendPct > 1 ? 'rising' : trendPct < -1 ? 'falling' : 'stable';
+      trend = JSON.stringify({ marketTrend, trendPct: Math.round(trendPct * 10) / 10 });
       await this.redis.setex(trendKey, 86400, trend);
     }
     const trendData = JSON.parse(trend);

@@ -143,8 +143,8 @@ export class InsuranceMarketplaceService {
 
     const quotes = providers.map((p: any) => {
       const base = parseFloat(property.price ?? 250000) * 0.003;
-      const variance = 0.8 + Math.random() * 0.4;
-      const annualPremium = Math.round(base * variance * 100) / 100;
+      const ratingFactor = 1 - (Math.min(Math.max(p.rating ?? 3, 1), 5) - 3) * 0.05;
+      const annualPremium = Math.round(base * ratingFactor * 100) / 100;
       const monthlyPremium = Math.round((annualPremium / 12) * 100) / 100;
       return {
         providerId: p.id,
@@ -163,6 +163,8 @@ export class InsuranceMarketplaceService {
       propertyId,
       quotes: quotes.sort((a: any, b: any) => a.annualPremium - b.annualPremium),
       generatedAt: new Date().toISOString(),
+      indicative: true,
+      notice: 'Indicative estimates based on property value and provider rating. Contact providers for binding quotes.',
     };
   }
 }

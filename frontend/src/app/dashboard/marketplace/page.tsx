@@ -66,10 +66,16 @@ export default function MarketplacePage() {
                   <div className="flex-1 min-w-0">
                     <h3 className="font-bold text-slate-900 truncate">{c.companyName ?? c.name}</h3>
                     <div className="flex items-center gap-1 mt-0.5">
-                      {[...Array(5)].map((_, i) => (
-                        <Star key={i} className={`w-3 h-3 ${i < Math.floor(c.rating ?? 4.5) ? 'fill-amber-400 text-amber-400' : 'text-slate-200'}`} />
-                      ))}
-                      <span className="text-xs text-slate-500 ml-1">{c.rating ?? '4.5'} ({c.reviewCount ?? 0})</span>
+                      {c.rating != null ? (
+                        <>
+                          {[...Array(5)].map((_, i) => (
+                            <Star key={i} className={`w-3 h-3 ${i < Math.floor(c.rating) ? 'fill-amber-400 text-amber-400' : 'text-slate-200'}`} />
+                          ))}
+                          <span className="text-xs text-slate-500 ml-1">{Number(c.rating).toFixed(1)} ({c.reviewCount ?? 0})</span>
+                        </>
+                      ) : (
+                        <span className="text-xs text-slate-400 font-medium">New contractor</span>
+                      )}
                     </div>
                   </div>
                   {c.verified && <CheckCircle className="w-5 h-5 text-teal-500 flex-shrink-0" />}

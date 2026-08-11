@@ -306,8 +306,7 @@ export class AnalyticsService {
 
   async getReportData(agencyId: string, type: string, range: Period) {
     const stats = await this.getPortfolioStats(agencyId, range).catch(() => ({} as PortfolioStats));
-    const months = ['Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'];
-    const chart = months.slice(-6).map(m => ({ month: m, value: Math.floor(Math.random() * 3000) + 7000 }));
+    const chart = (stats.monthlyRevenue ?? []).map(m => ({ month: m.month, value: Math.round(m.revenue) }));
     return { stats, chart, type, range };
   }
 

@@ -13,12 +13,10 @@ export class OpenBankingProvider {
 
   async initiatePayment(data: { amount: number; currency: string; walletId: string }): Promise<{ reference: string; checkoutUrl: string }> {
     this.logger.log(`Initiating Open Banking payment for wallet ${data.walletId}`);
-    // In production: Integrate with TrueLayer/Plaid/Mono Payment Initiation APIs
-    const reference = `OB-${crypto.randomUUID().slice(0, 8)}`;
-    return {
-      reference,
-      checkoutUrl: `https://checkout.nextroof.co.uk/pay/ob/${reference}`,
-    };
+    // Open Banking payment initiation (TrueLayer/Plaid/Mono Payment Initiation)
+    // is not yet integrated. Fail loudly instead of returning a fabricated
+    // checkout URL that would take the user nowhere.
+    throw new Error('Open Banking payment initiation is not yet available. Use card or bank-transfer top-up instead.');
   }
 
   async getConsentUrl(provider: string, userId: string, redirectUri: string): Promise<string> {

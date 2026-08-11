@@ -117,17 +117,45 @@ export class MortgageService {
     annualIncome: number; termYears?: number; propertyId?: string;
   }): Promise<any> {
     const dipId = `DIP-${Date.now().toString(36).toUpperCase()}`;
+
+    const propertyValue = Number(params.propertyValue) || 0;
+    const depositAmount = Number(params.depositAmount) || 0;
+    const annualIncome  = Number(params.annualIncome) || 0;
+    const loanAmount    = Math.max(propertyValue - depositAmount, 0);
+    const ltv           = propertyValue > 0 ? (loanAmount / propertyValue) * 100 : 0;
+
+    // Standard affordability heuristics used for a DIP pre-qualification.
+    const reasons: string[] = [];
+    if (ltv > 90) reasons.push(`Requested LTV ${ltv.toFixed(0)}% exceeds the 90% maximum.`);
+    if (loanAmount > annualIncome * 4.5) {
+      reasons.push(`Loan of £${loanAmount.toLocaleString('en-GB')} exceeds ${annualIncome > 0 ? '4.5x' : ''} annual income.`);
+    }
+    if (propertyValue <= 0) reasons.push('Property value is required.');
+
+    const approved = reasons.length === 0;
     const record = {
       dipId, userId, agencyId,
-      ...params, status: 'submitted', submittedAt: new Date().toISOString(),
-      estimatedDecision: new Date(Date.now() + 24 * 3600000).toISOString(),
+      ...params, status: approved ? 'approved' : 'declined',
+      submittedAt: new Date().toISOString(),
+      decidedAt: new Date().toISOString(),
+      loanAmount: Math.round(loanAmount),
+      ltvPct: Math.round(ltv * 100) / 100,
+      decisionReasons: reasons,
     };
     await this.redis.setex(`mortgage:dip:${dipId}`, 30 * 86400, JSON.stringify(record));
-    await this.kafka.emit('mortgage.dip.requested', { dipId, userId, agencyId, lenderId: params.lenderId });
+    await this.kafka.emit('mortgage.dip.requested', { dipId, userId, agencyId, lenderId: params.lenderId, status: record.status });
 
-    // In production: call lender API (MBE / Trigold / Skipton API)
-    this.logger.log(`DIP submitted: ${dipId} → lender ${params.lenderId}`);
-    return { dipId, status: 'submitted', message: 'Your DIP has been submitted. Expect a decision within 24 hours.' };
+    this.logger.log(`DIP evaluated: ${dipId} → ${record.status} for lender ${params.lenderId}`);
+    return {
+      dipId,
+      status: record.status,
+      loanAmount: record.loanAmount,
+      ltvPct: record.ltvPct,
+      decisionReasons: reasons,
+      message: approved
+        ? 'Decision in Principle approved based on the information provided. A lender may still apply its own criteria at full application.'
+        : 'Decision in Principle declined based on affordability criteria.',
+    };
   }
 
   async getDip(dipId: string): Promise<any> {

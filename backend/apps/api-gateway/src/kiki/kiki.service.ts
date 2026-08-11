@@ -67,6 +67,7 @@ export interface InvestorAnalyticsResult {
   holdingYears: number;
   rating: string;
   assessment: string;
+  source?: 'ai' | 'rules';
 }
 
 export interface ListingIntelligenceResult {
@@ -1202,10 +1203,10 @@ ${matchSummary || 'None matched'}` },
 
     const avg = validScores.length > 0
       ? Math.round(validScores.reduce((s: number, v: number) => s + v, 0) / validScores.length)
-      : 55;
+      : 0;
     const scoreHistory = months.map((month, i) => ({
       month,
-      avg: Math.max(0, Math.min(100, avg - 10 + i * 2 + Math.round((Math.random() * 4) - 2))),
+      avg: Math.max(0, Math.min(100, avg - 10 + i * 2)),
     }));
 
     const fraudKeys    = await this.redis.keys(`kiki:fraud:${agencyId}:*`);
@@ -1217,10 +1218,10 @@ ${matchSummary || 'None matched'}` },
     );
     const validFraud = fraudAssessments.filter(Boolean);
     const fraudDistribution = [
-      { name: 'Low',      value: validFraud.filter((f: any) => f.riskLevel === 'low').length      || 70 },
-      { name: 'Medium',   value: validFraud.filter((f: any) => f.riskLevel === 'medium').length   || 20 },
-      { name: 'High',     value: validFraud.filter((f: any) => f.riskLevel === 'high').length     || 8  },
-      { name: 'Critical', value: validFraud.filter((f: any) => f.riskLevel === 'critical').length || 2  },
+      { name: 'Low',      value: validFraud.filter((f: any) => f.riskLevel === 'low').length },
+      { name: 'Medium',   value: validFraud.filter((f: any) => f.riskLevel === 'medium').length },
+      { name: 'High',     value: validFraud.filter((f: any) => f.riskLevel === 'high').length },
+      { name: 'Critical', value: validFraud.filter((f: any) => f.riskLevel === 'critical').length },
     ];
 
     const result = { scoreHistory, scoreDistribution, fraudDistribution, totalLeadsScored: scoreKeys.length };
@@ -1365,6 +1366,7 @@ Rate this investment (Poor/Fair/Good/Excellent) and give one actionable recommen
 
     let assessment = '';
     let rating = '';
+    let source: 'ai' | 'rules' = 'rules';
     try {
       const res = await this.ai.chatCompletion([
         { role: 'system', content: 'You are Kiki, NextRoof investment analyst.' },
@@ -1374,9 +1376,10 @@ Rate this investment (Poor/Fair/Good/Excellent) and give one actionable recommen
       const ratingMatch = text.match(/\b(Poor|Fair|Good|Excellent)\b/i);
       rating     = ratingMatch?.[0] ?? (grossYield > 7 ? 'Good' : grossYield > 5 ? 'Fair' : 'Poor');
       assessment = text;
+      source     = 'ai';
     } catch {
       rating     = grossYield > 7 ? 'Good' : grossYield > 5 ? 'Fair' : 'Poor';
-      assessment = `Gross yield of ${grossYield}% with ${cocReturn}% cash-on-cash return.`;
+      assessment = `Gross yield of ${grossYield}% with ${cocReturn}% cash-on-cash return. This is a rule-based estimate (AI analysis unavailable).`;
     }
 
     return {
@@ -1391,7 +1394,7 @@ Rate this investment (Poor/Fair/Good/Excellent) and give one actionable recommen
       cocReturn,
       exitValue: Math.round(exitValue),
       totalProfit: Math.round(exitValue - purchasePrice + cashflow * holdingYears),
-      holdingYears, rating, assessment,
+      holdingYears, rating, assessment, source,
     };
   }
 

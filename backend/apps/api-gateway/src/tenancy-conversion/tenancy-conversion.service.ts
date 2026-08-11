@@ -657,8 +657,9 @@ export class TenancyConversionService {
     keyChanges: string[];
     rraNotes: string[];
   }> {
-    // In production, fetch from Tenancy entity
-    const currentType = 'ast';
+    const tenancy = await this.tenancyRepo.findOne({ where: { id: tenancyId } });
+    if (!tenancy) throw new NotFoundException(`Tenancy ${tenancyId} not found`);
+    const currentType  = tenancy.tenancyType?.toLowerCase() || 'ast';
     const proposedType = 'periodic';
 
     const result = await this.ai.chatCompletion(
@@ -669,7 +670,7 @@ export class TenancyConversionService {
         },
         {
           role: 'user',
-          content: `Preview conversion for tenancy ${tenancyId} from AST to assured periodic tenancy. Identify key changes and RRA 2024 compliance requirements.`,
+          content: `Preview conversion for tenancy ${tenancyId} (current type: ${currentType}) to assured periodic tenancy. Identify key changes and RRA 2024 compliance requirements.`,
         },
       ],
       { temperature: 0.1, responseFormat: { type: 'json_object' } },
@@ -680,7 +681,7 @@ export class TenancyConversionService {
       preview = JSON.parse(result.content);
     } catch {
       preview = {
-        currentTerms: { type: 'ast', duration: 'fixed', rentReview: 'as_per_agreement' },
+        currentTerms: { type: currentType, duration: currentType === 'periodic' ? 'rolling_monthly' : 'fixed', rentReview: 'as_per_agreement' },
         newTerms: { type: 'periodic', duration: 'rolling_monthly', rentReview: 'section_13' },
         keyChanges: ['Tenancy becomes rolling monthly periodic', 'Rent increases via Section 13 notice only', 'Enhanced tenant security under RRA 2024'],
         rraNotes: ['Compliant with Renters\' Rights Act 2024', 'Section 13 rent increase process applies'],

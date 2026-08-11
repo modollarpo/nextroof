@@ -12,10 +12,10 @@ import { KafkaModule } from '../kafka/kafka.module';
 
 import { ClientLedger, ClientLedgerEntry, Invoice, ClientStatement } from './client-accounting.entity';
 import { AiModule } from '../common/ai/ai.module';
-import { TokenUsage } from '../common/entities/entities';
+import { TokenUsage, User, Property } from '../common/entities/entities';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([TokenUsage]),
-    AiModule,    TypeOrmModule.forFeature([ClientLedger, ClientLedgerEntry, Invoice, ClientStatement,]),    KafkaModule,    ScheduleModule,  ],  controllers: [ClientAccountingController],  providers: [ClientAccountingService],  exports: [ClientAccountingService],})
+    AiModule,    TypeOrmModule.forFeature([ClientLedger, ClientLedgerEntry, Invoice, ClientStatement, User, Property,]),    KafkaModule,    ScheduleModule,  ],  controllers: [ClientAccountingController],  providers: [ClientAccountingService],  exports: [ClientAccountingService],})
 export class ClientAccountingModule {}

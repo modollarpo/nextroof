@@ -309,10 +309,9 @@ export class EmailIntegrationService {
   }
 
   private async syncImap(conn: EmailConnection): Promise<{ synced: number; failed: number }> {
-    // IMAP sync uses a simplified approach via fetch-based IMAP library
-    // In production, use a proper IMAP client (e.g., imapflow)
-    this.logger.log(`IMAP sync initiated for ${conn.id} (${conn.email})`);
-    return { synced: 0, failed: 0 };
+    // IMAP sync is not yet implemented (no IMAP client dependency shipped).
+    // Fail loudly instead of silently reporting a successful empty sync.
+    throw new Error(`IMAP sync is not yet supported (connection ${conn.id}). Use a Gmail or Microsoft 365 connection instead.`);
   }
 
   private async updateThread(agencyId: string, msg: EmailMessage): Promise<void> {

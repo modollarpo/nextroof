@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal, Input, Select } from '@/components/ui/index';
-import { getCommissions, getCommissionStats, getCommissionLeaderboard, processCommissionPayout, createCommissionStructure } from '@/lib/api/index';
+import { getCommissions, getCommissionStats, getCommissionLeaderboard, processCommissionPayout, getCommissionStructures, createCommissionStructure } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function CommissionPage() {
@@ -38,6 +38,13 @@ export default function CommissionPage() {
     queryFn: getCommissionLeaderboard,
     staleTime: 60_000,
     enabled: tab === 'leaderboard',
+  });
+
+  const { data: structures, isLoading: structuresLoading } = useQuery({
+    queryKey: ['commission-structures'],
+    queryFn: getCommissionStructures,
+    staleTime: 30_000,
+    enabled: tab === 'structures',
   });
 
   const payout = useMutation({
@@ -212,9 +219,35 @@ export default function CommissionPage() {
               <div className="flex justify-end">
                 <Button variant="primary" size="sm" leftIcon={<Plus className="w-4 h-4" />} onClick={() => setStructOpen(true)}>New Structure</Button>
               </div>
-              <EmptyState icon={<ReceiptText className="w-6 h-6" />} title="Commission structures"
-                description="Define tiered commission structures for your agency"
-                action={{ label: 'Create Structure', onClick: () => setStructOpen(true) }} />
+              {structuresLoading ? (
+                <div className="flex justify-center py-12"><Spinner size="lg" /></div>
+              ) : !structures?.length ? (
+                <EmptyState icon={<ReceiptText className="w-6 h-6" />} title="Commission structures"
+                  description="Define tiered commission structures for your agency"
+                  action={{ label: 'Create Structure', onClick: () => setStructOpen(true) }} />
+              ) : (
+                <div className="space-y-3">
+                  {(structures ?? []).map((s: any) => (
+                    <div key={s.id} className="card p-4 hover:shadow-md transition-all">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <p className="font-semibold text-slate-900 text-sm">{s.name}</p>
+                            <Badge color={s.type === 'flat' ? 'blue' : 'green'}>{s.type}</Badge>
+                          </div>
+                          <p className="text-xs text-slate-500 mt-1">Applies to: {s.applicability}</p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-sm font-bold text-slate-900">
+                            {s.type === 'flat' ? `£${Number(s.flatRate ?? 0)}` : `${Number(s.flatRate ?? 0)}%`}
+                          </p>
+                          <p className="text-xs text-slate-400 capitalize">{s.isActive ? 'Active' : 'Inactive'}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <Modal open={structOpen} onClose={() => setStructOpen(false)} title="New Commission Structure" size="md">

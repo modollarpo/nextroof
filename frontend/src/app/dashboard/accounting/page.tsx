@@ -8,15 +8,18 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Modal, Input, Select, QueryBoundary, CardSkeleton, TableSkeleton } from '@/components/ui/index';
-import { getClientLedgers, getInvoices, getAgedDebtor, getAccountingStats, createInvoice } from '@/lib/api/index';
+import { getClientLedgers, getLedgerEntries, getInvoices, getAgedDebtor, getAccountingStats, createInvoice } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function AccountingPage() {
   const [tab, setTab] = useState<'ledgers' | 'invoices' | 'aged'>('ledgers');
   const [createOpen, setCreateOpen] = useState(false);
-  const [clientName, setClientName] = useState('');
+  const [ledgerClientId, setLedgerClientId] = useState('');
   const [invDescription, setInvDescription] = useState('');
   const [amount, setAmount] = useState('');
+  const [dueDate, setDueDate] = useState('');
+  const [invType, setInvType] = useState('management');
+  const [viewLedger, setViewLedger] = useState<any>(null);
   const qc = useQueryClient();
 
   const statsQuery = useQuery({
@@ -44,6 +47,19 @@ export default function AccountingPage() {
     queryFn: getAgedDebtor,
     staleTime: 60_000,
     enabled: tab === 'aged',
+  });
+
+  const modalLedgersQuery = useQuery({
+    queryKey: ['client-ledgers-modal'],
+    queryFn: () => getClientLedgers({ limit: 200 }),
+    staleTime: 30_000,
+    enabled: createOpen,
+  });
+
+  const entriesQuery = useQuery({
+    queryKey: ['ledger-entries', viewLedger?.id],
+    queryFn: () => getLedgerEntries(viewLedger.id, { limit: 100 }),
+    enabled: !!viewLedger,
   });
 
   return (
@@ -150,7 +166,7 @@ export default function AccountingPage() {
                               £{Math.abs(ledger.balance).toLocaleString()}
                             </p>
                           </div>
-                          <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}>View</Button>
+                          <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />} onClick={() => setViewLedger(ledger)}>View</Button>
                         </div>
                       </div>
                     </div>
@@ -244,13 +260,19 @@ export default function AccountingPage() {
         {/* Create invoice modal */}
         <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Invoice" size="md">
           <div className="space-y-4">
-            <Input label="Client" placeholder="Client name or ID" value={clientName} onChange={(e) => setClientName(e.target.value)} />
+            <Select
+              label="Client"
+              placeholder="Select client"
+              value={ledgerClientId}
+              onChange={(e) => setLedgerClientId(e.target.value)}
+              options={(modalLedgersQuery.data?.ledgers ?? []).map((l: any) => ({ value: l.clientId, label: l.clientName }))}
+            />
             <Input label="Description" placeholder="Invoice description" value={invDescription} onChange={(e) => setInvDescription(e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
               <Input label="Amount (£)" type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
-              <Input label="Due Date" type="date" />
+              <Input label="Due Date" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
-            <Select label="Type" options={[
+            <Select label="Type" value={invType} onChange={(e) => setInvType(e.target.value)} options={[
               { value: 'management', label: 'Management Fee' },
               { value: 'letting', label: 'Letting Fee' },
               { value: 'sales', label: 'Sales Commission' },
@@ -259,10 +281,81 @@ export default function AccountingPage() {
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setCreateOpen(false)}>Cancel</Button>
               <Button variant="primary" onClick={() => {
-                const data = { clientName, amount: parseFloat(amount), description: invDescription };
-                createInvoice(data).then(() => { toast.success('Invoice created'); setCreateOpen(false); }).catch(e => { console.error('Operation failed:', e); toast.error(e?.response?.data?.message || 'Operation failed'); });
+                const amt = parseFloat(amount);
+                if (!ledgerClientId) return toast.error('Select a client');
+                if (!amt || amt <= 0) return toast.error('Enter a valid amount');
+                const ledger = (modalLedgersQuery.data?.ledgers ?? []).find((l: any) => l.clientId === ledgerClientId);
+                const vatRate = 0.2;
+                const data = {
+                  agencyId: ledger?.agencyId || '',
+                  clientId: ledgerClientId,
+                  propertyId: ledger?.propertyId || undefined,
+                  tenancyId: ledger?.tenancyId || undefined,
+                  lineItems: [{ description: invDescription || `${invType} fee`, quantity: 1, unitPrice: amt, amount: amt }],
+                  subtotal: amt,
+                  vatAmount: +(amt * vatRate).toFixed(2),
+                  vatRate,
+                  total: +(amt * (1 + vatRate)).toFixed(2),
+                  currency: ledger?.currency || 'GBP',
+                  dueAt: dueDate || undefined,
+                  notes: `${invType} fee`,
+                };
+                createInvoice(data).then(() => { toast.success('Invoice created'); setCreateOpen(false); qc.invalidateQueries({ queryKey: ['client-invoices'] }); qc.invalidateQueries({ queryKey: ['client-ledgers'] }); qc.invalidateQueries({ queryKey: ['accounting-stats'] }); }).catch(e => { console.error('Operation failed:', e); toast.error(e?.response?.data?.message || 'Operation failed'); });
               }}>Create</Button>
             </div>
+          </div>
+        </Modal>
+
+        {/* Ledger entries modal */}
+        <Modal open={!!viewLedger} onClose={() => setViewLedger(null)} title={viewLedger?.clientName || 'Ledger'} size="lg">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-[rgb(var(--text-secondary))]">{viewLedger?.propertyAddress}</p>
+                <p className={`text-lg font-bold ${Number(viewLedger?.balance) >= 0 ? 'text-[rgb(var(--success))]' : 'text-[rgb(var(--danger))]'}`}>
+                  £{Math.abs(Number(viewLedger?.balance) ?? 0).toLocaleString()}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-[rgb(var(--text-secondary))]">Available</p>
+                <p className="font-semibold">£{Math.abs(Number(viewLedger?.availableBalance) ?? 0).toLocaleString()}</p>
+              </div>
+            </div>
+            <QueryBoundary
+              query={entriesQuery}
+              loadingFallback={<TableSkeleton rows={4} cols={4} />}
+              isEmpty={(data: any) => !data?.entries?.length}
+              emptyFallback={<EmptyState title="No transactions" description="No ledger entries recorded for this client" />}
+            >
+              {(data: any) => (
+                <div className="overflow-x-auto table-scroll-mobile">
+                  <table className="table w-full">
+                    <thead>
+                      <tr>
+                        <th>Date</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th className="text-right">Amount</th>
+                        <th className="text-right">Balance</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(data.entries).map((e: any) => (
+                        <tr key={e.id}>
+                          <td className="text-xs">{new Date(e.createdAt).toLocaleDateString()}</td>
+                          <td className="capitalize">{e.type}</td>
+                          <td className="text-xs text-[rgb(var(--text-secondary))]">{e.category}</td>
+                          <td className="text-xs text-[rgb(var(--text-secondary))]">{e.description || e.reference || '—'}</td>
+                          <td className={`text-right ${e.type === 'credit' ? 'text-[rgb(var(--success))]' : 'text-[rgb(var(--danger))]'}`}>£{Math.abs(Number(e.amount)).toLocaleString()}</td>
+                          <td className="text-right">£{Number(e.balanceAfter).toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </QueryBoundary>
           </div>
         </Modal>
       </div>

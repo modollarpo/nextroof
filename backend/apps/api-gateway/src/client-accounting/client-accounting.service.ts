@@ -1,12 +1,13 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, MoreThanOrEqual, LessThanOrEqual, Between } from 'typeorm';
+import { Repository, In, MoreThanOrEqual, LessThanOrEqual, Between } from 'typeorm';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { AzureOpenAIClient } from '../common/ai/azure-openai.client';
 import { ClientLedger, ClientLedgerEntry, Invoice, ClientStatement } from './client-accounting.entity';
+import { User, Property } from '../common/entities/entities';
 
 @Injectable()
 export class ClientAccountingService {
@@ -17,6 +18,8 @@ export class ClientAccountingService {
     @InjectRepository(ClientLedgerEntry) private entries: Repository<ClientLedgerEntry>,
     @InjectRepository(Invoice) private invoices: Repository<Invoice>,
     @InjectRepository(ClientStatement) private statements: Repository<ClientStatement>,
+    @InjectRepository(User) private users: Repository<User>,
+    @InjectRepository(Property) private properties: Repository<Property>,
     @InjectRedis() private redis: Redis,
     private config: ConfigService,
     private kafka: KafkaProducerService,
@@ -37,14 +40,40 @@ export class ClientAccountingService {
     return ledger;
   }
 
-  async getLedgers(agencyId: string, page = 1, limit = 50): Promise<{ ledgers: ClientLedger[]; total: number }> {
+  async getLedgers(agencyId: string, page = 1, limit = 50): Promise<{ ledgers: any[]; total: number }> {
     const [ledgers, total] = await this.ledgers.findAndCount({
       where: { agencyId },
       order: { createdAt: 'DESC' },
       skip: (page - 1) * limit,
       take: limit,
     });
-    return { ledgers, total };
+
+    const clientIds = [...new Set(ledgers.map(l => l.clientId))];
+    const propertyIds = [...new Set(ledgers.map(l => l.propertyId).filter(Boolean) as string[])];
+    const [users, properties]: [User[], Property[]] = await Promise.all([
+      clientIds.length ? this.users.find({ where: { id: In(clientIds) } }) : Promise.resolve([]),
+      propertyIds.length ? this.properties.find({ where: { id: In(propertyIds) } }) : Promise.resolve([]),
+    ]);
+    const userById = new Map(users.map(u => [u.id, u]));
+    const propById = new Map(properties.map(p => [p.id, p]));
+
+    const enriched = ledgers.map(l => {
+      const u = userById.get(l.clientId);
+      const p = l.propertyId ? propById.get(l.propertyId) : undefined;
+      const name = u ? [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email : l.clientId;
+      return {
+        ...l,
+        balance: Number(l.balance),
+        frozenAmount: Number(l.frozenAmount),
+        availableBalance: Number(l.availableBalance),
+        clientName: name,
+        propertyAddress: p?.addressLine1
+          ? [p.addressLine1, p.city, p.postcode].filter(Boolean).join(', ')
+          : p?.externalRef || undefined,
+      };
+    });
+
+    return { ledgers: enriched, total };
   }
 
   async getLedgerEntries(ledgerId: string, page = 1, limit = 50): Promise<{ entries: ClientLedgerEntry[]; total: number }> {

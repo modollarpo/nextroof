@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { Heart, HeartOff, Bed, Bath, Square, MapPin, Zap, TrendingUp } from 'lucide-react';
+import { Heart, HeartOff, Bed, Bath, Square, MapPin, Zap, TrendingUp, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Badge } from '@/components/ui/index';
 import { saveProperty, unsaveProperty } from '@/lib/api/index';
 import { useAuthStore } from '@/stores/auth.store';
@@ -32,7 +32,10 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
   const user = useAuthStore(s => s.user);
   const router = useRouter();
   const badge = STATUS_BADGE[p.status] ?? STATUS_BADGE.available;
-  const primaryPhoto = p.media?.find((m: any) => m.isPrimary) ?? p.media?.[0];
+  const photos = p.media?.filter((m: any) => m.type === 'photo' || !m.type) ?? [];
+  const primaryPhoto = photos.find((m: any) => m.isPrimary) ?? photos[0];
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const currentPhoto = photos[photoIdx] ?? primaryPhoto;
 
   async function toggleSave(e: React.MouseEvent) {
     e.preventDefault();
@@ -49,10 +52,10 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
   return (
     <Link href={`/properties/${p.id}`} className={`card-hover flex flex-col group ${className}`}>
       {/* Photo */}
-      <div className="relative aspect-[4/3] overflow-hidden rounded-t-xl bg-slate-100">
-        {primaryPhoto ? (
+      <div className="relative aspect-[4/3] overflow-hidden rounded-t-xl bg-slate-100 group/carousel">
+        {currentPhoto ? (
           <Image
-            src={primaryPhoto.url}
+            src={currentPhoto.url}
             alt={p.addressLine1}
             fill
             className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -63,6 +66,34 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
             <Square className="w-12 h-12" />
           </div>
         )}
+        
+        {/* Carousel controls */}
+        {photos.length > 1 && (
+          <>
+            <button
+              onClick={(e) => { e.preventDefault(); setPhotoIdx(i => (i === 0 ? photos.length - 1 : i - 1)); }}
+              className="absolute top-1/2 left-2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity hover:bg-white text-slate-700"
+              aria-label="Previous image"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={(e) => { e.preventDefault(); setPhotoIdx(i => (i === photos.length - 1 ? 0 : i + 1)); }}
+              className="absolute top-1/2 right-2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity hover:bg-white text-slate-700"
+              aria-label="Next image"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            
+            {/* Dots */}
+            <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 px-4 z-10">
+              {photos.slice(0, 5).map((_: any, i: number) => (
+                <div key={i} className={`h-1.5 rounded-full transition-all shadow-sm ${i === (photoIdx % 5) ? 'w-4 bg-white' : 'w-1.5 bg-white/60'}`} />
+              ))}
+            </div>
+          </>
+        )}
+        
         {/* Badges overlay */}
         <div className="absolute top-3 left-3 flex gap-1.5">
           <Badge color={badge.color}>{badge.label}</Badge>

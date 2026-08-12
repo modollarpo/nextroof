@@ -534,7 +534,7 @@ async function seed() {
       await qr.query(
         `INSERT INTO crm.offers (id, "agencyId", "leadId", "propertyId", "clientId", amount, currency, "depositAmount", status, "financingType", conditions, "expiresAt", "respondedAt", "respondedBy", "counterAmount", "submittedAt")
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW())`,
-        [o.id, agencyId, o.leadId, o.propertyId, o.clientId, o.amount, o.currency, o.depositAmount || null, o.status, o.financingType || null, o.conditions ?? [], o.expiresAt || null, o.respondedAt || null, o.respondedBy || null, o.counterAmount || null],
+        [o.id, agencyId, o.leadId, o.propertyId, o.clientId, o.amount, o.currency, o.depositAmount || null, o.status, o.financingType || null, JSON.stringify(o.conditions ?? []), o.expiresAt || null, o.respondedAt || null, o.respondedBy || null, o.counterAmount || null],
       );
     }
     console.log(`  ✓ ${offers.length} offers`);
@@ -722,7 +722,7 @@ async function seed() {
       await qr.query(
         `INSERT INTO crm.tasks (id, "agencyId", title, description, priority, status, category, "assignedTo", "propertyId", "leadId", "tenancyId", "dueDate", "estimatedMinutes", "isRecurring", tags, "createdAt", "updatedAt")
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW(), NOW())`,
-        [t.id, agencyId, t.title, t.description || null, t.priority, t.status, t.category, t.assignedTo || null, t.propertyId || null, t.leadId || null, t.tenancyId || null, t.dueDate || null, t.estimatedMinutes || null, t.isRecurring || false, t.tags || []],
+        [t.id, agencyId, t.title, t.description || null, t.priority, t.status, t.category, t.assignedTo || null, t.propertyId || null, t.leadId || null, t.tenancyId || null, t.dueDate || null, t.estimatedMinutes || null, t.isRecurring || false, JSON.stringify(t.tags ?? [])],
       );
     }
     console.log(`  ✓ ${tasks.length} tasks`);

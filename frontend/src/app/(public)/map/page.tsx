@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { MapPin, Search, SlidersHorizontal, X, Heart, ArrowLeft } from 'lucide-react';
@@ -11,6 +11,8 @@ import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
 import { useSeo } from '@/lib/use-seo';
 import dynamic from 'next/dynamic';
+import type { DivIcon } from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
 // Dynamic import to avoid SSR issues with Leaflet
 const MapContainer = dynamic(() => import('react-leaflet').then(m => m.MapContainer), { ssr: false });
@@ -26,17 +28,20 @@ function formatPrice(price: number, currency: string) {
   return `${currency} ${price.toLocaleString()}`;
 }
 
-function PropertyMarker({ property, isSaved, onToggleSave }: { property: any; isSaved: boolean; onToggleSave: () => void }) {
+function PropertyMarker({ property, isSaved, onToggleSave, makeIcon }: { property: any; isSaved: boolean; onToggleSave: () => void; makeIcon: ((opts: any) => DivIcon) | null }) {
   const price = Number(property.price);
+  const lat = property.latitude ?? property.lat ?? 51.505;
+  const lng = property.longitude ?? property.lng ?? -0.09;
+  const icon = makeIcon ? makeIcon({
+    className: 'property-marker',
+    html: `<div style="background:#0F2942;color:#fff;padding:4px 8px;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.2);border:2px solid ${isSaved ? '#14B8A6' : '#fff'}">${formatPrice(price, property.currency)}</div>`,
+    iconSize: [0, 0],
+    iconAnchor: [40, 15],
+  }) : undefined;
   return (
     <Marker
-      position={[property.latitude ?? 51.5, property.longitude ?? -0.1]}
-      icon={typeof window !== 'undefined' ? (window as any).L?.divIcon?.({
-        className: 'property-marker',
-        html: `<div style="background:#0F2942;color:#fff;padding:4px 8px;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.2);border:2px solid ${isSaved ? '#14B8A6' : '#fff'}">${formatPrice(price, property.currency)}</div>`,
-        iconSize: [0, 0],
-        iconAnchor: [40, 15],
-      }) : undefined}
+      position={[lat, lng]}
+      icon={icon}
     >
       <Popup>
         <div className="min-w-[200px]">
@@ -87,6 +92,21 @@ export default function MapSearchPage() {
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
   const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM);
+  const [makeIcon, setMakeIcon] = useState<((opts: any) => DivIcon) | null>(null);
+  const mapRef = useRef<any>(null);
+
+  useEffect(() => {
+    let active = true;
+    import('leaflet').then((L: any) => {
+      if (active) setMakeIcon(() => (opts: any) => L.divIcon(opts));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => mapRef.current?.invalidateSize?.(), 200);
+    return () => clearTimeout(t);
+  }, []);
 
   // Build search params
   const searchParams = useMemo(() => ({
@@ -119,7 +139,7 @@ export default function MapSearchPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] flex flex-col">
+    <div className="h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] flex flex-col">
       {/* Search bar */}
       <div className="bg-white border-b border-slate-200 p-3 sm:p-4 z-20">
         <div className="max-w-4xl mx-auto flex items-center gap-2">
@@ -150,7 +170,7 @@ export default function MapSearchPage() {
             <select value={filters.listingType} onChange={e => setFilters(f => ({ ...f, listingType: e.target.value }))} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
               <option value="">Any type</option>
               <option value="sale">For Sale</option>
-              <option value="lettings">To Rent</option>
+              <option value="rental">To Rent</option>
             </select>
             <select value={filters.minBeds} onChange={e => setFilters(f => ({ ...f, minBeds: e.target.value }))} className="rounded-lg border border-slate-200 px-3 py-2 text-sm">
               <option value="">Min beds</option>
@@ -183,6 +203,7 @@ export default function MapSearchPage() {
         {/* Map */}
         <div className="flex-1 relative">
           <MapContainer
+            ref={mapRef}
             center={mapCenter}
             zoom={mapZoom}
             className="h-full w-full"
@@ -198,6 +219,7 @@ export default function MapSearchPage() {
                 property={p}
                 isSaved={savedIds.has(p.id)}
                 onToggleSave={() => toggleSave(p.id)}
+                makeIcon={makeIcon}
               />
             ))}
           </MapContainer>

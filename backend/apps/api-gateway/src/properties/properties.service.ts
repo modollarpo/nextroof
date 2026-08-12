@@ -333,6 +333,7 @@ export class PropertiesService {
              p."floorAreaSqm", p.features, p."epcRating",
              p.status, p."publishedAt", p."agencyId",
              p.title, p."addressLine1",
+             p.lat, p.lng,
              COALESCE(p.photos[1]::text, NULL) as thumbnail_url,
              ${tsRankClause} as search_rank,
              ${distanceClause} as distance_meters
@@ -362,6 +363,8 @@ export class PropertiesService {
       features: r.features ?? [],
       epcRating: r.epcRating,
       thumbnailUrl: r.thumbnail_url,
+      latitude: r.lat !== null ? Number(r.lat) : null,
+      longitude: r.lng !== null ? Number(r.lng) : null,
       status: r.status,
       publishedAt: r.publishedAt,
       agencyId: r.agencyId,

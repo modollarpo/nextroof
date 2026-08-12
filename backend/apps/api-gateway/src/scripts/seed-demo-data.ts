@@ -315,6 +315,40 @@ async function seed() {
     }
     console.log(`  ✓ ${mediaCount} media items`);
 
+    // ── 4b. PUBLIC PORTAL TABLE (properties.properties) ─────
+    // The public search/map reads properties.properties filtered to
+    // status='published'. Keep it in sync with the live CRM listings.
+    console.log('▸ Seeding public portal search table...');
+    let portalCount = 0;
+    for (const p of properties) {
+      if (p.status !== 'live') continue;
+      const pool = UNSPLASH[p.propertyType as keyof typeof UNSPLASH] || UNSPLASH.apartment;
+      const images = pickN(pool, Math.min(3, pool.length));
+      const [lng, lat] = p.geoPoint.coordinates;
+      const portalListingType = p.listingType === 'rent' ? 'rental' : p.listingType;
+      await qr.query(
+        `INSERT INTO properties.properties (
+          id, "agencyId", "agentId", "listingType", "propertyType", status,
+          title, description, "addressLine1", city, postcode, country, "regionCode",
+          lat, lng, bedrooms, bathrooms, "floorAreaSqm", price, currency, "epcRating",
+          features, photos, "publishedAt", "viewCount", "createdAt", "updatedAt"
+        ) VALUES ($1, $2, $3, $4, $5, 'published', $6, $7, $8, $9, $10, $11, $12,
+                  $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, NOW(), NOW())
+        ON CONFLICT (id) DO UPDATE SET
+          status = 'published',
+          "updatedAt" = NOW()`,
+        [
+          p.id, agencyId, p.agentId, portalListingType, p.propertyType,
+          `${p.bedrooms} bed ${p.propertyType} for ${portalListingType === 'rental' ? 'rent' : 'sale'} in ${p.city}`,
+          p.description, p.addressLine1, p.city, p.postcode, p.countryCode, p.regionCode,
+          lat, lng, p.bedrooms, p.bathrooms, p.sqm, p.price, p.currency, p.epcRating,
+          p.features, JSON.stringify(images), p.publishedAt || null, p.viewCount,
+        ],
+      );
+      portalCount++;
+    }
+    console.log(`  ✓ ${portalCount} portal properties`);
+
     // ── 5. CLIENTS ──────────────────────────────────────────
     console.log('▸ Seeding clients...');
     const clients = [
@@ -761,6 +795,7 @@ async function seed() {
     console.log(`  Agencies:      ${agencies.length}`);
     console.log(`  Users:         ${users.length}`);
     console.log(`  Properties:        ${properties.length}`);
+    console.log(`  Portal (public):   ${portalCount}`);
     console.log(`  Media:             ${mediaCount}`);
     console.log(`  Clients:           ${clients.length}`);
     console.log(`  Leads:             ${leads.length}`);

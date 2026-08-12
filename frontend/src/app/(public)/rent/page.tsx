@@ -39,7 +39,7 @@ export default function RentPage() {
 
   const { data, isLoading } = useQuery({
     queryKey: ['rent-listings'],
-    queryFn: () => searchProperties({ listingType: 'lettings', limit: 9 } as any),
+    queryFn: () => searchProperties({ listingType: 'rental', limit: 9 } as any),
     staleTime: 120_000,
   });
 

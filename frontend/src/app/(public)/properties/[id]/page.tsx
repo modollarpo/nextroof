@@ -966,7 +966,7 @@ export default function PublicPropertyDetailPage() {
 
               {/* CTA buttons */}
               <div className="card p-5 space-y-3">
-                <button onClick={() => setViewingOpen(true)} className="btn-teal btn-lg w-full gap-2">
+                <button onClick={() => { if (!user) { router.push('/login'); return; } setViewingOpen(true); }} className="btn-teal btn-lg w-full gap-2">
                   <Calendar className="w-5 h-5" /> Schedule Viewing
                 </button>
                 <button

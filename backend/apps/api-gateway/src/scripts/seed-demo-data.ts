@@ -73,6 +73,44 @@ async function seed() {
   await qr.connect();
   await qr.startTransaction();
 
+  // ── RESET: wipe previously-seeded demo rows so re-runs are idempotent ──
+  console.log('▸ Resetting previously-seeded demo data...');
+  const RESET_TABLES = [
+    'payments.transactions',
+    'payments.wallets',
+    'portal.property_views',
+    'portal.saved_properties',
+    'portal.saved_searches',
+    'kiki.predictions',
+    'tenancy.rent_schedule',
+    'tenancy.maintenance_requests',
+    'tenancy.tenants',
+    'tenancy.tenancies',
+    'contracts.signatures',
+    'contracts.contracts',
+    'compliance.compliance_checks',
+    'compliance.property_documents',
+    'contractors.jobs',
+    'contractors.contractors',
+    'crm.tasks',
+    'crm.offers',
+    'crm.viewings',
+    'crm.media',
+    'crm.leads',
+    'crm.clients',
+    'crm.communications',
+    'crm.properties',
+    'properties.properties',
+    'auth.users',
+    'auth.agencies',
+  ];
+  for (const table of RESET_TABLES) {
+    await qr.query(`DELETE FROM ${table}`).catch((err) => {
+      console.warn(`  ⚠ could not clear ${table}: ${err.message}`);
+    });
+  }
+  console.log(`  ✓ cleared ${RESET_TABLES.length} tables`);
+
   try {
     if (!FORCE_SEED) {
       const existing = await qr.query('SELECT id FROM crm.properties LIMIT 1');

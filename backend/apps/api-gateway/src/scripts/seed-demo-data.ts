@@ -640,7 +640,7 @@ async function seed() {
       await qr.query(
         `INSERT INTO payments.wallets (id, "ownerId", "ownerType", "ownerEmail", "agencyId", currency, balance, "pendingIn", "pendingOut", status, "regionCode", "ledgerRef", "createdAt", "updatedAt")
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'active', $10, $11, NOW(), NOW())`,
-        [w.id, w.ownerId, w.ownerType, w.ownerEmail, w.agencyId || null, w.currency, w.balance, w.pendingIn, w.pendingOut, w.regionCode, w.ledgerRef || null],
+        [w.id, w.ownerId, w.ownerType, w.ownerEmail, w.agencyId || null, w.currency, w.balance, w.pendingIn ?? 0, w.pendingOut ?? 0, w.regionCode, w.ledgerRef || null],
       );
     }
     console.log(`  ✓ ${wallets.length} wallets`);

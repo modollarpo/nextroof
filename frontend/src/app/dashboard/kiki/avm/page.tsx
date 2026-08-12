@@ -43,9 +43,9 @@ export default function AvmPage() {
 
   // Map sales AVM response to rental AVM response structure for UI compatibility
   const mappedResult = r ? {
-    estimatedRent: r.value ? Math.round(r.value / 12 / 10) * 10 : 1500,
-    lowEnd: r.low ? Math.round(r.low / 12 / 10) * 10 : 1300,
-    highEnd: r.high ? Math.round(r.high / 12 / 10) * 10 : 1700,
+    estimatedRent: r.estimatedValue ? Math.round(r.estimatedValue / 12 / 10) * 10 : 1500,
+    lowEnd: r.lowEstimate ? Math.round(r.lowEstimate / 12 / 10) * 10 : 1300,
+    highEnd: r.highEstimate ? Math.round(r.highEstimate / 12 / 10) * 10 : 1700,
     confidence: r.confidence ?? 85,
     comparablesCount: 12,
     dataWindowDays: 90,

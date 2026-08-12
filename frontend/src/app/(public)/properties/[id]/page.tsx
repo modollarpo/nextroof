@@ -227,10 +227,16 @@ function KikiAvmPanel({ property }: { property: any }) {
   const [expanded, setExpanded] = useState(false);
   const price = Number(property.price);
 
-  // Real AVM call via /kiki/valuation/:id
+  // Real AVM call via public /valuation/avm
   const { data: valuation, isLoading: avmLoading, error: avmError } = useQuery({
-    queryKey: ['kiki-avm', property.id],
-    queryFn: () => getValuation(property.id),
+    queryKey: ['kiki-avm', property.postcode, property.propertyType, property.bedrooms],
+    queryFn: () => calculateAVM({
+      postcode: property.postcode || '',
+      propertyType: property.propertyType || 'house',
+      bedrooms: property.bedrooms || 3,
+      squareFootage: property.floorAreaSqm ? property.floorAreaSqm * 10.764 : undefined,
+    }),
+    enabled: !!property.postcode,
     staleTime: 300_000,
     retry: 1,
   });
@@ -253,8 +259,8 @@ function KikiAvmPanel({ property }: { property: any }) {
   });
 
   // Fallback estimate derived from price if real AVM is unavailable
-  const avmLow  = valuation?.estimatedValueLow  ?? valuation?.low  ?? Math.round(price * 0.94);
-  const avmHigh = valuation?.estimatedValueHigh ?? valuation?.high ?? Math.round(price * 1.06);
+  const avmLow  = valuation?.lowEstimate ?? valuation?.estimatedValueLow  ?? valuation?.low  ?? Math.round(price * 0.94);
+  const avmHigh = valuation?.highEstimate ?? valuation?.estimatedValueHigh ?? valuation?.high ?? Math.round(price * 1.06);
   const avmMid  = valuation?.estimatedValue     ?? valuation?.mid  ?? Math.round((avmLow + avmHigh) / 2);
   const confidence = valuation?.confidence ?? valuation?.confidenceScore ?? 87;
   const isDataReal  = !!valuation && !avmError;

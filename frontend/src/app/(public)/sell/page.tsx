@@ -38,7 +38,7 @@ export default function SellPage() {
   const user   = useAuthStore(s => s.user);
   const router = useRouter();
   const [postcode, setPostcode] = useState('');
-  const [avmResult, setAvmResult] = useState<{ low: number; high: number; confidence: number } | null>(null);
+  const [avmResult, setAvmResult] = useState<{ lowEstimate: number; highEstimate: number; confidence: number } | null>(null);
   const [avmLoading, setAvmLoading] = useState(false);
 
   const [avmError, setAvmError] = useState('');
@@ -137,7 +137,7 @@ export default function SellPage() {
                   <>
                     <p className="text-xs font-bold text-teal-700 uppercase tracking-wide mb-1">Kiki AI Estimate</p>
                     <p className="text-2xl font-bold text-slate-900 tabular-nums">
-                      £{avmResult.low.toLocaleString()} – £{avmResult.high.toLocaleString()}
+                      £{avmResult.lowEstimate?.toLocaleString()} – £{avmResult.highEstimate?.toLocaleString()}
                     </p>
                     <p className="text-sm text-teal-600 mt-1">Confidence: {avmResult.confidence}%</p>
                   </>
@@ -145,7 +145,7 @@ export default function SellPage() {
                   <div className="text-center">
                     <div className="relative">
                       <p className="text-2xl font-bold text-slate-900 blur-sm select-none tabular-nums" aria-hidden="true">
-                        £{avmResult.low.toLocaleString()} – £{avmResult.high.toLocaleString()}
+                        £{avmResult.lowEstimate?.toLocaleString()} – £{avmResult.highEstimate?.toLocaleString()}
                       </p>
                     </div>
                     <p className="text-sm text-teal-700 mt-2 font-medium">Sign in to see your full valuation</p>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { MapPin, Search, SlidersHorizontal, X, Heart, ArrowLeft } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { searchProperties, saveProperty, unsaveProperty } from '@/lib/api/index';
@@ -79,6 +80,7 @@ export default function MapSearchPage() {
   });
 
   const user = useAuthStore(s => s.user);
+  const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
     listingType: '',
@@ -131,7 +133,7 @@ export default function MapSearchPage() {
   const properties = useMemo(() => data?.results ?? [], [data]);
 
   async function toggleSave(id: string) {
-    if (!user) { toast.error('Sign in to save properties'); return; }
+    if (!user) { toast.error('Sign in to save properties'); router.push('/login'); return; }
     try {
       if (savedIds.has(id)) { await unsaveProperty(id); setSavedIds(p => { const n = new Set(p); n.delete(id); return n; }); toast.success('Removed'); }
       else { await saveProperty(id); setSavedIds(p => new Set(p).add(id)); toast.success('Saved!'); }
@@ -139,7 +141,7 @@ export default function MapSearchPage() {
   }
 
   return (
-    <div className="h-[calc(100dvh-4rem)] sm:h-[calc(100dvh-5rem)] flex flex-col">
+    <div className="h-[calc(100dvh-14rem)] sm:h-[calc(100dvh-16rem)] flex flex-col">
       {/* Search bar */}
       <div className="bg-white border-b border-slate-200 p-3 sm:p-4 z-20">
         <div className="max-w-4xl mx-auto flex items-center gap-2">

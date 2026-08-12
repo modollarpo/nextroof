@@ -2,9 +2,12 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { Heart, HeartOff, Bed, Bath, Square, MapPin, Zap, TrendingUp } from 'lucide-react';
 import { Badge } from '@/components/ui/index';
 import { saveProperty, unsaveProperty } from '@/lib/api/index';
+import { useAuthStore } from '@/stores/auth.store';
+import { toast } from 'react-hot-toast';
 
 // ── PropertyCard ───────────────────────────────────────────────
 interface PropertyCardProps {
@@ -26,11 +29,14 @@ const STATUS_BADGE: Record<string, any> = {
 export function PropertyCard({ property: p, saved = false, onSaveToggle, showAgent = false, className = '' }: PropertyCardProps) {
   const [isSaved, setIsSaved] = useState(saved);
   const [saving, setSaving] = useState(false);
+  const user = useAuthStore(s => s.user);
+  const router = useRouter();
   const badge = STATUS_BADGE[p.status] ?? STATUS_BADGE.available;
   const primaryPhoto = p.media?.find((m: any) => m.isPrimary) ?? p.media?.[0];
 
   async function toggleSave(e: React.MouseEvent) {
     e.preventDefault();
+    if (!user) { toast('Please sign in to save properties'); router.push('/login'); return; }
     if (saving) return;
     setSaving(true);
     try {

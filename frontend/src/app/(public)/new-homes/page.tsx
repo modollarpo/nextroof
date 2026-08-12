@@ -88,7 +88,7 @@ export default function NewHomesPage() {
       if (minPrice) params.set('minPrice', minPrice);
       if (maxPrice) params.set('maxPrice', maxPrice);
       if (minBeds)  params.set('minBeds', minBeds);
-      return api.get(`/properties?${params.toString()}`) as Promise<any>;
+      return api.get(`/properties/search?${params.toString()}`) as Promise<any>;
     },
     staleTime: 120_000,
   });

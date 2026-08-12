@@ -272,6 +272,40 @@ async function seed() {
         status: 'sold', publishedAt: pastDate(90), viewCount: 678,
         geoPoint: { type: 'Point', coordinates: [-0.0690, 51.4660] },
       },
+      // New Builds / Off-Plan (New Homes page)
+      {
+        id: uuid(), agentId: agentTom, landlordId: landlordJames,
+        externalRef: 'NR-UK-009', listingType: 'new_build', propertyType: 'apartment',
+        bedrooms: 2, bathrooms: 2, price: 725000, currency: 'GBP',
+        addressLine1: 'Riverlight, Nine Elms Lane', city: 'London', postcode: 'SW8 5DE',
+        countryCode: 'GB', regionCode: 'GB', sqm: 89, yearBuilt: 2025, epcRating: 'B',
+        features: ['warranty', 'gym', 'concierge', 'riverside'],
+        description: 'Brand new 2-bed at Riverlight Nine Elms. 10-year build warranty, residents gym, concierge, and direct Thames riverside access.',
+        status: 'live', publishedAt: pastDate(8), viewCount: 152,
+        geoPoint: { type: 'Point', coordinates: [-0.1456, 51.4845] },
+      },
+      {
+        id: uuid(), agentId: agentAmara, landlordId: landlordFatima,
+        externalRef: 'NR-UK-010', listingType: 'new_build', propertyType: 'house',
+        bedrooms: 3, bathrooms: 2, price: 480000, currency: 'GBP',
+        addressLine1: 'Plot 14, Barking Riverside', city: 'Barking', postcode: 'IG11 0EU',
+        countryCode: 'GB', regionCode: 'GB', sqm: 118, yearBuilt: 2025, epcRating: 'A',
+        features: ['warranty', 'open plan', 'garden', 'car charging point'],
+        description: 'Three-bedroom house at Barking Riverside regeneration. Heat pump heating, solar panels, EV charging, and 10-year warranty.',
+        status: 'live', publishedAt: pastDate(4), viewCount: 76,
+        geoPoint: { type: 'Point', coordinates: [0.1130, 51.5170] },
+      },
+      {
+        id: uuid(), agentId: agentAmara, landlordId: landlordJames,
+        externalRef: 'NR-NG-003', listingType: 'new_build', propertyType: 'penthouse',
+        bedrooms: 4, bathrooms: 4, price: 185000000, currency: 'NGN',
+        addressLine1: 'Eko Pearl Towers, Lekki', city: 'Lagos', postcode: '105102',
+        countryCode: 'NG', regionCode: 'NG', sqm: 320, yearBuilt: 2026, epcRating: 'A',
+        features: ['warranty', 'smart home', 'private lift', 'bay views', '24hr security'],
+        description: 'Off-plan 4-bed penthouse in Eko Pearl Towers, Africa\'s tallest building. Private lift, smart home, and panoramic Lagos Bay views.',
+        status: 'live', publishedAt: pastDate(2), viewCount: 403,
+        geoPoint: { type: 'Point', coordinates: [3.4520, 6.4380] },
+      },
     ];
 
     for (const p of properties) {

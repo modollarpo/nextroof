@@ -334,7 +334,9 @@ export class PropertiesService {
              p.status, p."publishedAt", p."agencyId",
              p.title, p."addressLine1",
              p.lat, p.lng,
-             COALESCE(p.photos[1]::text, NULL) as thumbnail_url,
+             p.photos,
+             CASE WHEN jsonb_typeof(p.photos) = 'array' AND jsonb_array_length(p.photos) > 0
+                  THEN p.photos->>0 ELSE NULL END as thumbnail_url,
              ${tsRankClause} as search_rank,
              ${distanceClause} as distance_meters
       FROM properties.properties p
@@ -361,6 +363,7 @@ export class PropertiesService {
       regionCode: r.regionCode,
       floorAreaSqm: r.floorAreaSqm,
       features: r.features ?? [],
+      media: (r.photos ?? []).map((url: string, i: number) => ({ url, isPrimary: i === 0 })),
       epcRating: r.epcRating,
       thumbnailUrl: r.thumbnail_url,
       latitude: r.lat !== null ? Number(r.lat) : null,
@@ -434,18 +437,60 @@ export class PropertiesService {
   async getProperty(propertyId: string, viewerId?: string): Promise<any> {
     const cacheKey = `property:${propertyId}`;
     const cached = await this.redis.get(cacheKey);
-
-    let property: any;
     if (cached) {
-      property = JSON.parse(cached);
-    } else {
-      property = await this.properties.findOne({
-        where: { id: propertyId },
-        relations: ['media', 'agent', 'agency'],
-      });
-      if (!property) throw new NotFoundException('Property not found');
-      await this.redis.setex(cacheKey, 300, JSON.stringify(property));
+      return JSON.parse(cached);
     }
+
+    // Public portal listings live in properties.properties (same table the
+    // search endpoint reads), not the CRM staging entity.
+    const rows = await this.dataSource.query(
+      `SELECT id, title, description, "addressLine1", city, postcode, country, "regionCode",
+              "listingType", "propertyType", status, bedrooms, bathrooms,
+              "floorAreaSqm", price, currency, "epcRating",
+              features, photos, lat, lng, "publishedAt", "viewCount",
+              "createdAt", "updatedAt", "agencyId", "agentId"
+       FROM properties.properties
+       WHERE id = $1 AND status = 'published'`,
+      [propertyId],
+    );
+
+    if (!rows.length) throw new NotFoundException('Property not found');
+
+    const r = rows[0];
+    const photos: string[] = Array.isArray(r.photos) ? r.photos : [];
+
+    const property = {
+      id: r.id,
+      title: r.title ?? `${r.bedrooms} bed ${r.propertyType} in ${r.city}`,
+      description: r.description,
+      addressLine1: r.addressLine1,
+      city: r.city,
+      postcode: r.postcode,
+      countryCode: r.country,
+      regionCode: r.regionCode,
+      listingType: r.listingType,
+      propertyType: r.propertyType,
+      status: r.status,
+      bedrooms: Number(r.bedrooms),
+      bathrooms: Number(r.bathrooms),
+      floorAreaSqm: r.floorAreaSqm ? Number(r.floorAreaSqm) : null,
+      price: Number(r.price),
+      currency: r.currency,
+      epcRating: r.epcRating,
+      features: r.features ?? [],
+      media: photos.map((url: string, i: number) => ({ url, isPrimary: i === 0 })),
+      thumbnailUrl: photos[0] ?? null,
+      latitude: r.lat !== null && r.lat !== undefined ? Number(r.lat) : null,
+      longitude: r.lng !== null && r.lng !== undefined ? Number(r.lng) : null,
+      publishedAt: r.publishedAt,
+      viewCount: Number(r.viewCount) || 0,
+      createdAt: r.createdAt,
+      updatedAt: r.updatedAt,
+      agencyId: r.agencyId,
+      agentId: r.agentId,
+    };
+
+    await this.redis.setex(cacheKey, 300, JSON.stringify(property));
 
     // Track view (fire-and-forget)
     if (viewerId) {
@@ -462,7 +507,10 @@ export class PropertiesService {
     if (!alreadyViewed) return;
 
     await this.propertyViews.save({ propertyId, userId, viewedAt: new Date() });
-    await this.properties.increment({ id: propertyId }, 'viewCount', 1);
+    await this.dataSource.query(
+      `UPDATE properties.properties SET "viewCount" = COALESCE("viewCount", 0) + 1 WHERE id = $1`,
+      [propertyId],
+    ).catch(() => {});
   }
 
   async saveProperty(propertyId: string, userId: string): Promise<void> {

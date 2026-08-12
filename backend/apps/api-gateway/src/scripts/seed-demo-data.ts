@@ -454,14 +454,12 @@ async function seed() {
       await qr.query(
         `INSERT INTO tenancy.tenancies (
           id, "agencyId", "agentId", "propertyId", "landlordId",
-          "startDate", "endDate", "monthlyRent", currency, "depositAmount", "depositScheme",
-          "depositPaid", "depositProtected", "rentFrequency", "rentDueDay", status, "regionCode",
-          "activatedAt", "createdAt", "updatedAt"
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, NOW(), NOW())`,
+          "startDate", "endDate", "rentAmount", currency, "depositAmount", "depositScheme",
+          "rentFrequency", status, "createdAt", "updatedAt"
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), NOW())`,
         [t.id, agencyId, t.agentId, t.propertyId, t.landlordId,
          t.startDate, t.endDate, t.monthlyRent, t.currency, t.depositAmount, t.depositScheme,
-         t.depositPaid, t.depositProtected, t.rentFrequency, t.rentDueDay, t.status, t.regionCode,
-         t.startDate],
+         t.rentFrequency, t.status],
       );
 
       // Link tenant
@@ -478,12 +476,10 @@ async function seed() {
           dueDate.setMonth(dueDate.getMonth() + i);
           const isPaid = i < 2;
           await qr.query(
-            `INSERT INTO tenancy.rent_schedule (id, "tenancyId", "dueDate", amount, currency, status, "periodLabel", "paidAt")
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-            [uuid(), t.id, dueDate, t.monthlyRent, t.currency,
-             isPaid ? 'paid' : 'pending',
-             `${dueDate.toLocaleString('en-GB', { month: 'long', year: 'numeric' })}`,
-             isPaid ? dueDate : null],
+            `INSERT INTO tenancy.rent_schedule (id, "tenancyId", "agencyId", "propertyId", "dueDate", amount, currency, status, "paidAt")
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+            [uuid(), t.id, agencyId, t.propertyId, dueDate, t.monthlyRent, t.currency,
+             isPaid ? 'paid' : 'pending', isPaid ? dueDate : null],
           );
         }
       }
@@ -536,9 +532,9 @@ async function seed() {
 
     for (const o of offers) {
       await qr.query(
-        `INSERT INTO crm.offers (id, "agencyId", "leadId", "propertyId", "clientId", amount, currency, "depositAmount", status, "financingType", conditions, "expiresAt", "respondedAt", "respondedBy", "counterAmount", "submittedBy", "submittedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NOW())`,
-        [o.id, agencyId, o.leadId, o.propertyId, o.clientId, o.amount, o.currency, o.depositAmount || null, o.status, o.financingType || null, o.conditions || null, o.expiresAt || null, o.respondedAt || null, o.respondedBy || null, o.counterAmount || null, o.submittedBy || null],
+        `INSERT INTO crm.offers (id, "agencyId", "leadId", "propertyId", "clientId", amount, currency, "depositAmount", status, "financingType", conditions, "expiresAt", "respondedAt", "respondedBy", "counterAmount", "submittedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, NOW())`,
+        [o.id, agencyId, o.leadId, o.propertyId, o.clientId, o.amount, o.currency, o.depositAmount || null, o.status, o.financingType || null, o.conditions || null, o.expiresAt || null, o.respondedAt || null, o.respondedBy || null, o.counterAmount || null],
       );
     }
     console.log(`  ✓ ${offers.length} offers`);
@@ -546,29 +542,29 @@ async function seed() {
     // ── 12. CONTRACTS ──────────────────────────────────────────
     console.log('▸ Seeding contracts...');
     const contracts = [
-      { id: uuid(), contractType: 'tenancy', regionCode: 'GB', templateCode: 'GB_AST_2024', status: 'executed', parties: [{ role: 'landlord', userId: landlordFatima, email: 'landlord.fatima@demo.com' }, { role: 'tenant', userId: tenantEmma, email: 'tenant.emma@demo.com' }], variables: { monthlyRent: 1850, depositAmount: 3700, propertyAddress: '33 Battersea Power Station, London, SW11 8BZ', startDate: tenancies[0].startDate.toISOString() }, executedAt: pastDate(175), pdfUrl: 'https://storage.nextroof.co.uk/contracts/NR-CON-001.pdf' },
-      { id: uuid(), contractType: 'tenancy', regionCode: 'NG', templateCode: 'NG_RL_2024', status: 'draft', parties: [{ role: 'landlord', userId: landlordFatima, email: 'landlord.fatima@demo.com' }, { role: 'tenant', userId: tenantAisha, email: 'tenant.aisha@demo.com' }], variables: { monthlyRent: 4500000, depositAmount: 9000000, propertyAddress: '15 Admiralty Way, Lekki Phase 1, Lagos', startDate: tenancies[1].startDate.toISOString() } },
-      { id: uuid(), contractType: 'sale', regionCode: 'GB', templateCode: 'GB_MEMO_2024', status: 'pending_signatures', parties: [{ role: 'buyer', userId: oliviaClient, email: 'olivia.buyer@demo.com' }, { role: 'seller', userId: landlordFatima, email: 'landlord.fatima@demo.com' }], variables: { salePrice: 575000, propertyAddress: '14 Columbia Road, London, E2 7RG', completionDate: futureDate(60).toISOString() } },
+      { id: uuid(), type: 'tenancy', tenancyId: tenancies[0].id, propertyId: tenancies[0].propertyId, status: 'executed', title: 'Tenancy agreement — 33 Battersea Power Station', pdfUrl: 'https://storage.nextroof.co.uk/contracts/NR-CON-001.pdf' },
+      { id: uuid(), type: 'tenancy', tenancyId: tenancies[1].id, propertyId: tenancies[1].propertyId, status: 'draft', title: 'Tenancy agreement — 15 Admiralty Way, Lekki Phase 1, Lagos' },
+      { id: uuid(), type: 'sale', tenancyId: null, propertyId: properties[4].id, status: 'pending_signatures', title: 'Memorandum of sale — 14 Columbia Road' },
     ];
 
     for (const c of contracts) {
       await qr.query(
-        `INSERT INTO contracts.contracts (id, "agencyId", "contractType", "regionCode", "templateCode", status, "contentHash", parties, variables, "executedAt", "pdfUrl", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW(), NOW())`,
-        [c.id, agencyId, c.contractType, c.regionCode, c.templateCode, c.status, null, JSON.stringify(c.parties), JSON.stringify(c.variables), c.executedAt || null, c.pdfUrl || null],
+        `INSERT INTO contracts.contracts (id, "agencyId", "tenancyId", "propertyId", type, status, title, "pdfUrl", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())`,
+        [c.id, agencyId, c.tenancyId, c.propertyId, c.type, c.status, c.title, c.pdfUrl || null],
       );
     }
 
     // Signatures for executed contract
     await qr.query(
-      `INSERT INTO contracts.signatures (id, "contractId", "userId", role, "signatureHash", "ipAddress", "userAgent", "hasSigned", "signedAt")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8)`,
-      [uuid(), contracts[0].id, landlordFatima, 'landlord', crypto.createHash('sha256').update('sig_landlord_fatima').digest('hex'), '203.0.113.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36', pastDate(175)],
+      `INSERT INTO contracts.signatures (id, "contractId", role, "signatureHash", "ipAddress", "signedAt")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [uuid(), contracts[0].id, 'landlord', crypto.createHash('sha256').update('sig_landlord_fatima').digest('hex'), '203.0.113.1', pastDate(175)],
     );
     await qr.query(
-      `INSERT INTO contracts.signatures (id, "contractId", "userId", role, "signatureHash", "ipAddress", "userAgent", "hasSigned", "signedAt")
-       VALUES ($1, $2, $3, $4, $5, $6, $7, true, $8)`,
-      [uuid(), contracts[0].id, tenantEmma, 'tenant', crypto.createHash('sha256').update('sig_tenant_emma').digest('hex'), '198.51.100.1', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36', pastDate(175)],
+      `INSERT INTO contracts.signatures (id, "contractId", role, "signatureHash", "ipAddress", "signedAt")
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [uuid(), contracts[0].id, 'tenant', crypto.createHash('sha256').update('sig_tenant_emma').digest('hex'), '198.51.100.1', pastDate(175)],
     );
 
     console.log(`  ✓ ${contracts.length} contracts with signatures`);
@@ -662,10 +658,9 @@ async function seed() {
 
     for (const t of transactions) {
       await qr.query(
-        `INSERT INTO payments.transactions ("walletId", "counterpartyWalletId", "tenancyId", type, direction, amount, fee, "netAmount", currency, description, reference, status, "settledAt", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW(), NOW())
-         ON CONFLICT (reference) DO NOTHING`,
-        [t.walletId, null, t.tenancyId || null, t.type, t.direction, t.amount, t.fee, t.netAmount, t.currency, t.description, t.reference, t.status, t.settledAt || null],
+        `INSERT INTO payments.transactions ("agencyId", "walletId", "tenancyId", type, direction, amount, currency, description, reference, status, "settledAt", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, NOW(), NOW())`,
+        [agencyId, t.walletId, t.tenancyId || null, t.type, t.direction, t.amount, t.currency, t.description, t.reference, t.status, t.settledAt || null],
       );
     }
     console.log(`  ✓ ${transactions.length} transactions`);

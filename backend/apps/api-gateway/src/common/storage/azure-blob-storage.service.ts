@@ -40,6 +40,9 @@ export class AzureBlobStorageService extends StorageService {
   async upload(bucket: string, key: string, body: Buffer | NodeJS.ReadableStream, options?: StorageUploadOptions): Promise<StorageObject> {
     const t0          = Date.now();
     const container   = this.container(bucket);
+    // Idempotently create the container so uploads to new buckets (e.g. property
+    // videos) succeed without a manual provisioning step.
+    await container.createIfNotExists().catch(() => {});
     const blobClient  = container.getBlockBlobClient(key);
     const contentType = options?.contentType ?? 'application/octet-stream';
     const headers     = { blobContentType: contentType };

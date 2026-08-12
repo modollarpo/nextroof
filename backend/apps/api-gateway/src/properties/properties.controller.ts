@@ -1,5 +1,6 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, DefaultValuePipe, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, DefaultValuePipe, ParseIntPipe, UploadedFile, UseInterceptors, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { PropertiesService } from './properties.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -7,12 +8,18 @@ import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
+import { StorageService } from '../common/storage/storage.interface';
+import { ConfigService } from '@nestjs/config';
 import { CreateSavedSearchDto, CreatePropertyDto, UpdatePropertyDto, SaveVirtualTourDto } from './dto/properties.dto';
 
 @ApiTags('Properties')
 @Controller('properties') @UseGuards(JwtAuthGuard, RolesGuard)
 export class PropertiesController {
-  constructor(private readonly props: PropertiesService) {}
+  constructor(
+    private readonly props: PropertiesService,
+    private readonly storage: StorageService,
+    private readonly config: ConfigService,
+  ) {}
 
   @Get('search') @Public()
   search(@Query('regionCode') regionCode: string, @Query('currency') currency: string, @Query() q: any) {
@@ -93,5 +100,38 @@ export class PropertiesController {
   @Delete(':id/virtual-tour') @ApiBearerAuth() @Roles('agent','property_manager', 'admin', 'super_admin') @HttpCode(204)
   deleteVirtualTour(@Param('id', ParseUUIDPipe) id: string, @AgencyId() aid: string) {
     return this.props.deleteVirtualTour(id, aid);
+  }
+
+  // ── Property video (MP4 upload + stream; no transcoding) ──────
+  @Post(':id/videos')
+  @ApiBearerAuth()
+  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  @UseInterceptors(FileInterceptor('video', { limits: { fileSize: 200 * 1024 * 1024 } }))
+  async uploadVideo(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @AgencyId() aid: string,
+  ) {
+    if (!file) throw new BadRequestException('No video file provided');
+    if (!file.mimetype.startsWith('video/')) {
+      throw new BadRequestException('Uploaded file must be a video');
+    }
+
+    const bucket = this.config.get('STORAGE_VIDEOS_BUCKET', 'property-videos');
+    const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const key = `property-videos/${id}/${Date.now()}-${safeName}`;
+
+    await this.storage.upload(bucket, key, file.buffer, {
+      contentType: file.mimetype,
+      public: true,
+    });
+
+    // Prefer the public custom domain (mirrors how seeded docs are served),
+    // falling back to the raw blob URL returned by the storage service.
+    const base = this.config.get('STORAGE_PUBLIC_BASE_URL', 'https://storage.nextroof.co.uk');
+    const url = `${base.replace(/\/+$/, '')}/${key}`;
+
+    const videos = await this.props.addVideo(id, url);
+    return { url, videos };
   }
 }

@@ -141,7 +141,8 @@ export default function MapSearchPage() {
   }
 
   return (
-    <div className="h-[calc(100dvh-14rem)] sm:h-[calc(100dvh-16rem)] flex flex-col">
+    <div className="h-screen pt-16 flex flex-col w-full">
+      <style dangerouslySetInnerHTML={{ __html: 'main{min-height:auto !important}' }} />
       {/* Search bar */}
       <div className="bg-white border-b border-slate-200 p-3 sm:p-4 z-20">
         <div className="max-w-4xl mx-auto flex items-center gap-2">

@@ -4,7 +4,7 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import Image from 'next/image';
-import { MapPin, Check } from 'lucide-react';
+import { MapPin, Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/api/index';
 import { submitContactMessage } from '@/lib/api';
 import { Spinner, Alert, Modal } from '@/components/ui/index';
@@ -38,8 +38,6 @@ export default function NewHomeDevelopmentPage() {
   if (isLoading) return <div className="min-h-screen flex items-center justify-center"><Spinner size="lg" /></div>;
   if (error || !dev) return <div className="max-w-2xl mx-auto px-4 py-12"><Alert variant="error">Development not found</Alert></div>;
 
-  const primaryPhoto = dev.media?.find((m: any) => m.isPrimary) ?? dev.media?.[0];
-
   const availability = (() => {
     const s = (dev.status ?? '').toLowerCase();
     if (s === 'available') return { label: 'Available now', color: 'bg-emerald-500', note: 'This home is available to buy today.' };
@@ -51,31 +49,17 @@ export default function NewHomeDevelopmentPage() {
   })();
 
   return (
-    <div className="animate-fade-in">
-      {/* Hero */}
-      <div className="relative h-72 sm:h-96 bg-slate-200 overflow-hidden">
-        {primaryPhoto ? (
-          <Image src={primaryPhoto.url} alt={dev.addressLine1} fill className="object-cover" sizes="100vw" unoptimized priority />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-6xl"
-            style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)/0.6))' }}>
-            
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-        <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="badge bg-[rgb(var(--nr-teal))] text-white border-transparent">New Build</span>
-            {dev.status === 'available' && <span className="badge bg-emerald-500 text-white border-transparent">Available</span>}
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold">{dev.addressLine1}</h1>
-          <p className="text-white/70 flex items-center gap-1.5 mt-1">
-            <MapPin className="w-4 h-4" />{dev.city}, {dev.postcode}
-          </p>
-        </div>
-      </div>
+      <div className="animate-fade-in">
+        {/* Hero — sliding media carousel with bold overlay */}
+        <HeroGallery
+          media={dev.media ?? []}
+          title={dev.addressLine1}
+          city={dev.city ?? ''}
+          postcode={dev.postcode ?? ''}
+          status={dev.status}
+        />
 
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-3 gap-8">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-3 gap-8">
         {/* Main */}
         <div className="lg:col-span-2 space-y-6">
           {/* Overview */}
@@ -214,6 +198,93 @@ export default function NewHomeDevelopmentPage() {
           </div>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+// ── Sliding hero gallery (edge-to-edge, bold overlay preserved) ──
+function HeroGallery({ media, title, city, postcode, status }: {
+  media: { url: string; isPrimary?: boolean }[];
+  title: string;
+  city: string;
+  postcode: string;
+  status?: string;
+}) {
+  const slides = media.length > 0 ? media : [{ url: '' }];
+  const count = slides.length;
+  const [idx, setIdx] = useState(0);
+
+  const go = (delta: number) => setIdx(i => (i + delta + count) % count);
+  const at = (i: number) => setIdx(((i % count) + count) % count);
+
+  return (
+    <div className="relative h-72 sm:h-96 bg-slate-200 overflow-hidden">
+      {/* Sliding track */}
+      <div
+        className="absolute inset-0 flex transition-transform duration-500 ease-out"
+        style={{ transform: `translateX(-${idx * 100}%)` }}
+      >
+        {slides.map((m, i) => (
+          <div key={i} className="relative w-full h-full flex-shrink-0">
+            {m.url ? (
+              <Image
+                src={m.url}
+                alt={`${title} — photo ${i + 1}`}
+                fill
+                className="object-cover"
+                sizes="100vw"
+                unoptimized
+                priority={i === 0}
+              />
+            ) : (
+              <div
+                className="w-full h-full"
+                style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)/0.6))' }}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Overlay gradient */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+
+      {/* Bold overlay content */}
+      <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="badge bg-[rgb(var(--nr-teal))] text-white border-transparent">New Build</span>
+          {status === 'available' && <span className="badge bg-emerald-500 text-white border-transparent">Available</span>}
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-bold drop-shadow-sm">{title}</h1>
+        <p className="text-white/70 flex items-center gap-1.5 mt-1">
+          <MapPin className="w-4 h-4" />{city}, {postcode}
+        </p>
+      </div>
+
+      {/* Slide controls */}
+      {count > 1 && (
+        <>
+          <button onClick={() => go(-1)} aria-label="Previous photo"
+            className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/20 text-white hover:bg-white/30 backdrop-blur transition-colors">
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+          <button onClick={() => go(1)} aria-label="Next photo"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/20 text-white hover:bg-white/30 backdrop-blur transition-colors">
+            <ChevronRight className="w-6 h-6" />
+          </button>
+
+          <span className="absolute top-4 right-4 text-xs font-medium text-white/90 bg-black/30 rounded-full px-2.5 py-1 tabular-nums backdrop-blur">
+            {idx + 1} / {count}
+          </span>
+
+          <div className="absolute bottom-4 right-4 flex gap-1.5">
+            {slides.map((_, i) => (
+              <button key={i} onClick={() => at(i)} aria-label={`Go to photo ${i + 1}`}
+                className={`h-2 rounded-full transition-all ${i === idx ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'}`} />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }

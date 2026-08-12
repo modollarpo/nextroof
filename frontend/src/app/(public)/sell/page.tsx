@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Zap, Users, Link2 } from 'lucide-react';
 import { PropertySearchBar } from '@/components/search/SearchBar';
-import { api } from '@/lib/api/index';
+import { api, calculateAVM } from '@/lib/api/index';
 import { SITE_URL } from '@/lib/config';
 import { useAuthStore } from '@/stores/auth.store';
 import { useSeo } from '@/lib/use-seo';
@@ -55,8 +55,8 @@ export default function SellPage() {
     setAvmResult(null);
     setAvmError('');
     try {
-      const r = await api.post('/kiki/avm', { postcode }) as any;
-      setAvmResult(r.data);
+      const r = await calculateAVM({ postcode, propertyType: 'house', bedrooms: 3 }) as any;
+      setAvmResult(r);
     } catch {
       setAvmError('Unable to generate valuation. Please try again later.');
     } finally {

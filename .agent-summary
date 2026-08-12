@@ -1,67 +1,54 @@
 ## Objective
-- Shore up real-world business logic across all roles, close security gaps, and build enterprise-grade admin/super_admin dashboards (monitoring, user/agency/moderation/security/config/billing management).
+- Fix public property pages (broken Unsplash images, map footer swallowed), add MP4 property-video support (upload + stream, no ffmpeg), align property-detail layout with the Savills reference, and set SEO metadata (`name, address postcode | propertyType | NextRoof`) on the detail page.
 
 ## Important Details
-- `PUBLIC_ROLES` includes `'investor'`, `'buyer'` — all 6 roles can register publicly
-- Mobile `RegisterScreen.tsx` created, wired in `App.tsx` auth stack (2-step role+form flow)
-- `ForgotPassword` link removed from `LoginScreen.tsx` — no corresponding route exists
-- Backend `/analytics/landlord-summary` queries **real** arrears and upcoming renewals; stats keys map correctly
-- **Bulk upload controller had no auth guards** — fixed: `@UseGuards(JwtAuthGuard, RolesGuard)` at controller level, `@Roles('agent','admin','super_admin')` on `parse` and `import`, `@Public()` on `template`
-- **Landlords can now add properties**: `'landlord'` added to `@Roles()` on `POST /properties`; auto-assigned as `agentId` and `landlordId` (can't spoof ownership); registration auto-creates personal agency when `agencyId` missing (same pattern as Google OAuth)
+- Repo: `C:\Users\USER\Downloads\nextroof-v24-final (1)\nextroof`. New code is uncommitted in working tree; built as ACR tags `nextroof-api-gateway:property-videos` and `nextroof-frontend:property-videos` (+ later `nextroof-frontend:map-footer`).
+- Staging: AKS ns `nextroof-staging`, ACR `nextroofstagings1acr`, deployments `nextroof-api-gateway` (container `api-gateway`) + `nextroof-frontend` (container `nextroof-frontend`); ingress serves `nextroof.co.uk` + `api.nextroof.co.uk`. Frontend pod confirmed running `:map-footer` now.
+- Frontend baked with PRODUCTION args: `--build-arg NEXT_PUBLIC_API_URL=https://api.nextroof.co.uk/api/v1 --build-arg NEXT_PUBLIC_APP_URL=https://nextroof.co.uk --build-arg NEXT_PUBLIC_ENVIRONMENT=production`.
+- **Cloudflare creds (from `.env.deploy`, for later use):** `CLOUDFLARE_EMAIL=storegrillonline@gmail.com`; `CLOUDFLARE_API_KEY=CHANGE_ME`; `CLOUDFLARE_ZONE_ID_PRODUCTION=2d91359fd222786c4fa7b8228b7963c3`; `CLOUDFLARE_ZONE_ID_STAGING=CHANGE_ME`.
+- CF purge: PowerShell inline JSON breaks (error 1012) — write `{"purge_everything":true}` to a file and use `--data "@file"`. Local `curl.exe` is old (no `--compressed`) → use `-H "Accept-Encoding: identity"`. Production zone purged successfully (returns `success:true`).
+- The property detail page AND map page are **client components** that fetch data via TanStack React Query at runtime — raw SSR HTML is a skeleton. DO NOT validate via `curl` SSR HTML. Verify with a real browser (Playwright).
+- **CORS gotcha:** API blocks `localhost` origin. Run Playwright against the LIVE URL `https://nextroof.co.uk/...` (CORS allows `nextroof.co.uk`), NOT a localhost port-forward.
+- Playwright installed in `frontend/node_modules` (chromium-1228 at `%USERPROFILE%\AppData\Local\ms-playwright`). Scripts: `C:\Users\USER\AppData\Local\Temp\opencode\verify-page.cjs` (property detail: imgs/video/title/console) and `verify-map.cjs` (footer at fold). Run with `$env:BASE='https://nextroof.co.uk'; $env:NODE_PATH='<frontend>\node_modules'; node verify-*.cjs`.
+- **JSX fragment gotcha:** swc in this repo rejects the `<>...</>` shorthand in `map/page.tsx` (parse error "Expression expected"). Use a plain `<style dangerouslySetInnerHTML={{__html:'...'}}/>` child inside the existing root `<div>` instead of wrapping in a fragment — and be careful not to drop the root `<div>`'s closing tag when editing the return.
+- `properties.properties` has `videos` jsonb column (migration `1700000000123` + idempotent seed ALTER).
+- `next.config.js`: `images.remotePatterns` includes `images.unsplash.com` (deployed & verified); CSP adds `media-src 'self' blob: https://commondatastorage.googleapis.com https://storage.nextroof.co.uk https://cdn.nextroof.co.uk https://*.blob.core.windows.net`.
+- Video upload: `POST /properties/:id/videos`, `FileInterceptor('video', 200MB)`, bucket `STORAGE_VIDEOS_BUCKET` (default `property-videos`), public URL `STORAGE_PUBLIC_BASE_URL` (default `https://storage.nextroof.co.uk`)/`property-videos/${id}/...`.
+- `useSeo` is client-side (`useEffect`) — raw SSR `<title>` stays default; browser/crawlers get correct title via JS (confirmed live).
+- Seed entrypoint `node dist/apps/api-gateway/scripts/seed-demo-data.js` + `FORCE_SEED=1`; re-ran with `:property-videos` → SEED OK, 11 portal properties (videos column + 4 listings seeded).
+- Savills reference: `https://search.savills.com/com/en/property-detail/gb0456s388456` (user wants floor plans + extra detail-page features mirrored).
 
 ## Work State
 ### Completed
-- Google OAuth: `googleId` column added, callback URL includes `/api/v1` prefix, `GOOGLE_REDIRECT_URI` → `GOOGLE_CALLBACK_URL` renamed, mobile uses `API_BASE`
-- Registration: `PUBLIC_ROLES` includes `'investor'`, frontend offers 6 roles, mobile offers 6 roles, `RegisterScreen` created
-- Homepage: kanban board removed from HTML; single maintenance AI card in `KikiAISection.tsx`
-- Backend analytics: `getLandlordSummary` queries real arrears and upcoming renewals; TypeScript error fixed (`order.arrearsBalance` → `as any`)
-- Mobile `LandlordScreen.tsx`: stat keys fixed, numbers formatted, empty state added
-- Frontend `/dashboard/landlord`: portfolio KPIs, properties list, arrears, renewals
-- Frontend `/dashboard/buyer`: 3 tabs (search, mortgage, viewings/offers)
-- Sidebar: Landlord and Buyer nav entries in Intelligence group
-- TypeScript errors fixed: `q` → `keywords`, `icon={Home}` → `icon={<Home />}`, `color` removed from `StatCard`
-- `property_manager` role maps to `LandlordTabs` (mobile) and `NAV_AGENT_GROUPS` (frontend)
-- **Bulk upload security**: `@UseGuards(JwtAuthGuard, RolesGuard)` added; `parse`/`import` gated to `agent`,`admin`,`super_admin`; `template` is `@Public()`
-- **Landlord property creation**: `landlord` added to `POST /properties` roles; service auto-sets `agentId`/`landlordId` to `user.sub`; registration auto-creates personal agency when `agencyId` missing
-- Frontend landlord dashboard: "Add Property" button in header + empty state + properties card
-- Mobile `AddPropertyScreen.tsx`: created with simplified form (type chips, address, price, description) → `propertyApi.create`; registered in `App.tsx` nav stack as modal
-- **Enterprise admin dashboard (backend)**: `admin.controller.ts` extended with 20+ endpoints (dashboard, users CRUD, agencies CRUD, moderation, health, security, audit, billing, config, data export, team management); `admin.service.ts` rewritten with full enterprise logic; `admin.module.ts` imports Property + Tenancy repos
-- **Enterprise admin dashboard (frontend)**: `/dashboard/admin/page.tsx` rewritten as hub with KPI strip, 14-day trend charts, quick-action grid, super_admin controls section
-- **Admin sub-pages created**: `/users`, `/agencies`, `/moderation`, `/health`, `/security`, `/audit`, `/billing`, `/config` — each with full CRUD/filtering/pagination
-- **Sidebar**: Admin nav now has 9 sub-items (Dashboard, Users, Agencies, Moderation, Audit Trail, System Health, Security, Billing, Config)
-- **Mobile admin**: `AdminScreen.tsx` created with KPI cards + management grid; `AdminTabs` wired in `App.tsx` for `admin`/`super_admin` roles
-- **API client**: Full set of admin API functions added to `frontend/src/lib/api/index.ts`
-- **utils**: `formatDate()` helper added to `src/lib/utils.ts`
-- All three projects (backend, frontend, mobile) compile clean
+- Video feature end-to-end: migration `1700000000123-PropertyVideos.ts` (videos jsonb); seed adds column idempotently + `SAMPLE_VIDEOS` (Google bucket MP4s) on 4 live listings + expanded `UNSPLASH` pools (up to 6 imgs/listing); `properties.service.ts` exposes `videos` in `search`+`getProperty` + `addVideo()` (updates jsonb, invalidates `property:${id}` redis); `properties.module.ts` imports `StorageModule`; `azure-blob-storage.service.ts` `createIfNotExists()`; `properties.controller.ts` `POST :id/videos`.
+- Frontend `MediaGallery` replaces `PhotoGallery`: segmented All/Photos/Video, photo+video slides, thumbnails, lightbox, `<video controls>`; `videos={p.videos ?? []}`; CSP `media-src`.
+- SEO on detail page: `seoTitle = "${seoName}, ${seoLoc} | ${propertyType} | NextRoof"` + generated description; wired into `useSeo`.
+- Unsplash `remotePatterns` fix rebuilt + deployed; verified live (7/5 unsplash imgs).
+- Both `property-videos` images built (dt2w, dt2y) + rolled out; seed ran; API returns videos on 4 properties; CF purged.
+- **Live Playwright detail-page verification PASSED:** `4dc074cd` → title `2 bed apartment for sale in London, Riverlight, Nine Elms Lane, SW8 5DE | apartment | NextRoof`, 7 imgs, 1 video, 0 console errors; `d243a8a5` → `3 bed penthouse for sale in London, One Park Drive, Canary Wharf, E14 9GG | penthouse | NextRoof`, 5 imgs, 2 videos, 0 errors.
+- **Map footer fix:** added `<style dangerouslySetInnerHTML={{__html:'main{min-height:auto !important}'}}/>` as first child of the map page root `<div>`; rebuilt `:map-footer` (dt31 Succeeded), rolled out, CF purged. **Live Playwright verify-map PASSED:** `mainMinHeight: 0px`, `mainOffsetHeight: 624`, `footerTop: 624` < `innerHeight 800` → `footerVisibleAtFold: true`, 0 console errors.
 
 ### Active
-- (none — round complete)
+- Savills detail layout enhancement (floor-plan tab, key-features/terms mirror): NOT started.
 
 ### Blocked
 - (none)
 
 ## Next Move
-- Deploy or begin next feature round
+1. Enhance property-detail page using the Savills reference (floor plan tab, key-features/terms layout). Then build a new frontend tag, deploy, CF purge, and verify live with `verify-page.cjs`.
 
 ## Relevant Files
-- `backend/apps/api-gateway/src/admin/admin.controller.ts`: 20+ endpoints
-- `backend/apps/api-gateway/src/admin/admin.service.ts`: full enterprise logic
-- `backend/apps/api-gateway/src/admin/admin.module.ts`: includes Property, Tenancy repos
-- `backend/apps/api-gateway/src/properties/properties.controller.ts`: allows `landlord` role
-- `backend/apps/api-gateway/src/properties/properties.service.ts`: landlord auto-assignment
-- `backend/apps/api-gateway/src/auth/auth.service.ts`: personal agency on registration
-- `backend/apps/api-gateway/src/bulk-upload/bulk-upload.controller.ts`: secured with auth guards
-- `frontend/src/app/dashboard/admin/page.tsx`: hub with KPI strip, trends, action grid
-- `frontend/src/app/dashboard/admin/users/page.tsx`: user CRUD with role/status management
-- `frontend/src/app/dashboard/admin/agencies/page.tsx`: agency CRUD with create/edit/suspend
-- `frontend/src/app/dashboard/admin/moderation/page.tsx`: content moderation queue
-- `frontend/src/app/dashboard/admin/health/page.tsx`: service health monitoring
-- `frontend/src/app/dashboard/admin/security/page.tsx`: security events overview
-- `frontend/src/app/dashboard/admin/audit/page.tsx`: full audit trail with filters
-- `frontend/src/app/dashboard/admin/billing/page.tsx`: revenue/subscription overview
-- `frontend/src/app/dashboard/admin/config/page.tsx`: platform config editor (super_admin only)
-- `frontend/src/components/layout/Sidebar.tsx`: 9-item admin nav
-- `frontend/src/lib/api/index.ts`: admin API functions
-- `frontend/src/lib/utils.ts`: formatDate helper
-- `mobile/src/screens/AdminScreen.tsx`: mobile admin dashboard
-- `mobile/src/App.tsx`: AdminTabs wired for admin/super_admin roles
+- `backend/apps/api-gateway/src/migrations/1700000000123-PropertyVideos.ts`: adds `videos` jsonb.
+- `backend/apps/api-gateway/src/properties/properties.service.ts`: `videos` in `search`/`getProperty`, `addVideo()`.
+- `backend/apps/api-gateway/src/properties/properties.controller.ts`: `POST :id/videos`, injected `StorageService`/`ConfigService`.
+- `backend/apps/api-gateway/src/properties/properties.module.ts`: `StorageModule` import.
+- `backend/apps/api-gateway/src/common/storage/azure-blob-storage.service.ts`: `createIfNotExists()`.
+- `backend/apps/api-gateway/src/scripts/seed-demo-data.ts`: `SAMPLE_VIDEOS`, idempotent videos ALTER, 4 listings videos, expanded `UNSPLASH`.
+- `frontend/src/app/(public)/properties/[id]/page.tsx`: `MediaGallery`, SEO title/description.
+- `frontend/src/app/(public)/map/page.tsx`: `<style>` footer fix (first child of root `<div>`).
+- `frontend/next.config.js`: `remotePatterns` unsplash + CSP `media-src`.
+- `frontend/src/lib/use-seo.ts`: client-side only (SSR title default).
+- `.env.deploy`: Cloudflare credentials (saved for later).
+- `C:\Users\USER\AppData\Local\Temp\opencode\verify-page.cjs`: Playwright detail-page verification (live URL).
+- `C:\Users\USER\AppData\Local\Temp\opencode\verify-map.cjs`: Playwright map-footer verification (live URL).
+- `C:\Users\USER\AppData\Local\Temp\opencode\seed-debug-pod.yaml`: seed pod spec (image `:property-videos`).

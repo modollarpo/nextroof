@@ -333,9 +333,10 @@ export class PropertiesService {
              p."floorAreaSqm", p.features, p."epcRating",
              p.status, p."publishedAt", p."agencyId",
              p.title, p."addressLine1",
-             p.lat, p.lng,
-             p.photos,
-             CASE WHEN jsonb_typeof(p.photos) = 'array' AND jsonb_array_length(p.photos) > 0
+              p.lat, p.lng,
+              p.photos,
+              p.videos,
+              CASE WHEN jsonb_typeof(p.photos) = 'array' AND jsonb_array_length(p.photos) > 0
                   THEN p.photos->>0 ELSE NULL END as thumbnail_url,
              ${tsRankClause} as search_rank,
              ${distanceClause} as distance_meters
@@ -364,6 +365,7 @@ export class PropertiesService {
       floorAreaSqm: r.floorAreaSqm,
       features: r.features ?? [],
       media: (r.photos ?? []).map((url: string, i: number) => ({ url, isPrimary: i === 0 })),
+      videos: Array.isArray(r.videos) ? r.videos : [],
       epcRating: r.epcRating,
       thumbnailUrl: r.thumbnail_url,
       latitude: r.lat !== null ? Number(r.lat) : null,
@@ -446,9 +448,9 @@ export class PropertiesService {
     const rows = await this.dataSource.query(
       `SELECT id, title, description, "addressLine1", city, postcode, country, "regionCode",
               "listingType", "propertyType", status, bedrooms, bathrooms,
-              "floorAreaSqm", price, currency, "epcRating",
-              features, photos, lat, lng, "publishedAt", "viewCount",
-              "createdAt", "updatedAt", "agencyId", "agentId"
+               "floorAreaSqm", price, currency, "epcRating",
+               features, photos, videos, "floorPlans", lat, lng, "publishedAt", "viewCount",
+               "createdAt", "updatedAt", "agencyId", "agentId"
        FROM properties.properties
        WHERE id = $1 AND status = 'published'`,
       [propertyId],
@@ -479,6 +481,8 @@ export class PropertiesService {
       epcRating: r.epcRating,
       features: r.features ?? [],
       media: photos.map((url: string, i: number) => ({ url, isPrimary: i === 0 })),
+      videos: Array.isArray(r.videos) ? r.videos : [],
+      floorPlans: Array.isArray(r.floorPlans) ? r.floorPlans : [],
       thumbnailUrl: photos[0] ?? null,
       latitude: r.lat !== null && r.lat !== undefined ? Number(r.lat) : null,
       longitude: r.lng !== null && r.lng !== undefined ? Number(r.lng) : null,
@@ -521,6 +525,26 @@ export class PropertiesService {
 
   async unsaveProperty(propertyId: string, userId: string): Promise<void> {
     await this.savedProperties.delete({ propertyId, userId });
+  }
+
+  // ── VIDEO ───────────────────────────────────────────────────────
+  // Append an MP4 URL to the property's videos jsonb array. The URL is
+  // produced by the controller after streaming the upload to blob storage.
+  async addVideo(propertyId: string, url: string): Promise<string[]> {
+    await this.dataSource.query(
+      `UPDATE properties.properties
+       SET videos = COALESCE(videos, '[]'::jsonb) || to_jsonb($2::text),
+           "updatedAt" = NOW()
+       WHERE id = $1`,
+      [propertyId, url],
+    );
+    // Invalidate the read-through cache so the new video shows immediately.
+    await this.redis.del(`property:${propertyId}`).catch(() => {});
+    const rows = await this.dataSource.query(
+      `SELECT videos FROM properties.properties WHERE id = $1`,
+      [propertyId],
+    );
+    return Array.isArray(rows[0]?.videos) ? rows[0].videos : [];
   }
 
   async getSavedProperties(userId: string, page = 1, limit = 24): Promise<any> {

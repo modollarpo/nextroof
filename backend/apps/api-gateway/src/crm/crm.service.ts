@@ -427,7 +427,7 @@ export class CrmService {
       viewingType: dto.viewingType ?? 'inPerson',
       notes: dto.notes,
       virtualUrl: dto.virtualUrl,
-      status: 'scheduled',
+      status: 'confirmed',
       reminderSent: false,
     });
     await this.viewings.save(viewing);

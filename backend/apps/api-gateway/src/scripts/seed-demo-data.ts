@@ -18,31 +18,60 @@ function uuid(): string { return crypto.randomUUID(); }
 function pastDate(daysAgo: number): Date { return new Date(Date.now() - daysAgo * 86400000); }
 function futureDate(daysAhead: number): Date { return new Date(Date.now() + daysAhead * 86400000); }
 
+// Reliable public-domain sample MP4s (Google sample bucket — CORS-friendly,
+// streamable). Used to demonstrate the property video gallery.
+const SAMPLE_VIDEOS = [
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+  'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+];
+
+// Floor-plan images (mirrors the Savills "Floorplan" gallery tab). Rendered via
+// a plain <img>, so any URL works without Next image remote-pattern config.
+const SAMPLE_FLOOR_PLANS = [
+  { url: 'https://placehold.co/1200x900?text=Ground+Floor+Plan', title: 'Ground Floor' },
+  { url: 'https://placehold.co/1200x900?text=First+Floor+Plan', title: 'First Floor' },
+  { url: 'https://placehold.co/1200x900?text=Second+Floor+Plan', title: 'Second Floor' },
+];
+
 const UNSPLASH = {
   apartment: [
     'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=1200&q=80',
     'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=1200&q=80',
     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=1200&q=80',
+    'https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=1200&q=80',
+    'https://images.unsplash.com/photo-1505691938895-1758d7feb511?w=1200&q=80',
+    'https://images.unsplash.com/photo-1565182999561-18d7dc61c393?w=1200&q=80',
   ],
   house: [
     'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1200&q=80',
     'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=1200&q=80',
     'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=1200&q=80',
+    'https://images.unsplash.com/photo-1570129477492-45c003edd2be?w=1200&q=80',
+    'https://images.unsplash.com/photo-1416331108676-a22ccb276e35?w=1200&q=80',
+    'https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?w=1200&q=80',
   ],
   penthouse: [
     'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=1200&q=80',
     'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=1200&q=80',
+    'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=1200&q=80',
+    'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?w=1200&q=80',
   ],
   studio: [
     'https://images.unsplash.com/photo-1554995207-c18c203602cb?w=1200&q=80',
     'https://images.unsplash.com/photo-1630699144867-37acec97df5a?w=1200&q=80',
+    'https://images.unsplash.com/photo-1484154218962-a197022b5858?w=1200&q=80',
   ],
   terraced: [
     'https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?w=1200&q=80',
     'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=1200&q=80',
+    'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1200&q=80',
   ],
   detached: [
     'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?w=1200&q=80',
+    'https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1200&q=80',
+    'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=1200&q=80',
   ],
 };
 
@@ -110,6 +139,19 @@ async function seed() {
     });
   }
   console.log(`  ✓ cleared ${RESET_TABLES.length} tables`);
+
+  // Ensure the public portal table carries the videos column (idempotent —
+  // keeps the API resilient even if the migration job hasn't run yet).
+  await qr.query(`
+    ALTER TABLE properties.properties
+    ADD COLUMN IF NOT EXISTS "videos" jsonb NOT NULL DEFAULT '[]'::jsonb;
+  `).catch(() => {});
+
+  // Ensure the public portal table carries the floorPlans column (idempotent).
+  await qr.query(`
+    ALTER TABLE properties.properties
+    ADD COLUMN IF NOT EXISTS "floorPlans" jsonb NOT NULL DEFAULT '[]'::jsonb;
+  `).catch(() => {});
 
   try {
     if (!FORCE_SEED) {
@@ -192,6 +234,7 @@ async function seed() {
         features: ['concierge', 'gym', 'river views', 'underfloor heating'],
         description: 'Stunning 2-bed apartment with panoramic Thames views, resident gym, and 24/7 concierge. Minutes from Canary Wharf Elizabeth line station.',
         status: 'live', publishedAt: pastDate(30), viewCount: 342,
+        videos: [SAMPLE_VIDEOS[0]],
         geoPoint: { type: 'Point', coordinates: [-0.0196, 51.5054] },
       },
       {
@@ -226,6 +269,7 @@ async function seed() {
         features: ['panoramic views', 'smart home', 'private terrace', 'concierge', 'pool'],
         description: 'Exceptional penthouse in the iconic One Park Drive. 270-degree views across London, private terrace, and access to residents pool and cinema.',
         status: 'live', publishedAt: pastDate(21), viewCount: 567,
+        videos: [SAMPLE_VIDEOS[1], SAMPLE_VIDEOS[2]],
         geoPoint: { type: 'Point', coordinates: [-0.0183, 51.5025] },
       },
       {
@@ -260,6 +304,7 @@ async function seed() {
         features: ['smart home', 'cinema room', 'swimming pool', 'CCTV', 'staff quarters'],
         description: 'Prestigious 5-bed detached home on Banana Island. Smart home automation, private cinema, infinity pool, and dedicated staff quarters.',
         status: 'live', publishedAt: pastDate(3), viewCount: 892,
+        videos: [SAMPLE_VIDEOS[3]],
         geoPoint: { type: 'Point', coordinates: [3.4700, 6.4280] },
       },
       // US — For Rent
@@ -320,6 +365,7 @@ async function seed() {
         features: ['warranty', 'gym', 'concierge', 'riverside'],
         description: 'Brand new 2-bed at Riverlight Nine Elms. 10-year build warranty, residents gym, concierge, and direct Thames riverside access.',
         status: 'live', publishedAt: pastDate(8), viewCount: 152,
+        videos: [SAMPLE_VIDEOS[0]],
         geoPoint: { type: 'Point', coordinates: [-0.1456, 51.4845] },
       },
       {
@@ -395,26 +441,31 @@ async function seed() {
     for (const p of properties) {
       if (p.status !== 'live') continue;
       const pool = UNSPLASH[p.propertyType as keyof typeof UNSPLASH] || UNSPLASH.apartment;
-      const images = pickN(pool, Math.min(3, pool.length));
+      const images = pickN(pool, Math.min(6, pool.length));
       const [lng, lat] = p.geoPoint.coordinates;
       const portalListingType = p.listingType === 'rent' ? 'rental' : p.listingType;
+      const floorPlans = p.videos && p.videos.length
+        ? [SAMPLE_FLOOR_PLANS[0], SAMPLE_FLOOR_PLANS[1]]
+        : [];
       await qr.query(
         `INSERT INTO properties.properties (
           id, "agencyId", "agentId", "listingType", "propertyType", status,
           title, description, "addressLine1", city, postcode, country, "regionCode",
           lat, lng, bedrooms, bathrooms, "floorAreaSqm", price, currency, "epcRating",
-          features, photos, "publishedAt", "viewCount", "createdAt", "updatedAt"
+          features, photos, videos, "floorPlans", "publishedAt", "viewCount", "createdAt", "updatedAt"
         ) VALUES ($1, $2, $3, $4, $5, 'published', $6, $7, $8, $9, $10, $11, $12,
-                  $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, NOW(), NOW())
+                  $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, NOW(), NOW())
         ON CONFLICT (id) DO UPDATE SET
           status = 'published',
+          videos = EXCLUDED.videos,
+          "floorPlans" = EXCLUDED."floorPlans",
           "updatedAt" = NOW()`,
         [
           p.id, agencyId, p.agentId, portalListingType, p.propertyType,
           `${p.bedrooms} bed ${p.propertyType} for ${portalListingType === 'rental' ? 'rent' : 'sale'} in ${p.city}`,
           p.description, p.addressLine1, p.city, p.postcode, p.countryCode, p.regionCode,
           lat, lng, p.bedrooms, p.bathrooms, p.sqm, p.price, p.currency, p.epcRating,
-          p.features, JSON.stringify(images), p.publishedAt || null, p.viewCount,
+          p.features, JSON.stringify(images), JSON.stringify(p.videos ?? []), JSON.stringify(floorPlans), p.publishedAt || null, p.viewCount,
         ],
       );
       portalCount++;

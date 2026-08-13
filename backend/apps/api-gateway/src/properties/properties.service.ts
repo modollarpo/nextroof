@@ -332,15 +332,20 @@ export class PropertiesService {
              p.city, p.postcode, p.country, p."regionCode",
              p."floorAreaSqm", p.features, p."epcRating",
              p.status, p."publishedAt", p."agencyId",
-             p.title, p."addressLine1",
-              p.lat, p.lng,
-              p.photos,
-              p.videos,
-              CASE WHEN jsonb_typeof(p.photos) = 'array' AND jsonb_array_length(p.photos) > 0
-                  THEN p.photos->>0 ELSE NULL END as thumbnail_url,
+             p.title, p."addressLine1", p."addressLine2",
+             p."councilTaxBand", p.tenure, p."serviceCharge", p."groundRent",
+             p."completionDate", p."completionYear", p."unitsAvailable",
+             p.lat, p.lng,
+             p.photos,
+             p.videos,
+             p.developer,
+             a.name AS "agencyName",
+             CASE WHEN jsonb_typeof(p.photos) = 'array' AND jsonb_array_length(p.photos) > 0
+                 THEN p.photos->>0 ELSE NULL END as thumbnail_url,
              ${tsRankClause} as search_rank,
              ${distanceClause} as distance_meters
       FROM properties.properties p
+      LEFT JOIN auth.agencies a ON a.id = p."agencyId"
       ${whereClause}
       ORDER BY ${orderClause}
       LIMIT $${paramIdx++} OFFSET $${paramIdx++}
@@ -352,6 +357,7 @@ export class PropertiesService {
       id: r.id,
       title: r.title ?? `${r.bedrooms} bed ${r.propertyType} in ${r.city}`,
       addressLine1: r.addressLine1,
+      addressLine2: r.addressLine2,
       listingType: r.listingType,
       propertyType: r.propertyType,
       bedrooms: r.bedrooms,
@@ -367,6 +373,15 @@ export class PropertiesService {
       media: (r.photos ?? []).map((url: string, i: number) => ({ url, isPrimary: i === 0 })),
       videos: Array.isArray(r.videos) ? r.videos : [],
       epcRating: r.epcRating,
+      councilTaxBand: r.councilTaxBand,
+      tenure: r.tenure,
+      serviceCharge: r.serviceCharge !== null && r.serviceCharge !== undefined ? Number(r.serviceCharge) : null,
+      groundRent: r.groundRent !== null && r.groundRent !== undefined ? Number(r.groundRent) : null,
+      developer: r.developer ?? r.agencyName,
+      agencyName: r.agencyName,
+      completionDate: r.completionDate,
+      completionYear: r.completionYear,
+      unitsAvailable: r.unitsAvailable,
       thumbnailUrl: r.thumbnail_url,
       latitude: r.lat !== null ? Number(r.lat) : null,
       longitude: r.lng !== null ? Number(r.lng) : null,
@@ -446,13 +461,21 @@ export class PropertiesService {
     // Public portal listings live in properties.properties (same table the
     // search endpoint reads), not the CRM staging entity.
     const rows = await this.dataSource.query(
-      `SELECT id, title, description, "addressLine1", city, postcode, country, "regionCode",
-              "listingType", "propertyType", status, bedrooms, bathrooms,
-               "floorAreaSqm", price, currency, "epcRating",
-               features, photos, videos, "floorPlans", lat, lng, "publishedAt", "viewCount",
-               "createdAt", "updatedAt", "agencyId", "agentId"
-       FROM properties.properties
-       WHERE id = $1 AND status = 'published'`,
+      `SELECT p.id, p.title, p.description, p."addressLine1", p."addressLine2", p.city, p.postcode,
+              p.country, p."regionCode", p."listingType", p."propertyType", p.status,
+              p.bedrooms, p.bathrooms, p."floorAreaSqm", p.price, p.currency,
+              p."epcRating", p."councilTaxBand", p.tenure, p."serviceCharge", p."groundRent",
+              p.features, p.photos, p.videos, p."floorPlans", p.documents,
+              p."virtualTourUrl", p."completionDate", p."completionYear", p."unitsAvailable", p.developer,
+              p.lat, p.lng, p."publishedAt", p."viewCount", p."createdAt", p."updatedAt",
+              p."agencyId", p."agentId",
+              a.name AS "agencyName",
+              u."firstName" AS "agentFirstName", u."lastName" AS "agentLastName",
+              u.phone AS "agentPhone", u.email AS "agentEmail"
+       FROM properties.properties p
+       LEFT JOIN auth.agencies a ON a.id = p."agencyId"
+       LEFT JOIN auth.users u ON u.id = p."agentId"
+       WHERE p.id = $1 AND p.status = 'published'`,
       [propertyId],
     );
 
@@ -460,12 +483,20 @@ export class PropertiesService {
 
     const r = rows[0];
     const photos: string[] = Array.isArray(r.photos) ? r.photos : [];
+    const agent = r.agentFirstName || r.agentLastName ? {
+      firstName: r.agentFirstName,
+      lastName: r.agentLastName,
+      phone: r.agentPhone,
+      email: r.agentEmail,
+      agencyName: r.agencyName,
+    } : null;
 
     const property = {
       id: r.id,
       title: r.title ?? `${r.bedrooms} bed ${r.propertyType} in ${r.city}`,
       description: r.description,
       addressLine1: r.addressLine1,
+      addressLine2: r.addressLine2,
       city: r.city,
       postcode: r.postcode,
       countryCode: r.country,
@@ -479,10 +510,23 @@ export class PropertiesService {
       price: Number(r.price),
       currency: r.currency,
       epcRating: r.epcRating,
+      councilTaxBand: r.councilTaxBand,
+      tenure: r.tenure,
+      serviceCharge: r.serviceCharge !== null && r.serviceCharge !== undefined ? Number(r.serviceCharge) : null,
+      groundRent: r.groundRent !== null && r.groundRent !== undefined ? Number(r.groundRent) : null,
       features: r.features ?? [],
       media: photos.map((url: string, i: number) => ({ url, isPrimary: i === 0 })),
       videos: Array.isArray(r.videos) ? r.videos : [],
       floorPlans: Array.isArray(r.floorPlans) ? r.floorPlans : [],
+      documents: Array.isArray(r.documents) ? r.documents : [],
+      hasVirtualTour: !!r.virtualTourUrl,
+      virtualTourUrl: r.virtualTourUrl,
+      agencyName: r.agencyName,
+      developer: r.developer ?? r.agencyName,
+      completionDate: r.completionDate,
+      completionYear: r.completionYear,
+      unitsAvailable: r.unitsAvailable,
+      agent,
       thumbnailUrl: photos[0] ?? null,
       latitude: r.lat !== null && r.lat !== undefined ? Number(r.lat) : null,
       longitude: r.lng !== null && r.lng !== undefined ? Number(r.lng) : null,

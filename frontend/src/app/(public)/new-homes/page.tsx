@@ -4,24 +4,56 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
-import { ArrowRight, Building, MapPin, Calendar } from 'lucide-react';
+import { ArrowRight, Building, MapPin, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { api } from '@/lib/api/index';
 import { EmptyState } from '@/components/ui/index';
 import { useSeo } from '@/lib/use-seo';
 
 function DevCard({ dev }: { dev: any }) {
-  const photo = dev.media?.[0]?.url;
+  const [photoIdx, setPhotoIdx] = useState(0);
+  const photos = dev.media?.filter((m: any) => m.type === 'photo' || !m.type) ?? [];
+  const primaryPhoto = photos.find((m: any) => m.isPrimary) ?? photos[0];
+  const currentPhoto = photos[photoIdx] ?? primaryPhoto;
+  
   return (
     <Link href={`/new-homes/${dev.id}`}
       className="card-hover group overflow-hidden flex flex-col">
-      <div className="relative aspect-[16/9] bg-slate-100 overflow-hidden">
-        {photo ? (
-          <Image src={photo} alt={dev.addressLine1 ?? 'Development'} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" unoptimized priority />
+      <div className="relative aspect-[16/9] bg-slate-100 overflow-hidden group/carousel">
+        {currentPhoto ? (
+          <Image src={currentPhoto.url} alt={dev.addressLine1 ?? 'Development'} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" unoptimized priority />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-slate-300">
             <Building className="w-16 h-16" />
           </div>
         )}
+        
+        {/* Carousel controls */}
+        {photos.length > 1 && (
+          <>
+            <button
+              onClick={(e) => { e.preventDefault(); setPhotoIdx(i => (i === 0 ? photos.length - 1 : i - 1)); }}
+              className="absolute top-1/2 left-2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity hover:bg-white text-slate-700"
+              aria-label="Previous image"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              onClick={(e) => { e.preventDefault(); setPhotoIdx(i => (i === photos.length - 1 ? 0 : i + 1)); }}
+              className="absolute top-1/2 right-2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity hover:bg-white text-slate-700"
+              aria-label="Next image"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+            
+            {/* Dots */}
+            <div className="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 px-4 z-10 pointer-events-none">
+              {photos.slice(0, 5).map((_: any, i: number) => (
+                <div key={i} className={`h-1.5 rounded-full transition-all shadow-sm ${i === (photoIdx % 5) ? 'w-4 bg-white' : 'w-1.5 bg-white/60'}`} />
+              ))}
+            </div>
+          </>
+        )}
+
         <div className="absolute top-3 left-3 flex gap-2">
           <span className="badge badge-navy">New Build</span>
           {dev.completionDate && (

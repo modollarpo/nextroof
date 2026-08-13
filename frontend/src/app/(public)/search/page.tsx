@@ -67,6 +67,10 @@ function countFilters(f: SF) {
   return n;
 }
 
+import dynamic from 'next/dynamic';
+
+const PropertyMap = dynamic(() => import('@/components/search/PropertyMap'), { ssr: false });
+
 function SearchPageInner() {
   const sp = useSearchParams();
   const router = useRouter();
@@ -140,7 +144,7 @@ function SearchPageInner() {
   const active  = countFilters(filters);
 
   return (
-    <div className="min-h-screen bg-[rgb(var(--surface-subtle))]">
+    <div className="min-h-screen bg-[rgb(var(--surface-subtle))] flex flex-col">
       {/* Sticky header */}
       <div className="sticky top-16 sm:top-20 z-30 bg-white border-b border-slate-200 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
@@ -184,52 +188,47 @@ function SearchPageInner() {
         )}
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex gap-6">
-        <aside className="hidden lg:block w-64 flex-shrink-0">
-          <div className="sticky top-[160px]">
-            <FilterPanel filters={filters} onChange={upd} onReset={reset} activeCount={active} />
-          </div>
-        </aside>
-
-        <main className="flex-1 min-w-0">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm text-slate-600">
-              {isLoading
-                ? <span className="flex items-center gap-2"><Spinner size="sm" /> Searching…</span>
-                : <><span className="font-semibold text-slate-900">{total.toLocaleString()}</span> properties{isFetching && !isLoading && <span className="text-slate-400 ml-1">(updating…)</span>}</>
-              }
-            </p>
-            <select value={filters.sortBy} onChange={e => upd({ sortBy: e.target.value })}
-              className="sm:hidden text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-600">
-              {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-            </select>
-          </div>
-
-          {viewMode === 'map' ? (
-            <div className="w-full h-[600px] rounded-2xl bg-slate-100 border border-slate-200 flex flex-col items-center justify-center">
-              <Map className="w-12 h-12 text-slate-300 mb-3" />
-              <p className="text-sm font-medium text-slate-500">Map view</p>
-              <p className="text-xs text-slate-400 mt-1">Set NEXT_PUBLIC_MAPS_API_KEY to enable</p>
-              {results.length > 0 && <p className="text-xs text-[rgb(var(--nr-teal))] mt-2">{results.length} results available</p>}
+      {viewMode === 'map' ? (
+        <div className="flex-1 w-full relative" style={{ minHeight: 'calc(100vh - 140px)' }}>
+          <PropertyMap properties={results} />
+        </div>
+      ) : (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex gap-6 w-full">
+          <aside className="hidden lg:block w-64 flex-shrink-0">
+            <div className="sticky top-[160px]">
+              <FilterPanel filters={filters} onChange={upd} onReset={reset} activeCount={active} />
             </div>
-          ) : (
-            <>
-              <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 ${isFetching && !isLoading ? 'opacity-70' : ''}`}>
+          </aside>
+
+          <main className="flex-1 min-w-0">
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm text-slate-600">
                 {isLoading
-                  ? Array.from({ length: 12 }).map((_, i) => <SkeletonCard key={i} />)
-                  : results.length === 0
-                  ? <div className="col-span-full"><EmptyState icon={<Search className="w-7 h-7" />} title="No properties found" description="Try broadening your search or removing filters" action={{ label: 'Clear filters', onClick: reset }} /></div>
-                  : results.map((p: any) => <PropertyCard key={p.id} property={p} />)
+                  ? <span className="flex items-center gap-2"><Spinner size="sm" /> Searching…</span>
+                  : <><span className="font-semibold text-slate-900">{total.toLocaleString()}</span> properties{isFetching && !isLoading && <span className="text-slate-400 ml-1">(updating…)</span>}</>
                 }
-              </div>
-              {total > 12 && !isLoading && (
-                <Pagination page={filters.page} total={total} limit={12}
-                  onPageChange={page => { upd({ page }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
-              )}
-            </>
-          )}
-        </main>
-      </div>
+              </p>
+              <select value={filters.sortBy} onChange={e => upd({ sortBy: e.target.value })}
+                className="sm:hidden text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-600">
+                {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+
+            <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 ${isFetching && !isLoading ? 'opacity-70' : ''}`}>
+              {isLoading
+                ? Array.from({ length: 12 }).map((_, i) => <SkeletonCard key={i} />)
+                : results.length === 0
+                ? <div className="col-span-full"><EmptyState icon={<Search className="w-7 h-7" />} title="No properties found" description="Try broadening your search or removing filters" action={{ label: 'Clear filters', onClick: reset }} /></div>
+                : results.map((p: any) => <PropertyCard key={p.id} property={p} />)
+              }
+            </div>
+            {total > 12 && !isLoading && (
+              <Pagination page={filters.page} total={total} limit={12}
+                onPageChange={page => { upd({ page }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+            )}
+          </main>
+        </div>
+      )}
 
       {/* Mobile filter drawer */}
       {drawerOpen && (

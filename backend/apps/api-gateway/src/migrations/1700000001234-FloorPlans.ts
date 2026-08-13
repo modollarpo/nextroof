@@ -7,7 +7,7 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  * [{ url: 'https://.../plan.png', title: 'Ground Floor' }].
  */
 export class PropertyFloorPlans1700000001234 implements MigrationInterface {
-  name = 'PropertyFloorPlans1700001234';
+  name = 'PropertyFloorPlans1700000001234';
 
   public async up(qr: QueryRunner): Promise<void> {
     await qr.query(`

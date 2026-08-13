@@ -153,6 +153,20 @@ async function seed() {
     ADD COLUMN IF NOT EXISTS "floorPlans" jsonb NOT NULL DEFAULT '[]'::jsonb;
   `).catch(() => {});
 
+  // Ensure the public portal table carries the property-detail columns
+  // (tenure, service charges, documents, completion info) — idempotent.
+  await qr.query(`
+    ALTER TABLE properties.properties
+    ADD COLUMN IF NOT EXISTS "tenure"         TEXT,
+    ADD COLUMN IF NOT EXISTS "serviceCharge"  NUMERIC(12,2),
+    ADD COLUMN IF NOT EXISTS "groundRent"     NUMERIC(12,2),
+    ADD COLUMN IF NOT EXISTS "documents"      jsonb NOT NULL DEFAULT '[]'::jsonb,
+    ADD COLUMN IF NOT EXISTS "completionDate" TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS "completionYear" SMALLINT,
+    ADD COLUMN IF NOT EXISTS "unitsAvailable" SMALLINT,
+    ADD COLUMN IF NOT EXISTS "developer"      TEXT;
+  `).catch(() => {});
+
   try {
     if (!FORCE_SEED) {
       const existing = await qr.query('SELECT id FROM crm.properties LIMIT 1');
@@ -184,27 +198,27 @@ async function seed() {
 
     // ── 2. USERS ────────────────────────────────────────────
     console.log('▸ Seeding users...');
-    const users: Array<{ id: string; email: string; role: string; first: string; last: string; regionCode: string }> = [
-      { id: uuid(), email: 'admin@nextroof.co.uk', role: 'admin', first: 'Sarah', last: 'Chen', regionCode: 'GB' },
-      { id: uuid(), email: 'agent.tom@nextroof.co.uk', role: 'agent', first: 'Tom', last: 'Richards', regionCode: 'GB' },
-      { id: uuid(), email: 'agent.amara@nextroof.co.uk', role: 'agent', first: 'Amara', last: 'Okafor', regionCode: 'NG' },
-      { id: uuid(), email: 'landlord.james@demo.com', role: 'landlord', first: 'James', last: 'Whitfield', regionCode: 'GB' },
-      { id: uuid(), email: 'landlord.fatima@demo.com', role: 'landlord', first: 'Fatima', last: 'Al-Hassan', regionCode: 'GB' },
-      { id: uuid(), email: 'tenant.mike@demo.com', role: 'tenant', first: 'Mike', last: 'Johnson', regionCode: 'GB' },
-      { id: uuid(), email: 'tenant.aisha@demo.com', role: 'tenant', first: 'Aisha', last: 'Bello', regionCode: 'NG' },
-      { id: uuid(), email: 'tenant.emma@demo.com', role: 'tenant', first: 'Emma', last: 'Williams', regionCode: 'GB' },
-      { id: uuid(), email: 'tenant.david@demo.com', role: 'tenant', first: 'David', last: 'Martinez', regionCode: 'US' },
-      { id: uuid(), email: 'contractor.steve@demo.com', role: 'contractor', first: 'Steve', last: 'Mitchell', regionCode: 'GB' },
-      { id: uuid(), email: 'contractor.maria@demo.com', role: 'contractor', first: 'Maria', last: 'Garcia', regionCode: 'GB' },
-      { id: uuid(), email: 'contractor.seun@demo.com', role: 'contractor', first: 'Seun', last: 'Balogun', regionCode: 'NG' },
+    const users: Array<{ id: string; email: string; role: string; first: string; last: string; regionCode: string; phone?: string }> = [
+      { id: uuid(), email: 'admin@nextroof.co.uk', role: 'admin', first: 'Sarah', last: 'Chen', regionCode: 'GB', phone: '+442071234500' },
+      { id: uuid(), email: 'agent.tom@nextroof.co.uk', role: 'agent', first: 'Tom', last: 'Richards', regionCode: 'GB', phone: '+442071234501' },
+      { id: uuid(), email: 'agent.amara@nextroof.co.uk', role: 'agent', first: 'Amara', last: 'Okafor', regionCode: 'NG', phone: '+2348011112222' },
+      { id: uuid(), email: 'landlord.james@demo.com', role: 'landlord', first: 'James', last: 'Whitfield', regionCode: 'GB', phone: '+442071234502' },
+      { id: uuid(), email: 'landlord.fatima@demo.com', role: 'landlord', first: 'Fatima', last: 'Al-Hassan', regionCode: 'GB', phone: '+442071234503' },
+      { id: uuid(), email: 'tenant.mike@demo.com', role: 'tenant', first: 'Mike', last: 'Johnson', regionCode: 'GB', phone: '+447700100001' },
+      { id: uuid(), email: 'tenant.aisha@demo.com', role: 'tenant', first: 'Aisha', last: 'Bello', regionCode: 'NG', phone: '+2348012345678' },
+      { id: uuid(), email: 'tenant.emma@demo.com', role: 'tenant', first: 'Emma', last: 'Williams', regionCode: 'GB', phone: '+447700100003' },
+      { id: uuid(), email: 'tenant.david@demo.com', role: 'tenant', first: 'David', last: 'Martinez', regionCode: 'US', phone: '+12125551234' },
+      { id: uuid(), email: 'contractor.steve@demo.com', role: 'contractor', first: 'Steve', last: 'Mitchell', regionCode: 'GB', phone: '+447700200001' },
+      { id: uuid(), email: 'contractor.maria@demo.com', role: 'contractor', first: 'Maria', last: 'Garcia', regionCode: 'GB', phone: '+447700200002' },
+      { id: uuid(), email: 'contractor.seun@demo.com', role: 'contractor', first: 'Seun', last: 'Balogun', regionCode: 'NG', phone: '+2348023456789' },
     ];
 
     for (const u of users) {
       await qr.query(
-        `INSERT INTO auth.users (id, "agencyId", email, "passwordHash", role, "firstName", "lastName", status, "isActive", "regionCode", "createdAt", "updatedAt")
-         VALUES ($1, $2, $3, 'demo_hash', $4, $5, $6, 'active', true, $7, NOW(), NOW())
+        `INSERT INTO auth.users (id, "agencyId", email, "passwordHash", role, "firstName", "lastName", phone, status, "isActive", "regionCode", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, 'demo_hash', $4, $5, $6, $7, 'active', true, $8, NOW(), NOW())
          ON CONFLICT (email) DO NOTHING`,
-        [u.id, agencyId, u.email, u.role, u.first, u.last, u.regionCode],
+        [u.id, agencyId, u.email, u.role, u.first, u.last, u.phone || null, u.regionCode],
       );
     }
     console.log(`  ✓ ${users.length} users`);
@@ -229,23 +243,33 @@ async function seed() {
         id: uuid(), agentId: agentTom, landlordId: landlordJames,
         externalRef: 'NR-UK-001', listingType: 'rent', propertyType: 'apartment',
         bedrooms: 2, bathrooms: 2, price: 2400, currency: 'GBP',
-        addressLine1: '1 Canada Square, Canary Wharf', city: 'London', postcode: 'E14 5AB',
+        addressLine1: '1 Canada Square, Canary Wharf', addressLine2: 'North Colonnade', city: 'London', postcode: 'E14 5AB',
         countryCode: 'GB', regionCode: 'GB', sqm: 78, yearBuilt: 2018, epcRating: 'B',
+        councilTaxBand: 'F', tenure: 'Leasehold', serviceCharge: 4200, groundRent: 350,
         features: ['concierge', 'gym', 'river views', 'underfloor heating'],
         description: 'Stunning 2-bed apartment with panoramic Thames views, resident gym, and 24/7 concierge. Minutes from Canary Wharf Elizabeth line station.',
         status: 'live', publishedAt: pastDate(30), viewCount: 342,
         videos: [SAMPLE_VIDEOS[0]],
+        virtualTourUrl: 'https://www.kuula.co/share/NRUK001',
+        documents: [
+          { id: uuid(), name: 'EPC Certificate', url: 'https://storage.nextroof.co.uk/docs/NR-UK-001-epc.pdf' },
+          { id: uuid(), name: 'Leasehold Pack', url: 'https://storage.nextroof.co.uk/docs/NR-UK-001-lease.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [-0.0196, 51.5054] },
       },
       {
         id: uuid(), agentId: agentTom, landlordId: landlordFatima,
         externalRef: 'NR-UK-002', listingType: 'rent', propertyType: 'apartment',
         bedrooms: 1, bathrooms: 1, price: 1650, currency: 'GBP',
-        addressLine1: '45 Shoreditch High Street', city: 'London', postcode: 'E1 6JE',
+        addressLine1: '45 Shoreditch High Street', addressLine2: 'Flat 12', city: 'London', postcode: 'E1 6JE',
         countryCode: 'GB', regionCode: 'GB', sqm: 52, yearBuilt: 2020, epcRating: 'A',
+        councilTaxBand: 'E', tenure: 'Leasehold', serviceCharge: 1800, groundRent: 250,
         features: ['smart home', 'balcony', 'bike storage', 'co-working space'],
         description: 'Stylish 1-bed in the heart of Shoreditch. Floor-to-ceiling windows, private balcony overlooking the city, and access to rooftop co-working.',
         status: 'live', publishedAt: pastDate(14), viewCount: 187,
+        documents: [
+          { id: uuid(), name: 'EPC Certificate', url: 'https://storage.nextroof.co.uk/docs/NR-UK-002-epc.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [-0.0760, 51.5256] },
       },
       {
@@ -254,9 +278,14 @@ async function seed() {
         bedrooms: 4, bathrooms: 3, price: 3200, currency: 'GBP',
         addressLine1: '28 Kew Gardens Road', city: 'Richmond', postcode: 'TW9 3AH',
         countryCode: 'GB', regionCode: 'GB', sqm: 165, yearBuilt: 1935, epcRating: 'C',
+        councilTaxBand: 'G', tenure: 'Freehold',
         features: ['garden', 'garage', 'period features', 'off-street parking'],
         description: 'Beautiful Edwardian family home with mature rear garden, original fireplaces, and double garage. Walking distance to Kew Gardens station.',
         status: 'live', publishedAt: pastDate(7), viewCount: 98,
+        documents: [
+          { id: uuid(), name: 'EPC Certificate', url: 'https://storage.nextroof.co.uk/docs/NR-UK-003-epc.pdf' },
+          { id: uuid(), name: 'Freehold Title Deeds', url: 'https://storage.nextroof.co.uk/docs/NR-UK-003-title.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [-0.2905, 51.4774] },
       },
       // UK — For Sale
@@ -264,12 +293,19 @@ async function seed() {
         id: uuid(), agentId: agentTom, landlordId: landlordFatima,
         externalRef: 'NR-UK-004', listingType: 'sale', propertyType: 'penthouse',
         bedrooms: 3, bathrooms: 3, price: 1250000, currency: 'GBP',
-        addressLine1: 'One Park Drive, Canary Wharf', city: 'London', postcode: 'E14 9GG',
+        addressLine1: 'One Park Drive, Canary Wharf', addressLine2: 'Apartment 45', city: 'London', postcode: 'E14 9GG',
         countryCode: 'GB', regionCode: 'GB', sqm: 135, yearBuilt: 2021, epcRating: 'A',
+        councilTaxBand: 'H', tenure: 'Leasehold', serviceCharge: 9800, groundRent: 950,
         features: ['panoramic views', 'smart home', 'private terrace', 'concierge', 'pool'],
         description: 'Exceptional penthouse in the iconic One Park Drive. 270-degree views across London, private terrace, and access to residents pool and cinema.',
         status: 'live', publishedAt: pastDate(21), viewCount: 567,
         videos: [SAMPLE_VIDEOS[1], SAMPLE_VIDEOS[2]],
+        virtualTourUrl: 'https://www.kuula.co/share/NRUK004',
+        documents: [
+          { id: uuid(), name: 'EPC Certificate', url: 'https://storage.nextroof.co.uk/docs/NR-UK-004-epc.pdf' },
+          { id: uuid(), name: 'Leasehold Pack', url: 'https://storage.nextroof.co.uk/docs/NR-UK-004-lease.pdf' },
+          { id: uuid(), name: 'Marketing Brochure', url: 'https://storage.nextroof.co.uk/docs/NR-UK-004-brochure.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [-0.0183, 51.5025] },
       },
       {
@@ -278,9 +314,14 @@ async function seed() {
         bedrooms: 3, bathrooms: 2, price: 585000, currency: 'GBP',
         addressLine1: '14 Columbia Road', city: 'London', postcode: 'E2 7RG',
         countryCode: 'GB', regionCode: 'GB', sqm: 105, yearBuilt: 1890, epcRating: 'D',
+        councilTaxBand: 'E', tenure: 'Freehold',
         features: ['period features', 'garden', 'loft conversion', 'sash windows'],
         description: 'Charming Victorian terraced house on Columbia Road. Original features throughout, south-facing garden, and moments from the famous flower market.',
         status: 'live', publishedAt: pastDate(45), viewCount: 234,
+        documents: [
+          { id: uuid(), name: 'EPC Certificate', url: 'https://storage.nextroof.co.uk/docs/NR-UK-005-epc.pdf' },
+          { id: uuid(), name: 'Freehold Title Deeds', url: 'https://storage.nextroof.co.uk/docs/NR-UK-005-title.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [-0.0580, 51.5268] },
       },
       // Nigeria — For Rent
@@ -288,11 +329,14 @@ async function seed() {
         id: uuid(), agentId: agentAmara, landlordId: landlordFatima,
         externalRef: 'NR-NG-001', listingType: 'rent', propertyType: 'apartment',
         bedrooms: 3, bathrooms: 3, price: 4500000, currency: 'NGN',
-        addressLine1: '15 Admiralty Way, Lekki Phase 1', city: 'Lagos', postcode: '106101',
+        addressLine1: '15 Admiralty Way, Lekki Phase 1', addressLine2: 'The Haven Estate', city: 'Lagos', postcode: '106101',
         countryCode: 'NG', regionCode: 'NG', sqm: 180, yearBuilt: 2022, epcRating: 'B',
         features: ['serviced', 'generator', 'swimming pool', '24hr security', 'parking'],
         description: 'Luxurious 3-bed serviced apartment in Lekki. Full backup generator, Olympic-size pool, and round-the-clock security. Close to Palms Shopping Centre.',
         status: 'live', publishedAt: pastDate(10), viewCount: 445,
+        documents: [
+          { id: uuid(), name: 'Tenancy Information Pack', url: 'https://storage.nextroof.co.uk/docs/NR-NG-001-pack.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [3.4670, 6.4315] },
       },
       {
@@ -305,6 +349,10 @@ async function seed() {
         description: 'Prestigious 5-bed detached home on Banana Island. Smart home automation, private cinema, infinity pool, and dedicated staff quarters.',
         status: 'live', publishedAt: pastDate(3), viewCount: 892,
         videos: [SAMPLE_VIDEOS[3]],
+        virtualTourUrl: 'https://www.kuula.co/share/NRNG002',
+        documents: [
+          { id: uuid(), name: 'Certificate of Occupancy', url: 'https://storage.nextroof.co.uk/docs/NR-NG-002-c-of-o.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [3.4700, 6.4280] },
       },
       // US — For Rent
@@ -312,11 +360,14 @@ async function seed() {
         id: uuid(), agentId: agentTom, landlordId: landlordFatima,
         externalRef: 'NR-US-001', listingType: 'rent', propertyType: 'apartment',
         bedrooms: 2, bathrooms: 2, price: 4200, currency: 'USD',
-        addressLine1: '200 Water Street, DUMBO', city: 'New York', postcode: '11201',
+        addressLine1: '200 Water Street, DUMBO', addressLine2: 'Unit 12B', city: 'New York', postcode: '11201',
         countryCode: 'US', regionCode: 'US', sqm: 95, yearBuilt: 2019, epcRating: 'A',
         features: ['rooftop', 'doorman', 'gym', 'bike room', 'harbour views'],
         description: 'Sleek 2-bed in converted DUMBO warehouse. Exposed brick, harbour views, and full-service amenities including rooftop lounge.',
         status: 'live', publishedAt: pastDate(5), viewCount: 321,
+        documents: [
+          { id: uuid(), name: 'Building Lease Summary', url: 'https://storage.nextroof.co.uk/docs/NR-US-001-lease.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [-73.9880, 40.7033] },
       },
       // UK — Draft / Coming Soon
@@ -324,8 +375,9 @@ async function seed() {
         id: uuid(), agentId: agentTom, landlordId: landlordJames,
         externalRef: 'NR-UK-006', listingType: 'rent', propertyType: 'studio',
         bedrooms: 1, bathrooms: 1, price: 1100, currency: 'GBP',
-        addressLine1: '9 Highgate High Street', city: 'London', postcode: 'N6 5JT',
+        addressLine1: '9 Highgate High Street', addressLine2: 'Flat 3', city: 'London', postcode: 'N6 5JT',
         countryCode: 'GB', regionCode: 'GB', sqm: 35, yearBuilt: 2015, epcRating: 'B',
+        councilTaxBand: 'B', tenure: 'Leasehold', serviceCharge: 900, groundRent: 150,
         features: ['furnished', 'bills included', 'close to tube'],
         description: 'Compact studio perfect for young professionals. Furnished, bills included, and 2 minutes from Archway tube.',
         status: 'draft', viewCount: 0,
@@ -336,11 +388,15 @@ async function seed() {
         id: uuid(), agentId: agentAmara, landlordId: landlordFatima,
         externalRef: 'NR-UK-007', listingType: 'rent', propertyType: 'apartment',
         bedrooms: 2, bathrooms: 1, price: 1850, currency: 'GBP',
-        addressLine1: '33 Battersea Power Station', city: 'London', postcode: 'SW11 8BZ',
+        addressLine1: '33 Battersea Power Station', addressLine2: 'Battersea Roof Gardens', city: 'London', postcode: 'SW11 8BZ',
         countryCode: 'GB', regionCode: 'GB', sqm: 72, yearBuilt: 2022, epcRating: 'A',
+        councilTaxBand: 'E', tenure: 'Leasehold', serviceCharge: 3600, groundRent: 400,
         features: ['concierge', 'gym', 'riverside walk', 'apple store nearby'],
         description: 'Modern 2-bed in the iconic Battersea Power Station development. riverside living with world-class amenities on your doorstep.',
         status: 'let', publishedAt: pastDate(60), viewCount: 1200,
+        documents: [
+          { id: uuid(), name: 'EPC Certificate', url: 'https://storage.nextroof.co.uk/docs/NR-UK-007-epc.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [-0.1445, 51.4819] },
       },
       // UK — Sold
@@ -350,6 +406,7 @@ async function seed() {
         bedrooms: 2, bathrooms: 1, price: 425000, currency: 'GBP',
         addressLine1: '8 Bellenden Road', city: 'London', postcode: 'SE15 4QN',
         countryCode: 'GB', regionCode: 'GB', sqm: 75, yearBuilt: 1895, epcRating: 'D',
+        councilTaxBand: 'D', tenure: 'Freehold',
         features: ['period features', 'garden', 'open plan kitchen'],
         description: 'Characterful 2-bed Victorian terrace on sought-after Bellenden Road. Open-plan kitchen/diner and walled rear garden.',
         status: 'sold', publishedAt: pastDate(90), viewCount: 678,
@@ -360,12 +417,17 @@ async function seed() {
         id: uuid(), agentId: agentTom, landlordId: landlordJames,
         externalRef: 'NR-UK-009', listingType: 'new_build', propertyType: 'apartment',
         bedrooms: 2, bathrooms: 2, price: 725000, currency: 'GBP',
-        addressLine1: 'Riverlight, Nine Elms Lane', city: 'London', postcode: 'SW8 5DE',
+        addressLine1: 'Riverlight, Nine Elms Lane', addressLine2: 'Phase 2, Plot 21', city: 'London', postcode: 'SW8 5DE',
         countryCode: 'GB', regionCode: 'GB', sqm: 89, yearBuilt: 2025, epcRating: 'B',
+        councilTaxBand: 'E', tenure: 'Leasehold', serviceCharge: 3200, groundRent: 500,
         features: ['warranty', 'gym', 'concierge', 'riverside'],
         description: 'Brand new 2-bed at Riverlight Nine Elms. 10-year build warranty, residents gym, concierge, and direct Thames riverside access.',
         status: 'live', publishedAt: pastDate(8), viewCount: 152,
         videos: [SAMPLE_VIDEOS[0]],
+        developer: 'St James', completionDate: futureDate(180), completionYear: 2025, unitsAvailable: 12,
+        documents: [
+          { id: uuid(), name: 'Buying Guide & Warranty', url: 'https://storage.nextroof.co.uk/docs/NR-UK-009-guide.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [-0.1456, 51.4845] },
       },
       {
@@ -374,20 +436,29 @@ async function seed() {
         bedrooms: 3, bathrooms: 2, price: 480000, currency: 'GBP',
         addressLine1: 'Plot 14, Barking Riverside', city: 'Barking', postcode: 'IG11 0EU',
         countryCode: 'GB', regionCode: 'GB', sqm: 118, yearBuilt: 2025, epcRating: 'A',
+        councilTaxBand: 'D', tenure: 'Freehold',
         features: ['warranty', 'open plan', 'garden', 'car charging point'],
         description: 'Three-bedroom house at Barking Riverside regeneration. Heat pump heating, solar panels, EV charging, and 10-year warranty.',
         status: 'live', publishedAt: pastDate(4), viewCount: 76,
+        developer: 'Barking Riverside Ltd', completionDate: futureDate(120), completionYear: 2025, unitsAvailable: 8,
+        documents: [
+          { id: uuid(), name: 'Buying Guide & Warranty', url: 'https://storage.nextroof.co.uk/docs/NR-UK-010-guide.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [0.1130, 51.5170] },
       },
       {
         id: uuid(), agentId: agentAmara, landlordId: landlordJames,
         externalRef: 'NR-NG-003', listingType: 'new_build', propertyType: 'penthouse',
         bedrooms: 4, bathrooms: 4, price: 185000000, currency: 'NGN',
-        addressLine1: 'Eko Pearl Towers, Lekki', city: 'Lagos', postcode: '105102',
+        addressLine1: 'Eko Pearl Towers, Lekki', addressLine2: 'Tower B, Floor 38', city: 'Lagos', postcode: '105102',
         countryCode: 'NG', regionCode: 'NG', sqm: 320, yearBuilt: 2026, epcRating: 'A',
         features: ['warranty', 'smart home', 'private lift', 'bay views', '24hr security'],
         description: 'Off-plan 4-bed penthouse in Eko Pearl Towers, Africa\'s tallest building. Private lift, smart home, and panoramic Lagos Bay views.',
         status: 'live', publishedAt: pastDate(2), viewCount: 403,
+        developer: 'Eko Pearl Developments', completionDate: futureDate(365), completionYear: 2026, unitsAvailable: 6,
+        documents: [
+          { id: uuid(), name: 'Off-Plan Purchase Guide', url: 'https://storage.nextroof.co.uk/docs/NR-NG-003-guide.pdf' },
+        ],
         geoPoint: { type: 'Point', coordinates: [3.4520, 6.4380] },
       },
     ];
@@ -396,19 +467,19 @@ async function seed() {
       await qr.query(
         `INSERT INTO crm.properties (
           id, "agencyId", "agentId", "landlordId", "externalRef", "listingType", "propertyType",
-          bedrooms, bathrooms, price, currency, "addressLine1", city, postcode, "countryCode", "regionCode",
+          bedrooms, bathrooms, price, currency, "addressLine1", "addressLine2", city, postcode, "countryCode", "regionCode",
           sqm, "yearBuilt", "epcRating", features, description, status, "publishedAt", "viewCount",
           "geoPoint", "createdAt", "updatedAt"
         ) VALUES (
           $1, $2, $3, $4, $5, $6, $7,
-          $8, $9, $10, $11, $12, $13, $14, $15, $16,
-          $17, $18, $19, $20, $21, $22, $23, $24,
-          ST_SetSRID(ST_MakePoint($25, $26), 4326)::geometry,
+          $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+          $18, $19, $20, $21, $22, $23, $24, $25,
+          ST_SetSRID(ST_MakePoint($26, $27), 4326)::geometry,
           NOW(), NOW()
         )`,
         [
           p.id, agencyId, p.agentId, p.landlordId, p.externalRef, p.listingType, p.propertyType,
-          p.bedrooms, p.bathrooms, p.price, p.currency, p.addressLine1, p.city, p.postcode, p.countryCode, p.regionCode,
+          p.bedrooms, p.bathrooms, p.price, p.currency, p.addressLine1, p.addressLine2 || null, p.city, p.postcode, p.countryCode, p.regionCode,
           p.sqm, p.yearBuilt, p.epcRating, p.features, p.description, p.status, p.publishedAt || null, p.viewCount,
           p.geoPoint.coordinates[0], p.geoPoint.coordinates[1],
         ],
@@ -450,22 +521,42 @@ async function seed() {
       await qr.query(
         `INSERT INTO properties.properties (
           id, "agencyId", "agentId", "listingType", "propertyType", status,
-          title, description, "addressLine1", city, postcode, country, "regionCode",
-          lat, lng, bedrooms, bathrooms, "floorAreaSqm", price, currency, "epcRating",
-          features, photos, videos, "floorPlans", "publishedAt", "viewCount", "createdAt", "updatedAt"
-        ) VALUES ($1, $2, $3, $4, $5, 'published', $6, $7, $8, $9, $10, $11, $12,
-                  $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, NOW(), NOW())
+          title, description, "addressLine1", "addressLine2", city, postcode, country, "regionCode",
+          lat, lng, bedrooms, bathrooms, "floorAreaSqm", price, currency, "epcRating", "councilTaxBand",
+          tenure, "serviceCharge", "groundRent",
+          features, photos, videos, "floorPlans", documents, "virtualTourUrl",
+          "completionDate", "completionYear", "unitsAvailable", developer,
+          "publishedAt", "viewCount", "createdAt", "updatedAt"
+        ) VALUES ($1, $2, $3, $4, $5, 'published', $6, $7, $8, $9, $10, $11, $12, $13,
+                  $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25,
+                  $26, $27, $28, $29, $30, $31, $32, $33, $34, $35,
+                  $36, $37, NOW(), NOW())
         ON CONFLICT (id) DO UPDATE SET
           status = 'published',
           videos = EXCLUDED.videos,
           "floorPlans" = EXCLUDED."floorPlans",
+          "addressLine2" = EXCLUDED."addressLine2",
+          "councilTaxBand" = EXCLUDED."councilTaxBand",
+          tenure = EXCLUDED.tenure,
+          "serviceCharge" = EXCLUDED."serviceCharge",
+          "groundRent" = EXCLUDED."groundRent",
+          documents = EXCLUDED.documents,
+          "virtualTourUrl" = EXCLUDED."virtualTourUrl",
+          "completionDate" = EXCLUDED."completionDate",
+          "completionYear" = EXCLUDED."completionYear",
+          "unitsAvailable" = EXCLUDED."unitsAvailable",
+          developer = EXCLUDED.developer,
           "updatedAt" = NOW()`,
         [
           p.id, agencyId, p.agentId, portalListingType, p.propertyType,
           `${p.bedrooms} bed ${p.propertyType} for ${portalListingType === 'rental' ? 'rent' : 'sale'} in ${p.city}`,
-          p.description, p.addressLine1, p.city, p.postcode, p.countryCode, p.regionCode,
-          lat, lng, p.bedrooms, p.bathrooms, p.sqm, p.price, p.currency, p.epcRating,
-          p.features, JSON.stringify(images), JSON.stringify(p.videos ?? []), JSON.stringify(floorPlans), p.publishedAt || null, p.viewCount,
+          p.description, p.addressLine1, p.addressLine2 || null, p.city, p.postcode, p.countryCode, p.regionCode,
+          lat, lng, p.bedrooms, p.bathrooms, p.sqm, p.price, p.currency, p.epcRating, p.councilTaxBand || null,
+          p.tenure || null, p.serviceCharge ?? null, p.groundRent ?? null,
+          p.features, JSON.stringify(images), JSON.stringify(p.videos ?? []), JSON.stringify(floorPlans),
+          JSON.stringify(p.documents ?? []), p.virtualTourUrl || null,
+          p.completionDate || null, p.completionYear ?? null, p.unitsAvailable ?? null, p.developer || null,
+          p.publishedAt || null, p.viewCount,
         ],
       );
       portalCount++;

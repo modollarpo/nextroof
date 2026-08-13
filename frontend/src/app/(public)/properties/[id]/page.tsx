@@ -26,6 +26,9 @@ import { useAuthStore } from '@/stores/auth.store';
 import { SITE_URL } from '@/lib/config';
 import { toast } from 'react-hot-toast';
 import { useSeo } from '@/lib/use-seo';
+import dynamic from 'next/dynamic';
+
+const SinglePropertyMap = dynamic(() => import('@/components/property/SinglePropertyMap'), { ssr: false });
 
 // ── Confetti burst ─────────────────────────────────────────────
 function ConfettiBurst() {
@@ -612,7 +615,7 @@ export default function PublicPropertyDetailPage() {
   ];
 
   return (
-    <div className="pt-16 bg-[rgb(var(--surface-subtle))]">
+    <div className="pb-32 bg-[rgb(var(--surface-subtle))]">
       {/* Structured Data */}
       <PropertyStructuredData property={{
         id: p.id, title: p.addressLine1 ?? `${p.bedrooms}bed ${p.propertyType} in ${p.city}`,
@@ -630,9 +633,90 @@ export default function PublicPropertyDetailPage() {
         { name: p.addressLine1 ?? 'Property', url: `${SITE_URL}/properties/${p.id}` },
       ]} />
 
-      {/* Breadcrumb */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
-        <nav className="flex items-center gap-2 text-sm text-slate-500" aria-label="Breadcrumb">
+      {/* ── Hero Section: Gallery + Navy Info Block (shared positioning context for floating sidebar) ── */}
+      <div className="relative">
+
+        {/* Full-bleed gallery */}
+        <HeroGallery
+          photos={photos}
+          videos={p.videos ?? []}
+          floorPlans={p.floorPlans ?? []}
+          title={p.addressLine1}
+          subtitle={`${p.city}, ${p.postcode}`}
+          badges={
+            <>
+              <span className={`badge ${p.status === 'published' ? 'badge-green' : 'badge-slate'} capitalize`}>{p.status}</span>
+              <span className="badge badge-navy capitalize">{p.listingType}</span>
+              {p.hasVirtualTour && <Link href={`/properties/${id}/tour`} className="badge badge-blue gap-1"><Eye className="w-3 h-3" />Virtual Tour</Link>}
+            </>
+          }
+        />
+
+        {/* ── Dark Navy Info Block ── */}
+        <div className="bg-[rgb(var(--nr-navy))] text-white py-6 sm:py-8 lg:pb-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 lg:gap-12">
+              <div className="lg:col-span-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                <div>
+                  <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-2 text-balance">{p.addressLine1}</h1>
+                  <p className="text-white/70 text-lg flex items-center gap-2">
+                    <MapPin className="w-5 h-5 text-teal-400" />
+                    {p.addressLine2 ? `${p.addressLine2}, ` : ''}{p.city} {p.postcode}
+                  </p>
+                </div>
+                <div className="text-left sm:text-right shrink-0">
+                  <div className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white tabular-nums">
+                    {p.currency} {price.toLocaleString()}
+                  </div>
+                  {isRental && <div className="text-white/70 text-base font-medium mt-1">per month</div>}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ── Desktop Floating Sidebar — overlaps bottom of gallery into navy block ── */}
+        <div className="hidden lg:block absolute bottom-0 right-8 w-[380px] z-30 translate-y-1/4">
+          <div className="card p-6 shadow-2xl border-0 bg-white rounded-2xl">
+            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Contact the agent</p>
+            <div className="flex items-center gap-4 mb-5">
+              <div className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0 text-xl shadow-inner"
+                style={{ background: 'linear-gradient(135deg, #0F2942, #0E7490)' }}>
+                {p.agent ? `${p.agent.firstName?.[0] ?? ''}${p.agent.lastName?.[0] ?? ''}`.toUpperCase() : 'NR'}
+              </div>
+              <div className="min-w-0">
+                <p className="text-base font-bold text-slate-900 truncate">
+                  {p.agent ? `${p.agent.firstName} ${p.agent.lastName}` : 'NextRoof Partner'}
+                </p>
+                <p className="text-sm text-slate-500 truncate">{p.agent?.agencyName ?? 'NextRoof'}</p>
+                <div className="flex gap-0.5 mt-1" aria-label="Rating">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="space-y-3">
+              <button onClick={() => { if (!user) { router.push('/login'); return; } setViewingOpen(true); }} className="btn-teal btn-xl w-full gap-2">
+                <Calendar className="w-5 h-5" /> Schedule Viewing
+              </button>
+              <div className="flex gap-3">
+                <a href={p.agent?.phone ? `tel:${p.agent.phone}` : 'tel:+442012345678'} className="btn btn-secondary btn-lg flex-1 gap-2">
+                  <Phone className="w-4 h-4" aria-hidden="true" /> Call
+                </a>
+                <a href={p.agent?.email ? `mailto:${p.agent.email}` : 'mailto:contact@nextroof.co.uk'} className="btn btn-secondary btn-lg flex-1 gap-2">
+                  <Mail className="w-4 h-4" aria-hidden="true" /> Email
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 lg:pt-20">
+        
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-2 text-sm text-slate-500 mb-6" aria-label="Breadcrumb">
           <Link href="/" className="hover:text-teal-600 transition-colors flex items-center gap-1">
             <Home className="w-3.5 h-3.5" /> Home
           </Link>
@@ -641,92 +725,12 @@ export default function PublicPropertyDetailPage() {
           <span aria-hidden="true">/</span>
           <span className="text-slate-900 font-medium truncate">{p.addressLine1}</span>
         </nav>
-      </div>
-
-      {/* ── Hero Gallery (Full width to match new-homes) ── */}
-      <HeroGallery
-        photos={photos}
-        videos={p.videos ?? []}
-        floorPlans={p.floorPlans ?? []}
-        title={p.addressLine1}
-        subtitle={`${p.city}, ${p.postcode}`}
-        badges={
-          <>
-            <span className={`badge ${p.status === 'published' ? 'badge-green' : 'badge-slate'} capitalize`}>{p.status}</span>
-            <span className="badge badge-navy capitalize">{p.listingType}</span>
-            {p.hasVirtualTour && <Link href={`/properties/${id}/tour`} className="badge badge-blue gap-1"><Eye className="w-3 h-3" />Virtual Tour</Link>}
-          </>
-        }
-      />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-32 pt-6">
-
-        {/* ── Price hero strip ── */}
-        <div className="card px-5 py-4 mb-4 rounded-t-none border-t-0 flex flex-wrap items-center justify-between gap-4"
-          style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
-          <div>
-            <div className="flex items-baseline gap-2">
-              <span className="text-3xl sm:text-4xl font-bold text-slate-900 tabular-nums tracking-tight">
-                {p.currency} {price.toLocaleString()}
-              </span>
-              {isRental && <span className="text-slate-500 text-base font-normal">/month</span>}
-            </div>
-            <p className="text-sm text-slate-500 mt-0.5 flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5" />
-              {p.addressLine1}{p.addressLine2 ? `, ${p.addressLine2}` : ''}, {p.city} {p.postcode}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button onClick={toggleSave} aria-label={saved ? 'Remove from saved' : 'Save property'}
-              className={`btn btn-secondary btn-icon ${saved ? 'text-red-500 border-red-200 bg-red-50' : ''} transition-all`}>
-              <Heart className={`w-5 h-5 ${saved ? 'fill-current' : ''}`} />
-            </button>
-            <button onClick={share} aria-label="Share property" className="btn btn-secondary btn-icon">
-              <Share2 className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* ── Key stats row ── */}
-        <div className="grid grid-cols-3 gap-3 mb-4">
-          {[
-            { icon: Bed,    value: p.bedrooms,                              label: 'Bedrooms' },
-            { icon: Bath,   value: p.bathrooms,                             label: 'Bathrooms' },
-            { icon: Square, value: p.floorAreaSqm ? `${p.floorAreaSqm}m²` : '—', label: 'Floor area' },
-          ].map(({ icon: Icon, value, label }) => (
-            <div key={label} className="card p-3 sm:p-4 text-center group hover:border-teal-200 transition-all">
-              <Icon className="w-5 h-5 text-teal-600 mx-auto mb-1.5 group-hover:scale-110 transition-transform" aria-hidden="true" />
-              <p className="text-lg sm:text-xl font-bold text-slate-900 tabular-nums">{value ?? '—'}</p>
-              <p className="text-xs text-slate-500 mt-0.5">{label}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Key Features highlights ── */}
-        {p.features?.length > 0 && (
-          <div className="card p-5 mb-4">
-            <h2 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
-              <Star className="w-4 h-4 text-amber-400 fill-amber-400" /> Key Features
-            </h2>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
-              {p.features.map((f: string) => {
-                const FIcon = getFeatureIcon(f);
-                return (
-                  <li key={f} className="flex items-center gap-2 text-sm text-slate-700">
-                    <FIcon className="w-4 h-4 text-teal-500 flex-shrink-0" aria-hidden="true" />
-                    <span>{f}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
 
         {/* ── Main 2-col grid ── */}
-        <div className="grid lg:grid-cols-3 gap-6">
+        <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 lg:gap-12">
 
           {/* ── Left: main content ── */}
-          <div className="lg:col-span-2 space-y-4">
+          <div className="lg:col-span-8 space-y-8">
 
             {/* Tab nav (scrollable on mobile) */}
             <div className="card overflow-hidden">
@@ -840,16 +844,19 @@ export default function PublicPropertyDetailPage() {
                 {/* Location / Map */}
                 <div className={activeTab !== 'map' ? 'hidden' : ''}>
                   <h2 className="text-base font-bold text-slate-900 mb-3">Location</h2>
-                  <div className="rounded-xl border border-slate-200 overflow-hidden mb-3">
-                    {/* Embedded static map via Google Maps iframe */}
-                    <iframe
-                      title="Property location map"
-                      width="100%"
-                      height="280"
-                      loading="lazy"
-                      className="block"
-                      src={`https://maps.google.com/maps?q=${encodeURIComponent(`${p.addressLine1}, ${p.city}, ${p.postcode}`)}&output=embed&z=15`}
-                    />
+                  <div className="rounded-xl border border-slate-200 overflow-hidden mb-3 h-[280px]">
+                    {(p.lat && p.lng) ? (
+                      <SinglePropertyMap lat={p.lat} lng={p.lng} />
+                    ) : (
+                      <iframe
+                        title="Property location map fallback"
+                        width="100%"
+                        height="100%"
+                        loading="lazy"
+                        className="block"
+                        src={`https://maps.google.com/maps?q=${encodeURIComponent(`${p.addressLine1 ?? ''}, ${p.city ?? ''}, ${p.postcode ?? ''}`)}&output=embed&z=15`}
+                      />
+                    )}
                   </div>
                   <div className="flex items-start gap-3 p-4 rounded-xl bg-slate-50 border border-slate-100 mb-3">
                     <MapPin className="w-5 h-5 text-teal-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
@@ -933,59 +940,42 @@ export default function PublicPropertyDetailPage() {
           </div>
 
           {/* ── Right: sticky sidebar ── */}
-          <aside className="space-y-4">
-            <div className="lg:sticky lg:top-24 space-y-4">
+          <aside className="lg:col-span-4 space-y-6">
+            <div className="lg:sticky lg:top-8 space-y-6">
 
-              {/* Agent card */}
+              {/* Action buttons */}
+              <div className="grid grid-cols-2 gap-3">
+                <button onClick={toggleSave}
+                  className={`btn btn-secondary btn-lg w-full gap-2 ${saved ? 'text-red-500 border-red-200 bg-red-50' : ''}`}>
+                  <Heart className={`w-5 h-5 ${saved ? 'fill-current' : ''}`} />
+                  {saved ? 'Saved' : 'Save'}
+                </button>
+                <button onClick={share} className="btn btn-secondary btn-lg w-full gap-2">
+                  <Share2 className="w-5 h-5" /> Share
+                </button>
+              </div>
+
+              {/* Mobile Agent card (Desktop has it floating in Hero) */}
               {p.agent && (
-                <div className="card p-5">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Listed by</p>
-                  <div className="flex items-center gap-3 mb-4">
-                    <div className="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold flex-shrink-0 text-lg shadow-sm"
+                <div className="card p-6 lg:hidden">
+                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Contact the agent</p>
+                  <div className="flex items-center gap-4 mb-5">
+                    <div className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0 text-xl shadow-inner"
                       style={{ background: 'linear-gradient(135deg, #0F2942, #0E7490)' }}>
                       {`${p.agent.firstName?.[0] ?? ''}${p.agent.lastName?.[0] ?? ''}`.toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 truncate">{p.agent.firstName} {p.agent.lastName}</p>
-                      <p className="text-xs text-slate-500 truncate">{p.agent.agencyName ?? 'Agent'}</p>
-                      <div className="flex gap-0.5 mt-0.5" aria-label="Rating">
-                        {Array.from({ length: 5 }).map((_, i) => (
-                          <Star key={i} className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-                        ))}
-                      </div>
+                      <p className="text-base font-bold text-slate-900 truncate">{p.agent.firstName} {p.agent.lastName}</p>
+                      <p className="text-sm text-slate-500 truncate">{p.agent.agencyName ?? 'Agent'}</p>
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    {p.agent.phone && (
-                      <a href={`tel:${p.agent.phone}`} className="btn btn-secondary btn-sm flex-1 gap-1.5">
-                        <Phone className="w-3.5 h-3.5" aria-hidden="true" /> Call
-                      </a>
-                    )}
-                    {p.agent.email && (
-                      <a href={`mailto:${p.agent.email}`} className="btn btn-secondary btn-sm flex-1 gap-1.5">
-                        <Mail className="w-3.5 h-3.5" aria-hidden="true" /> Email
-                      </a>
-                    )}
+                  <div className="space-y-3">
+                    <button onClick={() => { if (!user) { router.push('/login'); return; } setViewingOpen(true); }} className="btn-teal btn-xl w-full gap-2">
+                      <Calendar className="w-5 h-5" /> Schedule Viewing
+                    </button>
                   </div>
                 </div>
               )}
-
-              {/* CTA buttons */}
-              <div className="card p-5 space-y-3">
-                <button onClick={() => { if (!user) { router.push('/login'); return; } setViewingOpen(true); }} className="btn-teal btn-lg w-full gap-2">
-                  <Calendar className="w-5 h-5" /> Schedule Viewing
-                </button>
-                <button
-                  onClick={() => { if (!user) { router.push('/login'); return; } setOfferOpen(true); }}
-                  className="btn btn-secondary btn-lg w-full gap-2">
-                  <Tag className="w-5 h-5" /> Make Offer
-                </button>
-                <button onClick={toggleSave}
-                  className={`btn btn-secondary btn-lg w-full gap-2 ${saved ? 'text-red-500 border-red-200 bg-red-50' : ''}`}>
-                  <Heart className={`w-5 h-5 ${saved ? 'fill-current' : ''}`} />
-                  {saved ? 'Saved' : 'Save Property'}
-                </button>
-              </div>
 
               {/* Downloads */}
               <div className="card p-5 space-y-2.5">
@@ -1021,9 +1011,36 @@ export default function PublicPropertyDetailPage() {
                 View more <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {similar?.results?.map((p: any) => (
-                <PropertyCard key={p.id} property={p} showAgent />
+
+            {/* Mobile: horizontal snap slider with peek */}
+            <div className="sm:hidden -mx-4 px-4">
+              <div
+                className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4 scrollbar-none"
+                style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
+              >
+                {similar?.results?.map((prop: any) => (
+                  <div
+                    key={prop.id}
+                    className="snap-start flex-shrink-0 w-[80vw] max-w-[320px]"
+                  >
+                    <PropertyCard property={prop} showAgent />
+                  </div>
+                ))}
+                {/* Trailing spacer so last card isn't flush against edge */}
+                <div className="flex-shrink-0 w-4" aria-hidden="true" />
+              </div>
+              {/* Dot indicators */}
+              <div className="flex justify-center gap-1.5 mt-1">
+                {similar?.results?.map((_: any, i: number) => (
+                  <div key={i} className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                ))}
+              </div>
+            </div>
+
+            {/* Tablet / Desktop: responsive grid */}
+            <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {similar?.results?.map((prop: any) => (
+                <PropertyCard key={prop.id} property={prop} showAgent />
               ))}
             </div>
           </div>
@@ -1045,20 +1062,20 @@ export default function PublicPropertyDetailPage() {
           </div>
           <div className="flex gap-2 flex-1 sm:flex-none">
             <button onClick={() => { if (!user) { router.push('/login'); return; } setViewingOpen(true); }}
-              className="btn-teal btn-sm sm:btn-lg flex-1 sm:flex-none gap-1.5 sm:gap-2 text-xs sm:text-sm">
+              className="btn-teal btn-sm sm:btn-lg flex-1 sm:flex-none gap-1.5 sm:gap-2 text-xs sm:text-sm rounded-full px-5">
               <Calendar className="w-4 h-4" /> Book viewing
             </button>
             <button onClick={() => { if (!user) { router.push('/login'); return; } setOfferOpen(true); }}
-              className="btn btn-secondary btn-sm sm:btn-lg flex-1 sm:flex-none gap-1.5 sm:gap-2 text-xs sm:text-sm">
+              className="btn btn-secondary btn-sm sm:btn-lg flex-1 sm:flex-none gap-1.5 sm:gap-2 text-xs sm:text-sm rounded-full px-5">
               <Tag className="w-4 h-4" /> Make offer
             </button>
             <button
               onClick={() => { const fp = p.floorPlans?.[0]?.url; if (fp) window.open(fp, '_blank'); else toast.error('No floor plans available'); }}
-              className="hidden sm:flex btn btn-secondary btn-sm sm:btn-lg gap-1.5 sm:gap-2 text-xs sm:text-sm">
+              className="hidden sm:flex btn btn-secondary btn-sm sm:btn-lg gap-1.5 sm:gap-2 text-xs sm:text-sm rounded-full px-5">
               <FileText className="w-4 h-4" /> Floor plans
             </button>
             <button onClick={toggleSave} aria-label="Save"
-              className={`btn btn-secondary btn-icon btn-sm sm:btn-lg ${saved ? 'text-red-500 border-red-200 bg-red-50' : ''}`}>
+              className={`btn btn-secondary btn-icon btn-sm sm:btn-lg rounded-full ${saved ? 'text-red-500 border-red-200 bg-red-50' : ''}`}>
               <Heart className={`w-5 h-5 ${saved ? 'fill-current' : ''}`} />
             </button>
           </div>

@@ -4,12 +4,13 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import Image from 'next/image';
-import { MapPin, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { MapPin, Check, ChevronLeft, ChevronRight, Bed, Square, CheckCircle } from 'lucide-react';
 import { api } from '@/lib/api/index';
 import { submitContactMessage } from '@/lib/api';
 import { Spinner, Alert, Modal } from '@/components/ui/index';
 import { useSeo } from '@/lib/use-seo';
 import { DEFAULT_CURRENCY } from '@/lib/currency';
+import { HeroGallery } from '@/components/hero-gallery';
 
 export default function NewHomeDevelopmentPage() {
   const { id } = useParams<{ id: string }>();
@@ -40,121 +41,192 @@ export default function NewHomeDevelopmentPage() {
 
   const availability = (() => {
     const s = (dev.status ?? '').toLowerCase();
-    if (s === 'available') return { label: 'Available now', color: 'bg-emerald-500', note: 'This home is available to buy today.' };
-    if (s === 'sold')      return { label: 'Sold', color: 'bg-slate-400', note: 'This home has been sold.' };
-    if (s === 'reserved')  return { label: 'Reserved', color: 'bg-amber-500', note: 'Currently under offer — join the reserve list.' };
-    if (s === 'planning' || s === 'pre_construction' || s === 'off_plan') return { label: 'Launching soon', color: 'bg-amber-500', note: 'This development is not yet available to buy.' };
-    if (s === 'published' || s === 'active') return { label: 'Now on the market', color: 'bg-teal-500', note: 'Contact us to arrange a viewing.' };
-    return { label: 'Contact for availability', color: 'bg-slate-400', note: 'Get in touch for the latest availability.' };
+    if (s === 'available') return { label: 'Available now', color: 'bg-emerald-500 text-white border-transparent', note: 'This home is available to buy today.' };
+    if (s === 'sold')      return { label: 'Sold', color: 'bg-slate-400 text-white border-transparent', note: 'This home has been sold.' };
+    if (s === 'reserved')  return { label: 'Reserved', color: 'bg-amber-500 text-white border-transparent', note: 'Currently under offer — join the reserve list.' };
+    if (s === 'planning' || s === 'pre_construction' || s === 'off_plan') return { label: 'Launching soon', color: 'bg-amber-500 text-white border-transparent', note: 'This development is not yet available to buy.' };
+    if (s === 'published' || s === 'active') return { label: 'Now on the market', color: 'bg-teal-500 text-white border-transparent', note: 'Contact us to arrange a viewing.' };
+    return { label: 'Contact for availability', color: 'bg-slate-400 text-white border-transparent', note: 'Get in touch for the latest availability.' };
   })();
 
+  const photos = dev.media ?? [];
+  const price = Number(dev.price);
+
   return (
-      <div className="animate-fade-in">
-        {/* Hero — sliding media carousel with bold overlay */}
-        <HeroGallery
-          media={dev.media ?? []}
-          title={dev.addressLine1}
-          city={dev.city ?? ''}
-          postcode={dev.postcode ?? ''}
-          status={dev.status}
-        />
+      <div className="animate-fade-in pb-32">
+        {/* ── Hero Section: Gallery + Navy Info Block (shared positioning context for floating sidebar) ── */}
+        <div className="relative">
+          <HeroGallery
+            photos={photos}
+            videos={dev.videos ?? []}
+            floorPlans={dev.floorPlans ?? []}
+            title={dev.addressLine1}
+            subtitle={`${dev.city}, ${dev.postcode}`}
+            badges={
+              <>
+                <span className="badge bg-[rgb(var(--nr-teal))] text-white border-transparent">New Build</span>
+                {dev.status && <span className={`badge ${availability.color} capitalize`}>{availability.label}</span>}
+              </>
+            }
+          />
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 grid lg:grid-cols-3 gap-8">
-        {/* Main */}
-        <div className="lg:col-span-2 space-y-6">
-          {/* Overview */}
-          <div className="card p-6">
-            <div className="grid grid-cols-3 gap-4 mb-6">
-              <div className="text-center">
-                <p className="text-xl font-bold text-slate-900">{dev.currency ?? DEFAULT_CURRENCY} {Number(dev.price).toLocaleString()}</p>
-                <p className="text-xs text-slate-400 mt-0.5">From price</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xl font-bold text-slate-900">{dev.bedrooms}</p>
-                <p className="text-xs text-slate-400 mt-0.5">Bedrooms</p>
-              </div>
-              <div className="text-center">
-                <p className="text-xl font-bold text-slate-900">{dev.floorAreaSqm ?? '–'}</p>
-                <p className="text-xs text-slate-400 mt-0.5">Sq metres</p>
-              </div>
-            </div>
-
-            {dev.description && (
-              <div>
-                <h3 className="section-title mb-2">About this development</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{dev.description}</p>
-              </div>
-            )}
-          </div>
-
-          {/* Features */}
-          {dev.features?.length > 0 && (
-            <div className="card p-6">
-              <h3 className="section-title mb-4">Features & Amenities</h3>
-              <div className="grid grid-cols-2 gap-2">
-                {dev.features.map((f: string) => (
-                  <div key={f} className="flex items-center gap-2 text-sm text-slate-700">
-                    <Check className="w-4 h-4 text-emerald-500 flex-shrink-0" />
-                    {f}
+          {/* ── Dark Navy Header Block ── */}
+          <div className="bg-[rgb(var(--nr-navy))] text-white py-6 sm:py-8 lg:pb-10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 lg:gap-12">
+                <div className="lg:col-span-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+                  <div>
+                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-2 text-balance">{dev.addressLine1}</h1>
+                    <p className="text-white/70 text-lg flex items-center gap-2">
+                      <MapPin className="w-5 h-5 text-teal-400" />
+                      {dev.addressLine2 ? `${dev.addressLine2}, ` : ''}{dev.city} {dev.postcode}
+                    </p>
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Availability */}
-          <div className="card p-6">
-            <h3 className="section-title mb-4">Availability</h3>
-            <div className="flex items-start gap-3 p-4 rounded-xl border border-slate-200">
-              <span className={`w-2.5 h-2.5 rounded-full mt-1.5 flex-shrink-0 ${availability.color}`} />
-              <div>
-                <p className="font-semibold text-slate-900">{availability.label}</p>
-                <p className="text-sm text-slate-500 mt-0.5">{availability.note}</p>
-                <p className="text-sm text-slate-500 mt-2">
-                  From {dev.currency ?? DEFAULT_CURRENCY} {Number(dev.price).toLocaleString()}{dev.bedrooms ? ` · ${dev.bedrooms} bedroom${dev.bedrooms !== 1 ? 's' : ''}` : ''}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Sidebar */}
-        <div className="space-y-4">
-          <div className="card p-5">
-            <h3 className="text-sm font-semibold text-slate-900 mb-4">Register interest</h3>
-            <p className="text-xs text-slate-500 mb-4 leading-relaxed">
-              Be the first to know about availability and pricing updates for this development.
-            </p>
-            {interestSent ? (
-              <div className="alert alert-success text-xs">
-                ✓ We&apos;ll be in touch with updates.
-              </div>
-            ) : (
-              <button onClick={() => setShowModal(true)} className="btn btn-teal w-full justify-center">
-                Register interest
-              </button>
-            )}
-          </div>
-
-          {/* Development details */}
-          <div className="card p-5">
-            <h3 className="text-sm font-semibold text-slate-900 mb-3">Development details</h3>
-            <div className="space-y-2.5 text-sm">
-              {[
-                { label: 'Developer', value: dev.agencyName },
-                { label: 'Completion', value: dev.completionYear ? String(dev.completionYear) : undefined },
-                { label: 'Tenure', value: dev.tenure },
-                { label: 'EPC Rating', value: dev.epcRating },
-              ].filter(i => i.value).map(({ label, value }) => (
-                <div key={label} className="flex justify-between">
-                  <span className="text-slate-500">{label}</span>
-                  <span className="font-medium text-slate-900">{value}</span>
+                  <div className="text-left sm:text-right shrink-0">
+                    <div className="text-xs text-white/50 uppercase tracking-widest font-bold mb-1">From Price</div>
+                    <div className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white tabular-nums">
+                      {dev.currency ?? DEFAULT_CURRENCY} {price.toLocaleString()}
+                    </div>
+                  </div>
                 </div>
-              ))}
+              </div>
+            </div>
+          </div>
+          
+          {/* ── Desktop Floating Sidebar — overlaps bottom of gallery into navy block ── */}
+          <div className="hidden lg:block absolute bottom-0 right-8 w-[380px] z-30 translate-y-1/4">
+            <div className="card p-6 shadow-2xl border-0 bg-white rounded-2xl">
+              <h3 className="text-sm font-semibold text-slate-900 mb-4">Register interest</h3>
+              <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+                Be the first to know about availability and pricing updates for this development.
+              </p>
+              {interestSent ? (
+                <div className="alert alert-success text-xs p-3">
+                  ✓ We&apos;ll be in touch with updates.
+                </div>
+              ) : (
+                <button onClick={() => setShowModal(true)} className="btn btn-teal btn-xl w-full justify-center">
+                  Register interest
+                </button>
+              )}
             </div>
           </div>
         </div>
-      </div>
+
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 lg:pt-24">
+          <div className="flex flex-col lg:grid lg:grid-cols-12 gap-8 lg:gap-12">
+            
+            {/* ── Main Content ── */}
+            <div className="lg:col-span-8 space-y-8">
+              
+              {/* ── Key stats row ── */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div className="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all">
+                  <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-3 border border-slate-100">
+                    <span className="font-bold text-teal-600">£</span>
+                  </div>
+                  <p className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums leading-none mb-1">{dev.currency ?? DEFAULT_CURRENCY}{Number(dev.price).toLocaleString()}</p>
+                  <p className="text-xs sm:text-sm font-medium text-slate-500 uppercase tracking-wide">From price</p>
+                </div>
+                <div className="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all">
+                  <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-3 border border-slate-100">
+                    <Bed className="w-5 h-5 text-teal-600" aria-hidden="true" />
+                  </div>
+                  <p className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums leading-none mb-1">{dev.bedrooms ?? '—'}</p>
+                  <p className="text-xs sm:text-sm font-medium text-slate-500 uppercase tracking-wide">Bedrooms</p>
+                </div>
+                <div className="flex flex-col items-center justify-center p-5 sm:p-6 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-md transition-all col-span-2 sm:col-span-1">
+                  <div className="w-10 h-10 rounded-full bg-slate-50 flex items-center justify-center mb-3 border border-slate-100">
+                    <Square className="w-5 h-5 text-teal-600" aria-hidden="true" />
+                  </div>
+                  <p className="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums leading-none mb-1">{dev.floorAreaSqm ? `${dev.floorAreaSqm}m²` : '—'}</p>
+                  <p className="text-xs sm:text-sm font-medium text-slate-500 uppercase tracking-wide">Floor Area</p>
+                </div>
+              </div>
+
+              {/* Description */}
+              {dev.description && (
+                <div className="card p-6 border-slate-200 shadow-sm">
+                  <h3 className="text-base font-bold text-slate-900 mb-3">About this development</h3>
+                  <p className="text-sm sm:text-base text-slate-600 leading-relaxed whitespace-pre-line">{dev.description}</p>
+                </div>
+              )}
+
+              {/* Features */}
+              {dev.features?.length > 0 && (
+                <div className="card p-6 border-slate-200 shadow-sm">
+                  <h3 className="text-base font-bold text-slate-900 mb-4">Features & Amenities</h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-3">
+                    {dev.features.map((f: string) => (
+                      <div key={f} className="flex items-center gap-3 text-sm sm:text-base text-slate-700">
+                        <div className="w-8 h-8 rounded-full bg-emerald-50 flex items-center justify-center flex-shrink-0">
+                          <Check className="w-4 h-4 text-emerald-600" aria-hidden="true" />
+                        </div>
+                        <span className="font-medium">{f}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Availability Box */}
+              <div className="card p-6 border-slate-200 shadow-sm">
+                <h3 className="text-base font-bold text-slate-900 mb-4">Availability</h3>
+                <div className="flex items-start gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-100">
+                  <span className={`w-3 h-3 rounded-full mt-1.5 flex-shrink-0 ${availability.color.split(' ')[0]}`} />
+                  <div>
+                    <p className="text-lg font-bold text-slate-900">{availability.label}</p>
+                    <p className="text-base text-slate-500 mt-1">{availability.note}</p>
+                    <p className="text-sm font-medium text-slate-900 mt-3 bg-white py-1 px-3 rounded-md border border-slate-200 inline-block">
+                      From {dev.currency ?? DEFAULT_CURRENCY} {Number(dev.price).toLocaleString()}{dev.bedrooms ? ` · ${dev.bedrooms} bedroom${dev.bedrooms !== 1 ? 's' : ''}` : ''}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ── Sidebar ── */}
+            <aside className="lg:col-span-4 space-y-6">
+              <div className="lg:sticky lg:top-8 space-y-6">
+                
+                {/* Mobile Interest Card (Desktop has it in Hero) */}
+                <div className="card p-6 lg:hidden shadow-sm">
+                  <h3 className="text-sm font-semibold text-slate-900 mb-3">Register interest</h3>
+                  <p className="text-xs text-slate-500 mb-4 leading-relaxed">
+                    Be the first to know about availability and pricing updates for this development.
+                  </p>
+                  {interestSent ? (
+                    <div className="alert alert-success text-xs p-3">
+                      ✓ We&apos;ll be in touch with updates.
+                    </div>
+                  ) : (
+                    <button onClick={() => setShowModal(true)} className="btn btn-teal btn-lg w-full justify-center">
+                      Register interest
+                    </button>
+                  )}
+                </div>
+
+                {/* Development details */}
+                <div className="card p-6 shadow-sm">
+                  <h3 className="text-sm font-bold text-slate-900 mb-4">Development details</h3>
+                  <div className="space-y-3.5 text-sm">
+                    {[
+                      { label: 'Developer', value: dev.developer ?? dev.agencyName },
+                      { label: 'Completion', value: dev.completionYear ? String(dev.completionYear) : undefined },
+                      { label: 'Tenure', value: dev.tenure },
+                      { label: 'EPC Rating', value: dev.epcRating },
+                    ].filter(i => i.value).map(({ label, value }) => (
+                      <div key={label} className="flex justify-between items-center py-1 border-b border-slate-100 last:border-0">
+                        <span className="text-slate-500 font-medium">{label}</span>
+                        <span className="font-bold text-slate-900">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </div>
 
       <Modal open={showModal} onClose={() => setShowModal(false)} title="Register your interest"
         description={`Stay updated on ${dev.addressLine1}`}
@@ -198,93 +270,6 @@ export default function NewHomeDevelopmentPage() {
           </div>
         </div>
       </Modal>
-    </div>
-  );
-}
-
-// ── Sliding hero gallery (edge-to-edge, bold overlay preserved) ──
-function HeroGallery({ media, title, city, postcode, status }: {
-  media: { url: string; isPrimary?: boolean }[];
-  title: string;
-  city: string;
-  postcode: string;
-  status?: string;
-}) {
-  const slides = media.length > 0 ? media : [{ url: '' }];
-  const count = slides.length;
-  const [idx, setIdx] = useState(0);
-
-  const go = (delta: number) => setIdx(i => (i + delta + count) % count);
-  const at = (i: number) => setIdx(((i % count) + count) % count);
-
-  return (
-    <div className="relative h-72 sm:h-96 bg-slate-200 overflow-hidden">
-      {/* Sliding track */}
-      <div
-        className="absolute inset-0 flex transition-transform duration-500 ease-out"
-        style={{ transform: `translateX(-${idx * 100}%)` }}
-      >
-        {slides.map((m, i) => (
-          <div key={i} className="relative w-full h-full flex-shrink-0">
-            {m.url ? (
-              <Image
-                src={m.url}
-                alt={`${title} — photo ${i + 1}`}
-                fill
-                className="object-cover"
-                sizes="100vw"
-                unoptimized
-                priority={i === 0}
-              />
-            ) : (
-              <div
-                className="w-full h-full"
-                style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)/0.6))' }}
-              />
-            )}
-          </div>
-        ))}
-      </div>
-
-      {/* Overlay gradient */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-
-      {/* Bold overlay content */}
-      <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="badge bg-[rgb(var(--nr-teal))] text-white border-transparent">New Build</span>
-          {status === 'available' && <span className="badge bg-emerald-500 text-white border-transparent">Available</span>}
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-bold drop-shadow-sm">{title}</h1>
-        <p className="text-white/70 flex items-center gap-1.5 mt-1">
-          <MapPin className="w-4 h-4" />{city}, {postcode}
-        </p>
-      </div>
-
-      {/* Slide controls */}
-      {count > 1 && (
-        <>
-          <button onClick={() => go(-1)} aria-label="Previous photo"
-            className="absolute left-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/20 text-white hover:bg-white/30 backdrop-blur transition-colors">
-            <ChevronLeft className="w-6 h-6" />
-          </button>
-          <button onClick={() => go(1)} aria-label="Next photo"
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-white/20 text-white hover:bg-white/30 backdrop-blur transition-colors">
-            <ChevronRight className="w-6 h-6" />
-          </button>
-
-          <span className="absolute top-4 right-4 text-xs font-medium text-white/90 bg-black/30 rounded-full px-2.5 py-1 tabular-nums backdrop-blur">
-            {idx + 1} / {count}
-          </span>
-
-          <div className="absolute bottom-4 right-4 flex gap-1.5">
-            {slides.map((_, i) => (
-              <button key={i} onClick={() => at(i)} aria-label={`Go to photo ${i + 1}`}
-                className={`h-2 rounded-full transition-all ${i === idx ? 'w-5 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'}`} />
-            ))}
-          </div>
-        </>
-      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Public } from '../common/decorators/public.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
 import { GenerateDescriptionDto, GenerateEmailDto, ScreenTenantDto, InvestorAnalyticsDto, PostcodeAvmDto } from './dto/kiki.dto';
 
@@ -63,7 +64,7 @@ export class KikiController {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.getDashboardAnalytics' }, agencyId));
   }
 
-  @Get('listing/intelligence/:id') @Roles('agent','property_manager','admin','super_admin')
+  @Get('listing/intelligence/:id') @Public()
   listingIntelligence(@Param('id', ParseUUIDPipe) id: string) {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.analyseListingIntelligence' }, id));
   }

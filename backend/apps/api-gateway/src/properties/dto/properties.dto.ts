@@ -112,6 +112,38 @@ export class CreatePropertyDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   landlordId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  tenure?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  councilTaxBand?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  serviceCharge?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  groundRent?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  parking?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsBoolean()
+  garden?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsBoolean()
+  ensuite?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  furnished?: string;
 }
 
 export class UpdatePropertyDto extends PartialType(CreatePropertyDto) {}

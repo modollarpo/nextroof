@@ -38,6 +38,14 @@ export interface CreatePropertyDto {
   landlordId?: string;
   agencyId?: string;
   regionCode: string;
+  tenure?: string;
+  councilTaxBand?: string;
+  serviceCharge?: number;
+  groundRent?: number;
+  parking?: string;
+  garden?: boolean;
+  ensuite?: boolean;
+  furnished?: string;
 }
 
 export interface SearchPropertiesDto {
@@ -656,6 +664,86 @@ export class PropertiesService {
       [propertyId],
     );
     return Array.isArray(rows[0]?.videos) ? rows[0].videos : [];
+  }
+
+  // ── IMAGE ──────────────────────────────────────────────────────
+  async addImage(
+    propertyId: string,
+    agencyId: string,
+    url: string,
+    filename: string,
+    sizeBytes: number,
+    isPrimary: boolean,
+    sortOrder: number,
+  ): Promise<Media> {
+    const media = this.media.create({
+      propertyId,
+      agencyId,
+      mediaType: 'image',
+      url,
+      filename,
+      sizeBytes,
+      isPrimary,
+      sortOrder,
+    });
+    await this.media.save(media);
+
+    // Also update the properties.properties.photos jsonb array for portal compatibility
+    await this.dataSource.query(
+      `UPDATE properties.properties
+       SET photos = COALESCE(photos, '[]'::jsonb) || to_jsonb($2::text),
+           "updatedAt" = NOW()
+       WHERE id = $1`,
+      [propertyId, url],
+    );
+
+    await this.redis.del(`property:${propertyId}`).catch(() => {});
+    return media;
+  }
+
+  async deleteImage(propertyId: string, mediaId: string, agencyId: string): Promise<void> {
+    const mediaItem = await this.media.findOne({ where: { id: mediaId, propertyId, agencyId } });
+    if (!mediaItem) throw new NotFoundException('Image not found');
+
+    // Remove from properties.properties.photos jsonb array
+    await this.dataSource.query(
+      `UPDATE properties.properties
+       SET photos = COALESCE(photos, '[]'::jsonb) - (
+         SELECT ordinality - 1
+         FROM jsonb_array_elements_text(COALESCE(photos, '[]'::jsonb)) WITH ORDINALITY
+         WHERE value = $2
+       ),
+       "updatedAt" = NOW()
+       WHERE id = $1`,
+      [propertyId, mediaItem.url],
+    );
+
+    await this.media.delete(mediaId);
+    await this.redis.del(`property:${propertyId}`).catch(() => {});
+  }
+
+  async updateImage(
+    propertyId: string,
+    mediaId: string,
+    agencyId: string,
+    updates: { caption?: string; sortOrder?: number; isPrimary?: boolean },
+  ): Promise<Media> {
+    const mediaItem = await this.media.findOne({ where: { id: mediaId, propertyId, agencyId } });
+    if (!mediaItem) throw new NotFoundException('Image not found');
+
+    if (updates.isPrimary) {
+      // Reset all other images' isPrimary flag
+      await this.media.update({ propertyId, mediaType: 'image' }, { isPrimary: false });
+    }
+
+    Object.assign(mediaItem, updates);
+    await this.media.save(mediaItem);
+    await this.redis.del(`property:${propertyId}`).catch(() => {});
+    return mediaItem;
+  }
+
+  async invalidateCache(propertyId: string): Promise<void> {
+    await this.redis.del(`property:${propertyId}`).catch(() => {});
   }
 
   async getSavedProperties(userId: string, page = 1, limit = 24): Promise<any> {

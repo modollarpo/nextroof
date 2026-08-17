@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Alert, Spinner } from '@/components/ui/index';
-import { createProperty } from '@/lib/api/index';
+import { createProperty, uploadPropertyImages, geocodeAddress } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 import {
   Home, Key, Building, ChevronRight, ChevronLeft, Upload, X,
@@ -105,6 +105,12 @@ export default function NewPropertyPage() {
   const [yearBuilt, setYearBuilt]   = useState('');
   const [epcRating, setEpcRating]   = useState('');
   const [features, setFeatures]     = useState<string[]>([]);
+  const [tenure, setTenure]         = useState('');
+  const [parking, setParking]       = useState('');
+  const [councilTaxBand, setCouncilTaxBand] = useState('');
+  const [furnished, setFurnished]   = useState('');
+  const [serviceCharge, setServiceCharge] = useState(0);
+  const [groundRent, setGroundRent] = useState(0);
 
   // Step 3
   const [images, setImages]   = useState<{ url: string; file: File; isPrimary: boolean }[]>([]);
@@ -139,15 +145,42 @@ export default function NewPropertyPage() {
   }
 
   const mutation = useMutation({
-    mutationFn: () => createProperty({
-      listingType, region, propertyType, addressLine1, addressLine2, city, postcode,
-      bedrooms: Number(bedrooms), bathrooms: Number(bathrooms),
-      floorAreaSqm: floorArea ? Number(floorArea) : undefined,
-      yearBuilt: yearBuilt ? Number(yearBuilt) : undefined,
-      epcRating: epcRating || undefined,
-      features, price: Number(price), currency, description,
-      status: publishNow ? 'published' : 'draft',
-    }),
+    mutationFn: async () => {
+      const formData: any = {
+        listingType, region, propertyType, addressLine1, addressLine2, city, postcode,
+        bedrooms: Number(bedrooms), bathrooms: Number(bathrooms),
+        floorAreaSqm: floorArea ? Number(floorArea) : undefined,
+        yearBuilt: yearBuilt ? Number(yearBuilt) : undefined,
+        epcRating: epcRating || undefined,
+        features, price: Number(price), currency, description,
+        status: publishNow ? 'published' : 'draft',
+        tenure: tenure || undefined,
+        parking: parking || undefined,
+        councilTaxBand: councilTaxBand || undefined,
+        furnished: furnished || undefined,
+        serviceCharge: serviceCharge || undefined,
+        groundRent: groundRent || undefined,
+      };
+      // Geocode address if lat/lon not provided
+      if (!formData.lat || !formData.lon) {
+        try {
+          const geo = await geocodeAddress(`${formData.addressLine1}, ${formData.city}, ${formData.postcode}`);
+          if (geo.lat && geo.lon) {
+            formData.lat = geo.lat;
+            formData.lon = geo.lon;
+          }
+        } catch { /* geocoding failed, continue with defaults */ }
+      }
+      const property = await createProperty(formData);
+      // Upload images if any were selected
+      if (images.length > 0) {
+        const files = images.map((img: any) => img.file).filter(Boolean);
+        if (files.length > 0) {
+          await uploadPropertyImages(property.id, files);
+        }
+      }
+      return property;
+    },
     onSuccess: (data: any) => {
       setConfetti(true);
       setTimeout(() => router.push(`/dashboard/properties/${data.id ?? data.data?.id}`), 1800);
@@ -284,6 +317,67 @@ export default function NewPropertyPage() {
                     <option value="">Select</option>
                     {EPC_RATINGS.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label" htmlFor="tenure">Tenure</label>
+                  <select id="tenure" className="select" value={tenure} onChange={e => setTenure(e.target.value)}>
+                    <option value="">Select tenure</option>
+                    <option value="freehold">Freehold</option>
+                    <option value="leasehold">Leasehold</option>
+                    <option value="share_of_freehold">Share of Freehold</option>
+                    <option value="feudal">Feudal</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="parking">Parking</label>
+                  <select id="parking" className="select" value={parking} onChange={e => setParking(e.target.value)}>
+                    <option value="">Select parking</option>
+                    <option value="none">None</option>
+                    <option value="on_street">On Street</option>
+                    <option value="off_street">Off Street</option>
+                    <option value="garage">Garage</option>
+                    <option value="driveway">Driveway</option>
+                    <option value="allocated">Allocated Space</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label" htmlFor="councilTax">Council Tax Band</label>
+                  <select id="councilTax" className="select" value={councilTaxBand} onChange={e => setCouncilTaxBand(e.target.value)}>
+                    <option value="">Select band</option>
+                    <option value="A">Band A</option>
+                    <option value="B">Band B</option>
+                    <option value="C">Band C</option>
+                    <option value="D">Band D</option>
+                    <option value="E">Band E</option>
+                    <option value="F">Band F</option>
+                    <option value="G">Band G</option>
+                    <option value="H">Band H</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label" htmlFor="furnished">Furnished</label>
+                  <select id="furnished" className="select" value={furnished} onChange={e => setFurnished(e.target.value)}>
+                    <option value="">Select</option>
+                    <option value="unfurnished">Unfurnished</option>
+                    <option value="part_furnished">Part Furnished</option>
+                    <option value="fully_furnished">Fully Furnished</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="label" htmlFor="serviceCharge">Service Charge (per year)</label>
+                  <input id="serviceCharge" type="number" className="input" min={0} placeholder="0"
+                    value={serviceCharge || ''} onChange={e => setServiceCharge(Number(e.target.value))} />
+                </div>
+                <div>
+                  <label className="label" htmlFor="groundRent">Ground Rent (per year)</label>
+                  <input id="groundRent" type="number" className="input" min={0} placeholder="0"
+                    value={groundRent || ''} onChange={e => setGroundRent(Number(e.target.value))} />
                 </div>
               </div>
               <div>

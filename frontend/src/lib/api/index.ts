@@ -225,6 +225,27 @@ export async function deleteSavedSearch(id: string) {
   await api.delete(`/properties/saved-searches/${id}`);
 }
 
+// ── Property Image Upload ─────────────────────────────────
+export async function uploadPropertyImages(propertyId: string, files: File[]) {
+  const form = new FormData();
+  for (const f of files) form.append('images', f);
+  const r = await api.post(`/properties/${propertyId}/images`, form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120_000,
+  });
+  return r.data;
+}
+
+export async function deletePropertyImage(propertyId: string, mediaId: string) {
+  const r = await api.delete(`/properties/${propertyId}/images/${mediaId}`);
+  return r.data;
+}
+
+export async function updatePropertyImage(propertyId: string, mediaId: string, data: { caption?: string; sortOrder?: number; isPrimary?: boolean }) {
+  const r = await api.patch(`/properties/${propertyId}/images/${mediaId}`, data);
+  return r.data;
+}
+
 export async function getMyProperties() {
   const r = await api.get('/properties/my');
   return r.data;

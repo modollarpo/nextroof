@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import Image from 'next/image';
 import { Bed, Bath, Square, MapPin, Calendar, Eye, Zap, CheckCircle, XCircle } from 'lucide-react';
-import { getProperty, publishProperty, getValuation } from '@/lib/api/index';
+import { getProperty, publishProperty, getValuation, uploadPropertyImages, deletePropertyImage } from '@/lib/api/index';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Spinner, Alert } from '@/components/ui/index';
 import { toast } from 'react-hot-toast';
@@ -24,6 +24,29 @@ export default function PropertyDetailPage() {
 
   if (isLoading) return <DashboardShell><div className="flex justify-center p-20"><Spinner size="lg" /></div></DashboardShell>;
   if (!property) return <DashboardShell><Alert variant="error">Property not found</Alert></DashboardShell>;
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files?.length) return;
+    try {
+      await uploadPropertyImages(id, Array.from(files));
+      toast.success('Images uploaded successfully');
+      qc.invalidateQueries({ queryKey: ['property', id] });
+    } catch {
+      toast.error('Failed to upload images');
+    }
+  };
+
+  const handleDeleteImage = async (mediaId: string) => {
+    if (!confirm('Delete this image?')) return;
+    try {
+      await deletePropertyImage(id, mediaId);
+      toast.success('Image deleted');
+      qc.invalidateQueries({ queryKey: ['property', id] });
+    } catch {
+      toast.error('Failed to delete image');
+    }
+  };
 
   const p = property;
   const primaryPhoto = p.media?.find((m: any) => m.isPrimary) ?? p.media?.[0];
@@ -90,6 +113,61 @@ export default function PropertyDetailPage() {
                 </div>
               )}
             </div>
+
+            {/* Images Section */}
+            {p.media && p.media.filter((m: any) => m.mediaType === 'image').length > 0 && (
+              <div className="card p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="font-semibold text-slate-800">Property Images</h3>
+                  <label className="btn btn-secondary text-xs cursor-pointer">
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleImageUpload}
+                    />
+                    Add Images
+                  </label>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {p.media.filter((m: any) => m.mediaType === 'image').map((m: any) => (
+                    <div key={m.id} className="relative group aspect-video rounded-xl overflow-hidden bg-slate-100">
+                      <img src={m.url} alt={m.caption || ''} className="w-full h-full object-cover" />
+                      {m.isPrimary && (
+                        <span className="absolute top-2 left-2 bg-teal-500 text-white text-xs px-2 py-0.5 rounded-full">Primary</span>
+                      )}
+                      <button
+                        onClick={() => handleDeleteImage(m.id)}
+                        className="absolute top-2 right-2 bg-red-500 text-white w-6 h-6 rounded-full text-xs opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            {p.media && p.media.filter((m: any) => m.mediaType === 'image').length === 0 && (
+              <div className="card p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="font-semibold text-slate-800">Property Images</h3>
+                    <p className="text-sm text-slate-500">No images uploaded yet</p>
+                  </div>
+                  <label className="btn btn-primary text-xs cursor-pointer">
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleImageUpload}
+                    />
+                    Upload Images
+                  </label>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Sidebar */}

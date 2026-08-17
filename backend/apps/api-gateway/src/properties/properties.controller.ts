@@ -1,6 +1,6 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, DefaultValuePipe, ParseIntPipe, UploadedFile, UseInterceptors, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, DefaultValuePipe, ParseIntPipe, UploadedFile, UploadedFiles, UseInterceptors, BadRequestException } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { PropertiesService } from './properties.service';
 import { NeighborhoodService } from './neighborhood.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -26,6 +26,21 @@ export class PropertiesController {
   @Get('search') @Public()
   search(@Query('regionCode') regionCode: string, @Query('currency') currency: string, @Query() q: any) {
     return this.props.search({ ...q, regionCode, currency });
+  }
+
+  @Get('geocode')
+  @Public()
+  async geocode(@Query('q') query: string) {
+    if (!query) throw new BadRequestException('Query parameter "q" is required');
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=gb,ng,gh,ke,za,us`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'NextRoof/1.0' } });
+    const results = await res.json() as Array<{ lat: string; lon: string; display_name: string }>;
+    if (!results.length) return { lat: null, lon: null, displayName: null };
+    return {
+      lat: parseFloat(results[0].lat),
+      lon: parseFloat(results[0].lon),
+      displayName: results[0].display_name,
+    };
   }
 
   @Get('saved') @ApiBearerAuth()
@@ -145,6 +160,65 @@ export class PropertiesController {
   @Delete(':id/virtual-tour') @ApiBearerAuth() @Roles('agent','property_manager', 'admin', 'super_admin') @HttpCode(204)
   deleteVirtualTour(@Param('id', ParseUUIDPipe) id: string, @AgencyId() aid: string) {
     return this.props.deleteVirtualTour(id, aid);
+  }
+
+  // ── Property images (multi-file upload) ──────────────────────
+  @Post(':id/images')
+  @ApiBearerAuth()
+  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  @UseInterceptors(FilesInterceptor('images', 20, { limits: { fileSize: 10 * 1024 * 1024 } }))
+  async uploadImages(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFiles() files: Express.Multer.File[],
+    @AgencyId() aid: string,
+  ) {
+    if (!files?.length) throw new BadRequestException('No image files provided');
+    for (const f of files) {
+      if (!f.mimetype.startsWith('image/')) {
+        throw new BadRequestException(`File "${f.originalname}" is not an image`);
+      }
+    }
+    const bucket = this.config.get('STORAGE_IMAGES_BUCKET', 'property-images');
+    const base = this.config.get('STORAGE_PUBLIC_BASE_URL', 'https://storage.nextroof.co.uk');
+    const results: Array<{ url: string; mediaId: string }> = [];
+
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const safeName = f.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const key = `property-images/${id}/${Date.now()}-${i}-${safeName}`;
+      await this.storage.upload(bucket, key, f.buffer, { contentType: f.mimetype, public: true });
+      const url = `${base.replace(/\/+$/, '')}/${key}`;
+      const media = await this.props.addImage(id, aid, url, f.originalname, f.size, i === 0, i);
+      results.push({ url, mediaId: media.id });
+    }
+
+    // Invalidate property cache
+    await this.props.invalidateCache(id);
+    return { images: results, total: results.length };
+  }
+
+  @Delete(':id/images/:mediaId')
+  @ApiBearerAuth()
+  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  @HttpCode(204)
+  async deleteImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('mediaId', ParseUUIDPipe) mediaId: string,
+    @AgencyId() aid: string,
+  ) {
+    await this.props.deleteImage(id, mediaId, aid);
+  }
+
+  @Patch(':id/images/:mediaId')
+  @ApiBearerAuth()
+  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  async updateImage(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('mediaId', ParseUUIDPipe) mediaId: string,
+    @Body() body: { caption?: string; sortOrder?: number; isPrimary?: boolean },
+    @AgencyId() aid: string,
+  ) {
+    return this.props.updateImage(id, mediaId, aid, body);
   }
 
   // ── Property video (MP4 upload + stream; no transcoding) ──────

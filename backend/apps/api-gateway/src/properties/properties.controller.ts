@@ -1,5 +1,5 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, DefaultValuePipe, ParseIntPipe, UploadedFile, UseInterceptors, BadRequestException } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PropertiesService } from './properties.service';
 import { NeighborhoodService } from './neighborhood.service';
@@ -83,6 +83,27 @@ export class PropertiesController {
   @Post() @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
   create(@Body() dto: CreatePropertyDto, @AgencyId() aid: string, @CurrentUser() user: any) {
     return this.props.createProperty(dto as any, aid, user);
+  }
+
+  @Post('import-from-portal') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin')
+  @ApiOperation({ summary: 'Import a scraped portal listing as a new property with images' })
+  async importFromPortal(@Body() dto: {
+    portal: string;
+    title?: string;
+    address: string;
+    postcode: string;
+    price: number;
+    priceFrequency?: string;
+    bedrooms?: number;
+    bathrooms?: number;
+    propertyType?: string;
+    description?: string;
+    images?: string[];
+    url?: string;
+    features?: string[];
+    epc?: string;
+  }, @AgencyId() aid: string, @CurrentUser() user: any) {
+    return this.props.importFromPortalListing(dto, aid, user);
   }
 
   @Patch(':id') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin')

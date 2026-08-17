@@ -158,6 +158,41 @@ export async function createProperty(data: any) {
   return r.data;
 }
 
+export async function importFromPortal(data: {
+  portal: string;
+  title?: string;
+  address: string;
+  postcode: string;
+  price: number;
+  priceFrequency?: string;
+  bedrooms?: number;
+  bathrooms?: number;
+  propertyType?: string;
+  description?: string;
+  images?: string[];
+  url?: string;
+  features?: string[];
+  epc?: string;
+}) {
+  const r = await api.post('/properties/import-from-portal', data);
+  return r.data;
+}
+
+export async function searchCcod(params: { q?: string; postcode?: string; company?: string; titleNumber?: string; page?: number; limit?: number }) {
+  const r = await api.get('/ccod/search', { params });
+  return r.data;
+}
+
+export async function getCcodStats() {
+  const r = await api.get('/ccod/stats');
+  return r.data;
+}
+
+export async function getCcodByTitle(titleNumber: string) {
+  const r = await api.get(`/ccod/${encodeURIComponent(titleNumber)}`);
+  return r.data;
+}
+
 export async function updateProperty(id: string, data: any) {
   const r = await api.patch(`/properties/${id}`, data);
   return r.data;

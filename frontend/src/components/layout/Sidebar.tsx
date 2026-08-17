@@ -100,6 +100,8 @@ const NAV_AGENT_GROUPS = [
     { label: 'Right to Rent',       href: '/dashboard/right-to-rent',   icon: Shield },
     { label: 'Building Safety',     href: '/dashboard/building-safety', icon: Building2 },
     { label: 'Commercial Prop',     href: '/dashboard/commercial',      icon: Building2 },
+    { label: 'Corporate Ownership',  href: '/dashboard/corporate-ownership', icon: Users },
+    { label: 'Portal Import',       href: '/dashboard/portal-import',   icon: Download },
     { label: 'Short Lets',          href: '/dashboard/short-lets',       icon: Home },
     { label: 'Bulk Upload',         href: '/dashboard/bulk-upload', icon: Download },
     { label: 'Contractors',         href: '/dashboard/contractors/marketplace', icon: Hammer },

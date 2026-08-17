@@ -2,7 +2,7 @@ import {
   Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, HttpCode, Res, Req
 } from '@nestjs/common';
 import { Response, Request } from 'express';
-import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiResponse, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -14,16 +14,45 @@ import {
   SyncCalendarDto, CheckConflictsDto,
 } from './dto';
 import { Public } from '../common/decorators/public.decorator';
+import { googleAuthUrl, microsoftAuthUrl } from '../common/utils/oauth-utils';
 
 @ApiTags('Calendar Sync') @ApiBearerAuth()
 @Controller('calendar') @UseGuards(JwtAuthGuard, RolesGuard)
 export class CalendarSyncController {
   constructor(private readonly calSync: CalendarSyncService) {}
 
-  @Post('connect')
-  @Roles('agent','property_manager', 'admin', 'landlord', 'super_admin')
-  connect(@CurrentUser('sub') userId: string, @Body() dto: ConnectCalendarDto) {
-    return this.calSync.connectCalendar(userId, dto);
+  /** GET /calendar/sync/google/authorize - Redirect to Google OAuth consent screen */
+  @Get('sync/google/authorize')
+  @ApiOperation({ summary: 'Initiate Google Calendar OAuth consent' })
+  @ApiResponse({ status: 302, description: 'Redirect to Google authorization page' })
+  googleAuthorize(@CurrentUser('sub') userId: string) {
+    const authUrl = googleAuthUrl(userId);
+    return { redirectUrl: authUrl };
+  }
+
+  /** GET /calendar/sync/microsoft/authorize - Redirect to Microsoft OAuth consent screen */
+  @Get('sync/microsoft/authorize')
+  @ApiOperation({ summary: 'Initiate Microsoft OAuth consent' })
+  @ApiResponse({ status: 302, description: 'Redirect to Microsoft authorization page' })
+  microsoftAuthorize(@CurrentUser('sub') userId: string) {
+    const authUrl = microsoftAuthUrl(userId);
+    return { redirectUrl: authUrl };
+  }
+
+  /** GET /calendar/sync/google/callback - Google OAuth callback */
+  @Get('sync/google/callback')
+  @ApiOperation({ summary: 'Handle Google OAuth callback' })
+  @ApiResponse({ status: 302, description: 'Redirect to dashboard after callback' })
+  googleCallback(@CurrentUser('sub') userId: string, @Query() query: any) {
+    return this.calSync.oauthCallback('google', userId, query.code);
+  }
+
+  /** GET /calendar/sync/microsoft/callback - Microsoft OAuth callback */
+  @Get('sync/microsoft/callback')
+  @ApiOperation({ summary: 'Handle Microsoft OAuth callback' })
+  @ApiResponse({ status: 302, description: 'Redirect to dashboard after callback' })
+  microsoftCallback(@CurrentUser('sub') userId: string, @Query() query: any) {
+    return this.calSync.oauthCallback('microsoft', userId, query.code);
   }
 
   @Delete('connections/:id')

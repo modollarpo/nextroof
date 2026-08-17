@@ -6,6 +6,7 @@ import { DashboardShell } from '@/components/layout/Sidebar';
 import { Button, Badge, EmptyState, Modal, Spinner, Pagination, Input, Select, StatCard, Alert } from '@/components/ui/index';
 import { listCommercialProperties, getCommercialProperty, updateCommercialProperty, deleteCommercialProperty, getCommercialPropertyStats, createCommercialProperty, listCommercialLeases, createCommercialLease, getCommercialLease } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
+import { USE_CLASS_OPTIONS, getUseClassLabel } from '@/lib/constants/use-classes';
 
 export default function CommercialPage() {
   const qc = useQueryClient();
@@ -73,7 +74,7 @@ export default function CommercialPage() {
                 <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0"><Building2 className="w-5 h-5 text-blue-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium text-slate-800">{c.address_line1 || c.property_id?.slice(0,8)}</span><Badge color="blue">{c.property_type || 'Unspecified'}</Badge></div>
-                  <div className="text-xs text-slate-400">{c.use_class && `${c.use_class} · `}{c.floor_area && `${c.floor_area} sqft · `}{c.parking_spaces && `${c.parking_spaces} spaces`}</div>
+                  <div className="text-xs text-slate-400">{c.use_class && `${getUseClassLabel(c.use_class)} · `}{c.floor_area && `${c.floor_area} sqft · `}{c.parking_spaces && `${c.parking_spaces} spaces`}</div>
                   <div className="text-xs text-slate-400">EPC: {c.epc_rating || 'N/A'} · Service Charge: \u00a3{Number(c.service_charge || 0).toLocaleString()}</div>
                 </div>
               </div>
@@ -104,7 +105,7 @@ export default function CommercialPage() {
         <div className="grid grid-cols-2 gap-4">
           <Input label="Property ID" value={form.propertyId || ''} onChange={e => setForm({...form, propertyId: e.target.value})} placeholder="UUID" required />
           <Select label="Property Type" value={form.propertyType || ''} onChange={e => setForm({...form, propertyType: e.target.value})} options={[{value:'',label:'Select...'},{value:'office',label:'Office'},{value:'retail',label:'Retail'},{value:'industrial',label:'Industrial'},{value:'warehouse',label:'Warehouse'},{value:'leisure',label:'Leisure'},{value:'mixed',label:'Mixed Use'}]} />
-          <Select label="Use Class" value={form.useClass || ''} onChange={e => setForm({...form, useClass: e.target.value})} options={[{value:'',label:'Select...'},{value:'A1',label:'A1 - Shops'},{value:'A3',label:'A3 - Restaurants'},{value:'B1',label:'B1 - Business'},{value:'B2',label:'B2 - General Industrial'},{value:'B8',label:'B8 - Storage'},{value:'D1',label:'D1 - Non-residential'},{value:'D2',label:'D2 - Assembly'}]} />
+          <Select label="Use Class" value={form.useClass || ''} onChange={e => setForm({...form, useClass: e.target.value})} options={USE_CLASS_OPTIONS} />
           <Input label="Floor Area" value={form.floorArea || ''} onChange={e => setForm({...form, floorArea: e.target.value})} placeholder="sq ft" />
           <Input label="Parking Spaces" type="number" value={form.parkingSpaces || ''} onChange={e => setForm({...form, parkingSpaces: e.target.value ? Number(e.target.value) : undefined})} />
           <Input label="EPC Rating" value={form.epcRating || ''} onChange={e => setForm({...form, epcRating: e.target.value})} placeholder="A-G" />
@@ -122,7 +123,7 @@ export default function CommercialPage() {
         {detail && <div className="grid grid-cols-2 gap-4">
           <div><span className="text-xs text-slate-500 block">Address</span><span className="text-sm">{detail.address_line1}</span></div>
           <div><span className="text-xs text-slate-500 block">Type</span><Badge color="blue">{detail.property_type || 'Unspecified'}</Badge></div>
-          <div><span className="text-xs text-slate-500 block">Use Class</span><span className="text-sm">{detail.use_class || 'N/A'}</span></div>
+          <div><span className="text-xs text-slate-500 block">Use Class</span><span className="text-sm">{detail.use_class ? getUseClassLabel(detail.use_class) : 'N/A'}</span></div>
           <div><span className="text-xs text-slate-500 block">Floor Area</span><span className="text-sm">{detail.floor_area || 'N/A'}</span></div>
           <div><span className="text-xs text-slate-500 block">Parking</span><span className="text-sm">{detail.parking_spaces || 0} spaces</span></div>
           <div><span className="text-xs text-slate-500 block">EPC</span><span className="text-sm">{detail.epc_rating || 'N/A'} {detail.epc_expiry ? `(exp ${new Date(detail.epc_expiry).toLocaleDateString()})` : ''}</span></div>

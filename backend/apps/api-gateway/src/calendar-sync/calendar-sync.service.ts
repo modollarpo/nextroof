@@ -12,6 +12,7 @@ import {
   ConnectCalendarDto, CreateCalendarEventDto, UpdateCalendarEventDto,
   SyncCalendarDto, CheckConflictsDto,
 } from './dto';
+import { googleExchangeCode, microsoftExchangeCode } from '../common/utils/oauth-utils';
 
 @Injectable()
 export class CalendarSyncService {
@@ -44,12 +45,46 @@ export class CalendarSyncService {
     const saved = await this.connRepo.save(connection);
     this.logger.log(`Calendar connected: ${saved.id} provider=${saved.provider} user=${userId}`);
 
-    // Trigger initial sync in background
+    // Trigger initial sync in background (may fail if no valid tokens yet)
     this.syncCalendar(saved.id, userId).catch(err =>
       this.logger.error(`Initial sync failed for ${saved.id}: ${err.message}`),
     );
 
     return saved;
+  }
+
+  async oauthCallback(provider: string, userId: string, code: string): Promise<CalendarConnection> {
+    const connection = await this.connRepo.findOne({ where: { userId, provider } });
+    if (!connection) {
+      throw new NotFoundException('Calendar connection not found');
+    }
+
+    let tokenData: { access_token: string; refresh_token?: string; expires_in?: number };
+
+    if (provider === 'google') {
+      tokenData = await googleExchangeCode(code);
+    } else if (provider === 'microsoft') {
+      tokenData = await microsoftExchangeCode(code);
+    } else {
+      throw new BadRequestException(`Unknown OAuth provider: ${provider}`);
+    }
+
+    connection.accessToken = tokenData.access_token;
+    connection.refreshToken = tokenData.refresh_token ?? null;
+    if (tokenData.expires_in) {
+      connection.tokenExpiry = new Date(Date.now() + tokenData.expires_in * 1000);
+    }
+    connection.isActive = true;
+
+    await this.connRepo.save(connection);
+    this.logger.log(`${provider} OAuth tokens stored for connection ${connection.id}`);
+
+    // Trigger sync with valid tokens
+    await this.syncCalendar(connection.id, userId).catch(err =>
+      this.logger.error(`Sync failed after OAuth callback: ${err.message}`),
+    );
+
+    return connection;
   }
 
   async disconnectCalendar(connectionId: string, userId: string): Promise<void> {

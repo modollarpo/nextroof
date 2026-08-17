@@ -121,6 +121,73 @@ export class PropertiesService {
     return property;
   }
 
+  async importFromPortalListing(listing: {
+    portal: string;
+    title?: string;
+    address: string;
+    postcode: string;
+    price: number;
+    priceFrequency?: string;
+    bedrooms?: number;
+    bathrooms?: number;
+    propertyType?: string;
+    description?: string;
+    images?: string[];
+    url?: string;
+    features?: string[];
+    epc?: string;
+  }, agencyId: string, user?: any): Promise<any> {
+    if (!agencyId) throw new BadRequestException('Agency ID is required');
+
+    const listingType = listing.priceFrequency === 'pw' || listing.priceFrequency === 'pm'
+      ? 'rental'
+      : 'sale';
+
+    const dto: any = {
+      listingType,
+      propertyType: listing.propertyType || 'flat',
+      bedrooms: listing.bedrooms || 0,
+      bathrooms: listing.bathrooms || 0,
+      price: Math.round(listing.price),
+      currency: 'GBP',
+      addressLine1: listing.address,
+      city: listing.postcode.split(' ')[0] || '',
+      postcode: listing.postcode,
+      countryCode: 'GB',
+      lat: 0,
+      lon: 0,
+      description: listing.description || '',
+      features: listing.features || [],
+      epcRating: listing.epc || undefined,
+    };
+
+    const property = await this.createProperty(dto, agencyId, user);
+
+    await this.properties.update(property.id, {
+      metadata: {
+        ...property.metadata,
+        importedFrom: listing.portal,
+        portalUrl: listing.url,
+        portalTitle: listing.title,
+        importedAt: new Date().toISOString(),
+      },
+    });
+
+    if (listing.images?.length) {
+      for (let i = 0; i < listing.images.length; i++) {
+        const imageUrl = listing.images[i];
+        if (!imageUrl) continue;
+        await this.dataSource.query(
+          `INSERT INTO crm.media ("propertyId", "agencyId", "mediaType", url, "sortOrder", "isPrimary", "caption", "createdAt")
+           VALUES ($1, $2, 'image', $3, $4, $5, $6, NOW())`,
+          [property.id, agencyId, imageUrl, i, i === 0, listing.title || null],
+        );
+      }
+    }
+
+    return { ...property, importedImages: listing.images?.length || 0 };
+  }
+
   async updateProperty(
     propertyId: string,
     updates: Partial<CreatePropertyDto>,

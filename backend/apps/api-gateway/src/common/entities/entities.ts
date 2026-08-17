@@ -1749,3 +1749,54 @@ export class Handshake {
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
 }
+
+// ════════════════════════════════════════════════════════════════
+// LAND REGISTRY — CORPORATE OWNERSHIP DATA (CCOD/OCOD)
+// ════════════════════════════════════════════════════════════════
+
+@Entity({ name: 'land_registry_ccod' })
+@Index(['postcode'])
+@Index(['title_number'])
+@Index(['company_registration_no_1'])
+export class CorporateOwnership {
+  @PrimaryGeneratedColumn() id: number;
+  @Column({ name: 'title_number' }) titleNumber: string;
+  @Column({ nullable: true }) tenure: string;
+  @Column({ name: 'property_address', type: 'text', nullable: true }) propertyAddress: string;
+  @Column({ nullable: true }) district: string;
+  @Column({ nullable: true }) county: string;
+  @Column({ nullable: true }) region: string;
+  @Column({ nullable: true }) postcode: string;
+  @Column({ name: 'multiple_address_indicator', nullable: true }) multipleAddressIndicator: string;
+  @Column({ name: 'price_paid', type: 'bigint', nullable: true }) pricePaid: number;
+  @Column({ name: 'proprietor_name_1', type: 'text', nullable: true }) proprietorName1: string;
+  @Column({ name: 'company_registration_no_1', nullable: true }) companyRegistrationNo1: string;
+  @Column({ name: 'proprietorship_category_1', type: 'text', nullable: true }) proprietorshipCategory1: string;
+  @Column({ name: 'proprietor_address_line_1_1', type: 'text', nullable: true }) proprietorAddressLine11: string;
+  @Column({ name: 'proprietor_address_line_2_1', type: 'text', nullable: true }) proprietorAddressLine21: string;
+  @Column({ name: 'proprietor_address_line_3_1', type: 'text', nullable: true }) proprietorAddressLine31: string;
+  @Column({ name: 'proprietor_name_2', type: 'text', nullable: true }) proprietorName2: string;
+  @Column({ name: 'company_registration_no_2', nullable: true }) companyRegistrationNo2: string;
+  @Column({ name: 'proprietorship_category_2', type: 'text', nullable: true }) proprietorshipCategory2: string;
+  @Column({ name: 'proprietor_address_line_1_2', type: 'text', nullable: true }) proprietorAddressLine12: string;
+  @Column({ name: 'proprietor_address_line_2_2', type: 'text', nullable: true }) proprietorAddressLine22: string;
+  @Column({ name: 'proprietor_address_line_3_2', type: 'text', nullable: true }) proprietorAddressLine32: string;
+  @Column({ name: 'proprietor_name_3', type: 'text', nullable: true }) proprietorName3: string;
+  @Column({ name: 'company_registration_no_3', nullable: true }) companyRegistrationNo3: string;
+  @Column({ name: 'proprietorship_category_3', type: 'text', nullable: true }) proprietorshipCategory3: string;
+  @Column({ name: 'proprietor_address_line_1_3', type: 'text', nullable: true }) proprietorAddressLine13: string;
+  @Column({ name: 'proprietor_address_line_2_3', type: 'text', nullable: true }) proprietorAddressLine23: string;
+  @Column({ name: 'proprietor_address_line_3_3', type: 'text', nullable: true }) proprietorAddressLine33: string;
+  @Column({ name: 'proprietor_name_4', type: 'text', nullable: true }) proprietorName4: string;
+  @Column({ name: 'company_registration_no_4', nullable: true }) companyRegistrationNo4: string;
+  @Column({ name: 'proprietorship_category_4', type: 'text', nullable: true }) proprietorshipCategory4: string;
+  @Column({ name: 'proprietor_address_line_1_4', type: 'text', nullable: true }) proprietorAddressLine14: string;
+  @Column({ name: 'proprietor_address_line_2_4', type: 'text', nullable: true }) proprietorAddressLine24: string;
+  @Column({ name: 'proprietor_address_line_3_4', type: 'text', nullable: true }) proprietorAddressLine34: string;
+  @Column({ name: 'date_proprietor_added_1', type: 'text', nullable: true }) dateProprietorAdded1: string;
+  @Column({ name: 'date_proprietor_added_2', type: 'text', nullable: true }) dateProprietorAdded2: string;
+  @Column({ name: 'date_proprietor_added_3', type: 'text', nullable: true }) dateProprietorAdded3: string;
+  @Column({ name: 'date_proprietor_added_4', type: 'text', nullable: true }) dateProprietorAdded4: string;
+  @Column({ name: 'additional_proprietor_indicator', nullable: true }) additionalProprietorIndicator: string;
+  @UpdateDateColumn() updatedAt: Date;
+}

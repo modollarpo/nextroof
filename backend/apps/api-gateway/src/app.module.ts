@@ -72,6 +72,7 @@ import { VirtualStagingModule } from './virtual-staging/virtual-staging.module';
 import { KikiChatModule } from './kiki-chat/kiki-chat.module';
 import { RentCollectionModule } from './rent-collection/rent-collection.module';
 import { RightToRentModule } from './right-to-rent/right-to-rent.module';
+import { CcodModule } from './ccod/ccod.module';
 import { BuildingSafetyModule } from './building-safety/building-safety.module';
 import { DepositProtectionModule } from './deposit-protection/deposit-protection.module';
 import { CommercialPropertyModule } from './commercial-property/commercial-property.module';
@@ -190,6 +191,7 @@ import { ContactModule } from './contact/contact.module';
     KikiChatModule,
     RentCollectionModule,
     RightToRentModule,
+    CcodModule,
     BuildingSafetyModule,
     DepositProtectionModule,
     CommercialPropertyModule,

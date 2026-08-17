@@ -1831,12 +1831,39 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
       [postcodePrefix + '%', bedrooms]
     ).catch(() => []);
 
-    // If insufficient local comparables, find a broader regional baseline instead of using mock hardcoded values
+    // ── Step 1: Normalise rents (detect annual vs monthly) ────
+    const rawRents = comparables.map((c: any) => Number(c.monthly_rent)).filter((v: number) => v > 0);
+    const medianOfAll = this.median(rawRents);
+    // UK monthly rents are typically £400–£5,000. If median > £5,000, data is annual.
+    const isAnnual = medianOfAll > 5000;
+    const normalised = comparables.map((c: any) => {
+      let rent = Number(c.monthly_rent);
+      if (isAnnual) {
+        rent = Math.round(rent / 12);
+      } else if (medianOfAll > 0 && rent > medianOfAll * 8) {
+        rent = Math.round(rent / 12);
+      }
+      return { ...c, norm_rent: rent, distance: Number(c.distance_miles) };
+    }).filter(c => c.norm_rent > 0);
+
+    // ── Step 2: Outlier removal (IQR method) ────────────────
+    const rents = normalised.map(c => c.norm_rent).sort((a, b) => a - b);
+    let clean = normalised;
+    if (rents.length >= 4) {
+      const q1 = rents[Math.floor(rents.length * 0.25)];
+      const q3 = rents[Math.floor(rents.length * 0.75)];
+      const iqr = q3 - q1;
+      const lo = q1 - 1.5 * iqr;
+      const hi = q3 + 1.5 * iqr;
+      clean = normalised.filter(c => c.norm_rent >= lo && c.norm_rent <= hi);
+    }
+
+    // ── Step 3: Fallback if insufficient clean data ─────────
     let fallbackBaseRent = 1800;
-    if (comparables.length < 3) {
-      const region = postcode.split(' ')[0]; // e.g. SW1A
+    if (clean.length < 3 || medianOfAll <= 0) {
+      const region = postcode.split(' ')[0];
       const fallbackRows = await this.dataSource.query(
-        `SELECT AVG(t."rentAmount") AS regional_avg
+        `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t."rentAmount") AS median_rent
          FROM tenancy.tenancies t
          JOIN crm.properties p ON p.id = t."propertyId"
          WHERE p.postcode LIKE $1 || '%'
@@ -1846,19 +1873,20 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
         [region, bedrooms],
       ).catch(() => []);
       
-      if (fallbackRows[0]?.regional_avg && Number(fallbackRows[0].regional_avg) > 0) {
-        fallbackBaseRent = Number(fallbackRows[0].regional_avg);
+      const rawFallback = Number(fallbackRows[0]?.median_rent) || 0;
+      if (rawFallback > 0) {
+        fallbackBaseRent = rawFallback > 5000 ? Math.round(rawFallback / 12) : rawFallback;
       } else {
-        // Broadest fallback: city level or all properties of that bedroom count
         const broadRows = await this.dataSource.query(
-          `SELECT AVG(t."rentAmount") AS broad_avg
+          `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t."rentAmount") AS median_rent
            FROM tenancy.tenancies t
            JOIN crm.properties p ON p.id = t."propertyId"
            WHERE p.bedrooms = $1
              AND t."rentAmount" > 0`,
           [bedrooms],
         ).catch(() => []);
-        fallbackBaseRent = Number(broadRows[0]?.broad_avg) || 1800;
+        const broadMedian = Number(broadRows[0]?.median_rent) || 0;
+        fallbackBaseRent = broadMedian > 5000 ? Math.round(broadMedian / 12) : (broadMedian || 1800);
       }
     }
 
@@ -1871,32 +1899,32 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     const typeMult: Record<string, number> = {
       flat: 1.0, terraced: 0.97, semi: 0.93, detached: 0.9, hmo: 0.75, studio: 0.6,
     };
-    const adjustedFallback = fallbackBaseRent
+    const adjustedFallback = Math.round(fallbackBaseRent
       * (typeMult[propertyType] ?? 1.0)
       * (condMult[condition] ?? 1.0)
-      * (furnMult[furnished] ?? 1.0);
+      * (furnMult[furnished] ?? 1.0));
 
-    const comparableRents = comparables.map((c: any) => ({ rent: Number(c.monthly_rent), distance: Number(c.distance_miles) }));
-    
-    let estimatedRent = Math.round(adjustedFallback);
-    if (comparableRents.length >= 3) {
-      // Enterprise-grade: Inverse distance weighted (IDW) average for rental comparables
+    // ── Step 4: IDW on cleaned comparables ──────────────────
+    let estimatedRent = adjustedFallback;
+    if (clean.length >= 3) {
       let totalWeight = 0;
       let weightedRentSum = 0;
-      for (const comp of comparableRents) {
-        const weight = 1 / (comp.distance + 0.05); // +0.05 miles to prevent div zero and cap local weight
-        weightedRentSum += comp.rent * weight;
+      for (const comp of clean) {
+        const weight = 1 / (comp.distance + 0.05);
+        weightedRentSum += comp.norm_rent * weight;
         totalWeight += weight;
       }
       
       const marketRent = weightedRentSum / totalWeight;
-      // Blend market comparables with baseline hedonic adjusted rent based on comparables density
-      const blendFactor = Math.min(0.9, comparables.length / 10);
+      const blendFactor = Math.min(0.9, clean.length / 10);
       estimatedRent = Math.round((marketRent * blendFactor) + (adjustedFallback * (1 - blendFactor)));
     }
 
-    const spread = estimatedRent * 0.1;
-    const confidence = Math.min(95, 45 + comparables.length * 2.5);
+    // ── Step 5: Sanity cap (£200–£20,000 pcm for UK) ────────
+    estimatedRent = Math.max(200, Math.min(20000, estimatedRent));
+
+    const spread = Math.round(estimatedRent * 0.1);
+    const confidence = Math.min(95, 45 + clean.length * 2.5);
 
     const trendKey = `kiki:trend:${postcodePrefix}`;
     let trend = await this.redis.get(trendKey);
@@ -1933,22 +1961,29 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
 
     const result = {
       postcode, estimatedRent,
-      lowEnd: Math.round(estimatedRent - spread),
-      highEnd: Math.round(estimatedRent + spread),
+      lowEnd: Math.max(200, estimatedRent - spread),
+      highEnd: Math.min(20000, estimatedRent + spread),
       confidence: Math.round(confidence),
-      comparablesCount: comparables.length,
+      comparablesCount: clean.length,
       dataWindowDays: 180,
       marketTrend: trendData.marketTrend,
       trendPct: trendData.trendPct,
-      comparables: comparables.slice(0, 5).map((c: any) => ({
+      comparables: clean.slice(0, 5).map((c: any) => ({
         distance: parseFloat(c.distance_miles ?? '0.2').toFixed(1),
         bedrooms: c.bedrooms, type: c.property_type,
-        rent: Math.round(c.monthly_rent),
+        rent: Math.round(c.norm_rent),
       })),
       generatedAt: new Date().toISOString(),
     };
 
     await this.redis.setex(cacheKey, 3600, JSON.stringify(result));
     return result;
+  }
+
+  private median(values: number[]): number {
+    if (!values.length) return 0;
+    const sorted = [...values].sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
   }
 }

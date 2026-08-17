@@ -206,14 +206,17 @@ export class ValuationService {
     const totalAdj    = bedroomAdj + sizeAdj + featureAdj + leaseAdjustment;
     const baseValue   = weightedAvg * (1 + totalAdj);
 
+    // ── Sanity cap: UK residential typically £50k–£5M ──────
+    const cappedValue = Math.max(50000, Math.min(5000000, baseValue));
+
     const confidence  = this.calculateConfidence(adjustedComparables, property, remainingLeaseYears);
 
     const bandPct     = (100 - confidence) / 200;
-    const lowEstimate  = Math.round(baseValue * (1 - bandPct * 1.1));
-    const highEstimate = Math.round(baseValue * (1 + bandPct));
+    const lowEstimate  = Math.round(cappedValue * (1 - bandPct * 1.1));
+    const highEstimate = Math.round(cappedValue * (1 + bandPct));
 
     return {
-      estimatedValue:    Math.round(baseValue),
+      estimatedValue:    Math.round(cappedValue),
       confidence,
       lowEstimate,
       highEstimate,

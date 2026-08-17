@@ -57,13 +57,13 @@ export class CreatePropertyDto {
   @IsString()
   countryCode: string;
 
-  @ApiProperty()
-  @IsNumber()
-  lat: number;
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  lat?: number;
 
-  @ApiProperty()
-  @IsNumber()
-  lon: number;
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  lon?: number;
 
   @ApiPropertyOptional()
   @IsOptional() @IsNumber()
@@ -144,6 +144,10 @@ export class CreatePropertyDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   furnished?: string;
+
+  @ApiPropertyOptional({ enum: ['draft', 'published', 'archived'] })
+  @IsOptional() @IsIn(['draft', 'published', 'archived'])
+  status?: string;
 }
 
 export class UpdatePropertyDto extends PartialType(CreatePropertyDto) {}

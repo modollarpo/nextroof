@@ -110,6 +110,9 @@ const NAV_AGENT_GROUPS = [
   { label: 'Compliance & Tax', items: [
     { label: 'Deposit Protection',  href: '/dashboard/deposit-protection', icon: ShieldCheck },
     { label: 'MTD Compliance',      href: '/dashboard/mtd',              icon: Mtd },
+    { label: 'Self-Assessment',     href: '/dashboard/mtd/self-assessment', icon: FileText, hidden: true },
+    { label: 'Property Income',     href: '/dashboard/mtd/property',     icon: Building, hidden: true },
+    { label: 'Tax Losses',          href: '/dashboard/mtd/losses',       icon: TrendingDown, hidden: true },
     { label: 'AI Compliance',       href: '/dashboard/ai-compliance',    icon: Brain },
   ]},
   { label: 'Platform', items: [

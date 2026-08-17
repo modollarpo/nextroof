@@ -1,10 +1,11 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   FileText, Clock, CheckCircle, AlertTriangle, Calendar,
-  TrendingUp, Send, Eye, Link, Unlink, ExternalLink, Shield,
+  TrendingUp, Send, Eye, Unlink, ExternalLink, Shield, Building, TrendingDown,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal } from '@/components/ui/index';
@@ -176,6 +177,46 @@ export default function MtdPage() {
             onDisconnect={() => disconnectMutation.mutate()}
           />
         )}
+
+        {/* Sub-navigation */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Link href="/dashboard/mtd/self-assessment" className="card p-5 hover:border-teal-300 hover:shadow-md transition-all group">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center group-hover:bg-purple-100 transition-colors">
+                <Building className="w-5 h-5 text-purple-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-slate-800">Self-Assessment</p>
+                <p className="text-xs text-slate-500">Businesses, income, calculations</p>
+              </div>
+              <ExternalLink className="w-4 h-4 text-slate-400 ml-auto group-hover:text-teal-500 transition-colors" />
+            </div>
+          </Link>
+          <Link href="/dashboard/mtd/property" className="card p-5 hover:border-teal-300 hover:shadow-md transition-all group">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                <TrendingUp className="w-5 h-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-slate-800">Property Income</p>
+                <p className="text-xs text-slate-500">UK & foreign property</p>
+              </div>
+              <ExternalLink className="w-4 h-4 text-slate-400 ml-auto group-hover:text-teal-500 transition-colors" />
+            </div>
+          </Link>
+          <Link href="/dashboard/mtd/losses" className="card p-5 hover:border-teal-300 hover:shadow-md transition-all group">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-red-50 flex items-center justify-center group-hover:bg-red-100 transition-colors">
+                <TrendingDown className="w-5 h-5 text-red-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-slate-800">Tax Losses</p>
+                <p className="text-xs text-slate-500">Losses, carry-forward, relief</p>
+              </div>
+              <ExternalLink className="w-4 h-4 text-slate-400 ml-auto group-hover:text-teal-500 transition-colors" />
+            </div>
+          </Link>
+        </div>
 
         {/* Stats */}
         <div className="stat-grid">

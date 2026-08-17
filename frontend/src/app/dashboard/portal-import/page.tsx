@@ -113,7 +113,7 @@ export default function PortalImportPage() {
   return (
     <DashboardShell title="Import from Portal">
       <div className="max-w-6xl mx-auto space-y-6">
-        <Alert type="info" title="Import from Rightmove, Zoopla or OnTheMarket">
+        <Alert variant="info" title="Import from Rightmove, Zoopla or OnTheMarket">
           Search by postcode to find listings, then import property details and images into your portfolio.
         </Alert>
 
@@ -168,7 +168,7 @@ export default function PortalImportPage() {
                       </div>
                     )}
                     <div className="absolute top-2 left-2 flex gap-1">
-                      <Badge color={portalColors[l.portal] || 'slate'}>{l.portal}</Badge>
+                      <Badge color={(portalColors[l.portal] || 'slate') as any}>{l.portal}</Badge>
                       {l.images.length > 0 && (
                         <Badge color="slate">
                           <ImageIcon className="w-3 h-3 mr-1" />{l.images.length}
@@ -231,7 +231,7 @@ export default function PortalImportPage() {
               <div><span className="text-slate-500 block text-xs">Postcode</span><span className="font-semibold">{selectedListing.postcode}</span></div>
               <div><span className="text-slate-500 block text-xs">Agent</span><span className="font-semibold">{selectedListing.agentName || 'N/A'}</span></div>
               <div><span className="text-slate-500 block text-xs">EPC</span><span className="font-semibold">{selectedListing.epc || 'N/A'}</span></div>
-              <div><span className="text-slate-500 block text-xs">Portal</span><Badge color={portalColors[selectedListing.portal] || 'slate'}>{selectedListing.portal}</Badge></div>
+              <div><span className="text-slate-500 block text-xs">Portal</span><Badge color={(portalColors[selectedListing.portal] || 'slate') as any}>{selectedListing.portal}</Badge></div>
             </div>
 
             {selectedListing.description && (

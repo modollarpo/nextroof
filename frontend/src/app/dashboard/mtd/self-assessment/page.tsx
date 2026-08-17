@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal } from '@/components/ui/index';
-import { FieldHelp, InlineHint, SectionGuide } from '@/components/ui/HelperText';
+import { FieldHelp, InlineHint } from '@/components/ui/HelperText';
 import {
   getHmrcBusinesses, getHmrcBusinessDetails, getHmrcSelfEmploymentPeriods,
   getHmrcSelfEmploymentAnnual, getHmrcCalculations, getHmrcCalculation,
@@ -80,7 +80,6 @@ function HmrcStatusBanner({ status, onConnect, onDisconnect }: {
       </div>
     );
   }
-}
 
 function NinoInput({ nino, onNinoChange }: { nino: string; onNinoChange: (v: string) => void }) {
   return (
@@ -111,9 +110,7 @@ function NinoInput({ nino, onNinoChange }: { nino: string; onNinoChange: (v: str
               </Button>
             )}
           </div>
-          <InlineHint>
-            Format: 2 letters, 6 digits, 1 letter (e.g. AB 12 34 56 C). Spaces are optional.
-          </InlineHint>
+          <InlineHint text="Format: 2 letters, 6 digits, 1 letter (e.g. AB 12 34 56 C). Spaces are optional." />
         </div>
       </div>
     </div>
@@ -392,9 +389,9 @@ export default function SelfAssessmentPage() {
             {/* Businesses tab */}
             {tab === 'businesses' && (
               <div className="section-gap">
-                <SectionGuide>
+                <p className="text-sm text-slate-600">
                   View all businesses registered for Self-Assessment. Click a business to expand and see detailed information including accounting periods, SIC codes, and cessation dates.
-                </SectionGuide>
+                </p>
                 {businessesLoading ? (
                   <div className="space-y-3">
                     {[...Array(3)].map((_, i) => (
@@ -430,9 +427,9 @@ export default function SelfAssessmentPage() {
             {/* Self-Employment tab */}
             {tab === 'self-employment' && (
               <div className="section-gap">
-                <SectionGuide>
+                <p className="text-sm text-slate-600">
                   View self-employment periods and annual summaries. Select a business above (from the Businesses tab) or below, then review period-by-period financials.
-                </SectionGuide>
+                </p>
 
                 {/* Business selector for self-employment */}
                 {(businesses?.businesses ?? []).filter((b: any) => b.type === 'self-employment').length > 0 && !selectedBusinessId && (
@@ -542,9 +539,9 @@ export default function SelfAssessmentPage() {
             {/* Calculations tab */}
             {tab === 'calculations' && (
               <div className="section-gap">
-                <SectionGuide>
+                <p className="text-sm text-slate-600">
                   View SA calculations for the selected tax year. You can trigger a new calculation if HMRC has the necessary data, and view the breakdown of income, allowances, and tax due.
-                </SectionGuide>
+                </p>
 
                 <div className="flex items-center justify-between">
                   <p className="text-xs text-slate-500">
@@ -616,9 +613,9 @@ export default function SelfAssessmentPage() {
             {/* Income Sources tab */}
             {tab === 'income' && (
               <div className="section-gap">
-                <SectionGuide>
+                <p className="text-sm text-slate-600">
                   View all income sources reported to HMRC: employment income, self-employment income, and property income.
-                </SectionGuide>
+                </p>
 
                 <div className="flex gap-1">
                   {[

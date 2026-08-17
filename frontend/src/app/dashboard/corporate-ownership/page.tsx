@@ -51,10 +51,10 @@ export default function CorporateOwnershipPage() {
       <div className="max-w-6xl mx-auto space-y-6">
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <StatCard label="Total Records" value={stats.total_records?.toLocaleString() || '0'} icon={FileText} />
-            <StatCard label="Unique Titles" value={stats.unique_titles?.toLocaleString() || '0'} icon={Building2} />
-            <StatCard label="Unique Owners" value={stats.unique_owners?.toLocaleString() || '0'} icon={Users} />
-            <StatCard label="Postcodes" value={stats.unique_postcodes?.toLocaleString() || '0'} icon={MapPin} />
+            <StatCard label="Total Records" value={stats.total_records?.toLocaleString() || '0'} icon={<FileText className="w-5 h-5" />} />
+            <StatCard label="Unique Titles" value={stats.unique_titles?.toLocaleString() || '0'} icon={<Building2 className="w-5 h-5" />} />
+            <StatCard label="Unique Owners" value={stats.unique_owners?.toLocaleString() || '0'} icon={<Users className="w-5 h-5" />} />
+            <StatCard label="Postcodes" value={stats.unique_postcodes?.toLocaleString() || '0'} icon={<MapPin className="w-5 h-5" />} />
           </div>
         )}
 
@@ -155,7 +155,7 @@ export default function CorporateOwnershipPage() {
                   {getProprietors(detail).map((o, i) => (
                     <div key={i} className="card p-3">
                       <div className="flex items-center gap-2 mb-1">
-                        <Badge color={i === 0 ? 'teal' : 'slate'}>Owner {i + 1}</Badge>
+                        <Badge color={i === 0 ? 'green' : 'slate'}>Owner {i + 1}</Badge>
                         {o.category && <Badge color="slate">{o.category}</Badge>}
                       </div>
                       <div className="text-sm font-medium">{o.name}</div>

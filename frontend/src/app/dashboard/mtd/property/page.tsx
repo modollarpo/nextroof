@@ -310,7 +310,7 @@ export default function PropertyIncomePage() {
                 icon={<Link className="w-6 h-6" />}
                 title="Connect to HMRC"
                 description="Connect to HMRC to view UK property data"
-                action={<Button variant="primary" size="sm" onClick={() => connectHmrc.mutate()}>Connect</Button>}
+                action={{ label: 'Connect', onClick: () => connectHmrc.mutate() }}
               />
             ) : businessesLoading ? (
               <div className="flex justify-center py-12"><Spinner size="lg" /></div>
@@ -540,7 +540,7 @@ export default function PropertyIncomePage() {
                 icon={<Link className="w-6 h-6" />}
                 title="Connect to HMRC"
                 description="Connect to HMRC to view foreign property data"
-                action={<Button variant="primary" size="sm" onClick={() => connectHmrc.mutate()}>Connect</Button>}
+                action={{ label: 'Connect', onClick: () => connectHmrc.mutate() }}
               />
             ) : foreignLoading ? (
               <div className="flex justify-center py-12"><Spinner size="lg" /></div>
@@ -603,7 +603,7 @@ export default function PropertyIncomePage() {
                 icon={<Link className="w-6 h-6" />}
                 title="Connect to HMRC"
                 description="Connect to HMRC to view property income data"
-                action={<Button variant="primary" size="sm" onClick={() => connectHmrc.mutate()}>Connect</Button>}
+                action={{ label: 'Connect', onClick: () => connectHmrc.mutate() }}
               />
             ) : propertyIncomeLoading ? (
               <div className="flex justify-center py-12"><Spinner size="lg" /></div>

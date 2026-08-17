@@ -1558,7 +1558,7 @@ export async function getHmrcBroughtForwardLosses(nino: string) {
   const r = await api.get(`/mtd-compliance/hmrc/losses/${nino}/brought-forward`);
   return r.data;
 }
-export async function useHmrcBroughtForwardLoss(nino: string, lossId: string, taxYear: string, body: Record<string, unknown>) {
+export async function applyHmrcBroughtForwardLoss(nino: string, lossId: string, taxYear: string, body: Record<string, unknown>) {
   const r = await api.post(`/mtd-compliance/hmrc/losses/${nino}/${lossId}/use/${taxYear}`, body);
   return r.data;
 }

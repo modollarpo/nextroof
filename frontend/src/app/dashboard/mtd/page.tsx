@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   FileText, Clock, CheckCircle, AlertTriangle, Calendar,
-  TrendingUp, Send, Eye, Unlink, ExternalLink, Shield, Building, TrendingDown,
+  TrendingUp, Send, Eye, Link as LinkIcon, Unlink, ExternalLink, Shield, Building, TrendingDown,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal } from '@/components/ui/index';
@@ -69,7 +69,7 @@ function HmrcStatusBanner({ status, onConnect, onDisconnect }: {
             </p>
           </div>
         </div>
-        <Button variant="primary" size="sm" leftIcon={<Link className="w-3.5 h-3.5" />} onClick={onConnect}>
+        <Button variant="primary" size="sm" leftIcon={<LinkIcon className="w-3.5 h-3.5" />} onClick={onConnect}>
           Connect to HMRC
         </Button>
       </div>

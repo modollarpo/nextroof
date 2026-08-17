@@ -8,11 +8,11 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal } from '@/components/ui/index';
-import { FieldHelp, InlineHint, SectionGuide } from '@/components/ui/HelperText';
+import { FieldHelp, InlineHint } from '@/components/ui/HelperText';
 import {
   getHmrcLosses, getHmrcLossDetails, carryForwardHmrcLoss,
   updateHmrcLossAmount, deleteHmrcLoss,
-  getHmrcBroughtForwardLosses, useHmrcBroughtForwardLoss,
+  getHmrcBroughtForwardLosses, applyHmrcBroughtForwardLoss,
   createHmrcLoss, getHmrcConnectionStatus, getHmrcAuthUrl, disconnectHmrc,
 } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
@@ -234,7 +234,7 @@ export default function MtdLossesPage() {
 
   const useBfLoss = useMutation({
     mutationFn: ({ lossId, taxYear, body }: { lossId: string; taxYear: string; body: Record<string, unknown> }) =>
-      useHmrcBroughtForwardLoss(nino, lossId, taxYear, body),
+      applyHmrcBroughtForwardLoss(nino, lossId, taxYear, body),
     onSuccess: () => {
       toast.success('Brought forward loss applied');
       setUseLossId(null);
@@ -352,9 +352,7 @@ export default function MtdLossesPage() {
             </Button>
           </div>
           {nino && (
-            <InlineHint>
-              Active NINO: <span className="font-mono font-semibold">{nino}</span>
-            </InlineHint>
+            <InlineHint text={`Active NINO: ${nino}`} />
           )}
         </div>
 
@@ -427,9 +425,9 @@ export default function MtdLossesPage() {
 
             {/* Create Loss Button */}
             <div className="flex items-center justify-between">
-              <SectionGuide>
+              <p className="text-sm text-slate-600">
                 Manage your HMRC tax losses. Create new losses, carry them forward, or utilise brought-forward losses against your income.
-              </SectionGuide>
+              </p>
               <Button
                 variant="primary"
                 size="sm"
@@ -716,9 +714,7 @@ export default function MtdLossesPage() {
                     >
                       Carry Forward Loss
                     </Button>
-                    <InlineHint>
-                      This will carry forward the loss amount for the selected tax year, making it available as a brought-forward loss.
-                    </InlineHint>
+                    <InlineHint text="This will carry forward the loss amount for the selected tax year, making it available as a brought-forward loss." />
                   </div>
                 </div>
               </div>

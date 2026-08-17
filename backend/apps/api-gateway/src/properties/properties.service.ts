@@ -95,19 +95,20 @@ export class PropertiesService {
   // ═══════════════════════════════════════════════════════════
 
   async createProperty(dto: CreatePropertyDto, agencyId: string, user?: any): Promise<any> {
-    const effectiveAgencyId = agencyId || dto.agencyId;
+    const d = dto as any;
+    const effectiveAgencyId = agencyId || d.agencyId;
     if (!effectiveAgencyId) throw new BadRequestException('Agency ID is required to create a property');
 
     const isLandlord = user?.role === 'landlord';
 
     const overrides: any = {
       agencyId: effectiveAgencyId,
-      status: dto.status || 'draft',
-      externalRef: this.generateRef(dto.propertyType, dto.postcode),
-      countryCode: dto.countryCode || 'GB',
-      regionCode: user?.regionCode ?? (dto.countryCode || 'GB'),
-      geoPoint: (dto.lat != null && dto.lon != null)
-        ? { type: 'Point', coordinates: [dto.lon, dto.lat] }
+      status: d.status || 'draft',
+      externalRef: this.generateRef(d.propertyType, d.postcode),
+      countryCode: d.countryCode || 'GB',
+      regionCode: user?.regionCode ?? (d.countryCode || 'GB'),
+      geoPoint: (d.lat != null && d.lon != null)
+        ? { type: 'Point', coordinates: [d.lon, d.lat] }
         : undefined,
     };
 

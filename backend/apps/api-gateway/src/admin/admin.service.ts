@@ -243,6 +243,14 @@ export class AdminService {
     };
     try { await this.dataSource.query(`SELECT 1`); checks.database = true; } catch { checks.database = false; }
     try { await this.redis.ping(); checks.redis = true; } catch { checks.redis = false; }
+    // Check Redis Streams event bus (the "Kafka" label in the UI)
+    try {
+      await this.redis.xinfo('STREAM', 'nr:events');
+      checks.kafka = true;
+    } catch {
+      // Stream may not exist yet — treat as healthy if Redis itself is up
+      checks.kafka = checks.redis;
+    }
     try {
       const [dbSize, activeConnections, longestQuery, tableStats] = await Promise.all([
         this.dataSource.query(`SELECT pg_database_size(current_database())::bigint AS bytes`),
@@ -352,26 +360,48 @@ export class AdminService {
 
     const topAgencies = await this.dataSource.query(`SELECT a.id, a.name, a.slug, a.plan, COUNT(u.id)::int AS user_count FROM auth.agencies a LEFT JOIN auth.users u ON u."agencyId"=a.id WHERE a.status='active' GROUP BY a.id ORDER BY user_count DESC LIMIT 10`);
 
-    const config = {
-      signups7d,
-      topAgencies,
-      maintenanceMode: false,
-      mfaRequired: false,
-      registrationOpen: true,
-      ...JSON.parse(await this.redis.get('admin:platform_config_flags').catch(() => '{}') || '{}'),
-    };
+    // Read flags from database (persistent) with Redis cache
+    let flags = { maintenanceMode: false, mfaRequired: false, registrationOpen: true };
+    try {
+      const row = await this.dataSource.query(`SELECT value FROM auth.platform_config WHERE key='flags'`);
+      if (row?.[0]?.value) flags = { ...flags, ...row[0].value };
+    } catch {
+      // Table may not exist yet — fall back to Redis-only
+      const redisFlags = await this.redis.get('admin:platform_config_flags').catch(() => null);
+      if (redisFlags) flags = { ...flags, ...JSON.parse(redisFlags) };
+    }
+
+    const config = { signups7d, topAgencies, ...flags };
     await this.redis.setex('admin:platform_config', 600, JSON.stringify(config));
     return config;
   }
 
   async updatePlatformConfig(updates: any): Promise<any> {
-    const key = 'admin:platform_config_flags';
-    const current = JSON.parse(await this.redis.get(key).catch(() => '{}') || '{}');
-    const merged = { ...current, ...updates };
-    await this.redis.set(key, JSON.stringify(merged));
-    await this.redis.del('admin:platform_config');
-    await this.kafka.emit('admin.config.updated', { changes: updates });
-    return merged;
+    // Persist to database (survives restarts)
+    try {
+      const row = await this.dataSource.query(`SELECT value FROM auth.platform_config WHERE key='flags'`);
+      const current = row?.[0]?.value ?? {};
+      const merged = { ...current, ...updates };
+      await this.dataSource.query(
+        `INSERT INTO auth.platform_config (key, value, "updatedAt") VALUES ('flags', $1, NOW())
+         ON CONFLICT (key) DO UPDATE SET value = $1, "updatedAt" = NOW()`,
+        [JSON.stringify(merged)],
+      );
+      // Also update Redis cache
+      await this.redis.set('admin:platform_config_flags', JSON.stringify(merged));
+      await this.redis.del('admin:platform_config');
+      await this.kafka.emit('admin.config.updated', { changes: updates });
+      return merged;
+    } catch {
+      // Fallback: Redis-only if table doesn't exist yet
+      const key = 'admin:platform_config_flags';
+      const current = JSON.parse(await this.redis.get(key).catch(() => '{}') || '{}');
+      const merged = { ...current, ...updates };
+      await this.redis.set(key, JSON.stringify(merged));
+      await this.redis.del('admin:platform_config');
+      await this.kafka.emit('admin.config.updated', { changes: updates });
+      return merged;
+    }
   }
 
   // ── Data Export ───────────────────────────────────────────────

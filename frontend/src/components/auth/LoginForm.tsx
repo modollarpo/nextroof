@@ -28,6 +28,12 @@ export function LoginForm() {
         router.push(`/mfa?challenge=${data.challengeToken}`); 
         return; 
       }
+      if (data.mfaSetupRequired) {
+        toast('Your organisation requires MFA. Please set it up.', { icon: '🔐', duration: 5000 });
+        router.push('/dashboard/security');
+        setUser(data.user);
+        return;
+      }
       setUser(data.user);
       router.push(getRoleRoute(data.user?.role));
     } catch (err: any) {

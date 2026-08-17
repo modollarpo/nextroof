@@ -64,9 +64,27 @@ export class AuthService {
     private notifications: NotificationsService,
   ) {}
 
+  // ── Platform flags helper ────────────────────────────────
+  private async getPlatformFlags(): Promise<{ maintenanceMode: boolean; registrationOpen: boolean; mfaRequired: boolean }> {
+    const defaults = { maintenanceMode: false, registrationOpen: true, mfaRequired: false };
+    try {
+      const row = await this.dataSource.query(`SELECT value FROM auth.platform_config WHERE key='flags'`);
+      if (row?.[0]?.value) return { ...defaults, ...row[0].value };
+    } catch { /* table may not exist */ }
+    const cached = await this.redis.get('admin:platform_config_flags').catch(() => null);
+    if (cached) return { ...defaults, ...JSON.parse(cached) };
+    return defaults;
+  }
+
   // ── Registration ─────────────────────────────────────────
   async register(dto: RegisterDto, ipAddress: string): Promise<TokenPair> {
     const { email, password, role, agencyId, regionCode } = dto;
+
+    // Platform-level: check if registration is open
+    const flags = await this.getPlatformFlags();
+    if (!flags.registrationOpen) {
+      throw new ForbiddenException('Registration is currently closed. Please contact support.');
+    }
 
     // Check for existing account
     const existing = await this.users.findOne({ where: { email } });
@@ -177,6 +195,12 @@ export class AuthService {
       throw new UnauthorizedException('Account temporarily locked. Try again in 15 minutes.');
     }
 
+    // Platform-level: maintenance mode blocks all logins
+    const flags = await this.getPlatformFlags();
+    if (flags.maintenanceMode) {
+      throw new ForbiddenException('Platform is currently in maintenance mode. Please try again later.');
+    }
+
     const user = await this.users
       .createQueryBuilder('user')
       .addSelect('user.passwordHash')
@@ -207,7 +231,7 @@ export class AuthService {
     // Clear failed attempts
     await this.redis.del(attemptsKey);
 
-    // MFA check
+    // MFA check — per-user OR platform-wide
     if (user.mfaEnabled) {
       if (!mfaCode) {
         // Issue challenge token (short-lived)
@@ -216,8 +240,12 @@ export class AuthService {
         return { requiresMfa: true, challengeToken };
       }
       const secret = this.decrypt(user.mfaSecret);
-      const valid = authenticator.verify({ token: mfaCode, secret });
-      if (!valid) throw new UnauthorizedException('Invalid MFA code');
+      const mfaValid = authenticator.verify({ token: mfaCode, secret });
+      if (!mfaValid) throw new UnauthorizedException('Invalid MFA code');
+    } else if (flags.mfaRequired) {
+      // Platform enforces MFA but user hasn't enrolled — let them in but flag it
+      // The frontend will redirect to MFA setup
+      // (user object returned below will include mfaSetupRequired: true)
     }
 
     // Update login meta
@@ -240,6 +268,7 @@ export class AuthService {
     const tokens = await this.generateTokenPair(user);
     return {
       ...tokens,
+      ...(flags.mfaRequired && !user.mfaEnabled ? { mfaSetupRequired: true } : {}),
       user: {
         id: user.id,
         email: user.email,

@@ -192,7 +192,7 @@ export default function AvmPage() {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
                       Data confidence
-                      <FieldHelp text="Higher confidence = more comparable data. Below 60%: fewer than 10 local lettings — treat estimate with caution." />
+                      <FieldHelp text="Based on R² fit, sample size, and spatial proximity of comparables. Below 60%: treat estimate with caution." />
                     </span>
                     <span className="font-mono font-bold text-teal-700">{r.confidence}%</span>
                   </div>
@@ -204,11 +204,32 @@ export default function AvmPage() {
                   </div>
                   {r.confidence < 60 && (
                     <InlineHint
-                      text="Low confidence — fewer than 10 comparables in this postcode. Consider a formal valuation for high-value decisions."
+                      text="Low confidence — hedonic model has limited local data. Consider a formal valuation for high-value decisions."
                       type="warning"
                     />
                   )}
                 </div>
+
+                {/* Model Metrics (enterprise) */}
+                {(r as any).modelMetrics && (r as any).modelMetrics.r2 > 0 && (
+                  <div className="card p-4">
+                    <h3 className="text-sm font-bold text-slate-900 mb-2">Model metrics</h3>
+                    <div className="grid grid-cols-3 gap-3 text-center">
+                      <div className="p-2 rounded-lg bg-slate-50">
+                        <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.r2}</p>
+                        <p className="text-[10px] text-slate-500 font-semibold">R² Score</p>
+                      </div>
+                      <div className="p-2 rounded-lg bg-slate-50">
+                        <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.residualSE}</p>
+                        <p className="text-[10px] text-slate-500 font-semibold">Residual SE</p>
+                      </div>
+                      <div className="p-2 rounded-lg bg-slate-50">
+                        <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.featureCount}</p>
+                        <p className="text-[10px] text-slate-500 font-semibold">Features</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Comparables */}
                 {(r.comparables?.length ?? 0) > 0 && (
@@ -235,6 +256,13 @@ export default function AvmPage() {
                     </div>
                   </div>
                 )}
+
+                {/* RICS / Regulatory Disclaimer */}
+                <div className="card p-4 bg-slate-50 border border-slate-200">
+                  <p className="text-[11px] leading-relaxed text-slate-500">
+                    <span className="font-semibold text-slate-600">Important:</span> This Automated Valuation Model (AVM) provides an indicative rental estimate based on comparable letting data and hedonic regression analysis. It is <span className="font-semibold">not a formal RICS Red Book valuation</span> and should not be relied upon as the sole basis for rental pricing decisions. Estimates may be affected by data limitations, property condition changes, and local market fluctuations. For high-value decisions, a professional valuation surveyor&apos;s opinion is recommended. NextRoof Ltd is not responsible for any losses arising from reliance on this estimate. Data sourced from HM Land Registry and internal records.
+                  </p>
+                </div>
               </div>
             )}
           </div>

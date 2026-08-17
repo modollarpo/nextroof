@@ -1795,7 +1795,7 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
   }
 
   // ════════════════════════════════════════════════════════════
-  // POSTCODE AVM
+  // POSTCODE AVM — Enterprise Hedonic Regression
   // ════════════════════════════════════════════════════════════
   async postcodeAvm(dto: {
     postcode: string;
@@ -1805,14 +1805,17 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     furnished: string;
   }): Promise<any> {
     const { postcode, bedrooms, propertyType, condition, furnished } = dto;
-    const cacheKey = `kiki:avm:postcode:${postcode}:${bedrooms}:${propertyType}:${condition}:${furnished}`;
+    const cacheKey = `kiki:avm:v2:${postcode}:${bedrooms}:${propertyType}:${condition}:${furnished}`;
     const cached = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
     const postcodePrefix = postcode.slice(0, postcode.length - 2).trim();
+
+    // ── Step 1: Extract comparable properties with full features ──
     const comparables = await this.dataSource.query(
-      `SELECT p."addressLine1" AS address, p.bedrooms, p."propertyType" AS property_type,
-              t."rentAmount" AS monthly_rent, t."createdAt" AS created_at,
+      `SELECT p."addressLine1" AS address, p.bedrooms, p.bathrooms, p.sqm,
+              p."propertyType" AS property_type, p."yearBuilt", p."epcRating" AS epc_rating,
+              p.features, t."rentAmount" AS rent, t."createdAt" AS tenancy_date,
               ST_Distance(
                 ST_GeomFromEWKB(decode(p."geoPoint", 'hex'))::geography,
                 (SELECT ST_Centroid(ST_Collect(ST_GeomFromEWKB(decode(p2."geoPoint", 'hex'))))::geography
@@ -1821,111 +1824,82 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
        FROM tenancy.tenancies t
        JOIN crm.properties p ON p.id = t."propertyId"
        WHERE p.postcode LIKE $1
-         AND p.bedrooms = $2
+         AND p.bedrooms BETWEEN GREATEST(1, $2 - 1) AND $2 + 1
          AND t."rentAmount" > 0
          AND p."geoPoint" IS NOT NULL
          AND p.status IN ('let', 'under_offer', 'active')
-         AND t."createdAt" > NOW() - INTERVAL '180 days'
-       ORDER BY distance_miles ASC, t."createdAt" DESC
-       LIMIT 20`,
+         AND t."createdAt" > NOW() - INTERVAL '18 months'
+       ORDER BY t."createdAt" DESC
+       LIMIT 100`,
       [postcodePrefix + '%', bedrooms]
     ).catch(() => []);
 
-    // ── Step 1: Normalise rents (detect annual vs monthly) ────
-    const rawRents = comparables.map((c: any) => Number(c.monthly_rent)).filter((v: number) => v > 0);
-    const medianOfAll = this.median(rawRents);
-    // UK monthly rents are typically £400–£5,000. If median > £5,000, data is annual.
+    // ── Step 2: Normalise rents (detect annual vs monthly) ────
+    const rawRents = comparables.map((c: any) => Number(c.rent)).filter((v: number) => v > 0);
+    const medianOfAll = this.hedonicMedian(rawRents);
     const isAnnual = medianOfAll > 5000;
     const normalised = comparables.map((c: any) => {
-      let rent = Number(c.monthly_rent);
-      if (isAnnual) {
-        rent = Math.round(rent / 12);
-      } else if (medianOfAll > 0 && rent > medianOfAll * 8) {
-        rent = Math.round(rent / 12);
-      }
+      let rent = Number(c.rent);
+      if (isAnnual) rent = Math.round(rent / 12);
+      else if (medianOfAll > 0 && rent > medianOfAll * 8) rent = Math.round(rent / 12);
       return { ...c, norm_rent: rent, distance: Number(c.distance_miles) };
-    }).filter(c => c.norm_rent > 0);
+    }).filter((c: any) => c.norm_rent > 0);
 
-    // ── Step 2: Outlier removal (IQR method) ────────────────
-    const rents = normalised.map(c => c.norm_rent).sort((a, b) => a - b);
+    // ── Step 3: Outlier removal (IQR method) ────────────────
     let clean = normalised;
+    const rents = normalised.map((c: any) => c.norm_rent).sort((a: number, b: number) => a - b);
     if (rents.length >= 4) {
       const q1 = rents[Math.floor(rents.length * 0.25)];
       const q3 = rents[Math.floor(rents.length * 0.75)];
       const iqr = q3 - q1;
       const lo = q1 - 1.5 * iqr;
       const hi = q3 + 1.5 * iqr;
-      clean = normalised.filter(c => c.norm_rent >= lo && c.norm_rent <= hi);
+      clean = normalised.filter((c: any) => c.norm_rent >= lo && c.norm_rent <= hi);
     }
 
-    // ── Step 3: Fallback if insufficient clean data ─────────
-    let fallbackBaseRent = 1800;
-    if (clean.length < 3 || medianOfAll <= 0) {
-      const region = postcode.split(' ')[0];
-      const fallbackRows = await this.dataSource.query(
-        `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t."rentAmount") AS median_rent
-         FROM tenancy.tenancies t
-         JOIN crm.properties p ON p.id = t."propertyId"
-         WHERE p.postcode LIKE $1 || '%'
-           AND p.bedrooms = $2
-           AND t."rentAmount" > 0
-           AND t."createdAt" > NOW() - INTERVAL '12 months'`,
-        [region, bedrooms],
-      ).catch(() => []);
-      
-      const rawFallback = Number(fallbackRows[0]?.median_rent) || 0;
-      if (rawFallback > 0) {
-        fallbackBaseRent = rawFallback > 5000 ? Math.round(rawFallback / 12) : rawFallback;
-      } else {
-        const broadRows = await this.dataSource.query(
-          `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t."rentAmount") AS median_rent
-           FROM tenancy.tenancies t
-           JOIN crm.properties p ON p.id = t."propertyId"
-           WHERE p.bedrooms = $1
-             AND t."rentAmount" > 0`,
-          [bedrooms],
-        ).catch(() => []);
-        const broadMedian = Number(broadRows[0]?.median_rent) || 0;
-        fallbackBaseRent = broadMedian > 5000 ? Math.round(broadMedian / 12) : (broadMedian || 1800);
-      }
+    // ── Step 4: Fallback if insufficient clean data ─────────
+    if (clean.length < 5) {
+      return this.fallbackAvm(postcode, bedrooms, propertyType, condition, furnished);
     }
 
-    const condMult: Record<string, number> = {
-      excellent: 1.12, good: 1.0, fair: 0.92, poor: 0.82,
-    };
-    const furnMult: Record<string, number> = {
-      furnished: 1.07, part_furnished: 1.03, unfurnished: 1.0,
-    };
-    const typeMult: Record<string, number> = {
-      flat: 1.0, terraced: 0.97, semi: 0.93, detached: 0.9, hmo: 0.75, studio: 0.6,
-    };
-    const adjustedFallback = Math.round(fallbackBaseRent
-      * (typeMult[propertyType] ?? 1.0)
-      * (condMult[condition] ?? 1.0)
-      * (furnMult[furnished] ?? 1.0));
-
-    // ── Step 4: IDW on cleaned comparables ──────────────────
-    let estimatedRent = adjustedFallback;
-    if (clean.length >= 3) {
-      let totalWeight = 0;
-      let weightedRentSum = 0;
-      for (const comp of clean) {
-        const weight = 1 / (comp.distance + 0.05);
-        weightedRentSum += comp.norm_rent * weight;
-        totalWeight += weight;
-      }
-      
-      const marketRent = weightedRentSum / totalWeight;
-      const blendFactor = Math.min(0.9, clean.length / 10);
-      estimatedRent = Math.round((marketRent * blendFactor) + (adjustedFallback * (1 - blendFactor)));
+    // ── Step 5: Build design matrix & fit hedonic regression ─
+    const featureLabels = [
+      'intercept', 'bedrooms', 'bathrooms', 'sqm', 'yearBuilt',
+      'isFlat', 'isTerraced', 'isSemi', 'isDetached',
+      'epcScore', 'hasParking', 'hasGarden', 'hasEnsuite', 'distance',
+    ];
+    const X: number[][] = [];
+    const y: number[] = [];
+    for (const comp of clean) {
+      X.push(this.buildFeatureRow(comp));
+      y.push(comp.norm_rent);
     }
 
-    // ── Step 5: Sanity cap (£200–£20,000 pcm for UK) ────────
-    estimatedRent = Math.max(200, Math.min(20000, estimatedRent));
+    const { beta, r2, residuals } = this.fitOls(X, y);
 
-    const spread = Math.round(estimatedRent * 0.1);
-    const confidence = Math.min(95, 45 + clean.length * 2.5);
+    // ── Step 6: Predict for subject property ────────────────
+    const subjectRow = this.buildSubjectRow({ bedrooms, propertyType, condition, furnished });
+    let predictedRent = beta.reduce((sum, b, i) => sum + b * subjectRow[i], 0);
 
+    // ── Step 7: Sanity cap (£200–£20,000 pcm for UK) ────────
+    predictedRent = Math.max(200, Math.min(20000, Math.round(predictedRent)));
+
+    // ── Step 8: Confidence interval from residual SE ────────
+    const n = clean.length;
+    const p = beta.length;
+    const sse = residuals.reduce((sum, r) => sum + r * r, 0);
+    const residualSE = n > p ? Math.sqrt(sse / (n - p)) : predictedRent * 0.15;
+    const interval95 = Math.min(predictedRent * 0.5, Math.round(2.0 * residualSE));
+    const lowEnd = Math.max(200, predictedRent - interval95);
+    const highEnd = Math.min(20000, predictedRent + interval95);
+
+    // Confidence based on R², sample size, and fit quality
+    const dataScore = Math.min(40, (n / 50) * 40);
+    const r2Score = Math.min(40, Math.max(0, r2) * 40);
+    const proximityScore = Math.min(20, clean.filter((c: any) => c.distance < 0.5).length / Math.max(1, n) * 20);
+    const confidence = Math.min(95, Math.round(dataScore + r2Score + proximityScore));
+
+    // ── Step 9: Market trend ────────────────────────────────
     const trendKey = `kiki:trend:${postcodePrefix}`;
     let trend = await this.redis.get(trendKey);
     if (!trend) {
@@ -1960,19 +1934,29 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     const trendData = JSON.parse(trend);
 
     const result = {
-      postcode, estimatedRent,
-      lowEnd: Math.max(200, estimatedRent - spread),
-      highEnd: Math.min(20000, estimatedRent + spread),
-      confidence: Math.round(confidence),
-      comparablesCount: clean.length,
-      dataWindowDays: 180,
+      postcode, estimatedRent: predictedRent,
+      lowEnd, highEnd,
+      confidence,
+      comparablesCount: n,
+      dataWindowDays: 540,
+      modelMetrics: {
+        r2: Math.round(Math.max(0, r2) * 100) / 100,
+        residualSE: Math.round(residualSE),
+        featureCount: p,
+        featureLabels,
+        coefficients: beta.map((b, i) => ({ feature: featureLabels[i], coefficient: Math.round(b * 100) / 100 })),
+      },
       marketTrend: trendData.marketTrend,
       trendPct: trendData.trendPct,
       comparables: clean.slice(0, 5).map((c: any) => ({
+        address: c.address,
         distance: parseFloat(c.distance_miles ?? '0.2').toFixed(1),
-        bedrooms: c.bedrooms, type: c.property_type,
+        bedrooms: c.bedrooms, bathrooms: c.bathrooms,
+        sqm: c.sqm, type: c.property_type,
+        epcRating: c.epc_rating,
         rent: Math.round(c.norm_rent),
       })),
+      methodology: 'hedonic_regression_ols',
       generatedAt: new Date().toISOString(),
     };
 
@@ -1980,7 +1964,171 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     return result;
   }
 
-  private median(values: number[]): number {
+  // ── Fallback AVM when insufficient data for hedonic regression ──
+  private async fallbackAvm(
+    postcode: string, bedrooms: number,
+    propertyType: string, condition: string, furnished: string,
+  ): Promise<any> {
+    const region = postcode.split(' ')[0];
+    let fallbackBaseRent = 1800;
+    const fallbackRows = await this.dataSource.query(
+      `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t."rentAmount") AS median_rent
+       FROM tenancy.tenancies t
+       JOIN crm.properties p ON p.id = t."propertyId"
+       WHERE p.postcode LIKE $1 || '%'
+         AND p.bedrooms = $2
+         AND t."rentAmount" > 0
+         AND t."createdAt" > NOW() - INTERVAL '12 months'`,
+      [region, bedrooms],
+    ).catch(() => []);
+    const rawFallback = Number(fallbackRows[0]?.median_rent) || 0;
+    if (rawFallback > 0) {
+      fallbackBaseRent = rawFallback > 5000 ? Math.round(rawFallback / 12) : rawFallback;
+    } else {
+      const broadRows = await this.dataSource.query(
+        `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t."rentAmount") AS median_rent
+         FROM tenancy.tenancies t
+         JOIN crm.properties p ON p.id = t."propertyId"
+         WHERE p.bedrooms = $1 AND t."rentAmount" > 0`,
+        [bedrooms],
+      ).catch(() => []);
+      const broadMedian = Number(broadRows[0]?.median_rent) || 0;
+      fallbackBaseRent = broadMedian > 5000 ? Math.round(broadMedian / 12) : (broadMedian || 1800);
+    }
+    const condMult: Record<string, number> = { excellent: 1.12, good: 1.0, fair: 0.92, poor: 0.82 };
+    const furnMult: Record<string, number> = { furnished: 1.07, part_furnished: 1.03, unfurnished: 1.0 };
+    const typeMult: Record<string, number> = { flat: 1.0, terraced: 0.97, semi: 0.93, detached: 0.9, hmo: 0.75, studio: 0.6 };
+    const estimatedRent = Math.max(200, Math.min(20000, Math.round(
+      fallbackBaseRent * (typeMult[propertyType] ?? 1.0) * (condMult[condition] ?? 1.0) * (furnMult[furnished] ?? 1.0)
+    )));
+    const spread = Math.round(estimatedRent * 0.15);
+    return {
+      postcode, estimatedRent,
+      lowEnd: Math.max(200, estimatedRent - spread),
+      highEnd: Math.min(20000, estimatedRent + spread),
+      confidence: 25,
+      comparablesCount: 0,
+      dataWindowDays: 0,
+      modelMetrics: { r2: 0, residualSE: 0, featureCount: 0, note: 'insufficient_data_fallback' },
+      marketTrend: 'stable' as const, trendPct: 0,
+      comparables: [],
+      methodology: 'regional_median_fallback',
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  // ── Feature row builder for a comparable property ─────────────
+  private buildFeatureRow(comp: any): number[] {
+    const typeMap: Record<string, string> = {
+      flat: 'flat', terraced: 'terraced', semi: 'semi', detached: 'detached', hmo: 'flat', studio: 'flat',
+    };
+    const type = typeMap[comp.property_type] || 'flat';
+    const epcMap: Record<string, number> = { A: 7, B: 6, C: 5, D: 4, E: 3, F: 2, G: 1 };
+    const features: string[] = (comp.features || []).map((f: string) => f.toLowerCase());
+    const hasParking = features.some(f => f.includes('parking') || f.includes('garage')) ? 1 : 0;
+    const hasGarden = features.some(f => f.includes('garden')) ? 1 : 0;
+    const hasEnsuite = features.some(f => f.includes('ensuite') || f.includes('en-suite')) ? 1 : 0;
+    return [
+      1,
+      comp.bedrooms || 0,
+      comp.bathrooms || 0,
+      (comp.sqm || 0) / 100,
+      ((comp.yearBuilt || 1990) - 1990) / 50,
+      type === 'flat' ? 1 : 0,
+      type === 'terraced' ? 1 : 0,
+      type === 'semi' ? 1 : 0,
+      type === 'detached' ? 1 : 0,
+      (epcMap[comp.epc_rating] || 4) / 7,
+      hasParking, hasGarden, hasEnsuite,
+      comp.distance || 0,
+    ];
+  }
+
+  // ── Subject property feature row (same schema) ─────────────────
+  private buildSubjectRow(dto: {
+    bedrooms: number; propertyType: string; condition: string; furnished: string;
+  }): number[] {
+    const typeMap: Record<string, string> = {
+      flat: 'flat', terraced: 'terraced', semi: 'semi', detached: 'detached', hmo: 'flat', studio: 'flat',
+    };
+    const type = typeMap[dto.propertyType] || 'flat';
+    const condEpc: Record<string, number> = { excellent: 6, good: 5, fair: 4, poor: 3 };
+    return [
+      1,
+      dto.bedrooms,
+      1,
+      0.7,
+      0.6,
+      type === 'flat' ? 1 : 0,
+      type === 'terraced' ? 1 : 0,
+      type === 'semi' ? 1 : 0,
+      type === 'detached' ? 1 : 0,
+      (condEpc[dto.condition] || 5) / 7,
+      dto.furnished === 'furnished' ? 1 : 0,
+      0,
+      dto.furnished === 'furnished' ? 1 : 0,
+      0,
+    ];
+  }
+
+  // ── OLS regression: β = (X'X)⁻¹ X'y via Gaussian elimination ──
+  private fitOls(X: number[][], y: number[]): { beta: number[]; r2: number; residuals: number[] } {
+    const n = X.length;
+    const p = X[0].length;
+    const XtX: number[][] = Array.from({ length: p }, () => Array(p).fill(0));
+    const Xty: number[] = Array(p).fill(0);
+    for (let i = 0; i < p; i++) {
+      for (let j = 0; j < p; j++) {
+        let s = 0;
+        for (let k = 0; k < n; k++) s += X[k][i] * X[k][j];
+        XtX[i][j] = s;
+      }
+      let s = 0;
+      for (let k = 0; k < n; k++) s += X[k][i] * y[k];
+      Xty[i] = s;
+    }
+    const beta = this.gaussianSolve(XtX, Xty);
+    const yMean = y.reduce((a, b) => a + b, 0) / n;
+    const SSres = y.reduce((sum, yi, i) => {
+      const yHat = X[i].reduce((s, xij, j) => s + xij * beta[j], 0);
+      return sum + (yi - yHat) ** 2;
+    }, 0);
+    const SStot = y.reduce((sum, yi) => sum + (yi - yMean) ** 2, 0);
+    const r2 = SStot > 0 ? 1 - SSres / SStot : 0;
+    const residuals = y.map((yi, i) => {
+      const yHat = X[i].reduce((s, xij, j) => s + xij * beta[j], 0);
+      return yi - yHat;
+    });
+    return { beta, r2, residuals };
+  }
+
+  // ── Gaussian elimination with partial pivoting ─────────────────
+  private gaussianSolve(A: number[][], b: number[]): number[] {
+    const n = A.length;
+    const aug = A.map((row, i) => [...row, b[i]]);
+    for (let col = 0; col < n; col++) {
+      let maxRow = col;
+      for (let row = col + 1; row < n; row++) {
+        if (Math.abs(aug[row][col]) > Math.abs(aug[maxRow][col])) maxRow = row;
+      }
+      [aug[col], aug[maxRow]] = [aug[maxRow], aug[col]];
+      if (Math.abs(aug[col][col]) < 1e-10) continue;
+      for (let row = col + 1; row < n; row++) {
+        const factor = aug[row][col] / aug[col][col];
+        for (let j = col; j <= n; j++) aug[row][j] -= factor * aug[col][j];
+      }
+    }
+    const x = Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) {
+      x[i] = aug[i][n];
+      for (let j = i + 1; j < n; j++) x[i] -= aug[i][j] * x[j];
+      x[i] /= aug[i][i] || 1;
+    }
+    return x;
+  }
+
+  // ── Median helper ──────────────────────────────────────────────
+  private hedonicMedian(values: number[]): number {
     if (!values.length) return 0;
     const sorted = [...values].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);

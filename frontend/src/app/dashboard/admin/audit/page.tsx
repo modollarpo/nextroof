@@ -61,9 +61,9 @@ export default function AuditPage() {
                 </tr>
               </thead>
               <tbody>
-                {data?.list?.map((e: any, i: number) => (
+                {data?.results?.map((e: any, i: number) => (
                   <tr key={e.id ?? i} className="border-b last:border-0 hover:bg-slate-50">
-                    <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">{formatDate(e.createdAt)}</td>
+                    <td className="py-3 px-3 text-xs text-slate-500 whitespace-nowrap">{formatDate(e.created_at)}</td>
                     <td className="py-3 px-3">
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${ACTION_COLORS[e.action] || 'bg-slate-50 text-slate-600'}`}>{e.action}</span>
                     </td>
@@ -75,17 +75,17 @@ export default function AuditPage() {
                 ))}
               </tbody>
             </table>
-            {(!data?.list || data.list.length === 0) && <p className="text-center text-slate-400 py-8">No audit events</p>}
+            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-400 py-8">No audit events</p>}
 
-            {data?.totalPages > 1 && (
+            {(() => { const tp = Math.ceil((data?.total ?? 0) / parseInt(filters.limit)); return tp > 1 && (
               <div className="flex items-center justify-center gap-1 py-3 border-t">
-                {Array.from({ length: Math.min(data.totalPages, 10) }, (_, i) => i + 1).map(p => (
+                {Array.from({ length: Math.min(tp, 10) }, (_, i) => i + 1).map(p => (
                   <button key={p} onClick={() => setFilters(f => ({ ...f, page: String(p) }))}
                     className={`w-8 h-8 text-xs rounded ${String(p) === filters.page ? 'bg-teal text-white' : 'hover:bg-slate-100 text-slate-600'}`}
                   >{p}</button>
                 ))}
               </div>
-            )}
+            ); })()}
           </div>
         )}
       </div>

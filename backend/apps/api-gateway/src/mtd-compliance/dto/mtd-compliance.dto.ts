@@ -1,5 +1,4 @@
-import { IsString, IsOptional, IsNumber, IsEnum, IsDateString, IsArray, ValidateNested, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsNumber, IsDateString, Min } from 'class-validator';
 
 export class CreateVatReturnDto {
   @IsString() agencyId: string;
@@ -12,6 +11,7 @@ export class CreateVatReturnDto {
   @IsNumber() @Min(0) totalVatReclaimed: number;
   @IsNumber() @Min(0) netVatDue: number;
   @IsOptional() @IsDateString() dueAt?: string;
+  @IsOptional() @IsString() vrn?: string;
 }
 
 export class CreateIncomeTaxEstimateDto {

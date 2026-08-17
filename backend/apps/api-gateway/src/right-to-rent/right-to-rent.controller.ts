@@ -15,7 +15,7 @@ export class RightToRentController {
   @Roles('agent','property_manager', 'admin', 'super_admin')
   @ApiOperation({ summary: 'Create a Right to Rent check' })
   create(
-    @Body() dto: { tenantId: string; documentUrl?: string; documentType?: string; shareCode?: string },
+    @Body() dto: { tenantId: string; documentUrl?: string; documentType?: string; shareCode?: string; selfieUrl?: string },
     @AgencyId() agencyId: string,
     @CurrentUser('id') userId: string,
   ) {

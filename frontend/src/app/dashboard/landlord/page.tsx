@@ -35,6 +35,8 @@ export default function LandlordPage() {
 
   const fmt = (v: number) => formatCurrency(v, userCurrency);
 
+  if (user?.role !== 'landlord') return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+
   return (
     <DashboardShell
       title="Landlord"

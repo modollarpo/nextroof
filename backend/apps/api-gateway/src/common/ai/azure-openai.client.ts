@@ -117,7 +117,10 @@ export class AzureOpenAIClient {
     this.endpoint = this.config.get('AZURE_OPENAI_ENDPOINT', '');
     this.apiKey = this.config.get('AZURE_OPENAI_API_KEY', '');
     this.apiVersion = this.config.get('AZURE_OPENAI_API_VERSION', '2024-12-01-preview');
-    this.defaultDeployment = this.config.get('AZURE_OPENAI_DEPLOYMENT', 'gpt-4o');
+    this.defaultDeployment = this.config.get<string>(
+      'AZURE_OPENAI_DEPLOYMENT_GPT4O',
+      this.config.get<string>('AZURE_OPENAI_DEPLOYMENT', 'gpt-4o'),
+    );
     this.miniDeployment = this.config.get('AZURE_OPENAI_DEPLOYMENT_GPT4O_MINI', 'gpt-4o-mini');
     this.embeddingDeployment = this.config.get('AZURE_OPENAI_DEPLOYMENT_EMBEDDING', 'text-embedding-3-small');
     this.dalleDeployment = this.config.get('AZURE_OPENAI_DEPLOYMENT_DALLE', 'dall-e-3');

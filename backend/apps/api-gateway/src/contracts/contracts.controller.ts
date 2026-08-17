@@ -1,6 +1,7 @@
-import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, ParseUUIDPipe, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, ParseUUIDPipe, Req, DefaultValuePipe, ParseIntPipe } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { ContractsService } from './contracts.service';
+import { HandshakeService } from './handshake.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -10,7 +11,29 @@ import { AgencyId } from '../common/decorators/agency-id.decorator';
 @ApiTags('Contracts') @ApiBearerAuth()
 @Controller('contracts') @UseGuards(JwtAuthGuard, RolesGuard)
 export class ContractsController {
-  constructor(private readonly contracts: ContractsService) {}
+  constructor(
+    private readonly contracts: ContractsService,
+    private readonly handshakes: HandshakeService,
+  ) {}
+
+  @Get('handshakes') @Roles('agent','property_manager','admin','super_admin','landlord','tenant')
+  listHandshakes(
+    @AgencyId() aid: string,
+    @Query('status') status?: string,
+    @Query('limit', new DefaultValuePipe(40), ParseIntPipe) limit?: number,
+  ) {
+    return this.handshakes.list(aid, status, limit);
+  }
+
+  @Patch('handshakes/:id/:action') @Roles('agent','property_manager','admin','super_admin','landlord','tenant')
+  respondHandshake(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('action') action: 'accept' | 'decline',
+    @AgencyId() aid: string,
+    @CurrentUser('sub') uid: string,
+  ) {
+    return this.handshakes.respond(id, action, aid, uid);
+  }
 
   @Get()
   @Roles('agent','property_manager','admin','super_admin','landlord','tenant')

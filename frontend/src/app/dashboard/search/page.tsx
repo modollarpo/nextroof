@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { Search, Send, Sparkles, Home, MapPin, BedDouble, ArrowRight, RefreshCw } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
@@ -9,18 +10,21 @@ import { api } from '@/lib/api/index';
 interface Message { role: 'user' | 'assistant'; content: string; properties?: any[]; total?: number; filters?: any; suggestions?: string[]; }
 
 export default function ConversationalSearchPage() {
+  const router = useRouter();
   const [messages, setMessages]   = useState<Message[]>([{ role: 'assistant', content: 'Hi! I\'m your NextRoof property search assistant. Tell me what you\'re looking for — be as specific or as casual as you like. For example: "3-bed house near good schools in Lagos under ₦3M/year" or "1-bed flat to rent in London zone 2 with a balcony".' }]);
   const [input, setInput]         = useState('');
   const [loading, setLoading]     = useState(false);
   const [conversationId, setConvId] = useState<string | undefined>();
   const [sessionId]               = useState(() => crypto.randomUUID());
   const bottomRef                 = useRef<HTMLDivElement>(null);
+  const lastQueryRef              = useRef('');
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
   const send = async (text?: string) => {
     const query = text ?? input.trim();
     if (!query) return;
+    lastQueryRef.current = query;
     setInput('');
     setMessages(m => [...m, { role: 'user', content: query }]);
     setLoading(true);
@@ -91,7 +95,9 @@ export default function ConversationalSearchPage() {
                     ))}
                   </div>
                   {msg.total! > 4 && (
-                    <button className="mt-2 text-xs text-blue-600 hover:underline flex items-center gap-1">
+                    <button
+                      className="mt-2 text-xs text-blue-600 hover:underline flex items-center gap-1"
+                      onClick={() => router.push(`/dashboard/properties?q=${encodeURIComponent(lastQueryRef.current || '')}`)}>
                       View all {msg.total} results <ArrowRight className="w-3 h-3" />
                     </button>
                   )}

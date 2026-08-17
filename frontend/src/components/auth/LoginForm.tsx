@@ -7,6 +7,7 @@ import { Eye, EyeOff, Loader2, ArrowRight, Building2 } from 'lucide-react';
 import { login } from '@/lib/api/index';
 import { API_URL } from '@/lib/config';
 import { useAuthStore, getRoleRoute } from '@/stores/auth.store';
+import { toast } from 'react-hot-toast';
 
 export function LoginForm() {
   const router = useRouter();
@@ -105,7 +106,11 @@ export function LoginForm() {
           Continue with Google
         </a>
 
-        <button className="btn-secondary w-full gap-3">
+        <button
+          type="button"
+          onClick={() => toast('Enterprise SSO (Microsoft Entra ID) is coming soon. Use Google sign-in for now.', { icon: '🔐', duration: 5000 })}
+          className="btn-secondary w-full gap-3 flex items-center justify-center"
+        >
           <Building2 className="w-4 h-4" />
           Continue with SSO
         </button>

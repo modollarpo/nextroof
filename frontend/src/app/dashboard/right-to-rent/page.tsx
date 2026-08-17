@@ -22,6 +22,7 @@ export default function RightToRentPage() {
   const [shareCode, setShareCode] = useState('');
   const [documentUrl, setDocumentUrl] = useState('');
   const [documentType, setDocumentType] = useState('passport');
+  const [selfieUrl, setSelfieUrl] = useState('');
 
   const { data, isLoading } = useQuery({
     queryKey: ['right-to-rent', page, statusFilter],
@@ -49,6 +50,7 @@ export default function RightToRentPage() {
       shareCode: checkMethod === 'share_code' ? shareCode : undefined,
       documentUrl: checkMethod === 'document' ? documentUrl : undefined,
       documentType: checkMethod === 'document' ? documentType : undefined,
+      selfieUrl: checkMethod === 'document' && selfieUrl ? selfieUrl : undefined,
     }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['right-to-rent'] }); qc.invalidateQueries({ queryKey: ['right-to-rent-stats'] }); setCreateOpen(false); toast.success('Check submitted'); },
     onError: () => toast.error('Failed to submit check'),
@@ -135,6 +137,7 @@ export default function RightToRentPage() {
                 { value: 'national_id', label: 'National ID Card' },
               ]} />
               <Input label="Document URL" value={documentUrl} onChange={e => setDocumentUrl(e.target.value)} placeholder="https://... or blob URL" />
+              <Input label="Selfie URL (Optional for Face Match)" value={selfieUrl} onChange={e => setSelfieUrl(e.target.value)} placeholder="https://... or blob URL" />
             </>
           )}
           <Alert variant="info">AI will analyse the submitted information and return a pass/fail result.</Alert>

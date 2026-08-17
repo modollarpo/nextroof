@@ -1,12 +1,19 @@
 import { Module } from '@nestjs/common';
-import { HttpModule } from '@nestjs/axios';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { ValuationController } from './valuation.controller';
 import { ValuationService } from './valuation.service';
+import { ValuationSharedModule, Hpi } from '@nextroof/valuation-shared';
+import { HttpModule } from '@nestjs/axios';
+import { PreMarketService } from './pre-market.service';
 
 @Module({
-  imports: [HttpModule],
+  imports: [
+    ValuationSharedModule,
+    TypeOrmModule.forFeature([Hpi]),
+    HttpModule
+  ],
   controllers: [ValuationController],
-  providers: [ValuationService],
-  exports: [ValuationService],
+  providers: [ValuationService, PreMarketService],
+  exports: [ValuationService, PreMarketService],
 })
 export class ValuationModule {}

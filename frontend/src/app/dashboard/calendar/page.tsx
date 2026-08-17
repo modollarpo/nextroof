@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Calendar, Plus, Clock, Users, MapPin,
-  AlertCircle, Link as LinkIcon, Unlink,
+  AlertCircle, Link as LinkIcon, Unlink, Loader2,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal, Input, Select } from '@/components/ui/index';
-import { getCalendarEvents, getCalendarSyncStatus, createCalendarEvent } from '@/lib/api/index';
+import { getCalendarEvents, getCalendarSyncStatus, createCalendarEvent, connectCalendarProvider, getCalendarConnections, disconnectCalendarConnection } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function CalendarPage() {
@@ -34,6 +34,34 @@ export default function CalendarPage() {
     queryKey: ['calendar-sync-status'],
     queryFn: getCalendarSyncStatus,
     staleTime: 60_000,
+  });
+
+  const { data: connections } = useQuery({
+    queryKey: ['calendar-connections'],
+    queryFn: getCalendarConnections,
+    staleTime: 30_000,
+  });
+  const qc = useQueryClient();
+
+  const handleConnect = (providerName: string) => {
+    const provider = providerName === 'Google Calendar' ? 'google' : providerName === 'Microsoft Outlook' ? 'outlook' : 'caldav';
+    const token = sessionStorage.getItem('nr:auth:token'); // Using generic token name, will be verified
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.nextroof.co.uk/api/v1';
+    window.location.href = `${apiUrl}/calendar/oauth/${provider}?token=${token}`;
+  };
+
+  const disconnect = useMutation({
+    mutationFn: (provider: string) => {
+      const conn = (connections ?? []).find((c: any) => c.provider === provider);
+      if (!conn) return Promise.reject(new Error('No active connection for this provider'));
+      return disconnectCalendarConnection(conn.id);
+    },
+    onSuccess: () => {
+      toast.success('Calendar provider disconnected');
+      qc.invalidateQueries({ queryKey: ['calendar-connections'] });
+      qc.invalidateQueries({ queryKey: ['calendar-sync-status'] });
+    },
+    onError: (e: any) => toast.error(e?.message || 'Failed to disconnect calendar provider'),
   });
 
   if (eventsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(eventsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
@@ -151,7 +179,12 @@ export default function CalendarPage() {
                     </div>
                   </div>
                   <Button variant={provider.connected ? 'secondary' : 'primary'} size="sm"
-                    leftIcon={provider.connected ? <Unlink className="w-3.5 h-3.5" /> : <LinkIcon className="w-3.5 h-3.5" />}>
+                    leftIcon={provider.connected ? <Unlink className="w-3.5 h-3.5" /> : <LinkIcon className="w-3.5 h-3.5" />}
+                    onClick={() => provider.connected
+                      ? disconnect.mutate(provider.name === 'Google Calendar' ? 'google' : provider.name === 'Microsoft Outlook' ? 'outlook' : 'caldav')
+                      : handleConnect(provider.name)}
+                    disabled={disconnect.isPending}>
+                    {disconnect.isPending ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                     {provider.connected ? 'Disconnect' : 'Connect'}
                   </Button>
                 </div>

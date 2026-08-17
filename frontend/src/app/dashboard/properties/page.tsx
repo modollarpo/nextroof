@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Plus, Search, Grid, List } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { PropertyCard } from '@/components/property/PropertyCard';
@@ -10,9 +11,17 @@ import { Pagination, EmptyState, PageHeader, QueryBoundary, CardSkeleton } from 
 import { getProperties } from '@/lib/api/index';
 
 export default function PropertiesPage() {
+  const router = useRouter();
   const [page, setPage] = useState(1);
   const [view, setView] = useState<'grid' | 'list'>('grid');
   const [search, setSearch] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search).get('q');
+      if (q) { setSearch(q); setPage(1); }
+    }
+  }, []);
 
   const query = useQuery({
     queryKey: ['agency-properties', page, search],
@@ -48,7 +57,7 @@ export default function PropertiesPage() {
             <EmptyState
               title="No properties yet"
               description="Add your first property listing to get started"
-              action={{ label: 'Add Property', onClick: () => {} }}
+              action={{ label: 'Add Property', onClick: () => router.push('/dashboard/properties/new') }}
             />
           }
         >

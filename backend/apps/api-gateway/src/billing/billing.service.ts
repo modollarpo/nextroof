@@ -389,6 +389,7 @@ export class BillingService {
       plans:    region.plans,
       addOns:   region.addOns,
       commission: region.commissionModel,
+      transactionFees: region.transactionFees,
     };
   }
 

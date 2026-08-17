@@ -44,9 +44,9 @@ export default function InsuranceMarketplacePage() {
       <div className="page-container section-gap">
         {stats && <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
           <StatCard label="Total Policies" value={stats.total_policies} icon={<Shield className="w-4 h-4" />} />
-          <StatCard label="Active" value={stats.active} icon={<CheckCircle className="w-4 h-4" />} />
+          <StatCard label="Active" value={stats.active_policies} icon={<CheckCircle className="w-4 h-4" />} />
           <StatCard label="Total Premium" value={`\u00a3${Number(stats.total_premium || 0).toLocaleString()}`} icon={<DollarSign className="w-4 h-4" />} />
-          <StatCard label="Providers" value={stats.providers} icon={<Building2 className="w-4 h-4" />} />
+          <StatCard label="Providers" value={stats.unique_providers} icon={<Building2 className="w-4 h-4" />} />
         </div>}
 
         <div className="flex items-center justify-between mb-6">
@@ -109,20 +109,22 @@ export default function InsuranceMarketplacePage() {
               <Input label="Property ID" value={quotePropId} onChange={e => setQuotePropId(e.target.value)} placeholder="Enter a property ID to get quotes" />
             </div>
             {quotePropId && (
-              quotes ? (
-                <div className="space-y-3">{(quotes as any[]).map((q: any, i: number) => (
+              quotes && quotes.quotes && quotes.quotes.length > 0 ? (
+                <div className="space-y-3">{(quotes.quotes as any[]).map((q: any, i: number) => (
                   <div key={i} className="card p-4 flex items-center justify-between">
                     <div className="flex items-center gap-4 min-w-0">
                       <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0"><DollarSign className="w-5 h-5 text-green-500" /></div>
                       <div className="min-w-0">
-                        <div className="text-sm font-medium">{q.provider}</div>
-                        <div className="text-xs text-slate-400">{q.policy_type || 'Standard'} · \u00a3{Number(q.premium).toLocaleString()}/{q.premium_frequency || 'year'}</div>
-                        <div className="text-xs text-slate-400">Cover: \u00a3{Number(q.coverage_amount).toLocaleString()}</div>
+                        <div className="text-sm font-medium">{q.providerName}</div>
+                        <div className="text-xs text-slate-400">{q.coverageTypes?.join(', ') || 'Standard'} · \u00a3{Number(q.annualPremium).toLocaleString()}/year</div>
+                        <div className="text-xs text-slate-400">Excess: \u00a3{Number(q.estimatedExcess || 0).toLocaleString()}</div>
                       </div>
                     </div>
-                    <div className="text-xs text-slate-400">{q.notes}</div>
+                    <div className="text-xs text-slate-400">{q.validUntil ? `Valid until ${new Date(q.validUntil).toLocaleDateString()}` : ''}</div>
                   </div>
                 ))}</div>
+              ) : quotes && quotes.quotes ? (
+                <EmptyState icon={<DollarSign className="w-6 h-6" />} title="No quotes" description="No providers returned indicative quotes for this property." />
               ) : <Spinner />
             )}
           </div>
@@ -138,7 +140,7 @@ export default function InsuranceMarketplacePage() {
             options={[{value:'',label:'Select type...'},{value:'Buildings',label:'Buildings'},{value:'Contents',label:'Contents'},{value:'Buildings & Contents',label:'Buildings & Contents'},{value:'Liability',label:'Liability'},{value:'Landlord',label:'Landlord'}]} />
           <Input label="Premium" type="number" value={form.premium || ''} onChange={e => setForm({...form, premium: e.target.value ? Number(e.target.value) : undefined})} required />
           <Select label="Premium Frequency" value={form.premiumFrequency || ''} onChange={e => setForm({...form, premiumFrequency: e.target.value})}
-            options={[{value:'',label:'Select frequency...'},{value:'month',label:'Monthly'},{value:'quarter',label:'Quarterly'},{value:'year',label:'Annual'}]} />
+            options={[{value:'',label:'Select frequency...'},{value:'monthly',label:'Monthly'},{value:'quarterly',label:'Quarterly'},{value:'annual',label:'Annual'}]} />
           <Input label="Coverage Amount" type="number" value={form.coverageAmount || ''} onChange={e => setForm({...form, coverageAmount: e.target.value ? Number(e.target.value) : undefined})} />
           <Input label="Start Date" type="date" value={form.startDate || ''} onChange={e => setForm({...form, startDate: e.target.value})} required />
           <Input label="End Date" type="date" value={form.endDate || ''} onChange={e => setForm({...form, endDate: e.target.value})} required />

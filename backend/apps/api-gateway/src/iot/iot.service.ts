@@ -106,7 +106,9 @@ const ALERT_THRESHOLDS: Record<string, Record<string, { warn: number; critical: 
 export class IoTService {
   private readonly logger = new Logger(IoTService.name);
   private mqttClient: mqtt.MqttClient | null = null;
-  private mqttErrorLogged = false;
+  private mqttErrorLogged  = false;
+  private mqttRetryCount   = 0;
+  private readonly MQTT_MAX_NOISY_RETRIES = 3; // log silently after this many failures
 
   constructor(
     @InjectRepository(IoTDevice)           private deviceRepo: Repository<IoTDevice>,
@@ -143,6 +145,7 @@ export class IoTService {
 
     this.mqttClient.on('connect', () => {
       this.mqttErrorLogged = false;
+      this.mqttRetryCount  = 0;
       this.logger.log('MQTT connected to Mosquitto broker');
       this.mqttClient!.subscribe('nextroof/devices/+/telemetry', { qos: 1 });
       this.mqttClient!.subscribe('nextroof/devices/+/status', { qos: 1 });
@@ -158,14 +161,23 @@ export class IoTService {
     });
 
     this.mqttClient.on('error', err => {
+      this.mqttRetryCount++;
       if (!this.mqttErrorLogged) {
-        this.logger.error('MQTT error (suppressing repeats until reconnect):', err);
+        this.logger.warn(
+          `MQTT broker unavailable (${brokerUrl}). IoT ingestion paused — will retry silently. ` +
+          `Start Mosquitto locally or set MQTT_BROKER_URL to your broker.`,
+        );
         this.mqttErrorLogged = true;
-      } else {
-        this.logger.debug(`MQTT reconnect failure: ${err.message}`);
+      }
+      // After max noisy retries, completely silence further reconnect attempts
+      if (this.mqttRetryCount > this.MQTT_MAX_NOISY_RETRIES) {
+        // suppress — do nothing; mqtt.js handles reconnect internally
       }
     });
-    this.mqttClient.on('offline', () => this.logger.warn('MQTT offline'));
+    this.mqttClient.on('offline', () => {
+      // Only log once, not on every reconnect cycle
+      if (this.mqttRetryCount <= 1) this.logger.warn('MQTT offline — waiting for broker');
+    });
   }
 
   private async handleMqttMessage(topic: string, payload: Buffer): Promise<void> {
@@ -381,6 +393,13 @@ export class IoTService {
 
     this.logger.log(`Device ${device.deviceId} registered for property ${propertyId}`);
     return device;
+  }
+
+  async listDevices(agencyId: string, propertyId?: string): Promise<Partial<IoTDevice>[]> {
+    return this.deviceRepo.find({
+      where: { agencyId, ...(propertyId ? { propertyId } : {}) },
+      order: { installedAt: 'DESC' },
+    });
   }
 
   async getPropertyDeviceHealth(propertyId: string): Promise<DeviceHealth[]> {

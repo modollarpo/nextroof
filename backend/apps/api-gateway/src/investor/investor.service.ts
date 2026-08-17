@@ -116,18 +116,15 @@ export class InvestorService {
     const rows = await this.dataSource.query(
       `SELECT
          city,
-         COUNT(*)          AS listings,
-         AVG("rentAmount") AS avg_rent,
-         AVG(price)        AS avg_price,
-         AVG(CASE WHEN "rentAmount" > 0 AND price > 0
-               THEN ("rentAmount" * 12 / price * 100) END) AS gross_yield
+         COUNT(*) AS listings,
+         AVG(NULLIF("rentAmount", 0)) AS avg_rent,
+         AVG(NULLIF(price, 0))        AS avg_price,
+         (AVG(NULLIF("rentAmount", 0)) * 12 / NULLIF(AVG(NULLIF(price, 0)), 0) * 100) AS gross_yield
        FROM properties.properties
        WHERE status IN ('available','let')
          AND city IS NOT NULL
-         AND "rentAmount" > 0
-         AND price > 0
        GROUP BY city
-       HAVING COUNT(*) >= 5
+       HAVING COUNT(NULLIF("rentAmount", 0)) >= 2 AND COUNT(NULLIF(price, 0)) >= 2
        ORDER BY gross_yield DESC NULLS LAST
        LIMIT 30`,
       [],

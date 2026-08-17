@@ -1,7 +1,10 @@
 import { MaintenanceTriageService } from '../vision/maintenance-triage.service';
-import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, ParseUUIDPipe, Res } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { Controller, Get, Post, Patch, Body, Param, Query, UseGuards, ParseUUIDPipe, Res, UploadedFiles, UseInterceptors, BadRequestException } from '@nestjs/common';
+import { ApiTags, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ConfigService } from '@nestjs/config';
 import { TenanciesService } from './tenancies.service';
+import { StorageService } from '../common/storage/storage.interface';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -15,12 +18,15 @@ export class TenanciesController {
   constructor(
     private readonly ten: TenanciesService,
     private readonly triage: MaintenanceTriageService,
+    private readonly storage: StorageService,
+    private readonly config: ConfigService,
   ) {}
 
   @Post() @Roles('agent','property_manager','admin','super_admin')
   create(@Body() dto: CreateTenancyDto) { return this.ten.createTenancy(dto as any); }
 
   @Get('mine')
+  @Roles('agent','property_manager','admin','super_admin','landlord','tenant')
   getMine(@CurrentUser('sub') uid: string, @CurrentUser('role') role: string) { return this.ten.getTenanciesForUser(uid, role); }
 
   @Get() @Roles('agent','property_manager','admin','super_admin')
@@ -105,6 +111,37 @@ export class TenanciesController {
   @Roles('agent','property_manager','admin','super_admin','landlord','tenant')
   triagePhotos(@Body() dto: { photoUrls: string[]; description: string }) {
     return this.triage.triageFromPhotos(dto.photoUrls, dto.description);
+  }
+
+  /** Upload maintenance photos (returns public URLs to pass to raiseMaintenance.photos) */
+  @Post('maintenance/photos')
+  @Roles('agent','property_manager','admin','super_admin','landlord','tenant')
+  @UseInterceptors(FilesInterceptor('photos', 5, { limits: { fileSize: 8 * 1024 * 1024 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { photos: { type: 'array', items: { type: 'string', format: 'binary' } } } } })
+  async uploadMaintenancePhotos(
+    @AgencyId() agencyId: string,
+    @UploadedFiles() files: Express.Multer.File[],
+  ) {
+    if (!files?.length) throw new BadRequestException('No photos provided');
+    for (const f of files) {
+      if (!f.mimetype.startsWith('image/')) throw new BadRequestException('Only image files are allowed');
+    }
+
+    const bucket = this.config.get('STORAGE_MAINTENANCE_BUCKET', 'maintenance');
+    const base = this.config.get('STORAGE_PUBLIC_BASE_URL', '');
+
+    const urls = await Promise.all(files.map(async (file) => {
+      const ext = (file.originalname.match(/\.([a-zA-Z0-9]+)$/) ?? [])[1] ?? 'jpg';
+      const key = `maintenance/${agencyId}/${Date.now()}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+      const uploaded = await this.storage.upload(bucket, key, file.buffer, {
+        contentType: file.mimetype,
+        public: true,
+      });
+      return uploaded.url || uploaded.signedUrl || `${base.replace(/\/+$/, '')}/${key}`;
+    }));
+
+    return { urls };
   }
 
 }

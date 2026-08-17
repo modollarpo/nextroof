@@ -17,6 +17,14 @@ export class TopupDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   reference?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  psp?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  regionCode?: string;
 }
 
 export class TransferDto {

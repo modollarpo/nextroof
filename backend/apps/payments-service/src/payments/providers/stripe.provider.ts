@@ -23,6 +23,24 @@ export class StripeProvider {
     });
   }
 
+  async createCheckoutSession(data: { amount: number; currency: string; reference: string; successUrl: string; cancelUrl: string }) {
+    return this.stripe.checkout.sessions.create({
+      mode: 'payment',
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: data.currency.toLowerCase(),
+          product_data: { name: 'NextRoof wallet top-up' },
+          unit_amount: Math.round(data.amount * 100),
+        },
+      }],
+      metadata: { reference: data.reference },
+      payment_intent_data: { metadata: { reference: data.reference } },
+      success_url: data.successUrl,
+      cancel_url: data.cancelUrl,
+    });
+  }
+
   async createCustomer(data: { email: string; name: string; phone?: string; metadata?: Record<string, string> }) {
     return this.stripe.customers.create({ email: data.email, name: data.name, phone: data.phone, metadata: data.metadata });
   }

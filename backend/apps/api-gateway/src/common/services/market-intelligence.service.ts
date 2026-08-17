@@ -1,0 +1,312 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectRedis } from '@nestjs-modules/ioredis';
+import Redis from 'ioredis';
+import axios from 'axios';
+
+// ─── ONS Data API (https://api.beta.ons.gov.uk/v1) ─────────────────────────
+// Official, open, free — no API key required.
+// NOTE: the legacy `/timeseries/...` endpoints are RETIRED (404). The datasets
+// below are the current working sources on the beta API, queried via the
+// Cantabular-style `/datasets/{id}/editions/{edition}/versions/{v}/observations`
+// endpoint (one wildcard dimension per call, otherwise exact options).
+// Latest published periods currently available on the beta API:
+//   house-prices-local-authority (HPSSA)    -> 2021 (2022 cells are
+//                                               data-suppressed as ".")
+//   index-private-housing-rental-prices     -> Apr 2023
+//   cpih01                                  -> Aug 2020
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface HousePriceIndex {
+  region: string;
+  periodLabel: string;
+  averagePrice: number;
+  annualChange: number;
+  monthlyChange: number;
+  indexValue: number;
+  detachedAvg: number;
+  semiDetachedAvg: number;
+  terracedAvg: number;
+  flatAvg: number;
+}
+
+export interface RentalIndex {
+  region: string;
+  periodLabel: string;
+  annualChange: number;
+  indexValue: number;
+}
+
+export interface InflationData {
+  periodLabel: string;
+  cpi: number | null;
+  cpih: number | null;
+}
+
+export interface MarketIntelligence {
+  hpi: HousePriceIndex | null;
+  rental: RentalIndex | null;
+  inflation: InflationData | null;
+  fetchedAt: string;
+  source: string;
+}
+
+interface NormalizedObs {
+  id: string;
+  value: number;
+}
+
+@Injectable()
+export class MarketIntelligenceService {
+  private readonly logger = new Logger(MarketIntelligenceService.name);
+  private readonly baseUrl = 'https://api.beta.ons.gov.uk/v1';
+  private readonly CACHE_TTL = 43200; // 12-hour cache (ONS data updates monthly)
+
+  private readonly HPI_DATASET =
+    'datasets/house-prices-local-authority/editions/time-series/versions/10';
+  private readonly RENTAL_DATASET =
+    'datasets/index-private-housing-rental-prices/editions/time-series/versions/41';
+  private readonly CPIH_DATASET =
+    'datasets/cpih01/editions/time-series/versions/1';
+
+  // Representative mix of English local authorities (region spread) used to
+  // derive an England-level house price. All verified to have real data.
+  private readonly SAMPLE_LAS = [
+    'E09000033', // Westminster   (London)
+    'E09000012', // Hackney       (London)
+    'E08000003', // Manchester    (North West)
+    'E08000012', // Liverpool     (North West)
+    'E08000025', // Birmingham    (West Midlands)
+    'E08000035', // Leeds         (Yorkshire & The Humber)
+    'E06000014', // York          (Yorkshire & The Humber)
+    'E06000023', // Bristol       (South West)
+    'E08000021', // Newcastle     (North East)
+    'E06000001', // Hartlepool    (North East)
+    'E06000042', // Wokingham     (South East)
+    'E06000041', // Milton Keynes (South East)
+    'E06000033', // Southend-on-Sea (East of England)
+    'E07000008', // Cambridge     (East of England)
+  ];
+
+  // Geographies supported by the rental index dataset.
+  private readonly RENTAL_GEOGRAPHIES = new Set([
+    'K02000001', 'K03000001', 'E92000001', 'W92000004', 'S92000003',
+    'N92000002', 'E12000001', 'E12000002', 'E12000003', 'E12000004',
+    'E12000005', 'E12000006', 'E12000007', 'E12000008', 'E12000009',
+  ]);
+
+  private readonly MONTH_INDEX: Record<string, number> = {
+    jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+    jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12,
+  };
+
+  constructor(@InjectRedis() private readonly redis: Redis) {}
+
+  /**
+   * UK market intelligence (House Prices, Rental Inflation, CPIH) from ONS.
+   * Each metric degrades independently to null if its source is unavailable,
+   * so the UI can render whatever is genuinely available.
+   */
+  async getMarketIntelligence(regionCode = 'E92000001'): Promise<MarketIntelligence> {
+    const cacheKey = `ons:market:${regionCode}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    const [hpi, rental, inflation] = await Promise.allSettled([
+      this.fetchHPI(),
+      this.fetchRentalIndex(regionCode),
+      this.fetchInflation(),
+    ]);
+
+    const result: MarketIntelligence = {
+      hpi: hpi.status === 'fulfilled' ? hpi.value : null,
+      rental: rental.status === 'fulfilled' ? rental.value : null,
+      inflation: inflation.status === 'fulfilled' ? inflation.value : null,
+      fetchedAt: new Date().toISOString(),
+      source: 'Office for National Statistics (ONS) Data API',
+    };
+
+    try {
+      await this.redis.setex(cacheKey, this.CACHE_TTL, JSON.stringify(result));
+    } catch (err) {
+      this.logger.warn(`Market intelligence cache write failed: ${err.message}`);
+    }
+    return result;
+  }
+
+  /**
+   * England house price derived from the median of local-authority median
+   * prices (ONS HPSSA). The beta API has no England aggregate row, so we
+   * aggregate across a region-spread sample of LAs. Latest real year on the
+   * beta API is 2021 (2022 cells are data-suppressed ".".); we try 2021/2020
+   * first and fall back to 2020/2019 if either year is incomplete.
+   */
+  private async fetchHPI(): Promise<HousePriceIndex | null> {
+    for (const [latestYear, prevYear] of [[2021, 2020], [2020, 2019]] as const) {
+      const [latest, prev] = await Promise.all([
+        this.fetchYearMedians(latestYear),
+        this.fetchYearMedians(prevYear),
+      ]);
+      const a = latest.filter((v): v is number => v !== null);
+      const b = prev.filter((v): v is number => v !== null);
+      if (a.length >= 6 && b.length >= 6) {
+        const latestMedian = this.median(a);
+        const prevMedian = this.median(b);
+        return {
+          region: 'England (median of local authority medians)',
+          periodLabel: `Dec ${latestYear}`,
+          averagePrice: Math.round(latestMedian),
+          annualChange: prevMedian > 0
+            ? this.round1(((latestMedian - prevMedian) / prevMedian) * 100)
+            : 0,
+          monthlyChange: 0,
+          indexValue: 0,
+          detachedAvg: 0,
+          semiDetachedAvg: 0,
+          terracedAvg: 0,
+          flatAvg: 0,
+        };
+      }
+    }
+    this.logger.warn('ONS HPI: insufficient LA data for England derivation');
+    return null;
+  }
+
+  private async fetchYearMedians(year: number): Promise<(number | null)[]> {
+    const results = await Promise.allSettled(
+      this.SAMPLE_LAS.map((la) =>
+        axios
+          .get(`${this.baseUrl}/${this.HPI_DATASET}/observations`, {
+            params: {
+              buildstatus: 'all',
+              housesalesandprices: 'median',
+              propertytype: 'all',
+              geography: la,
+              time: String(year),
+              month: 'dec',
+            },
+            headers: { Accept: 'application/json' },
+            timeout: 8000,
+          })
+          .then((res) => this.firstObservationValue(res.data)),
+      ),
+    );
+    return results.map((r) => (r.status === 'fulfilled' ? r.value : null));
+  }
+
+  /**
+   * UK Private Rental Price Index (IPHRP) — annual % change, ONS.
+   */
+  private async fetchRentalIndex(regionCode: string): Promise<RentalIndex | null> {
+    const geography = this.RENTAL_GEOGRAPHIES.has(regionCode) ? regionCode : 'E92000001';
+    const { data } = await axios.get(`${this.baseUrl}/${this.RENTAL_DATASET}/observations`, {
+      params: {
+        indexandyearchange: 'year-on-year-change',
+        geography,
+        time: '*',
+      },
+      headers: { Accept: 'application/json' },
+      timeout: 10000,
+    });
+
+    const obs = this.normalizeObs(data, 'Time');
+    if (obs.length === 0) return null;
+    const latest = obs[obs.length - 1];
+    return {
+      region: geography === 'E92000001' ? 'England' : geography,
+      periodLabel: latest.id,
+      annualChange: this.round1(latest.value),
+      indexValue: 0,
+    };
+  }
+
+  /**
+   * CPIH (UK) — computed YoY % from the ONS overall index. The beta API does
+   * not expose a separate CPI series, so cpi is left null (UI hides it).
+   */
+  private async fetchInflation(): Promise<InflationData | null> {
+    const { data } = await axios.get(`${this.baseUrl}/${this.CPIH_DATASET}/observations`, {
+      params: {
+        aggregate: 'cpih1dim1A0',
+        geography: 'K02000001',
+        time: '*',
+      },
+      headers: { Accept: 'application/json' },
+      timeout: 10000,
+    });
+
+    const obs = this.normalizeObs(data, 'Time');
+    if (obs.length === 0) return null;
+    const latest = obs[obs.length - 1];
+    const latestPeriod = this.parsePeriod(latest.id);
+    const cpih = latestPeriod
+      ? (() => {
+          const prev = obs.find(
+            (o) => this.parsePeriod(o.id)?.m === latestPeriod.m
+              && this.parsePeriod(o.id)?.y === latestPeriod.y - 1,
+          );
+          return prev && prev.value > 0
+            ? this.round1(((latest.value - prev.value) / prev.value) * 100)
+            : null;
+        })()
+      : null;
+
+    return { periodLabel: latest.id, cpi: null, cpih };
+  }
+
+  /**
+   * Get market intelligence keyed by UK postcode sector (first 3-4 chars).
+   * The beta API only exposes country/region geographies for the rental index
+   * and LA-level data for house prices, so we fall back to England-wide.
+   */
+  async getMarketForPostcode(_postcode: string): Promise<MarketIntelligence> {
+    return this.getMarketIntelligence('E92000001');
+  }
+
+  // ─── helpers ────────────────────────────────────────────────────────────
+
+  private firstObservationValue(data: any): number | null {
+    const first = data?.observations?.[0];
+    if (!first) return null;
+    const v = Number(first.observation);
+    return Number.isFinite(v) && v > 0 ? v : null;
+  }
+
+  private normalizeObs(data: any, timeDim: string): NormalizedObs[] {
+    const raw = Array.isArray(data?.observations) ? data.observations : [];
+    const out: NormalizedObs[] = [];
+    for (const o of raw) {
+      const id = o?.dimensions?.[timeDim]?.id;
+      const v = Number(o?.observation);
+      if (typeof id === 'string' && Number.isFinite(v)) {
+        out.push({ id, value: v });
+      }
+    }
+    return out.sort((x, y) => {
+      const a = this.parsePeriod(x.id);
+      const b = this.parsePeriod(y.id);
+      if (!a || !b) return 0;
+      return a.y - b.y || a.m - b.m;
+    });
+  }
+
+  private parsePeriod(id: string): { m: number; y: number } | null {
+    const m = /^([a-z]{3})-(\d{2})$/i.exec(id.trim());
+    if (!m) return null;
+    const mm = this.MONTH_INDEX[m[1].toLowerCase()];
+    if (!mm) return null;
+    const yy = parseInt(m[2], 10);
+    return { m: mm, y: yy <= 40 ? 2000 + yy : 1900 + yy };
+  }
+
+  private median(values: number[]): number {
+    const sorted = [...values].sort((x, y) => x - y);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 === 0
+      ? (sorted[mid - 1] + sorted[mid]) / 2
+      : sorted[mid];
+  }
+
+  private round1(n: number): number {
+    return Math.round(n * 10) / 10;
+  }
+}

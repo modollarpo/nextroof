@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useAuthStore, setAccessToken, TOKEN_KEY } from '@/stores/auth.store';
+import { useAuthStore, setAccessToken, setRefreshToken, getRoleRoute } from '@/stores/auth.store';
 import { Loader2 } from 'lucide-react';
 import { api } from '@/lib/api/index';
 
@@ -23,14 +23,19 @@ export default function AuthCallbackPage() {
 
     // Unified token storage
     setAccessToken(accessToken);
-    if (refreshToken) sessionStorage.setItem('nr:rt', refreshToken);
+    if (refreshToken) setRefreshToken(refreshToken);
 
     // Attach to axios default headers
     (api as any).defaults.headers.common['Authorization'] = `Bearer ${accessToken}`;
 
     // Fetch user profile
     (api as any).get('/auth/me')
-      .then((res: any) => { setUser(res.data); router.replace('/dashboard'); })
+      .then((res: any) => {
+        setUser(res.data);
+        // Brand-new Google sign-ups must pick the role they're registering for.
+        if (res.data?.role === 'pending') router.replace('/onboarding/role');
+        else router.replace(getRoleRoute(res.data?.role));
+      })
       .catch(() => router.replace('/login?error=auth_failed'));
   }, [searchParams, router, setUser]);
 

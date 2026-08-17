@@ -49,7 +49,7 @@ export class KikiController {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.computeDynamicPrice' }, id)); 
   }
 
-  @Get('fraud/alerts') @Roles('admin','super_admin')
+  @Get('fraud/alerts') @Roles('agent','property_manager','admin','super_admin','landlord')
   fraudAlerts(
     @Query('status') status: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
@@ -59,7 +59,7 @@ export class KikiController {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.getFraudAlerts' }, { agencyId, status, page, limit }));
   }
 
-  @Get('analytics') @Roles('agent','property_manager','admin','super_admin','landlord','accountant')
+  @Get('analytics') @Roles('agent','property_manager','admin','super_admin','landlord','accountant','investor','developer')
   analytics(@AgencyId() agencyId: string) {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.getDashboardAnalytics' }, agencyId));
   }

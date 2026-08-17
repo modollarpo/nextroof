@@ -11,6 +11,7 @@ import { AgencyId } from '../common/decorators/agency-id.decorator';
 import {
   CreateProspectingListDto, RunProspectingDto, UpdateOutreachStatusDto,
   FilterProspectingTargetsDto, SendOutreachDto, BulkSendOutreachDto,
+  AnalyzeProspectingDto,
 } from './dto';
 
 @ApiTags('Lead Prospecting') @ApiBearerAuth()
@@ -91,6 +92,11 @@ export class LeadProspectingController {
     @AgencyId() aid: string,
   ) {
     return this.service.updateOutreachStatus({ ...dto, targetId: id }, aid);
+  }
+
+  @Post('analyze') @Roles('agent','property_manager', 'admin', 'super_admin')
+  analyze(@Body() dto: AnalyzeProspectingDto, @AgencyId() aid: string) {
+    return this.service.analyzeArea(dto, aid, aid);
   }
 
   @Get('lists/:id/analytics') @Roles('agent','property_manager', 'admin', 'super_admin')

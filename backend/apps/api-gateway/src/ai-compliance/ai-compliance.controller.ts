@@ -58,6 +58,12 @@ export class AiComplianceController {
     return { certificates };
   }
 
+  @Post('certificate/:id/pdf')
+  @Roles('agent','property_manager', 'admin', 'super_admin')
+  generateCertificatePdf(@Param('id', ParseUUIDPipe) id: string, @AgencyId() agencyId: string) {
+    return this.svc.generateCertificatePdf(id, agencyId);
+  }
+
   @Post('renewal-schedule')
   @Roles('agent','property_manager', 'admin', 'super_admin')
   createRenewalSchedule(@Body() dto: CreateRenewalScheduleDto) {

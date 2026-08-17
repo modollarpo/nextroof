@@ -45,6 +45,15 @@
       "compilerOptions": {
         "tsConfigPath": "apps/payments-service/tsconfig.app.json"
       }
+    },
+    "valuation-shared": {
+      "type": "library",
+      "root": "libs/valuation-shared",
+      "entryFile": "index",
+      "sourceRoot": "libs/valuation-shared/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/valuation-shared/tsconfig.lib.json"
+      }
     }
   }
 }

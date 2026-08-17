@@ -1,6 +1,7 @@
 import {
-  Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, HttpCode,
+  Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, HttpCode, Res, Req
 } from '@nestjs/common';
+import { Response, Request } from 'express';
 import { ApiTags, ApiBearerAuth, ApiQuery } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -12,6 +13,7 @@ import {
   ConnectCalendarDto, CreateCalendarEventDto, UpdateCalendarEventDto,
   SyncCalendarDto, CheckConflictsDto,
 } from './dto';
+import { Public } from '../common/decorators/public.decorator';
 
 @ApiTags('Calendar Sync') @ApiBearerAuth()
 @Controller('calendar') @UseGuards(JwtAuthGuard, RolesGuard)
@@ -29,6 +31,30 @@ export class CalendarSyncController {
   @HttpCode(204)
   disconnect(@Param('id') id: string, @CurrentUser('sub') userId: string) {
     return this.calSync.disconnectCalendar(id, userId);
+  }
+
+  @Public()
+  @Get('oauth/:provider')
+  async oauthRedirect(
+    @Param('provider') provider: string,
+    @Query('token') token: string,
+    @Res() res: Response
+  ) {
+    const url = await this.calSync.getOAuthRedirectUrl(provider, token);
+    return res.redirect(url);
+  }
+
+  @Public()
+  @Get('oauth/:provider/callback')
+  async oauthCallback(
+    @Param('provider') provider: string,
+    @Query('code') code: string,
+    @Query('state') state: string,
+    @Res() res: Response
+  ) {
+    await this.calSync.handleOAuthCallback(provider, code, state);
+    const frontendUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://app.nextroof.co.uk';
+    return res.redirect(`${frontendUrl}/dashboard/calendar`);
   }
 
   @Get('connections')

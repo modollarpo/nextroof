@@ -3,6 +3,7 @@ import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { Redis } from 'ioredis';
 import { InjectRedis } from '@nestjs-modules/ioredis';
+import { HpiService, PricePaidService, RegisteredLeasesService } from '@nextroof/valuation-shared';
 
 export interface ComparableSale {
   address: string;
@@ -15,6 +16,7 @@ export interface ComparableSale {
   distance?: number;
   postcode?: string;
   tenure?: string;
+  monthsAgo?: number;
 }
 
 export interface ValuationResult {
@@ -29,6 +31,9 @@ export interface ValuationResult {
   pricePerSqft?: number;
   annualPriceChange?: number;
   marketTrend?: 'rising' | 'falling' | 'stable';
+  leaseAdjusted?: boolean;
+  leaseAdjustmentPct?: number;
+  remainingLeaseYears?: number;
 }
 
 export interface MarketTrend {
@@ -47,6 +52,9 @@ export class ValuationService {
   constructor(
     private readonly http: HttpService,
     @InjectRedis() private readonly redis: Redis,
+    private readonly pricePaidService: PricePaidService,
+    private readonly leasesService: RegisteredLeasesService,
+    private readonly hpiService: HpiService,
   ) {}
 
   // ── Get Comparable Sales (UK) ──────────────────────────────
@@ -62,7 +70,32 @@ export class ValuationService {
     if (cached) return JSON.parse(cached);
 
     try {
-      // HM Land Registry Price Paid Data
+      // Primary: local Price Paid Data table (HMLR monthly ingest, zero cost)
+      const localRows = await this.pricePaidService.getComparables({
+        postcode: params.postcode,
+        propertyType: params.propertyType,
+        months: params.months || 24,
+        limit: 100,
+      });
+
+      const localComparables: ComparableSale[] = localRows
+        .map((r: any) => ({
+          address: [r.paon, r.saon, r.street, r.locality, r.town].filter(Boolean).join(', '),
+          price: parseInt(r.price, 10),
+          date: String(r.transfer_date).substring(0, 10),
+          propertyType: this.mapPropertyType(r.property_type),
+          bedrooms: 0,
+          postcode: r.postcode,
+          tenure: r.tenure,
+        }))
+        .filter(c => c.price > 0);
+
+      if (localComparables.length >= 5) {
+        await this.redis.set(cacheKey, JSON.stringify(localComparables), 'EX', 86400);
+        return localComparables;
+      }
+
+      // Fallback: HMLR linked-data SPARQL endpoint (public, no auth required)
       const r = await firstValueFrom(
         this.http.get('https://landregistry.data.gov.uk/app/ppd', {
           params: {
@@ -76,14 +109,16 @@ export class ValuationService {
       );
 
       const results = r.data?.results?.bindings || [];
-      const comparables: ComparableSale[] = results.map((item: any) => ({
-        address: item?.paon?.value || item?.street?.value || '',
-        price: parseInt(item?.price?.value || '0'),
-        date: item?.date?.value || '',
-        propertyType: this.mapPropertyType(item?.propertyType?.value),
-        bedrooms: parseInt(item?.minBedrooms?.value || '0'),
-        postcode: item?.postcode?.value || params.postcode,
-      })).filter(c => c.price > 0);
+      const comparables: ComparableSale[] = results
+        .map((item: any) => ({
+          address: item?.paon?.value || item?.street?.value || '',
+          price: parseInt(item?.price?.value || '0'),
+          date: item?.date?.value || '',
+          propertyType: this.mapPropertyType(item?.propertyType?.value),
+          bedrooms: parseInt(item?.minBedrooms?.value || '0'),
+          postcode: item?.postcode?.value || params.postcode,
+        }))
+        .filter(c => c.price > 0);
 
       await this.redis.set(cacheKey, JSON.stringify(comparables), 'EX', 86400);
       return comparables;
@@ -98,18 +133,24 @@ export class ValuationService {
     postcode: string;
     propertyType: string;
     bedrooms: number;
-    bathrooms?: number;
     squareFootage?: number;
     features?: string[];
     country?: string;
+    uprn?: string;
   }): Promise<ValuationResult> {
-    const comparables = await this.getUKComparables({
+    const hpiTrend = await this.hpiService.getTrendByPostcode(property.postcode, property.propertyType);
+
+    const rawComparables = await this.getUKComparables({
       postcode: property.postcode,
       propertyType: property.propertyType,
       bedrooms: property.bedrooms,
     });
 
-    if (comparables.length === 0) {
+    const marketTrend = hpiTrend
+      ? (hpiTrend.annualChange > 2 ? 'rising' : hpiTrend.annualChange < -2 ? 'falling' : 'stable')
+      : undefined;
+
+    if (rawComparables.length === 0) {
       return {
         estimatedValue: 0,
         confidence: 0,
@@ -119,154 +160,194 @@ export class ValuationService {
         methodology: 'no_data',
         dataPoints: 0,
         lastUpdated: new Date(),
+        annualPriceChange: hpiTrend?.annualChange,
+        marketTrend,
       };
     }
 
-    // Base value from comparables (median)
-    const prices = comparables.map(c => c.price).sort((a, b) => a - b);
-    const medianPrice = prices[Math.floor(prices.length / 2)];
-    const avgPrice = prices.reduce((a, b) => a + b, 0) / prices.length;
+    const cleanComparables = this.removeOutliersIQR(rawComparables);
 
-    // Weighted average (recency weight)
-    const weightedSum = comparables.reduce((sum, c, i) => {
+    const adjustedComparables = cleanComparables.map(c => {
       const monthsAgo = this.monthsSince(c.date);
-      const weight = 1 / (1 + monthsAgo * 0.1);
-      return sum + c.price * weight;
-    }, 0);
-    const weightTotal = comparables.reduce((sum, c) => {
-      const monthsAgo = this.monthsSince(c.date);
-      return sum + 1 / (1 + monthsAgo * 0.1);
-    }, 0);
-    const weightedAvg = weightedSum / weightTotal;
+      const hpiMonthlyRate = hpiTrend ? hpiTrend.monthlyChange / 100 : 0;
+      const rawFactor = Math.pow(1 + hpiMonthlyRate, monthsAgo);
+      const hpiAdjFactor = Math.max(0.7, Math.min(1.3, rawFactor));
+      return { ...c, price: Math.round(c.price * hpiAdjFactor), monthsAgo };
+    });
 
-    // Adjustments
-    const sizeAdjustment = property.squareFootage ? this.sizeAdjustment(property.squareFootage, comparables) : 0;
-    const bedroomAdjustment = this.bedroomAdjustment(property.bedrooms, comparables);
-    const featureAdjustment = this.featureAdjustment(property.features || []);
+    const lambda = 0.03;
+    const totalWeight = adjustedComparables.reduce((s, c) => s + Math.exp(-lambda * (c.monthsAgo ?? 0)), 0);
+    const weightedAvg = adjustedComparables.reduce(
+      (s, c) => s + c.price * Math.exp(-lambda * (c.monthsAgo ?? 0)),
+      0,
+    ) / (totalWeight || 1);
 
-    const baseValue = weightedAvg * (1 + sizeAdjustment + bedroomAdjustment + featureAdjustment);
+    let remainingLeaseYears: number | undefined;
+    let leaseAdjustment = 0;
 
-    // Confidence score
-    const confidence = this.calculateConfidence(comparables, property);
+    if (property.uprn) {
+      try {
+        const leaseInfo = await this.leasesService.lookupByUprn(property.uprn);
+        const lease = Array.isArray(leaseInfo) && leaseInfo.length > 0 ? leaseInfo[0] : null;
+        if (lease?.lease_end) {
+          remainingLeaseYears = Math.floor(
+            (new Date(lease.lease_end).getTime() - Date.now()) / (365.25 * 24 * 60 * 60 * 1000),
+          );
+          leaseAdjustment = this.leaseAdjustmentValidated(lease.lease_end);
+        }
+      } catch (err) {
+        this.logger.warn(`Lease lookup failed for UPRN ${property.uprn}: ${(err as Error)?.message}`);
+      }
+    }
 
-    // Market trend
-    const trend = await this.getMarketTrend(property.postcode);
+    const bedroomAdj  = this.bedroomAdjustment(property.bedrooms, adjustedComparables);
+    const sizeAdj     = property.squareFootage ? this.sizeAdjustment(property.squareFootage, adjustedComparables) : 0;
+    const featureAdj  = this.featureAdjustment(property.features || []);
+    const totalAdj    = bedroomAdj + sizeAdj + featureAdj + leaseAdjustment;
+    const baseValue   = weightedAvg * (1 + totalAdj);
+
+    const confidence  = this.calculateConfidence(adjustedComparables, property, remainingLeaseYears);
+
+    const bandPct     = (100 - confidence) / 200;
+    const lowEstimate  = Math.round(baseValue * (1 - bandPct * 1.1));
+    const highEstimate = Math.round(baseValue * (1 + bandPct));
 
     return {
-      estimatedValue: Math.round(baseValue),
+      estimatedValue:    Math.round(baseValue),
       confidence,
-      lowEstimate: Math.round(baseValue * (1 - (100 - confidence) / 200)),
-      highEstimate: Math.round(baseValue * (1 + (100 - confidence) / 200)),
-      comparables: comparables.slice(0, 10),
-      methodology: 'hedonic_regression',
-      dataPoints: comparables.length,
-      lastUpdated: new Date(),
-      pricePerSqft: property.squareFootage ? Math.round(baseValue / property.squareFootage) : undefined,
-      annualPriceChange: trend?.annualChange,
-      marketTrend: trend?.trend,
+      lowEstimate,
+      highEstimate,
+      comparables:       adjustedComparables.slice(0, 10),
+      methodology:       'hedonic_regression_hpi_adjusted',
+      dataPoints:        adjustedComparables.length,
+      lastUpdated:       new Date(),
+      pricePerSqft:      property.squareFootage ? Math.round(baseValue / property.squareFootage) : undefined,
+      annualPriceChange: hpiTrend?.annualChange,
+      marketTrend,
+      leaseAdjusted:     leaseAdjustment !== 0,
+      leaseAdjustmentPct: leaseAdjustment !== 0 ? Math.round(leaseAdjustment * 1000) / 10 : undefined,
+      remainingLeaseYears,
     };
   }
 
-  // ── Market Trends ──────────────────────────────────────────
   async getMarketTrend(postcode: string): Promise<MarketTrend | null> {
     const cacheKey = `valuation:trend:${postcode}`;
-    const cached = await this.redis.get(cacheKey);
+    const cached   = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
     try {
       const comparables = await this.getUKComparables({ postcode, months: 24 });
       if (comparables.length < 5) return null;
 
-      // Group by month
       const byMonth = new Map<string, number[]>();
       for (const c of comparables) {
         const month = c.date.substring(0, 7);
         if (!byMonth.has(month)) byMonth.set(month, []);
-        byMonth.get(month).push(c.price);
+        byMonth.get(month)!.push(c.price);
       }
 
       const months = Array.from(byMonth.entries()).sort((a, b) => a[0].localeCompare(b[0]));
       if (months.length < 2) return null;
 
-      const latestAvg = months[months.length - 1][1].reduce((a, b) => a + b, 0) / months[months.length - 1][1].length;
-      const prevAvg = months[months.length - 2][1].reduce((a, b) => a + b, 0) / months[months.length - 2][1].length;
-      const yearAgoAvg = months.length >= 13
-        ? months[months.length - 13][1].reduce((a, b) => a + b, 0) / months[months.length - 13][1].length
-        : prevAvg;
+      const mean       = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
+      const latestAvg  = mean(months[months.length - 1][1]);
+      const prevAvg    = mean(months[months.length - 2][1]);
+      const yearAgoAvg = months.length >= 13 ? mean(months[months.length - 13][1]) : prevAvg;
 
-      const monthlyChange = ((latestAvg - prevAvg) / prevAvg) * 100;
-      const annualChange = ((latestAvg - yearAgoAvg) / yearAgoAvg) * 100;
+      const monthlyChange = prevAvg > 0 ? ((latestAvg - prevAvg) / prevAvg) * 100 : 0;
+      const annualChange  = yearAgoAvg > 0 ? ((latestAvg - yearAgoAvg) / yearAgoAvg) * 100 : 0;
 
       const trend: MarketTrend = {
-        area: postcode,
-        averagePrice: Math.round(latestAvg),
-        monthlyChange: Math.round(monthlyChange * 10) / 10,
-        annualChange: Math.round(annualChange * 10) / 10,
+        area:                    postcode,
+        averagePrice:            Math.round(latestAvg),
+        monthlyChange:           Math.round(monthlyChange * 10) / 10,
+        annualChange:            Math.round(annualChange * 10) / 10,
         transactionsLast12Months: comparables.filter(c => this.monthsSince(c.date) <= 12).length,
-        trend: annualChange > 2 ? 'rising' : annualChange < -2 ? 'falling' : 'stable',
+        trend:                   annualChange > 2 ? 'rising' : annualChange < -2 ? 'falling' : 'stable',
       };
 
       await this.redis.set(cacheKey, JSON.stringify(trend), 'EX', 86400);
       return trend;
     } catch (error) {
-      this.logger.error(`Market trend calculation failed: ${error.message}`);
+      this.logger.error(`Market trend calculation failed: ${(error as Error).message}`);
       return null;
     }
   }
 
-  // ── Helpers ────────────────────────────────────────────────
-  private calculateConfidence(comparables: ComparableSale[], property: any): number {
+  private removeOutliersIQR(comparables: ComparableSale[]): ComparableSale[] {
+    if (comparables.length < 4) return comparables;
+    const sorted = [...comparables].sort((a, b) => a.price - b.price);
+    const q1     = sorted[Math.floor(sorted.length * 0.25)].price;
+    const q3     = sorted[Math.floor(sorted.length * 0.75)].price;
+    const iqr    = q3 - q1;
+    const lower  = q1 - 1.5 * iqr;
+    const upper  = q3 + 1.5 * iqr;
+    const filtered = comparables.filter(c => c.price >= lower && c.price <= upper);
+    return filtered.length >= 3 ? filtered : comparables.slice(0, 3);
+  }
+
+  private leaseAdjustmentValidated(leaseEnd: string): number {
+    const remainingYears = (new Date(leaseEnd).getTime() - Date.now()) / (365.25 * 24 * 60 * 60 * 1000);
+    if (remainingYears <= 0)    return -0.95;
+    if (remainingYears >= 125)  return 0;
+    if (remainingYears >= 80)   return -((125 - remainingYears) / 125) * 0.05;
+    if (remainingYears >= 60)   return -0.05 - ((80 - remainingYears) / 20) * 0.30;
+    if (remainingYears >= 40)   return -0.35 - ((60 - remainingYears) / 20) * 0.35;
+    return -0.70 - ((40 - Math.max(0, remainingYears)) / 40) * 0.25;
+  }
+
+  private calculateConfidence(
+    comparables: ComparableSale[],
+    property: { propertyType: string; bedrooms: number; uprn?: string },
+    remainingLeaseYears?: number,
+  ): number {
     let score = 0;
-
-    // More comparables = higher confidence
-    if (comparables.length >= 20) score += 30;
-    else if (comparables.length >= 10) score += 20;
-    else if (comparables.length >= 5) score += 15;
-    else if (comparables.length >= 3) score += 10;
-    else score += 5;
-
-    // Recent comparables = higher confidence
+    score += Math.min(30, (comparables.length / 20) * 30);
     const recentCount = comparables.filter(c => this.monthsSince(c.date) <= 6).length;
-    if (recentCount >= 10) score += 25;
-    else if (recentCount >= 5) score += 15;
-    else score += 5;
-
-    // Similar properties = higher confidence
-    const similarCount = comparables.filter(c =>
+    score += Math.min(25, (recentCount / Math.max(1, comparables.length)) * 25);
+    const similar = comparables.filter(c =>
       c.propertyType === property.propertyType &&
-      Math.abs(c.bedrooms - property.bedrooms) <= 1
+      Math.abs((c.bedrooms || 0) - property.bedrooms) <= 1,
     ).length;
-    if (similarCount >= 10) score += 25;
-    else if (similarCount >= 5) score += 15;
-    else score += 5;
-
-    // Price consistency
+    score += Math.min(25, (similar / Math.max(1, comparables.length)) * 25);
     const prices = comparables.map(c => c.price);
-    const mean = prices.reduce((a, b) => a + b, 0) / prices.length;
-    const variance = prices.reduce((sum, p) => sum + Math.pow(p - mean, 2), 0) / prices.length;
-    const cv = Math.sqrt(variance) / mean; // Coefficient of variation
-    if (cv < 0.15) score += 20;
-    else if (cv < 0.25) score += 10;
-    else score += 5;
-
-    return Math.min(100, score);
+    if (prices.length >= 2) {
+      const mean = prices.reduce((a, b) => a + b, 0) / prices.length;
+      if (mean > 0) {
+        const cv = Math.sqrt(prices.reduce((s, p) => s + (p - mean) ** 2, 0) / prices.length) / mean;
+        if (cv < 0.10)      score += 10;
+        else if (cv < 0.15) score += 7;
+        else if (cv < 0.25) score += 4;
+        else if (cv < 0.50) score += 2;
+      }
+    }
+    if (property.uprn) {
+      if (remainingLeaseYears !== undefined && remainingLeaseYears > 90)     score += 10;
+      else if (remainingLeaseYears !== undefined && remainingLeaseYears > 20) score += 5;
+      else if (remainingLeaseYears !== undefined)                             score += 2;
+    }
+    return Math.min(100, Math.round(score));
   }
 
   private sizeAdjustment(sqft: number, comparables: ComparableSale[]): number {
-    const avgSqft = comparables.filter(c => c.sqft).reduce((sum, c) => sum + (c.sqft || 0), 0) /
-      comparables.filter(c => c.sqft).length || 1000;
-    return (sqft - avgSqft) / avgSqft * 0.3;
+    const withSize = comparables.filter(c => c.sqft && c.sqft > 0);
+    const avgSqft  = withSize.length > 0
+      ? withSize.reduce((s, c) => s + c.sqft!, 0) / withSize.length
+      : 1000;
+    return Math.max(-0.20, Math.min(0.20, (sqft - avgSqft) / avgSqft * 0.30));
   }
 
   private bedroomAdjustment(bedrooms: number, comparables: ComparableSale[]): number {
-    const avgBeds = comparables.reduce((sum, c) => sum + c.bedrooms, 0) / comparables.length;
-    return (bedrooms - avgBeds) * 0.05;
+    const withBeds = comparables.filter(c => c.bedrooms > 0);
+    if (withBeds.length === 0) return 0;
+    const avgBeds = withBeds.reduce((s, c) => s + c.bedrooms, 0) / withBeds.length;
+    return Math.max(-0.15, Math.min(0.15, (bedrooms - avgBeds) * 0.03));
   }
 
   private featureAdjustment(features: string[]): number {
-    const premiumFeatures = ['parking', 'garage', 'garden', 'ensuite', 'fireplace', 'bay_window', 'conservatory'];
-    const count = features.filter(f => premiumFeatures.includes(f.toLowerCase().replace(/\s+/g, '_'))).length;
-    return count * 0.02;
+    const premium = ['parking', 'garage', 'garden', 'ensuite', 'fireplace', 'bay_window', 'conservatory'];
+    const count   = features.filter(f => premium.includes(f.toLowerCase().replace(/\s+/g, '_'))).length;
+    return Math.min(0.10, count * 0.015);
   }
 
   private mapPropertyType(type: string): string {
@@ -276,8 +357,8 @@ export class ValuationService {
 
   private monthsSince(dateStr: string): number {
     const date = new Date(dateStr);
-    const now = new Date();
-    return (now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24 * 30);
+    if (isNaN(date.getTime())) return 0;
+    return (Date.now() - date.getTime()) / (1000 * 60 * 60 * 24 * 30);
   }
 
   private getDateMonthsAgo(months: number): string {

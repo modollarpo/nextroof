@@ -1,27 +1,55 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
+import Image from 'next/image';
 import { User, Mail, Phone, MapPin, Camera, Save, Loader2, Shield, Bell } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { useAuthStore } from '@/stores/auth.store';
-import { api } from '@/lib/api/index';
+import { api, uploadAvatar } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function ProfilePage() {
   const user = useAuthStore(s => s.user);
+  const setUser = useAuthStore(s => s.setUser);
   const qc = useQueryClient();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>(user?.avatarUrl);
   const [form, setForm] = useState({
     firstName: user?.firstName ?? '', lastName: user?.lastName ?? '',
     phone: (user as any)?.phone ?? '', bio: '', city: '', country: 'United Kingdom',
   });
   const [tab, setTab] = useState<'personal' | 'notifications' | 'security'>('personal');
 
+  useEffect(() => {
+    if (!user) return;
+    setAvatarUrl(prev => prev ?? user.avatarUrl ?? undefined);
+    setForm(f => ({
+      firstName:  (f.firstName  || user.firstName)  ?? '',
+      lastName:   (f.lastName   || user.lastName)   ?? '',
+      phone:      (f.phone      || (user as any)?.phone) ?? '',
+      bio:        (f.bio        || ''),
+      city:       (f.city       || ''),
+      country:    (f.country    || 'United Kingdom'),
+    }));
+  }, [user]);
+
   const save = useMutation({
     mutationFn: () => api.patch('/auth/profile', form),
     onSuccess: () => toast.success('Profile updated'),
     onError: () => toast.error('Failed to update profile'),
+  });
+
+  const avatarUpload = useMutation({
+    mutationFn: (file: File) => uploadAvatar(file),
+    onSuccess: (data) => {
+      setAvatarUrl(data.url);
+      if (user) setUser({ ...user, avatarUrl: data.url });
+      qc.setQueryData(['profile'], (old: any) => old ? { ...old, avatarUrl: data.url } : old);
+      toast.success('Profile picture updated');
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Failed to upload picture'),
   });
 
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -40,11 +68,21 @@ export default function ProfilePage() {
         {/* Avatar & name header */}
         <div className="card p-6 mb-6 flex items-center gap-5">
           <div className="relative">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-navy to-teal-600 flex items-center justify-center text-white text-2xl font-extrabold">
-              {(form.firstName[0] ?? user?.email?.[0] ?? 'U').toUpperCase()}
-            </div>
-            <button className="absolute -bottom-1 -right-1 w-7 h-7 bg-white border-2 border-slate-200 rounded-lg flex items-center justify-center hover:bg-slate-50">
-              <Camera className="w-3.5 h-3.5 text-slate-500" />
+            {avatarUrl ? (
+              <Image src={avatarUrl} alt="Profile" width={80} height={80} className="w-20 h-20 rounded-2xl object-cover" unoptimized />
+            ) : (
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-navy to-teal-600 flex items-center justify-center text-white text-2xl font-extrabold">
+                {(form.firstName[0] ?? user?.email?.[0] ?? 'U').toUpperCase()}
+              </div>
+            )}
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) avatarUpload.mutate(f); e.target.value = ''; }} />
+            <button
+              className="absolute -bottom-1 -right-1 w-7 h-7 bg-white border-2 border-slate-200 rounded-lg flex items-center justify-center hover:bg-slate-50 disabled:opacity-60"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={avatarUpload.isPending}
+              title="Change profile picture"
+            >
+              {avatarUpload.isPending ? <Loader2 className="w-3.5 h-3.5 text-slate-500 animate-spin" /> : <Camera className="w-3.5 h-3.5 text-slate-500" />}
             </button>
           </div>
           <div>

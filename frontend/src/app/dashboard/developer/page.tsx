@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { Building, Plus, TrendingUp, Users, Package, BarChart3 } from 'lucide-react';
+import { Building, Plus, TrendingUp, Users, Package, BarChart3, PoundSterling } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, EmptyState } from '@/components/ui/index';
 import { api } from '@/lib/api/index';
 import Link from 'next/link';
+import { useAuthStore } from '@/stores/auth.store';
 
 const STAGE_COLORS: Record<string, string> = {
   enquiry: 'badge-blue', reservation: 'badge-amber', deposit: 'badge-purple',
@@ -23,6 +24,7 @@ const UNIT_STATUS_COLORS: Record<string, string> = {
 export default function DeveloperPage() {
   const router = useRouter();
   const qc = useQueryClient();
+  const user = useAuthStore(s => s.user);
   const [view, setView] = useState<'projects' | 'pipeline'>('projects');
 
   const { data: projectsData, isLoading, error } = useQuery({
@@ -49,6 +51,8 @@ export default function DeveloperPage() {
   const availableUnits = projects.reduce((s, p) => s + parseInt(p.availableUnits ?? 0), 0);
   const revenue        = projects.reduce((s, p) => s + parseFloat(p.revenueCollected ?? 0), 0);
 
+  if (user?.role !== 'developer') return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+
   return (
     <DashboardShell title="Developer" subtitle="Manage projects, units and sales pipeline">
       <div className="page-container max-w-6xl space-y-6">
@@ -59,7 +63,7 @@ export default function DeveloperPage() {
             { label: 'Active Projects', value: projects.filter(p => p.status === 'active' || p.status === 'selling').length, icon: Building, color: 'text-teal-600', bg: 'bg-teal-50' },
             { label: 'Total Units',     value: totalUnits,    icon: Package,   color: 'text-blue-600',   bg: 'bg-blue-50'  },
             { label: 'Units Sold',      value: soldUnits,     icon: TrendingUp, color: 'text-green-600', bg: 'bg-green-50' },
-            { label: 'Available',       value: availableUnits,icon: Users,     color: 'text-amber-600',  bg: 'bg-amber-50' },
+            { label: 'Revenue Collected', value: `£${revenue.toLocaleString()}`, icon: PoundSterling, color: 'text-amber-600',  bg: 'bg-amber-50' },
           ].map(stat => {
             const Icon = stat.icon;
             return (

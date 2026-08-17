@@ -333,7 +333,7 @@ export class PropertiesService {
              p."floorAreaSqm", p.features, p."epcRating",
              p.status, p."publishedAt", p."agencyId",
              p.title, p."addressLine1", p."addressLine2",
-             p."councilTaxBand", p.tenure, p."serviceCharge", p."groundRent",
+             p."councilTaxBand", p."serviceCharge", p."groundRent",
              p."completionDate", p."completionYear", p."unitsAvailable",
              p.lat, p.lng,
              p.photos,
@@ -348,7 +348,7 @@ export class PropertiesService {
       LEFT JOIN auth.agencies a ON a.id = p."agencyId"
       ${whereClause}
       ORDER BY ${orderClause}
-      LIMIT $${paramIdx++} OFFSET $${paramIdx++}
+      LIMIT ${paramIdx++} OFFSET ${paramIdx++}
     `;
     params.push(limit, offset);
 
@@ -641,6 +641,93 @@ export class PropertiesService {
     }));
   }
 
+  async listAgencyProperties(
+    userId: string,
+    query: { page?: number; limit?: number; keywords?: string } = {},
+  ): Promise<{ results: any[]; total: number }> {
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(100, Math.max(1, query.limit ?? 12));
+    const offset = (page - 1) * limit;
+
+    const conditions: string[] = ['(p."landlordId" = $1 OR p."agentId" = $1)', 'p."deletedAt" IS NULL'];
+    const params: any[] = [userId];
+    let paramIdx = 2;
+
+    if (query.keywords) {
+      conditions.push(`(p."addressLine1" ILIKE $${paramIdx} OR p.city ILIKE $${paramIdx} OR p.postcode ILIKE $${paramIdx})`);
+      params.push(`%${query.keywords}%`);
+      paramIdx++;
+    }
+
+    const whereSql = conditions.join(' AND ');
+    const [rows, countRows] = await Promise.all([
+      this.dataSource.query(
+        `SELECT p.id, p."addressLine1", p."addressLine2", p.city, p.postcode,
+                p.status, p."listingType", p."propertyType",
+                p.bedrooms, p.bathrooms, p.price, p.currency, p."publishedAt",
+                p."epcRating", p.sqm,
+                t."rentAmount" AS rent, t."rentFrequency" AS "rentFrequency",
+                t.status AS "tenancyStatus",
+                u."firstName" AS "agentFirstName", u."lastName" AS "agentLastName",
+                u.email AS "agentEmail", u.phone AS "agentPhone",
+                COALESCE(m.photos, '[]'::json) AS media
+         FROM crm.properties p
+         LEFT JOIN LATERAL (
+           SELECT "rentAmount", "rentFrequency", status
+           FROM tenancy.tenancies
+           WHERE "propertyId" = p.id AND status = 'active'
+           ORDER BY "createdAt" DESC
+           LIMIT 1
+         ) t ON true
+         LEFT JOIN auth.users u ON u.id = p."agentId"
+         LEFT JOIN LATERAL (
+           SELECT json_agg(json_build_object('url', med.url, 'isPrimary', med."isPrimary", 'type', med."mediaType") ORDER BY med."sortOrder") AS photos
+           FROM crm.media med
+           WHERE med."propertyId" = p.id
+         ) m ON true
+         WHERE ${whereSql}
+         ORDER BY p."createdAt" DESC
+         LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
+        [...params, limit, offset],
+      ),
+      this.dataSource.query(
+        `SELECT COUNT(*)::int AS total FROM crm.properties p WHERE ${whereSql}`,
+        params,
+      ),
+    ]);
+
+    return {
+      results: rows.map((p: any) => ({
+        id: p.id,
+        addressLine1: p.addressLine1,
+        addressLine2: p.addressLine2,
+        city: p.city,
+        postcode: p.postcode,
+        status: p.status,
+        listingType: p.listingType,
+        propertyType: p.propertyType,
+        bedrooms: p.bedrooms,
+        bathrooms: p.bathrooms,
+        price: p.price != null ? Number(p.price) : null,
+        currency: p.currency,
+        publishedAt: p.publishedAt,
+        epcRating: p.epcRating || null,
+        sqm: p.sqm != null ? Number(p.sqm) : null,
+        rent: p.rent != null ? Number(p.rent) : 0,
+        rentFrequency: p.rentFrequency,
+        tenancyStatus: p.tenancyStatus,
+        media: p.media ?? [],
+        agent: p.agentFirstName ? {
+          firstName: p.agentFirstName,
+          lastName: p.agentLastName,
+          email: p.agentEmail,
+          phone: p.agentPhone,
+        } : null,
+      })),
+      total: countRows[0]?.total ?? 0,
+    };
+  }
+
   async createSavedSearch(
     userId: string,
     filters: SearchPropertiesDto,
@@ -736,3 +823,4 @@ export class PropertiesService {
     this.logger.log(`Virtual tour deleted: property=${propertyId}`);
   }
 }
+

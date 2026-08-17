@@ -56,6 +56,12 @@ export class IntegrationsController {
     return this.registry.getAdaptersByRegion(region).map(a => this.toPublic(a));
   }
 
+  @Get(':id')
+  @Public()
+  getIntegration(@Param('id') id: string) {
+    return this.toPublic(this.registry.getAdapter(id));
+  }
+
   @Post('sync/:integrationId/property/:propertyId')
   @Roles('agent','property_manager','admin','super_admin')
   syncProperty(

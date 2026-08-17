@@ -230,7 +230,7 @@ export default function WidgetPage() {
                     <div>
                       <h4 className="font-bold text-slate-900 mb-3">Available Properties</h4>
                       <div className="space-y-3">
-                        {(liveListings && liveListings.length ? liveListings : [1, 2, 3]).map((l: any, i: number) =>
+                        {(liveListings && liveListings.length ? liveListings : []).map((l: any) =>
                           l && l.id ? (
                             <div key={l.id} className="flex gap-3 p-2 rounded-lg bg-slate-50">
                               <div
@@ -245,16 +245,10 @@ export default function WidgetPage() {
                                 </p>
                               </div>
                             </div>
-                          ) : (
-                            <div key={i} className="flex gap-3 p-2 rounded-lg bg-slate-50">
-                              <div className="w-16 h-16 rounded-lg bg-slate-200 shrink-0" />
-                              <div className="flex-1">
-                                <p className="text-xs font-medium text-slate-900">3 Bed Property</p>
-                                <p className="text-xs text-slate-500">London</p>
-                                <p className="text-xs font-bold mt-1" style={{ color: primaryColor }}>£2,500/mo</p>
-                              </div>
-                            </div>
-                          )
+                          ) : null
+                        )}
+                        {!(liveListings && liveListings.length) && (
+                          <p className="text-xs text-slate-500 text-center py-6">No live listings yet — publish properties to populate this preview.</p>
                         )}
                       </div>
                     </div>

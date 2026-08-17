@@ -20,6 +20,12 @@
     "paths": {
       "@/*": [
         "src/*"
+      ],
+      "@nextroof/valuation-shared": [
+        "libs/valuation-shared/src"
+      ],
+      "@nextroof/valuation-shared/*": [
+        "libs/valuation-shared/src/*"
       ]
     }
   },

@@ -9,7 +9,7 @@ import {
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner } from '@/components/ui/index';
 import { ProgressBar } from '@/components/ui/atoms';
-import { getLeadFlowInbox, getLeadFlowStats, getLeadFlowRules, assignLeadFlowLead } from '@/lib/api/index';
+import { getLeadFlowInbox, getLeadFlowStats, getLeadFlowRules, assignLeadFlowLead, createLeadFlowRule } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function LeadFlowPage() {
@@ -36,6 +36,23 @@ export default function LeadFlowPage() {
     staleTime: 60_000,
     enabled: tab === 'rules',
   });
+
+  const createRule = useMutation({
+    mutationFn: (data: any) => createLeadFlowRule(data),
+    onSuccess: () => {
+      toast.success('Routing rule created');
+      queryClient.invalidateQueries({ queryKey: ['lead-flow-rules'] });
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to create rule'),
+  });
+
+  const addRule = () => {
+    const name = window.prompt('Rule name — e.g. "London leads to Alex":');
+    if (!name?.trim()) return;
+    const raw = Number(window.prompt('Priority (1–10, lower = runs first):', '5'));
+    const priority = Number.isFinite(raw) ? Math.max(1, Math.min(10, Math.round(raw))) : 5;
+    createRule.mutate({ name: name.trim(), priority, isActive: true });
+  };
 
   const leads = inbox?.leads ?? [];
 
@@ -175,7 +192,7 @@ export default function LeadFlowPage() {
           <div className="section-gap">
             <div className="flex justify-between items-center">
               <p className="text-sm text-slate-600">Define how inbound leads are automatically routed</p>
-              <Button variant="primary" size="sm" leftIcon={<Plus className="w-4 h-4" />}>Add Rule</Button>
+              <Button variant="primary" size="sm" leftIcon={<Plus className="w-4 h-4" />} onClick={addRule}>Add Rule</Button>
             </div>
             {(rules ?? []).length === 0 ? (
               <EmptyState icon={<GitBranch className="w-6 h-6" />} title="No routing rules" description="Create rules to auto-assign leads based on source, location, or type" />
@@ -187,7 +204,7 @@ export default function LeadFlowPage() {
                       <p className="font-medium text-slate-900 text-sm">{rule.name}</p>
                       <p className="text-xs text-slate-500 mt-0.5">{rule.description}</p>
                     </div>
-                    <Badge color={rule.active ? 'green' : 'slate'}>{rule.active ? 'Active' : 'Inactive'}</Badge>
+                    <Badge color={rule.isActive ? 'green' : 'slate'}>{rule.isActive ? 'Active' : 'Inactive'}</Badge>
                   </div>
                 ))}
               </div>

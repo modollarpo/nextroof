@@ -9,6 +9,7 @@ import { getMaintenanceRequests } from '@/lib/api/index';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Spinner, Alert, EmptyState, Modal, Badge, Button } from '@/components/ui/index';
 import { toast } from 'react-hot-toast';
+import { useAuthStore } from '@/stores/auth.store';
 
 const STATUS_BADGE: Record<string, string> = {
   open:         'badge-amber',
@@ -28,6 +29,8 @@ const URGENCY_BADGE: Record<string, string> = {
 export default function ContractorDetailPage() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
+  const user = useAuthStore(s => s.user);
+  const isAgentOrAdmin = ['agent','property_manager','admin','super_admin'].includes(user?.role ?? '');
   const [assignOpen, setAssignOpen] = useState(false);
   const [jobTitle, setJobTitle] = useState('');
   const [jobDesc, setJobDesc] = useState('');
@@ -39,11 +42,20 @@ export default function ContractorDetailPage() {
 
   const { data: jobsData } = useQuery({
     queryKey: ['contractor-jobs', id],
-    queryFn: async () => { const r = await api.get('/tenancies/maintenance/all'); return r.data; },
+    queryFn: async () => {
+      if (isAgentOrAdmin) {
+        const r = await api.get('/tenancies/maintenance/all');
+        return r.data;
+      }
+      const r = await api.get(`/jobs?contractorId=${id}`);
+      return r.data;
+    },
     enabled: !!contractor,
   });
 
-  const jobs = Array.isArray(jobsData) ? jobsData.filter((j: any) => j.contractorId === id) : [];
+  const jobs = isAgentOrAdmin
+    ? (Array.isArray(jobsData) ? jobsData.filter((j: any) => j.contractorId === id) : [])
+    : (Array.isArray(jobsData?.results) ? jobsData.results : Array.isArray(jobsData) ? jobsData : []);
 
   const assignMutation = useMutation({
     mutationFn: async () => {

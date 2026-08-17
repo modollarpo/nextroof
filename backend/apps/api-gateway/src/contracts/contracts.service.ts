@@ -109,12 +109,12 @@ export class ContractsService {
       offerId: dto.offerId,
       type: dto.type,
       templateCode: template.code,
-      regionCode: dto.regionCode,
+      region: dto.regionCode,
       version: 1,
       status: 'draft',
       parties: dto.parties,
       contentHash,
-      contentUrl: storagePath,
+      documentUrl: storagePath,
       watermarkText: `NEXTROOF CONFIDENTIAL · Generated ${new Date().toLocaleDateString('en-GB')}`,
       metadata: { variables: enrichedVariables, templateVersion: template.version },
     });
@@ -279,7 +279,7 @@ export class ContractsService {
         type: 'contract_executed',
         title: 'Contract Fully Executed',
         body: `Your ${contract.type} has been signed by all parties and is now legally binding.`,
-        data: { contractId, downloadUrl: await this.getSignedDownloadUrl(contract.contentUrl) },
+        data: { contractId, downloadUrl: await this.getSignedDownloadUrl(contract.documentUrl) },
       });
     }
 
@@ -287,7 +287,7 @@ export class ContractsService {
   }
 
   async list(agencyId: string, query: any): Promise<any> {
-    const where: any = {};
+    const where: any = { agencyId };
     if (query.tenancyId) where.tenancyId = query.tenancyId;
     if (query.status) where.status = query.status;
     if (query.type) where.type = query.type;

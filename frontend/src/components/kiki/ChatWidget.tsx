@@ -116,12 +116,14 @@ export function KikiChatWidget() {
       {/* Chat panel */}
       {open && (
         <div
-          className="fixed bottom-20 right-4 sm:bottom-24 sm:right-6 z-50 w-[calc(100vw-2rem)] sm:w-96 flex flex-col"
+          className="fixed bottom-24 right-4 sm:bottom-24 sm:right-6 z-50 w-[calc(100%-4rem)] sm:w-[300px] flex flex-col"
           style={{
-            maxHeight: 'min(560px, calc(100dvh - 120px))',
+            maxHeight: 'calc(100dvh - 160px)',
             borderRadius: 'var(--radius-2xl)',
             boxShadow: '0 20px 60px rgba(15,41,66,0.2)',
             overflow: 'hidden',
+            width: 'calc(100% - 4rem)',
+            maxWidth: '300px',
           }}
           role="dialog"
           aria-modal="true"
@@ -199,11 +201,11 @@ export function KikiChatWidget() {
               disabled={loading}
               className="flex-1 text-sm outline-none text-slate-800 placeholder:text-slate-400 min-h-[36px]"
             />
-            <button
+<button
               onClick={() => send(input)}
               disabled={!input.trim() || loading}
               aria-label="Send message"
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-white transition-all disabled:opacity-40 flex-shrink-0"
+              className="w-8 h-8 rounded-xl flex items-center justify-center text-white transition-all disabled:opacity-40 flex-shrink-0 absolute right-0 bottom-0 mb-2 mr-2"
               style={{ background: 'linear-gradient(135deg, rgb(var(--nr-teal)), rgb(var(--nr-navy)))' }}
             >
               <Send className="w-3.5 h-3.5" />

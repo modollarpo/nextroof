@@ -88,8 +88,8 @@ export class RaiseMaintenanceDto {
   @IsString()
   description: string;
 
-  @ApiProperty({ enum: ['plumbing', 'electrical', 'heating', 'structural', 'appliance', 'other'] })
-  @IsIn(['plumbing', 'electrical', 'heating', 'structural', 'appliance', 'other'])
+  @ApiProperty({ enum: ['plumbing', 'electrical', 'heating', 'structural', 'appliance', 'damp_mould', 'pest', 'security', 'other'] })
+  @IsIn(['plumbing', 'electrical', 'heating', 'structural', 'appliance', 'damp_mould', 'pest', 'security', 'other'])
   category: string;
 
   @ApiProperty({ enum: ['emergency', 'urgent', 'routine'] })

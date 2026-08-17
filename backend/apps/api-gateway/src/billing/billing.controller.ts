@@ -40,7 +40,7 @@ export class BillingController {
 
   /** Change agency plan */
   @Post('plan')
-  @Roles('admin', 'super_admin')
+  @Roles('admin', 'super_admin', 'agent', 'property_manager')
   changePlan(
     @AgencyId() agencyId: string,
     @Body() body: ChangePlanDto,

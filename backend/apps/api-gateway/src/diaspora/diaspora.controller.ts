@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Req, BadRequestException } from '@nestjs/common';
+﻿import { Controller, Get, Post, Body, Param, UseGuards, Req, BadRequestException } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -17,25 +17,27 @@ const CURRENCY_COUNTRY: Record<string, string> = {
   NGN: 'NG', GHS: 'GH', KES: 'KE', ZAR: 'ZA', AED: 'AE', USD: 'US', EUR: 'FR', GBP: 'GB',
 };
 
+const DIASPORA_ROLES = ['agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor'];
+
 @Controller('diaspora')
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class DiasporaController {
   constructor(private readonly svc: DiasporaService) {}
 
   @Post('quote')
-  @Roles('agent','property_manager','admin','super_admin','landlord')
+  @Roles(...DIASPORA_ROLES)
   quote(@Body() body: any, @Req() req: any) {
-    return this.svc.getQuote(body.fromCurrency, body.toCurrency, body.sourceAmount, req.user.id);
+    return this.svc.getQuote(body.fromCurrency, body.toCurrency, body.sourceAmount, req.user?.sub ?? req.user?.id);
   }
 
   @Post('transfer')
-  @Roles('agent','property_manager','admin','super_admin','landlord')
+  @Roles(...DIASPORA_ROLES)
   initiate(@Body() body: any, @Req() req: any) {
-    return this.svc.initiateTransfer(req.user.id, body.type, body.sourceCurrency, body.sourceAmount, body.destCurrency, body.destCountry, body.propertyId, body.tenancyId);
+    return this.svc.initiateTransfer(req.user?.sub ?? req.user?.id, body.type, body.sourceCurrency, body.sourceAmount, body.destCurrency, body.destCountry, body.propertyId, body.tenancyId);
   }
 
   @Post('transfer/initiate')
-  @Roles('agent','property_manager','admin','super_admin','landlord')
+  @Roles(...DIASPORA_ROLES)
   async initiateV2(@Body() body: any, @Req() req: any) {
     const { fromCurrency, toCurrency, amount, purpose, recipient } = body;
     if (!fromCurrency || !toCurrency || !amount) {
@@ -45,7 +47,7 @@ export class DiasporaController {
     const destCountry = CURRENCY_COUNTRY[toCurrency] ?? 'GB';
 
     const initiation = await this.svc.initiateTransfer(
-      req.user.id, type, fromCurrency, Number(amount), toCurrency, destCountry, body.propertyId, body.tenancyId,
+      req.user?.sub ?? req.user?.id, type, fromCurrency, Number(amount), toCurrency, destCountry, body.propertyId, body.tenancyId,
     );
     await this.svc.saveRecipientDetails(initiation.intentId, recipient);
 
@@ -62,15 +64,15 @@ export class DiasporaController {
   }
 
   @Post('transfer/:intentId/submit')
-  @Roles('agent','property_manager','admin','super_admin','landlord')
+  @Roles(...DIASPORA_ROLES)
   submit(@Param('intentId') id: string, @Body() body: any, @Req() req: any) {
-    return this.svc.submitTransfer(id, req.user.id, body);
+    return this.svc.submitTransfer(id, req.user?.sub ?? req.user?.id, body);
   }
 
   @Post('transfer/:intentId/confirm')
-  @Roles('agent','property_manager','admin','super_admin','landlord')
+  @Roles(...DIASPORA_ROLES)
   confirm(@Param('intentId') id: string, @Req() req: any) {
-    return this.svc.confirmTransfer(id, req.user.id);
+    return this.svc.confirmTransfer(id, req.user?.sub ?? req.user?.id);
   }
 
   @Get('rates')

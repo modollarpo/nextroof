@@ -30,9 +30,9 @@ export default function ReportsPage() {
 
   const KPI_CARDS = [
     { label: 'Total Portfolio Value', value: stats.portfolioValue != null ? fmtCurrency(stats.portfolioValue) : (isLoading ? '…' : '—'), icon: Home, color: 'text-navy-600', bg: 'bg-slate-50' },
-    { label: 'Monthly Income', value: stats.monthlyIncome != null ? fmtCurrency(stats.monthlyIncome) : (isLoading ? '…' : '—'), icon: DollarSign, color: 'text-teal-600', bg: 'bg-teal-50' },
-    { label: 'Occupancy Rate', value: stats.occupancy != null ? `${stats.occupancy}%` : (isLoading ? '…' : '—'), icon: Users, color: 'text-green-600', bg: 'bg-green-50' },
-    { label: 'Maintenance Costs', value: stats.maintenanceCosts != null ? fmtCurrency(stats.maintenanceCosts) : (isLoading ? '…' : '—'), icon: Wrench, color: 'text-amber-600', bg: 'bg-amber-50' },
+    { label: 'Monthly Income', value: stats.totalMonthlyRent != null ? fmtCurrency(stats.totalMonthlyRent) : (isLoading ? '…' : '—'), icon: DollarSign, color: 'text-teal-600', bg: 'bg-teal-50' },
+    { label: 'Occupancy Rate', value: stats.totalProperties > 0 ? `${(stats.occupiedProperties / stats.totalProperties * 100).toFixed(1)}%` : (isLoading ? '…' : '—'), icon: Users, color: 'text-green-600', bg: 'bg-green-50' },
+    { label: 'Maintenance Costs', value: stats.totalMaintenanceCost != null ? fmtCurrency(stats.totalMaintenanceCost) : (isLoading ? '…' : '—'), icon: Wrench, color: 'text-amber-600', bg: 'bg-amber-50' },
   ];
 
   const exportPdf = async () => {
@@ -108,10 +108,10 @@ export default function ReportsPage() {
           ) : (
             <ul className="text-slate-300 text-sm leading-relaxed space-y-1.5">
               {stats.portfolioValue != null && <li>Portfolio value is currently <span className="text-white font-semibold">{fmtCurrency(stats.portfolioValue)}</span>.</li>}
-              {stats.monthlyIncome != null && <li>Monthly rental income is <span className="text-white font-semibold">{fmtCurrency(stats.monthlyIncome)}</span>.</li>}
-              {stats.occupancy != null && <li>Occupancy sits at <span className="text-white font-semibold">{stats.occupancy}%</span>.</li>}
-              {stats.maintenanceCosts != null && <li>Maintenance costs for this period are <span className="text-white font-semibold">{fmtCurrency(stats.maintenanceCosts)}</span>.</li>}
-              {stats.portfolioValue == null && stats.monthlyIncome == null && stats.occupancy == null && stats.maintenanceCosts == null && (
+              {stats.totalMonthlyRent != null && <li>Monthly rental income is <span className="text-white font-semibold">{fmtCurrency(stats.totalMonthlyRent)}</span>.</li>}
+              {stats.totalProperties > 0 && <li>Occupancy sits at <span className="text-white font-semibold">{(stats.occupiedProperties / stats.totalProperties * 100).toFixed(1)}%</span>.</li>}
+              {stats.totalMaintenanceCost != null && <li>Maintenance costs for this period are <span className="text-white font-semibold">{fmtCurrency(stats.totalMaintenanceCost)}</span>.</li>}
+              {stats.portfolioValue == null && stats.totalMonthlyRent == null && stats.totalMaintenanceCost == null && (
                 <li>No summary data available yet — run a report to see AI-generated insights.</li>
               )}
             </ul>

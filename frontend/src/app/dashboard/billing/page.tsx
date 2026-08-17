@@ -307,6 +307,14 @@ export default function BillingPage() {
                       </span>
                     </div>
                   )}
+                  {commCalc.fixed && (
+                    <div className="flex justify-between text-sm">
+                      <span className="text-slate-500">Fixed fee range</span>
+                      <span className="font-bold text-teal-700">
+                        {sym}{Number(commCalc.fixed.min ?? 0).toLocaleString()} – {sym}{Number(commCalc.fixed.max ?? 0).toLocaleString()}
+                      </span>
+                    </div>
+                  )}
                   {commCalc.amount && (
                     <div className="flex justify-between text-sm">
                       <span className="text-slate-500">{commCalc.months} month(s)</span>

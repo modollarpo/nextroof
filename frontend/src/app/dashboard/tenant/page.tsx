@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   Home, Wrench, CreditCard, FileText, Building2, Bell, Calendar, MessageSquare,
-  ShieldCheck, Star, MapPin, Wallet,
+  ShieldCheck, Star, MapPin, Wallet, FolderOpen,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Spinner, Badge, EmptyState } from '@/components/ui/index';
@@ -26,7 +26,7 @@ const NAV_CARDS = [
   { label: 'Pay Rent', icon: CreditCard, href: '/dashboard/wallet', color: '#10B981', desc: 'Make a payment' },
   { label: 'Maintenance', icon: Wrench, href: '/dashboard/maintenance', color: '#F59E0B', desc: 'Report an issue' },
   { label: 'Messages', icon: MessageSquare, href: '/dashboard/messaging', color: '#6366F1', desc: 'Chat with your agent' },
-  { label: 'Documents', icon: FileText, href: '/dashboard/documents', color: '#14B8A6', desc: 'Contracts & receipts' },
+  { label: 'Documents', icon: FolderOpen, href: '/dashboard/documents', color: '#14B8A6', desc: 'Contracts & receipts' },
   { label: 'Notifications', icon: Bell, href: '/dashboard/notifications', color: '#EF4444', desc: 'Alerts & updates' },
 ];
 

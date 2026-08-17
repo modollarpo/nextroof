@@ -31,7 +31,8 @@ export class DeveloperService {
         COUNT(DISTINCT u.id) FILTER (WHERE u.status = 'available') AS "availableUnits",
         COUNT(DISTINCT u.id) FILTER (WHERE u.status = 'reserved')  AS "reservedUnits",
         COUNT(DISTINCT u.id) FILTER (WHERE u.status = 'sold')      AS "soldUnits",
-        COUNT(DISTINCT u.id)                                        AS "totalUnits"
+        COUNT(DISTINCT u.id)                                        AS "totalUnits",
+        COALESCE(SUM(u.price) FILTER (WHERE u.status = 'sold'), 0) AS "revenueCollected"
        FROM developer.projects p
        LEFT JOIN developer.units u ON u."projectId" = p.id
        ${where}

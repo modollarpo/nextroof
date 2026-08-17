@@ -2,10 +2,11 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Flame, Calendar, Tag, TrendingUp, ChevronRight, Clock, X, Sparkles } from 'lucide-react';
+import { Flame, Calendar, Tag, TrendingUp, ChevronRight, Clock, X, Sparkles, TrendingDown, Home, RefreshCw, BarChart2 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { ActivityFeed, QuickActionsBar } from '@/components/dashboard/index';
+import { api } from '@/lib/api/index';
 
 // ── Kiki AI insight banner (real, derived from dashboard data) ─
 function KikiInsightBanner({ data }: { data?: any }) {
@@ -156,6 +157,182 @@ function UpcomingViewings({ agentId }: { agentId?: string }) {
   );
 }
 
+// ── ONS Market Intelligence Panel ─────────────────────────────────────────
+function MarketIntelligencePanel() {
+  const { data, isLoading, refetch, isFetching } = useQuery({
+    queryKey: ['market-intelligence'],
+    queryFn: () => api.get('/analytics/market-intelligence').then(r => r.data),
+    staleTime: 3600_000, // 1 hour — ONS data updates monthly
+    retry: 1,
+  });
+
+  const hpi = data?.hpi;
+  const rental = data?.rental;
+  const inflation = data?.inflation;
+
+  const changeColor = (n?: number) =>
+    !n ? 'text-slate-500' : n > 0 ? 'text-emerald-600' : 'text-red-500';
+  const changeIcon = (n?: number) =>
+    !n ? null : n > 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />;
+
+  return (
+    <div className="card p-5">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <BarChart2 className="w-4 h-4 text-teal-600" />
+          <h3 className="font-semibold text-slate-900 text-sm">UK Market Intelligence</h3>
+        </div>
+        <div className="flex items-center gap-2">
+          {data?.fetchedAt && (
+            <span className="text-xs text-slate-400">ONS · {hpi?.periodLabel ?? '—'}</span>
+          )}
+          <button onClick={() => refetch()} disabled={isFetching}
+            className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 transition-colors" aria-label="Refresh">
+            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="space-y-3">
+          {[...Array(4)].map((_, i) => <div key={i} className="skeleton h-10 rounded-lg" />)}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {/* UK Average House Price */}
+          {hpi && (
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
+            <div className="flex items-center gap-2">
+              <Home className="w-4 h-4 text-navy-600" />
+              <div>
+                <p className="text-xs text-slate-500">Avg. House Price · England</p>
+                <p className="text-sm font-bold text-slate-900">
+                  {hpi?.averagePrice ? `£${hpi.averagePrice.toLocaleString()}` : '—'}
+                </p>
+              </div>
+            </div>
+            {hpi?.annualChange !== undefined && hpi.annualChange !== 0 && (
+              <div className={`flex items-center gap-1 text-xs font-semibold ${changeColor(hpi.annualChange)}`}>
+                {changeIcon(hpi.annualChange)}
+                {hpi.annualChange > 0 ? '+' : ''}{hpi.annualChange}% YoY
+              </div>
+            )}
+          </div>
+          )}
+
+          {/* Rental Index */}
+          {rental && (
+            <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50">
+              <div>
+                <p className="text-xs text-slate-500">Private Rental Inflation (IPHRP)</p>
+                <p className="text-sm font-bold text-slate-900">{rental.region}</p>
+              </div>
+              <div className={`flex items-center gap-1 text-xs font-semibold ${changeColor(rental.annualChange)}`}>
+                {changeIcon(rental.annualChange)}
+                {rental.annualChange > 0 ? '+' : ''}{rental.annualChange}% annual
+              </div>
+            </div>
+          )}
+
+          {/* CPI & CPIH */}
+          {inflation && (
+            <div className="grid grid-cols-2 gap-2">
+              {inflation.cpi != null && (
+                <div className="p-3 rounded-xl bg-slate-50 text-center">
+                  <p className="text-xs text-slate-500 mb-0.5">CPI</p>
+                  <p className={`text-sm font-bold ${changeColor(inflation.cpi)}`}>{inflation.cpi}%</p>
+                </div>
+              )}
+              {inflation.cpih != null && (
+                <div className="p-3 rounded-xl bg-slate-50 text-center">
+                  <p className="text-xs text-slate-500 mb-0.5">CPIH</p>
+                  <p className={`text-sm font-bold ${changeColor(inflation.cpih)}`}>{inflation.cpih}%</p>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!hpi && !rental && !inflation && (
+            <p className="text-xs text-slate-400 text-center py-3">
+              ONS data unavailable — check back shortly
+            </p>
+          )}
+
+          <p className="text-xs text-slate-400 pt-1">
+            Source: Office for National Statistics (ONS) Beta API · No key required
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Currency Quick Converter ───────────────────────────────────────────────
+const CURRENCIES = ['GBP', 'USD', 'EUR', 'NGN', 'GHS', 'KES', 'ZAR', 'AED'];
+function CurrencyWidget() {
+  const [amount, setAmount] = useState('500000');
+  const [from, setFrom] = useState('GBP');
+  const [to, setTo] = useState('NGN');
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['currency-convert', amount, from, to],
+    queryFn: () =>
+      api.get(`/analytics/currency/convert?amount=${amount}&from=${from}&to=${to}`).then(r => r.data),
+    enabled: !!amount && parseFloat(amount) > 0,
+    staleTime: 3600_000,
+  });
+
+  return (
+    <div className="card p-5">
+      <div className="flex items-center gap-2 mb-4">
+        <span className="text-base">💱</span>
+        <h3 className="font-semibold text-slate-900 text-sm">Currency Converter</h3>
+        <span className="text-xs text-slate-400 ml-auto">via OER</span>
+      </div>
+      <div className="space-y-2">
+        <input
+          id="currency-amount"
+          type="number"
+          value={amount}
+          onChange={e => setAmount(e.target.value)}
+          className="input w-full text-sm"
+          placeholder="Amount"
+        />
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="text-xs text-slate-500 block mb-1">From</label>
+            <select id="currency-from" value={from} onChange={e => setFrom(e.target.value)} className="select w-full text-sm">
+              {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="text-xs text-slate-500 block mb-1">To</label>
+            <select id="currency-to" value={to} onChange={e => setTo(e.target.value)} className="select w-full text-sm">
+              {CURRENCIES.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+        </div>
+        <div className="rounded-xl bg-teal-50 border border-teal-100 p-3 text-center">
+          {isLoading ? (
+            <div className="skeleton h-6 w-32 mx-auto" />
+          ) : data?.converted != null ? (
+            <>
+              <p className="text-lg font-extrabold text-teal-700">
+                {data.converted.toLocaleString(undefined, { maximumFractionDigits: 2 })} {to}
+              </p>
+              <p className="text-xs text-slate-400 mt-0.5">
+                1 {from} = {data.rate?.toFixed(4)} {to}
+              </p>
+            </>
+          ) : (
+            <p className="text-xs text-slate-400">Enter an amount above</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const user = useAuthStore(s => s.user);
   const isAgency = AGENCY_ROLES.has(user?.role ?? '');
@@ -223,6 +400,8 @@ export default function DashboardPage() {
           {/* Right column */}
           <div className="space-y-5">
             <UpcomingViewings agentId={user?.id} />
+            <MarketIntelligencePanel />
+            <CurrencyWidget />
 
             {/* Activity Feed */}
             <div className="card p-5">

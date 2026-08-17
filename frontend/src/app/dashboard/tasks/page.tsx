@@ -35,7 +35,7 @@ export default function TasksPage() {
   });
 
   const toggleComplete = useMutation({
-    mutationFn: (id: string) => updateTask(id, { completed: true }),
+    mutationFn: (id: string) => updateTask(id, { status: 'done' }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['tasks'] }); qc.invalidateQueries({ queryKey: ['task-stats'] }); },
     onError: (e: any) => toast.error(e?.response?.data?.message || e?.message || 'Operation failed'),
   });
@@ -73,7 +73,7 @@ export default function TasksPage() {
                     <Clock className="w-5 h-5 text-amber-600" />
                   </div>
                   <div>
-                    <p className="stat-value">{stats?.pending ?? 0}</p>
+                    <p className="stat-value">{stats?.todo ?? 0}</p>
                     <p className="stat-label">Pending</p>
                   </div>
                 </div>
@@ -95,7 +95,7 @@ export default function TasksPage() {
                     <CheckCircle className="w-5 h-5 text-green-600" />
                   </div>
                   <div>
-                    <p className="stat-value">{stats?.completed ?? 0}</p>
+                    <p className="stat-value">{stats?.done ?? 0}</p>
                     <p className="stat-label">Completed</p>
                   </div>
                 </div>
@@ -110,10 +110,10 @@ export default function TasksPage() {
             <div className="flex items-center justify-between mb-2">
               <p className="text-sm font-medium text-slate-700">Completion Rate</p>
               <p className="text-sm font-bold text-slate-900">
-                {Math.round((stats.completed / stats.total) * 100)}%
+                {Math.round((stats.done / stats.total) * 100)}%
               </p>
             </div>
-            <ProgressBar value={stats.completed} max={stats.total} color="teal" />
+            <ProgressBar value={stats.done} max={stats.total} color="teal" />
           </div>
         )}
 
@@ -143,17 +143,17 @@ export default function TasksPage() {
         ) : (
           <div className="space-y-2">
             {tasks.map((task: any) => (
-              <div key={task.id} className={`card p-4 flex items-center gap-3 hover:shadow-md transition-all ${task.completed ? 'opacity-60' : ''}`}>
+              <div key={task.id} className={`card p-4 flex items-center gap-3 hover:shadow-md transition-all ${task.status === 'done' ? 'opacity-60' : ''}`}>
                 <button
-                  onClick={() => !task.completed && toggleComplete.mutate(task.id)}
+                  onClick={() => task.status !== 'done' && toggleComplete.mutate(task.id)}
                   className={`w-5 h-5 rounded-lg border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                    task.completed ? 'bg-teal-500 border-teal-500' : 'border-slate-300 hover:border-teal-400'
+                    task.status === 'done' ? 'bg-teal-500 border-teal-500' : 'border-slate-300 hover:border-teal-400'
                   }`}
                 >
-                  {task.completed && <CheckCircle className="w-3 h-3 text-white" />}
+                  {task.status === 'done' && <CheckCircle className="w-3 h-3 text-white" />}
                 </button>
                 <div className="flex-1 min-w-0">
-                  <p className={`text-sm font-medium ${task.completed ? 'line-through text-slate-400' : 'text-slate-900'}`}>{task.title}</p>
+                  <p className={`text-sm font-medium ${task.status === 'done' ? 'line-through text-slate-400' : 'text-slate-900'}`}>{task.title}</p>
                   <div className="flex items-center gap-3 mt-1 text-xs text-slate-400 flex-wrap">
                     {task.dueDate && (
                       <span className="flex items-center gap-1">
@@ -161,9 +161,9 @@ export default function TasksPage() {
                         {new Date(task.dueDate).toLocaleDateString()}
                       </span>
                     )}
-                    {task.assignee && (
+                    {task.assignedTo && (
                       <span className="flex items-center gap-1">
-                        <User className="w-3 h-3" />{task.assignee}
+                        <User className="w-3 h-3" />{task.assignedTo}
                       </span>
                     )}
                     {task.category && <Badge color="slate">{task.category}</Badge>}

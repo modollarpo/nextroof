@@ -112,6 +112,7 @@ import { BroadbandCheckerAdapter } from './data/broadband-checker.adapter';
 import { CouncilTaxAdapter } from './data/council-tax.adapter';
 
 import { EnergyCertificateAdapter } from './data/energy-certificate.adapter';
+import { UseLandPropertyDataAdapter } from './data/use-land-property-data.adapter';
 import { PlaywrightModule } from './playwright/playwright.module';
 import { SegmentsModule } from './segments/segments.module';
 const portalAdapters = [  RightmoveAdapter, ZooplaAdapter, OnTheMarketAdapter, PrimeLocationAdapter,  GumtreeAdapter, OpenRentAdapter, SpareRoomAdapter, OnTheMarketCommercialAdapter,  RightmoveCommercialAdapter, OnTheMarketOverseasAdapter,];
@@ -119,7 +120,7 @@ const complianceAdapters = [  PropertymarkAdapter, ARLAAdapter, NALAAdapter, Gas
 const accountingAdapters = [  XeroAdapter, QuickBooksAdapter, FreeAgentAdapter, SageAdapter, ReceiptBankAdapter,];
 const communicationsAdapters = [  TwilioAdapter, MessageBirdAdapter, RingCentralAdapter, VoIPAdapter, WhatsAppBusinessAdapter,];
 const crmAdapters = [  HubSpotAdapter, MailchimpAdapter, CalendlyAdapter, TypeformAdapter,  GoogleBusinessAdapter, TrustpilotAdapter,];
-const dataAdapters = [  ONSHousePricesAdapter, LandRegistryAdapter, ZooplaValuationAdapter,  RightmoveHPIAdapter, MapabilityAdapter, CrimeDataAdapter,  FloodRiskAdapter, BroadbandCheckerAdapter, CouncilTaxAdapter,  EnergyCertificateAdapter,];
+const dataAdapters = [  ONSHousePricesAdapter, LandRegistryAdapter, ZooplaValuationAdapter,  RightmoveHPIAdapter, MapabilityAdapter, CrimeDataAdapter,  FloodRiskAdapter, BroadbandCheckerAdapter, CouncilTaxAdapter,  EnergyCertificateAdapter, UseLandPropertyDataAdapter,];
 const allAdapters = [  ...portalAdapters,  ...complianceAdapters,  ...accountingAdapters,  ...communicationsAdapters,  ...crmAdapters,  ...dataAdapters,];
 
 @Module({

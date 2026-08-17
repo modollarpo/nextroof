@@ -43,10 +43,16 @@ export class DepositProtectionService {
     if (!tenancyId) throw new BadRequestException('tenancyId is required');
 
     const [tenancy] = await this.ds.query(
-      `SELECT tn.*, t.name AS tenant_name, t.email, p."addressLine1", p.city, p.postcode
-       FROM crm.tenancies tn
-       JOIN crm.tenants t ON t.id = tn.tenant_id
-       JOIN crm.properties p ON p.id = tn."propertyId"
+      `SELECT tn.*, p."addressLine1", p.city, p.postcode,
+         (SELECT COALESCE(u."firstName",'') || ' ' || COALESCE(u."lastName",'')
+            FROM tenancy.tenants tt JOIN auth.users u ON u.id = tt."userId"
+            WHERE tt."tenancyId" = tn.id ORDER BY tt."isPrimary" DESC, tt."createdAt" LIMIT 1) AS tenant_name,
+         (SELECT u.email FROM tenancy.tenants tt JOIN auth.users u ON u.id = tt."userId"
+            WHERE tt."tenancyId" = tn.id ORDER BY tt."isPrimary" DESC, tt."createdAt" LIMIT 1) AS tenant_email,
+         (SELECT tt."userId" FROM tenancy.tenants tt
+            WHERE tt."tenancyId" = tn.id ORDER BY tt."isPrimary" DESC, tt."createdAt" LIMIT 1) AS tenant_id
+       FROM tenancy.tenancies tn
+       LEFT JOIN crm.properties p ON p.id = tn."propertyId"
        WHERE tn.id = $1 AND tn."agencyId" = $2`,
       [tenancyId, agencyId],
     );
@@ -63,9 +69,9 @@ export class DepositProtectionService {
     if (existing.length > 0) throw new BadRequestException('Deposit already protected for this tenancy');
 
     const result = await client.protectDeposit({
-      amount: Number(tenancy.deposit_amount),
+      amount: Number(tenancy.depositAmount),
       tenantName: tenancy.tenant_name,
-      propertyAddress: `${tenancy.address_line1}, ${tenancy.city} ${tenancy.postcode}`,
+      propertyAddress: `${tenancy.addressLine1}, ${tenancy.city} ${tenancy.postcode}`,
       tenancyRef: tenancyId,
     }).catch(e => { throw new BadRequestException(`Deposit scheme error: ${e.message}`); });
 
@@ -77,7 +83,8 @@ export class DepositProtectionService {
        scheme, result.reference, result.certificateUrl],
     );
 
-    await this.ds.query(`UPDATE crm.tenancies SET "depositProtected" = true WHERE id = $1`, [tenancyId]);
+    await this.ds.query(`UPDATE tenancy.tenancies SET "depositRef" = $1, "depositScheme" = $2 WHERE id = $3`,
+      [result.reference, scheme, tenancyId]);
 
     return row;
   }
@@ -95,7 +102,7 @@ export class DepositProtectionService {
     const releaseAmount = amount || Number(deposit.amount);
     if (releaseAmount <= 0) throw new BadRequestException('Release amount must be positive');
 
-    await client.releaseDeposit(deposit.deposit_reference, Number(releaseAmount));
+    await client.releaseDeposit(deposit.depositReference, Number(releaseAmount));
 
     const [row] = await this.ds.query(
       `UPDATE compliance.deposit_protections
@@ -110,16 +117,16 @@ export class DepositProtectionService {
     const { page = 1, limit = 20, status } = q;
     const offset = (page - 1) * limit;
     const params: any[] = [agencyId];
-    let where = 'WHERE d.agency_id = $1';
+    let where = 'WHERE d."agencyId" = $1';
     if (status) { params.push(status); where += ` AND d.status = $${params.length}`; }
     params.push(limit, offset);
     const rows = await this.ds.query(
       `SELECT d.*, tn."rentAmount", tn."rentFrequency", p."addressLine1", p.city, p.postcode
        FROM compliance.deposit_protections d
-       LEFT JOIN crm.tenancies tn ON tn.id = d."tenancyId"
+       LEFT JOIN tenancy.tenancies tn ON tn.id = d."tenancyId"
        LEFT JOIN crm.properties p ON p.id = tn."propertyId"
        ${where}
-       ORDER BY d."createdAt" DESC LIMIT ${params.length - 1} OFFSET ${params.length}`,
+       ORDER BY d."createdAt" DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
     const [{ count }] = await this.ds.query(
@@ -132,11 +139,11 @@ export class DepositProtectionService {
   async getOne(id: string, agencyId: string) {
     const [row] = await this.ds.query(
       `SELECT d.*, tn."rentAmount", tn."rentFrequency", p."addressLine1", p.city, p.postcode,
-              t.name AS tenant_name, t.email AS tenant_email, t.phone AS tenant_phone
+              u."firstName" || ' ' || u."lastName" AS tenant_name, u.email AS tenant_email, u.phone AS tenant_phone
        FROM compliance.deposit_protections d
-       LEFT JOIN crm.tenancies tn ON tn.id = d."tenancyId"
+       LEFT JOIN tenancy.tenancies tn ON tn.id = d."tenancyId"
        LEFT JOIN crm.properties p ON p.id = tn."propertyId"
-       LEFT JOIN crm.tenants t ON t.id = d."tenantId"
+       LEFT JOIN auth.users u ON u.id = d."tenantId"
        WHERE d.id = $1 AND d."agencyId" = $2`,
       [id, agencyId],
     );

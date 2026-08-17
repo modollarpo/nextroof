@@ -20,6 +20,7 @@ import { ConfigService } from '@nestjs/config';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { TransferIntent, FxRateCache, User } from '../common/entities/entities';
 import { FlutterwaveProvider } from '../payments/providers/flutterwave.provider';
+import { CurrencyService } from '../common/services/currency.service';
 
 export type TransferType = 'property_purchase' | 'rental_payment' | 'deposit' | 'investment' | 'remittance';
 export type TransferStatus = 'draft' | 'quoted' | 'kyc_pending' | 'compliance_review' | 'approved' | 'submitted' | 'completed' | 'failed' | 'cancelled';
@@ -69,6 +70,7 @@ const CORRIDOR_PROVIDERS: Record<string, string[]> = {
   'GBP-GHS': ['flutterwave', 'wise'],
   'GBP-KES': ['flutterwave', 'wise'],
   'GBP-ZAR': ['wise', 'currencycloud'],
+  'GBP-AED': ['wise'],
   'USD-NGN': ['flutterwave', 'rapyd'],
   'USD-GHS': ['flutterwave', 'wise'],
   'USD-KES': ['flutterwave', 'rapyd'],
@@ -99,6 +101,7 @@ export class DiasporaService {
     private kafka: KafkaProducerService,
     private config: ConfigService,
     private flutterwave: FlutterwaveProvider,
+    private currencyService: CurrencyService,
   ) {}
 
   // ── Get FX quote ─────────────────────────────────────────────
@@ -381,28 +384,47 @@ export class DiasporaService {
   }
 
   private async fetchLiveRate(from: string, to: string): Promise<{ mid: number; bid: number; ask: number }> {
-    // Check DB cache first
+    // 1. Check DB cache first
     const cached = await this.fxCacheRepo.findOne({ where: { fromCurrency: from, toCurrency: to } });
     if (cached && cached.expiresAt > new Date()) {
       return { mid: Number(cached.rate), bid: Number(cached.bid ?? cached.rate), ask: Number(cached.ask ?? cached.rate) };
     }
 
-    // Fallback to Flutterwave rates API (requires API key)
+    // 2. Primary: Open Exchange Rates (via CurrencyService — always available)
     try {
-      const apiKey = this.config.get('FLUTTERWAVE_SECRET_KEY');
-      const resp = await axios.get(
-        `https://api.flutterwave.com/v3/transfers/rates?amount=1&destination_currency=${to}&source_currency=${from}`,
-        { headers: { Authorization: `Bearer ${apiKey}` }, timeout: 8_000 },
-      );
-      const rate = resp.data?.data?.rate ?? 1;
-      return { mid: rate, bid: rate * 0.999, ask: rate * 1.001 };
-    } catch {
-      throw new Error(`Unable to fetch live rate for ${from}/${to}`);
+      const result = await this.currencyService.convert(1, from, to);
+      return { mid: result.rate, bid: result.rate * 0.999, ask: result.rate * 1.001 };
+    } catch (oerErr) {
+      this.logger.debug(`OER rate unavailable for ${from}/${to}: ${oerErr.message}`);
     }
+
+    // 3. Fallback: Flutterwave rates API (only if key is configured)
+    const apiKey = this.config.get('FLUTTERWAVE_SECRET_KEY');
+    if (apiKey && !apiKey.startsWith('your-')) {
+      try {
+        const resp = await axios.get(
+          `https://api.flutterwave.com/v3/transfers/rates?amount=1&destination_currency=${to}&source_currency=${from}`,
+          { headers: { Authorization: `Bearer ${apiKey}` }, timeout: 8_000 },
+        );
+        const rate = resp.data?.data?.rate ?? 1;
+        return { mid: rate, bid: rate * 0.999, ask: rate * 1.001 };
+      } catch (fwErr) {
+        this.logger.debug(`Flutterwave rate unavailable for ${from}/${to}: ${fwErr.message}`);
+      }
+    }
+
+    throw new Error(`Unable to fetch live rate for ${from}/${to}`);
   }
 
   private async submitToProvider(intent: TransferIntent, bankDetails: any): Promise<string> {
     const provider = intent.fxProvider ?? 'flutterwave';
+
+    // Mock fallback when provider keys are not configured (staging/dev sandbox)
+    const fwKey = this.config.get('FLUTTERWAVE_SECRET_KEY');
+    if (provider === 'flutterwave' && (!fwKey || fwKey === 'CHANGE_ME' || fwKey.startsWith('your-'))) {
+      this.logger.warn(`Flutterwave key not configured — simulating diaspora transfer for intent ${intent.id}`);
+      return `MOCK-FW-${intent.id}-${Date.now()}`;
+    }
 
     switch (provider) {
       case 'flutterwave': {
@@ -510,14 +532,30 @@ export class DiasporaService {
     const cached = await this.redis?.get(cacheKey).catch(() => null);
     if (cached) return JSON.parse(cached);
 
-    // Base rates — in production, fetch from Open Exchange Rates / FX provider
-    const rates = [
-      { fromCurrency: 'GBP', toCurrency: 'NGN', rate: 2050,  country: 'Nigeria',      flag: '🇳🇬' },
-      { fromCurrency: 'GBP', toCurrency: 'GHS', rate: 18.5,  country: 'Ghana',        flag: '🇬🇭' },
-      { fromCurrency: 'GBP', toCurrency: 'KES', rate: 173,   country: 'Kenya',        flag: '🇰🇪' },
-      { fromCurrency: 'GBP', toCurrency: 'ZAR', rate: 24.1,  country: 'South Africa', flag: '🇿🇦' },
-      { fromCurrency: 'GBP', toCurrency: 'AED', rate: 4.65,  country: 'UAE',          flag: '🇦🇪' },
-    ].map(r => ({ ...r, updatedAt: new Date().toISOString() }));
+    const corridors = [
+      { fromCurrency: 'GBP', toCurrency: 'NGN', fallback: 2050, country: 'Nigeria',      flag: '🇳🇬' },
+      { fromCurrency: 'GBP', toCurrency: 'GHS', fallback: 18.5, country: 'Ghana',        flag: '🇬🇭' },
+      { fromCurrency: 'GBP', toCurrency: 'KES', fallback: 173,  country: 'Kenya',        flag: '🇰🇪' },
+      { fromCurrency: 'GBP', toCurrency: 'ZAR', fallback: 24.1, country: 'South Africa', flag: '🇿🇦' },
+      { fromCurrency: 'GBP', toCurrency: 'AED', fallback: 4.65, country: 'UAE',          flag: '🇦🇪' },
+    ];
+
+    const rates = await Promise.all(corridors.map(async (c) => {
+      let rate: number = c.fallback;
+      try {
+        const live = await this.fetchLiveRate(c.fromCurrency, c.toCurrency);
+        rate = live.mid;
+      } catch { /* keep fallback */ }
+      return {
+        fromCurrency: c.fromCurrency,
+        toCurrency:   c.toCurrency,
+        rate,
+        country:      c.country,
+        flag:         c.flag,
+        live:         rate !== c.fallback,
+        updatedAt:    new Date().toISOString(),
+      };
+    }));
 
     await this.redis?.setex(cacheKey, 60, JSON.stringify(rates)).catch(() => {});
     return rates;

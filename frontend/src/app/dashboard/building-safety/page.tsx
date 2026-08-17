@@ -5,6 +5,7 @@ import { Building2, Plus, Trash2, Pencil, Eye, Shield, CheckCircle, XCircle, Clo
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Button, Badge, EmptyState, Modal, Spinner, Pagination, Input, Select, StatCard, Alert } from '@/components/ui/index';
 import { createBuildingSafetyRegistration, listBuildingSafetyRegistrations, getBuildingSafetyRegistration, updateBuildingSafetyRegistration, deleteBuildingSafetyRegistration, getBuildingSafetyStats, getBuildingSafetyDashboard } from '@/lib/api/index';
+import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
 
 const STATUS_COLORS: Record<string, 'green' | 'red' | 'amber' | 'blue' | 'slate' | 'purple'> = {
@@ -20,6 +21,9 @@ export default function BuildingSafetyPage() {
   const [detailId, setDetailId] = useState<string | null>(null);
   const [form, setForm] = useState<any>({});
 
+  const user = useAuthStore(s => s.user);
+  const isAgency = user ? ['agent', 'property_manager', 'admin', 'super_admin'].includes(user.role) : false;
+
   const { data, isLoading, error } = useQuery({
     queryKey: ['building-safety', page, statusFilter],
     queryFn: () => listBuildingSafetyRegistrations({ page, limit: 20, status: statusFilter || undefined }),
@@ -29,6 +33,7 @@ export default function BuildingSafetyPage() {
   const { data: stats } = useQuery({
     queryKey: ['building-safety-stats'],
     queryFn: getBuildingSafetyStats,
+    enabled: isAgency,
     staleTime: 60_000,
   });
 
@@ -105,11 +110,11 @@ export default function BuildingSafetyPage() {
               <option value="exempt">Exempt</option>
             </select>
           </div>
-          <Button variant="primary" leftIcon={<Plus className="w-4 h-4" />} onClick={() => { setForm({}); setCreateOpen(true); }}>Register Building</Button>
+          {isAgency && <Button variant="primary" leftIcon={<Plus className="w-4 h-4" />} onClick={() => { setForm({}); setCreateOpen(true); }}>Register Building</Button>}
         </div>
 
         {isLoading ? <Spinner /> : items.length === 0 ? (
-          <EmptyState icon={<Building2 className="w-6 h-6" />} title="No buildings registered" description="Register buildings to track Building Safety Act compliance." action={{ label: 'Register Building', onClick: () => { setForm({}); setCreateOpen(true); } }} />
+          <EmptyState icon={<Building2 className="w-6 h-6" />} title="No buildings registered" description="Register buildings to track Building Safety Act compliance." action={isAgency ? { label: 'Register Building', onClick: () => { setForm({}); setCreateOpen(true); } } : undefined} />
         ) : (
           <div className="space-y-3">
             {items.map((b: any) => (
@@ -120,26 +125,28 @@ export default function BuildingSafetyPage() {
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-slate-800">{b.building_name}</span>
-                      <Badge color={STATUS_COLORS[b.registration_status] ?? 'slate'}>{b.registration_status || 'Not started'}</Badge>
-                      {b.registration_number && <span className="text-xs text-slate-400">Reg: {b.registration_number}</span>}
+                      <span className="text-sm font-medium text-slate-800">{b.building_name || b.buildingName}</span>
+                      <Badge color={STATUS_COLORS[b.registration_status ?? b.registrationStatus] ?? 'slate'}>{b.registration_status || b.registrationStatus || 'Not started'}</Badge>
+                      {(b.registration_number || b.registrationNumber) && <span className="text-xs text-slate-400">Reg: {b.registration_number || b.registrationNumber}</span>}
                     </div>
                     <div className="text-xs text-slate-400 truncate">
-                      {b.building_address || `${b.address_line1 || ''}, ${b.city || ''}`}
-                      {b.building_height && ` · ${b.building_height}`}
-                      {b.building_stories && ` · ${b.building_stories} storeys`}
+                      {b.building_address || b.buildingAddress || `${b.address_line1 || b.addressLine1 || ''}, ${b.city || ''}`}
+                      {b.building_height || b.buildingHeight ? ` · ${b.building_height || b.buildingHeight}` : ''}
+                      {b.building_stories || b.buildingStories ? ` · ${b.building_stories || b.buildingStories} storeys` : ''}
                     </div>
                     <div className="text-xs text-slate-400">
-                      {b.responsible_person && `RP: ${b.responsible_person}`}
-                      {b.next_assessment_date && ` · Next: ${new Date(b.next_assessment_date).toLocaleDateString()}`}
+                      {b.responsible_person || b.responsiblePerson ? `RP: ${b.responsible_person || b.responsiblePerson}` : ''}
+                      {(b.next_assessment_date || b.nextAssessmentDate) ? ` · Next: ${new Date(b.next_assessment_date || b.nextAssessmentDate).toLocaleDateString()}` : ''}
                     </div>
                   </div>
                 </div>
+                {isAgency && (
                 <div className="flex items-center gap-2">
                   <Button variant="secondary" size="sm" onClick={() => setDetailId(b.id)}>Details</Button>
                   <button onClick={() => { setForm(b); setEditId(b.id); }} className="p-1.5 rounded text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
                   <button onClick={() => { if (confirm('Delete this registration?')) deleteMut.mutate(b.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
+                )}
               </div>
             ))}
           </div>

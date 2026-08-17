@@ -138,6 +138,16 @@ export async function getProperty(id: string) {
   return r.data;
 }
 
+export async function getPropertyNeighborhood(id: string) {
+  const r = await api.get(`/properties/${id}/neighborhood`);
+  return r.data;
+}
+
+export async function getPropertyEpcInsights(id: string) {
+  const r = await api.get(`/properties/${id}/epc-insights`);
+  return r.data;
+}
+
 export async function compareProperties(propertyIds: string[]) {
   const r = await api.post('/properties/compare', { propertyIds });
   return r.data;
@@ -226,8 +236,8 @@ export async function getTransactions(walletId: string, page = 1) {
   return r.data;
 }
 
-export async function initiateTopup(walletId: string, amount: number, psp: string) {
-  const r = await api.post(`/wallets/${walletId}/topup`, { amount, psp });
+export async function initiateTopup(walletId: string, amount: number, psp: string, currency?: string, regionCode?: string) {
+  const r = await api.post(`/wallets/${walletId}/topup`, { amount, psp, currency, regionCode });
   return r.data;
 }
 
@@ -325,10 +335,25 @@ export async function getRentSchedule(id: string) {
 }
 
 export async function raiseMaintenance(data: {
-  category: string; title: string; description?: string; priority: string; tenancyId?: string;
+  category: string; title: string; description?: string; urgency: string; photos?: string[]; tenancyId?: string;
 }) {
   // tenancyId is resolved server-side from the authenticated user's active tenancy
   const r = await api.post('/tenancies/maintenance', data);
+  return r.data;
+}
+
+export async function uploadMaintenancePhotos(files: File[]): Promise<{ urls: string[] }> {
+  const formData = new FormData();
+  files.forEach(f => formData.append('photos', f));
+  const r = await api.post('/tenancies/maintenance/photos', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 60000,
+  });
+  return r.data;
+}
+
+export async function triageMaintenancePhotos(data: { photoUrls: string[]; description: string }) {
+  const r = await api.post('/tenancies/maintenance/triage', data);
   return r.data;
 }
 
@@ -751,6 +776,11 @@ export async function confirmMfaSetup(token: string) {
   return r.data;
 }
 
+export async function disableMfaSetup(token: string) {
+  const r = await api.post('/auth/mfa/disable', { token });
+  return r.data;
+}
+
 export async function changePassword(data: { currentPassword: string; newPassword: string }) {
   const r = await api.post('/auth/change-password', data);
   return r.data;
@@ -1071,6 +1101,13 @@ export async function connectCalendarProvider(data: { provider: string; credenti
   const r = await api.post('/calendar/sync/connect', data);
   return r.data;
 }
+export async function getCalendarConnections() {
+  const r = await api.get('/calendar/connections');
+  return r.data;
+}
+export async function disconnectCalendarConnection(id: string) {
+  await api.delete(`/calendar/connections/${id}`);
+}
 
 // ── Email Integration ─────────────────────────────────────────
 export async function getEmailThreads(params: any = {}) {
@@ -1090,7 +1127,7 @@ export async function getEmailTemplates() {
   const r = await api.get('/email/templates');
   return r.data;
 }
-export async function createEmailTemplate(data: { name: string; subject: string; body: string; category: string }) {
+export async function createEmailTemplate(data: { name: string; subject: string; bodyHtml: string; category: string }) {
   const r = await api.post('/email/templates', data);
   return r.data;
 }
@@ -1190,6 +1227,10 @@ export async function getInfoSheetStats() {
   const r = await api.get('/info-sheets/stats');
   return r.data;
 }
+export async function downloadInfoSheet(id: string): Promise<Blob> {
+  const r = await api.get(`/info-sheets/${id}/download`, { responseType: 'blob' });
+  return r.data;
+}
 
 // ── Client Accounting ─────────────────────────────────────────
 export async function getClientLedgers(params: any = {}) {
@@ -1287,8 +1328,8 @@ export async function getMtdReturn(id: string) {
   const r = await api.get(`/mtd/returns/${id}`);
   return r.data;
 }
-export async function submitMtdReturn(data: any) {
-  const r = await api.post('/mtd/returns', data);
+export async function submitMtdReturn(id: string) {
+  const r = await api.post(`/mtd-compliance/submit/${id}`);
   return r.data;
 }
 export async function getMtdIncomeEstimates() {
@@ -1301,6 +1342,213 @@ export async function getMtdStats() {
 }
 export async function getMtdDeadlines() {
   const r = await api.get('/mtd/deadlines');
+  return r.data;
+}
+
+// ── HMRC Auth ──────────────────────────────────────────────────
+export async function getHmrcAuthUrl() {
+  const r = await api.get('/mtd/auth/url');
+  return r.data;
+}
+export async function getHmrcConnectionStatus() {
+  const r = await api.get('/mtd/connection/status');
+  return r.data;
+}
+export async function disconnectHmrc() {
+  const r = await api.post('/mtd/auth/disconnect');
+  return r.data;
+}
+export async function getHmrcVatObligations(vrn: string, params?: { status?: string; from?: string; to?: string }) {
+  const p = new URLSearchParams(params as any).toString();
+  const r = await api.get(`/mtd-compliance/hmrc/vat/obligations/${vrn}${p ? '?' + p : ''}`);
+  return r.data;
+}
+export async function getHmrcVatLiabilities(vrn: string, from: string, to: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/vat/liabilities/${vrn}?from=${from}&to=${to}`);
+  return r.data;
+}
+export async function getHmrcVatPayments(vrn: string, from: string, to: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/vat/payments/${vrn}?from=${from}&to=${to}`);
+  return r.data;
+}
+export async function getHmrcVatPenalties(vrn: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/vat/penalties/${vrn}`);
+  return r.data;
+}
+export async function getHmrcBusinesses(nino: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/businesses/${nino}`);
+  return r.data;
+}
+export async function getHmrcPropertyBusinesses(nino: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/property/uk/${nino}`);
+  return r.data;
+}
+export async function getHmrcObligations(nino: string, businessId: string, params?: { from?: string; to?: string }) {
+  const p = new URLSearchParams(params as any).toString();
+  const r = await api.get(`/mtd-compliance/hmrc/obligations/${nino}/${businessId}${p ? '?' + p : ''}`);
+  return r.data;
+}
+export async function triggerHmrcCalculation(nino: string, taxYear: string) {
+  const r = await api.post(`/mtd-compliance/hmrc/calculation/${nino}/${taxYear}`);
+  return r.data;
+}
+export async function getHmrcCalculations(nino: string, taxYear: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/calculations/${nino}/${taxYear}`);
+  return r.data;
+}
+export async function getHmrcCalculation(nino: string, taxYear: string, calculationId: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/calculation/${nino}/${taxYear}/${calculationId}`);
+  return r.data;
+}
+export async function getHmrcVatCustomerInfo(vrn: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/vat/customer-info/${vrn}`);
+  return r.data;
+}
+export async function getHmrcVatReturn(vrn: string, periodKey: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/vat/return/${vrn}/${periodKey}`);
+  return r.data;
+}
+export async function checkVatNumber(vrn: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/vat/lookup/${vrn}`);
+  return r.data;
+}
+export async function checkVatNumberWithDate(vrn: string, checkDate: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/vat/lookup/${vrn}/${checkDate}`);
+  return r.data;
+}
+export async function getHmrcBusinessDetails(nino: string, businessId: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/businesses/${nino}/${businessId}`);
+  return r.data;
+}
+export async function getHmrcSelfEmploymentPeriods(nino: string, businessId: string, params?: { from?: string; to?: string }) {
+  const p = new URLSearchParams(params as any).toString();
+  const r = await api.get(`/mtd-compliance/hmrc/self-employment/${nino}/${businessId}/periods${p ? '?' + p : ''}`);
+  return r.data;
+}
+export async function submitHmrcSelfEmploymentPeriod(nino: string, businessId: string, periodStart: string, periodEnd: string, body: Record<string, unknown>) {
+  const r = await api.post(`/mtd-compliance/hmrc/self-employment/${nino}/${businessId}/period/${periodStart}/${periodEnd}`, body);
+  return r.data;
+}
+export async function getHmrcSelfEmploymentAnnual(nino: string, businessId: string, taxYear: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/self-employment/${nino}/${businessId}/annual/${taxYear}`);
+  return r.data;
+}
+export async function submitHmrcSelfEmploymentAnnual(nino: string, businessId: string, taxYear: string, body: Record<string, unknown>) {
+  const r = await api.put(`/mtd-compliance/hmrc/self-employment/${nino}/${businessId}/annual/${taxYear}`, body);
+  return r.data;
+}
+export async function getHmrcUkPropertyPeriods(nino: string, businessId: string, params?: { from?: string; to?: string }) {
+  const p = new URLSearchParams(params as any).toString();
+  const r = await api.get(`/mtd-compliance/hmrc/property/uk/${nino}/${businessId}/periods${p ? '?' + p : ''}`);
+  return r.data;
+}
+export async function submitHmrcUkPropertyPeriod(nino: string, businessId: string, periodStart: string, periodEnd: string, body: Record<string, unknown>) {
+  const r = await api.post(`/mtd-compliance/hmrc/property/uk/${nino}/${businessId}/period/${periodStart}/${periodEnd}`, body);
+  return r.data;
+}
+export async function getHmrcUkPropertyAnnual(nino: string, businessId: string, taxYear: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/property/uk/${nino}/${businessId}/annual/${taxYear}`);
+  return r.data;
+}
+export async function submitHmrcUkPropertyAnnual(nino: string, businessId: string, taxYear: string, body: Record<string, unknown>) {
+  const r = await api.put(`/mtd-compliance/hmrc/property/uk/${nino}/${businessId}/annual/${taxYear}`, body);
+  return r.data;
+}
+export async function getHmrcForeignPropertyBusinesses(nino: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/property/foreign/${nino}`);
+  return r.data;
+}
+export async function submitHmrcForeignPropertyPeriod(nino: string, businessId: string, periodStart: string, periodEnd: string, body: Record<string, unknown>) {
+  const r = await api.post(`/mtd-compliance/hmrc/property/foreign/${nino}/${businessId}/period/${periodStart}/${periodEnd}`, body);
+  return r.data;
+}
+export async function getHmrcEndOfPeriodObligations(nino: string, params?: { from?: string; to?: string }) {
+  const p = new URLSearchParams(params as any).toString();
+  const r = await api.get(`/mtd-compliance/hmrc/obligations/end-of-period/${nino}${p ? '?' + p : ''}`);
+  return r.data;
+}
+export async function submitHmrcEndOfPeriodStatement(nino: string, businessId: string, body: Record<string, unknown>) {
+  const r = await api.post(`/mtd-compliance/hmrc/obligations/end-of-period/${nino}/${businessId}`, body);
+  return r.data;
+}
+export async function getHmrcFinalDeclarationObligations(nino: string, taxYear: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/obligations/final-declaration/${nino}/${taxYear}`);
+  return r.data;
+}
+export async function submitHmrcFinalDeclaration(nino: string, taxYear: string, body: Record<string, unknown>) {
+  const r = await api.put(`/mtd-compliance/hmrc/obligations/final-declaration/${nino}/${taxYear}`, body);
+  return r.data;
+}
+export async function getHmrcEmploymentIncome(nino: string, taxYear?: string) {
+  const qs = taxYear ? `?taxYear=${taxYear}` : '';
+  const r = await api.get(`/mtd-compliance/hmrc/income/employments/${nino}${qs}`);
+  return r.data;
+}
+export async function getHmrcSelfEmploymentIncome(nino: string, taxYear?: string) {
+  const qs = taxYear ? `?taxYear=${taxYear}` : '';
+  const r = await api.get(`/mtd-compliance/hmrc/income/self-employments/${nino}${qs}`);
+  return r.data;
+}
+export async function getHmrcPropertyIncome(nino: string, taxYear?: string) {
+  const qs = taxYear ? `?taxYear=${taxYear}` : '';
+  const r = await api.get(`/mtd-compliance/hmrc/income/properties/${nino}${qs}`);
+  return r.data;
+}
+export async function getHmrcIndividualDetails(nino: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/individual/${nino}`);
+  return r.data;
+}
+export async function getHmrcLosses(nino: string, lossType?: string) {
+  const qs = lossType ? `?lossType=${lossType}` : '';
+  const r = await api.get(`/mtd-compliance/hmrc/losses/${nino}${qs}`);
+  return r.data;
+}
+export async function getHmrcLossDetails(nino: string, lossId: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/losses/${nino}/${lossId}`);
+  return r.data;
+}
+export async function carryForwardHmrcLoss(nino: string, lossType: string, taxYear: string, body: Record<string, unknown>) {
+  const r = await api.post(`/mtd-compliance/hmrc/losses/${nino}/carry-forward/${lossType}/${taxYear}`, body);
+  return r.data;
+}
+export async function updateHmrcLossAmount(nino: string, lossId: string, amount: number) {
+  const r = await api.put(`/mtd-compliance/hmrc/losses/${nino}/${lossId}`, { amount });
+  return r.data;
+}
+export async function deleteHmrcLoss(nino: string, lossId: string) {
+  const r = await api.delete(`/mtd-compliance/hmrc/losses/${nino}/${lossId}`);
+  return r.data;
+}
+export async function getHmrcBroughtForwardLosses(nino: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/losses/${nino}/brought-forward`);
+  return r.data;
+}
+export async function useHmrcBroughtForwardLoss(nino: string, lossId: string, taxYear: string, body: Record<string, unknown>) {
+  const r = await api.post(`/mtd-compliance/hmrc/losses/${nino}/${lossId}/use/${taxYear}`, body);
+  return r.data;
+}
+export async function createHmrcLoss(nino: string, lossType: string, body: Record<string, unknown>) {
+  const r = await api.post(`/mtd-compliance/hmrc/losses/${nino}/${lossType}`, body);
+  return r.data;
+}
+export async function validateHmrcFraudHeaders() {
+  const r = await api.get('/mtd-compliance/hmrc/fraud-headers/validate');
+  return r.data;
+}
+export async function getHmrcSampleFraudHeaders() {
+  const r = await api.get('/mtd-compliance/hmrc/fraud-headers/sample');
+  return r.data;
+}
+export async function createHmrcAgentAuth(body: { service: 'mtd-vat' | 'mtd-it'; clientIdentifier?: string }) {
+  const r = await api.post('/mtd-compliance/hmrc/agent/authorise', body);
+  return r.data;
+}
+export async function getHmrcAgentAuthStatus(authorisationId: string) {
+  const r = await api.get(`/mtd-compliance/hmrc/agent/status/${authorisationId}`);
+  return r.data;
+}
+export async function cancelHmrcAgentAuth(authorisationId: string) {
+  const r = await api.post(`/mtd-compliance/hmrc/agent/cancel/${authorisationId}`);
   return r.data;
 }
 
@@ -1317,6 +1565,10 @@ export async function runAutoCertCheck(propertyId: string) {
 export async function getAutoCertCertificates(params: any = {}) {
   const p = new URLSearchParams(params).toString();
   const r = await api.get(`/ai-compliance/certificates${p ? '?' + p : ''}`);
+  return r.data;
+}
+export async function generateCertificatePdf(certificateId: string): Promise<{ url: string }> {
+  const r = await api.post(`/ai-compliance/certificate/${certificateId}/pdf`);
   return r.data;
 }
 export async function getAutoCertRenewals() {
@@ -1475,6 +1727,11 @@ export async function calculateAVM(params: { postcode: string; propertyType: str
   return r.data;
 }
 
+export async function postcodeAvm(params: { postcode: string; bedrooms: number; propertyType: string; condition?: string; furnished?: string }) {
+  const r = await api.post('/kiki/avm', params);
+  return r.data;
+}
+
 export async function getMarketTrend(postcode: string) {
   const r = await api.get(`/valuation/trend?postcode=${encodeURIComponent(postcode)}`);
   return r.data;
@@ -1613,8 +1870,8 @@ export async function verifyAgentProfessional(agentId: string, country = 'GB') {
   return r.data;
 }
 
-export async function submitIdentityVerification(agentId: string, documents: any[]) {
-  const r = await api.post(`/verification/identity/${agentId}`, documents);
+export async function submitIdentityVerification(agentId: string, documents: any[], selfieUrl?: string) {
+  const r = await api.post(`/verification/identity/agent/${agentId}`, { documents, selfieUrl });
   return r.data;
 }
 
@@ -1903,6 +2160,11 @@ export async function closeChatSession(id: string) {
   return r.data;
 }
 
+export async function reopenChatSession(id: string) {
+  const r = await api.put(`/kiki/chat/sessions/${id}/reopen`);
+  return r.data;
+}
+
 export async function sendChatMessage(id: string, message: string) {
   const r = await api.post(`/kiki/chat/sessions/${id}/messages`, { message });
   return r.data;
@@ -1965,7 +2227,7 @@ export async function getRentCollectionStats() {
 }
 
 // ── Right to Rent Checks ──────────────────────────────────
-export async function createRightToRentCheck(dto: { tenantId: string; documentUrl?: string; documentType?: string; shareCode?: string }) {
+export async function createRightToRentCheck(dto: { tenantId: string; documentUrl?: string; documentType?: string; shareCode?: string; selfieUrl?: string }) {
   const r = await api.post('/right-to-rent', dto);
   return r.data;
 }
@@ -2280,4 +2542,17 @@ export async function releaseDeposit(id: string, dto?: { amount?: number }) {
 }
 export async function getDepositProtectionStats() {
   const r = await api.get('/deposit-protection/stats'); return r.data;
+}
+
+// ════════════════════════════════════════════════════════════════
+// PROFILE AVATAR
+// ════════════════════════════════════════════════════════════════
+export async function uploadAvatar(file: File): Promise<{ url: string; user: any }> {
+  const formData = new FormData();
+  formData.append('file', file);
+  const r = await api.post('/auth/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 30000,
+  });
+  return r.data;
 }

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Mail, Send, Inbox, Star, Clock, Search, Plus, Paperclip,
+  Mail, Send, Inbox, Star, Clock, Search, Plus,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal, Input } from '@/components/ui/index';
@@ -61,8 +61,8 @@ export default function EmailPage() {
                     <Inbox className="w-5 h-5 text-blue-600" />
                   </div>
                   <div>
-                    <p className="stat-value">{stats?.totalThreads ?? 0}</p>
-                    <p className="stat-label">Total Threads</p>
+                    <p className="stat-value">{stats?.totalReceived ?? 0}</p>
+                    <p className="stat-label">Received</p>
                   </div>
                 </div>
               </div>
@@ -72,8 +72,8 @@ export default function EmailPage() {
                     <Clock className="w-5 h-5 text-amber-600" />
                   </div>
                   <div>
-                    <p className="stat-value">{stats?.unread ?? 0}</p>
-                    <p className="stat-label">Unread</p>
+                    <p className="stat-value">{stats?.totalSent ?? 0}</p>
+                    <p className="stat-label">Sent</p>
                   </div>
                 </div>
               </div>
@@ -83,8 +83,8 @@ export default function EmailPage() {
                     <Send className="w-5 h-5 text-green-600" />
                   </div>
                   <div>
-                    <p className="stat-value">{stats?.sent ?? 0}</p>
-                    <p className="stat-label">Sent</p>
+                    <p className="stat-value">{threadsData?.total ?? threads.length}</p>
+                    <p className="stat-label">Threads</p>
                   </div>
                 </div>
               </div>
@@ -94,8 +94,8 @@ export default function EmailPage() {
                     <Star className="w-5 h-5 text-purple-600" />
                   </div>
                   <div>
-                    <p className="stat-value">{stats?.templates ?? 0}</p>
-                    <p className="stat-label">Templates</p>
+                    <p className="stat-value">{Object.keys(stats?.byCategory ?? {}).length}</p>
+                    <p className="stat-label">Categories</p>
                   </div>
                 </div>
               </div>
@@ -136,20 +136,18 @@ export default function EmailPage() {
               <div className="space-y-2">
                 {threads.map((thread: any) => (
                   <div key={thread.id}
-                    className={`card p-4 cursor-pointer hover:shadow-md transition-all ${!thread.read ? 'border-l-4 border-l-teal-500' : ''}`}
+                    className="card p-4 cursor-pointer hover:shadow-md transition-all"
                     onClick={() => setSelectedThread(thread.id)}>
                     <div className="flex items-start gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className={`text-sm ${!thread.read ? 'font-bold text-slate-900' : 'font-medium text-slate-700'}`}>{thread.subject}</p>
+                          <p className="text-sm font-medium text-slate-900">{thread.subject}</p>
                           {thread.category && <Badge color="slate">{thread.category}</Badge>}
                         </div>
-                        <p className="text-xs text-slate-500 mt-1 truncate">{thread.preview}</p>
-                        <p className="text-xs text-slate-400 mt-1">{thread.from} · {thread.date}</p>
+                        <p className="text-xs text-slate-500 mt-1 truncate">{(thread.participants ?? []).map((p: any) => p.email || p).join(', ')}</p>
+                        <p className="text-xs text-slate-400 mt-1">{thread.lastMessageAt ? new Date(thread.lastMessageAt).toLocaleDateString() : ''} · {thread.messageCount ?? 0} message{thread.messageCount === 1 ? '' : 's'}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        {thread.hasAttachments && <Paperclip className="w-3.5 h-3.5 text-slate-400" />}
-                        {!thread.read && <div className="w-2 h-2 rounded-full bg-teal-500" />}
                       </div>
                     </div>
                   </div>
@@ -209,7 +207,7 @@ export default function EmailPage() {
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setTemplateOpen(false)}>Cancel</Button>
               <Button variant="primary" onClick={() => {
-                createEmailTemplate({ name: templateName, subject: composeSubject, body: composeBody, category: templateCategory })
+                createEmailTemplate({ name: templateName, subject: composeSubject, bodyHtml: composeBody, category: templateCategory })
                   .then(() => { toast.success('Template created'); setTemplateOpen(false); setTemplateName(''); setComposeSubject(''); setComposeBody(''); })
                   .catch(e => { console.error('Operation failed:', e); toast.error(e?.response?.data?.message || 'Operation failed'); });
               }}>Create</Button>

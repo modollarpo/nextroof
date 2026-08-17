@@ -1,5 +1,5 @@
 import { Controller, Get, Query, Res, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { Response } from 'express';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -7,11 +7,17 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AnalyticsService } from './analytics.service';
+import { CurrencyService } from '../common/services/currency.service';
+import { MarketIntelligenceService } from '../common/services/market-intelligence.service';
 
 @ApiTags('Analytics') @ApiBearerAuth()
 @Controller('analytics') @UseGuards(JwtAuthGuard, RolesGuard)
 export class AnalyticsController {
-  constructor(private readonly svc: AnalyticsService) {}
+  constructor(
+    private readonly svc: AnalyticsService,
+    private readonly currency: CurrencyService,
+    private readonly market: MarketIntelligenceService,
+  ) {}
 
   @Get('portfolio')
   @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
@@ -37,8 +43,8 @@ export class AnalyticsController {
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(buf);
   }
+
   @Get('reports')
-  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   async getReports(
     @AgencyId() agencyId: string,
@@ -49,9 +55,54 @@ export class AnalyticsController {
   }
 
   @Get('landlord-summary')
-  @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   async getLandlordSummary(@CurrentUser('sub') userId: string, @AgencyId() agencyId: string) {
     return this.svc.getLandlordSummary(userId, agencyId);
+  }
+
+  // ─── Currency ─────────────────────────────────────────────────────────────
+
+  @Get('currency/rates')
+  @ApiOperation({ summary: 'Get latest FX rates for all supported currencies (OER)' })
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  getCurrencyRates() {
+    return this.currency.getRates();
+  }
+
+  @Get('currency/convert')
+  @ApiOperation({ summary: 'Convert an amount between two currencies' })
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  convertCurrency(
+    @Query('amount') amount: string,
+    @Query('from') from: string = 'GBP',
+    @Query('to') to: string = 'USD',
+  ) {
+    return this.currency.convert(parseFloat(amount) || 0, from, to);
+  }
+
+  @Get('currency/convert-all')
+  @ApiOperation({ summary: 'Convert a price into all supported currencies at once' })
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  convertToAll(
+    @Query('amount') amount: string,
+    @Query('from') from: string = 'GBP',
+  ) {
+    return this.currency.convertToAll(parseFloat(amount) || 0, from);
+  }
+
+  // ─── Market Intelligence (ONS) ────────────────────────────────────────────
+
+  @Get('market-intelligence')
+  @ApiOperation({ summary: 'Live UK House Price Index, rental index & CPI from ONS (no key required)' })
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  getMarketIntelligence(@Query('region') region?: string) {
+    return this.market.getMarketIntelligence(region ?? 'E92000001');
+  }
+
+  @Get('market-intelligence/postcode')
+  @ApiOperation({ summary: 'Get UK market intelligence for a specific postcode' })
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  getMarketForPostcode(@Query('postcode') postcode: string = 'SW1A') {
+    return this.market.getMarketForPostcode(postcode);
   }
 }

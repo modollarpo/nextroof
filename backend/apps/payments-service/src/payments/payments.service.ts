@@ -20,6 +20,7 @@ import { PaystackProvider } from './providers/paystack.provider';
 import { FlutterwaveProvider } from './providers/flutterwave.provider';
 import { StripeProvider } from './providers/stripe.provider';
 import { OpenBankingProvider } from './providers/open-banking.provider';
+import { PaypalProvider } from './providers/paypal.provider';
 import { Wallet, Transaction, LedgerEntry, EscrowAccount, VirtualCard, CardTransaction } from './payments.entities';
 
 export interface TransferRequest {
@@ -81,6 +82,7 @@ export class PaymentsService {
     private flutterwave: FlutterwaveProvider,
     private stripe: StripeProvider,
     private openBanking: OpenBankingProvider,
+    private paypal: PaypalProvider,
   ) {
     const encKey = this.config.get<string>('CARD_ENCRYPTION_KEY')
       ?? this.config.get<string>('PAYMENT_SERVICE_SECRET')
@@ -101,7 +103,7 @@ export class PaymentsService {
    */
   private async getOrCreateWallet(
     requesterId: string,
-    opts: { walletId?: string; ownerType?: string } = {},
+    opts: { walletId?: string; ownerType?: string; currency?: string; regionCode?: string } = {},
   ): Promise<any> {
     const existing = opts.walletId
       ? await this.wallets.findOne({ where: { id: opts.walletId } })
@@ -121,16 +123,28 @@ export class PaymentsService {
       if (byOwner) return byOwner;
     }
 
+    const currency = opts.currency ?? this.regionCurrency(opts.regionCode);
+    const regionCode = opts.regionCode ?? 'GB';
     const wallet = this.wallets.create({
       id: opts.walletId,
       ownerId: requesterId,
       ownerType: opts.ownerType ?? 'tenant',
-      currency: 'GBP',
-      regionCode: 'GB',
+      currency,
+      regionCode,
       status: 'active',
       ledgerRef: crypto.randomUUID(),
     });
     return this.wallets.save(wallet);
+  }
+
+  private regionCurrency(code?: string): string {
+    const defaults: Record<string, string> = {
+      GB: 'GBP', NG: 'NGN', GH: 'GHS', KE: 'KES', ZA: 'ZAR', AE: 'AED',
+      US: 'USD', FR: 'EUR', DE: 'EUR', ES: 'EUR', IT: 'EUR', NL: 'EUR',
+      SG: 'SGD', HK: 'HKD', IN: 'INR', JP: 'JPY', KR: 'KRW', CA: 'CAD',
+      AU: 'AUD', MY: 'MYR', ID: 'IDR', TH: 'THB', PH: 'PHP',
+    };
+    return defaults[(code ?? 'GB').toUpperCase()] ?? 'GBP';
   }
 
   async getWallet(walletId: string, requesterId: string): Promise<any> {
@@ -142,8 +156,13 @@ export class PaymentsService {
     return wallet;
   }
 
-  async getWalletByOwner(ownerId: string): Promise<any> {
-    return this.getOrCreateWallet(ownerId);
+  async getWalletByOwner(ownerId: string, regionCode?: string): Promise<any> {
+    const wallet = await this.getOrCreateWallet(ownerId, { regionCode });
+    return {
+      ...wallet,
+      pending: Number(wallet.pendingIn) - Number(wallet.pendingOut),
+      balance: Number(wallet.balance),
+    };
   }
   
   async getTransactions(walletId: string, page: number = 1, limit: number = 50): Promise<{ data: Transaction[]; total: number }> {
@@ -180,9 +199,13 @@ export class PaymentsService {
     if (!wallet) throw new NotFoundException('Wallet not found');
     if (wallet.status !== 'active') throw new BadRequestException('Wallet is not active');
 
-    const regionProfile = await this.region.getProfile(req.regionCode);
+    const regionCode = req.regionCode ?? wallet.regionCode ?? 'GB';
+    const currency = req.currency ?? wallet.currency;
+    const ref = `NR-T-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
+
+    const regionProfile = await this.region.getProfile(regionCode);
     if (!regionProfile.allowedPsps.includes(req.psp)) {
-      throw new BadRequestException(`PSP ${req.psp} not supported in ${req.regionCode}`);
+      throw new BadRequestException(`PSP ${req.psp} not supported in ${regionCode}`);
     }
 
     // Fraud check before accepting funds
@@ -190,7 +213,7 @@ export class PaymentsService {
       amount: req.amount,
       avgTxAmount: await this.getAvgTxAmount(wallet.id),
       txCountLastHour: await this.getTxCountLastHour(wallet.id),
-      countryCode: req.regionCode,
+      countryCode: regionCode,
       registeredCountry: wallet.regionCode,
     });
 
@@ -206,31 +229,49 @@ export class PaymentsService {
         pspResult = await this.paystack.initializeTransaction({
           email: wallet.ownerEmail || 'system@nextroof.co.uk',
           amount: req.amount,
-          currency: req.currency,
-          reference: `NR-${crypto.randomBytes(8).toString('hex')}`,
+          currency,
+          reference: ref,
           metadata: { walletId: wallet.id },
         });
         break;
       case 'flutterwave':
         pspResult = await this.flutterwave.initiatePayment({
           amount: req.amount,
-          currency: req.currency,
-          txRef: `NR-${crypto.randomBytes(8).toString('hex')}`,
+          currency,
+          txRef: ref,
           email: wallet.ownerEmail || 'system@nextroof.co.uk',
           name: wallet.ownerId,
-          redirectUrl: `${this.config.get('FRONTEND_URL')}/payments/verify`,
-          meta: { walletId: wallet.id },
+          redirectUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}`,
+          meta: { walletId: wallet.id, reference: ref },
         });
         break;
       case 'stripe':
-        pspResult = await this.stripe.createPaymentIntent({ amount: Math.round(req.amount * 100), currency: req.currency.toLowerCase() });
+        pspResult = await this.stripe.createCheckoutSession({
+          amount: req.amount,
+          currency,
+          reference: ref,
+          successUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}&status=success`,
+          cancelUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}&status=cancelled`,
+        });
+        break;
+      case 'paypal':
+        pspResult = await this.paypal.createOrder({
+          amount: req.amount,
+          currency,
+          reference: ref,
+          returnUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}&status=success`,
+          cancelUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}&status=cancelled`,
+        });
         break;
       case 'open_banking':
-        pspResult = await this.openBanking.initiatePayment({ amount: req.amount, currency: req.currency, walletId: wallet.id });
+        pspResult = await this.openBanking.initiatePayment({ amount: req.amount, currency, walletId: wallet.id });
         break;
       default:
         throw new BadRequestException(`Unsupported PSP: ${req.psp}`);
     }
+
+    const pspRef = pspResult?.reference ?? ref;
+    const checkoutUrl = pspResult?.checkoutUrl ?? pspResult?.authorization_url ?? pspResult?.url ?? pspResult?.link;
 
     // Create pending transaction
     const tx = await this.transactions.save({
@@ -239,12 +280,13 @@ export class PaymentsService {
       type: 'topup',
       direction: 'credit',
       amount: req.amount,
-      currency: req.currency,
+      currency,
       psp: req.psp,
-      pspRef: pspResult.reference,
+      pspRef,
+      reference: ref,
       status: 'pending',
       description: `Wallet top-up via ${req.psp}`,
-      metadata: { regionCode: req.regionCode },
+      metadata: { regionCode },
     } as any);
 
     // Increment pending balance
@@ -252,7 +294,7 @@ export class PaymentsService {
 
     await this.kafka.emit('payments.topup.initiated', { walletId: wallet.id, txId: tx.id, amount: req.amount, psp: req.psp });
 
-    return { reference: pspResult.reference, checkoutUrl: pspResult.checkoutUrl, metadata: pspResult };
+    return { reference: pspRef, checkoutUrl, metadata: pspResult };
   }
 
   // ══════════════════════════════════════════════════════════
@@ -493,6 +535,30 @@ export class PaymentsService {
     return { cardId: card.id, lastFour: pan.slice(-4) };
   }
 
+  async listVirtualCards(actorId: string): Promise<any[]> {
+    const rows = await this.cards.find({
+      where: { ownerId: actorId },
+      order: { createdAt: 'DESC' },
+    });
+    return rows.map((c) => ({
+      id: c.id,
+      walletId: c.walletId,
+      type: c.type,
+      lastFour: c.lastFour,
+      expiryMonth: c.expiryMonth,
+      expiryYear: c.expiryYear,
+      status: c.status,
+      dailyLimit: Number(c.dailyLimit),
+      monthlyLimit: Number(c.monthlyLimit),
+      spentToday: Number(c.spentToday),
+      spentMonth: Number(c.spentMonth),
+      isCampaignCard: c.isCampaignCard,
+      campaignRef: c.campaignRef,
+      expiresAt: c.expiresAt,
+      createdAt: c.createdAt,
+    }));
+  }
+
   async processCardTransaction(data: {
     cardId: string;
     merchantName: string;
@@ -566,19 +632,50 @@ export class PaymentsService {
   // ══════════════════════════════════════════════════════════
   // PSP WEBHOOK HANDLERS
   // ══════════════════════════════════════════════════════════
-  async handlePaystackWebhook(payload: any, signature: string): Promise<void> {
+  async handlePaystackWebhook(payload: string, signature: string): Promise<void> {
     const valid = this.paystack.verifyWebhook(payload, signature);
     if (!valid) throw new ForbiddenException('Invalid webhook signature');
 
-    if (payload.event === 'charge.success') {
-      await this.settleTopup(payload.data.reference, 'paystack');
+    let body: any;
+    try { body = JSON.parse(payload); } catch { return; }
+
+    if (body.event === 'charge.success' && body.data?.reference) {
+      await this.settleTopup(body.data.reference, 'paystack');
     }
   }
 
   async handleStripeWebhook(payload: string, signature: string): Promise<void> {
     const event = this.stripe.constructWebhookEvent(payload, signature);
-    if (event.type === 'payment_intent.succeeded') {
-      await this.settleTopup((event.data.object as any).metadata.reference, 'stripe');
+    const object = event.data.object as any;
+    if (event.type === 'payment_intent.succeeded' || event.type === 'checkout.session.completed') {
+      const reference = object?.metadata?.reference;
+      if (reference) await this.settleTopup(reference, 'stripe');
+    }
+  }
+
+  async handleFlutterwaveWebhook(payload: string, signature: string): Promise<void> {
+    const expected = this.config.get<string>('FLUTTERWAVE_WEBHOOK_HASH') ?? this.config.get<string>('FLUTTERWAVE_SECRET_KEY');
+    if (expected && signature !== expected) throw new ForbiddenException('Invalid webhook signature');
+
+    let body: any;
+    try { body = JSON.parse(payload); } catch { return; }
+
+    if (body.event === 'charge.completed' && body.data?.status === 'successful') {
+      const reference = body.data.tx_ref ?? body.data.reference;
+      if (reference) await this.settleTopup(reference, 'flutterwave');
+    }
+  }
+
+  async handlePaypalWebhook(payload: string, headers: Record<string, string>): Promise<void> {
+    const verified = await this.paypal.verifyWebhook(payload, headers);
+    if (!verified) throw new ForbiddenException('Invalid webhook signature');
+
+    let body: any;
+    try { body = JSON.parse(payload); } catch { return; }
+
+    if (body.event_type === 'PAYMENT.CAPTURE.COMPLETED') {
+      const reference = body.resource?.custom_id ?? body.resource?.invoice_id;
+      if (reference) await this.settleTopup(reference, 'paypal');
     }
   }
 
@@ -659,7 +756,12 @@ export class PaymentsService {
 
   // ── Private helpers ───────────────────────────────────────
   private async settleTopup(pspRef: string, psp: string): Promise<void> {
-    const tx = await this.transactions.findOne({ where: { pspRef, status: 'pending' } });
+    const tx = await this.transactions.findOne({
+      where: [
+        { pspRef, status: 'pending' },
+        { reference: pspRef, status: 'pending', type: 'topup' },
+      ],
+    });
     if (!tx) return;
 
     await this.wallets.decrement({ id: tx.walletId }, 'pendingIn', Number(tx.amount));
@@ -672,6 +774,7 @@ export class PaymentsService {
       entryType: 'credit', amount: tx.amount,
       balanceAfter: wallet.balance, currency: tx.currency,
       description: `Top-up via ${psp}`,
+      postedAt: new Date(),
     });
 
     await this.kafka.emit('payments.topup.settled', { txId: tx.id, walletId: tx.walletId, amount: tx.amount });

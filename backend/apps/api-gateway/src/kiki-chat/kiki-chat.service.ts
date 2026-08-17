@@ -83,6 +83,15 @@ export class KikiChatService {
     return row;
   }
 
+  async reopenSession(id: string, agencyId: string) {
+    const [row] = await this.ds.query(
+      `UPDATE kiki.chat_sessions SET status = 'active' WHERE id = $1 AND "agencyId" = $2 RETURNING *`,
+      [id, agencyId],
+    ).catch(() => []);
+    if (!row) throw new NotFoundException('Chat session not found');
+    return row;
+  }
+
   async sendMessage(sessionId: string, agencyId: string, message: string, userId?: string) {
     if (!message.trim()) throw new BadRequestException('Message cannot be empty');
 

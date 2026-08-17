@@ -1,7 +1,8 @@
 import {
-  Controller, Post, Get, Delete, Patch, Body, Param, HttpCode, UseGuards, Req, Res, Ip, Query,
+  Controller, Post, Get, Delete, Patch, Body, Param, HttpCode, UseGuards, Req, Res, Ip, Query, UploadedFile, UseInterceptors, BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { Response } from 'express';
 import { AuthService } from './auth.service';
@@ -10,6 +11,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { GoogleOAuthGuard } from './google-oauth.guard';
 import { ConfigService } from '@nestjs/config';
+import { StorageService } from '../common/storage/storage.interface';
 import { RegisterDto, LoginDto } from '../common/dto';
 
 @ApiTags('Auth')
@@ -19,6 +21,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly config: ConfigService,
+    private readonly storage: StorageService,
   ) {}
 
   @Post('register')
@@ -72,6 +75,14 @@ export class AuthController {
     return this.authService.confirmMfa(userId, token);
   }
 
+  @Post('mfa/disable')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Disable MFA after verifying the current TOTP token' })
+  disableMfa(@CurrentUser('sub') userId: string, @Body('token') token: string) {
+    return this.authService.disableMfa(userId, token);
+  }
+
   @Post('mfa/verify')
   @Public()
   @HttpCode(200)
@@ -85,6 +96,27 @@ export class AuthController {
   @ApiOperation({ summary: 'Get current authenticated user' })
   me(@CurrentUser('sub') userId: string) {
     return this.authService.getProfile(userId);
+  }
+
+  @Post('avatar')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Upload and set profile avatar' })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
+  async uploadAvatar(@CurrentUser('sub') userId: string, @UploadedFile() file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('No file provided');
+    if (!file.mimetype.startsWith('image/')) {
+      throw new BadRequestException('Uploaded file must be an image');
+    }
+    const bucket = this.config.get('STORAGE_AVATARS_BUCKET', 'avatars');
+    const ext = (file.originalname.match(/\.([a-zA-Z0-9]+)$/) ?? [])[1] ?? 'jpg';
+    const key = `avatars/${userId}/${Date.now()}.${ext}`;
+    const uploaded = await this.storage.upload(bucket, key, file.buffer, { contentType: file.mimetype, public: true });
+    const base = this.config.get('STORAGE_PUBLIC_BASE_URL', '');
+    const url = uploaded.url || uploaded.signedUrl || `${base.replace(/\/+$/, '')}/${key}`;
+    const user = await this.authService.updateProfile(userId, { avatarUrl: url });
+    return { url, user };
   }
 
   // ── Google OAuth ─────────────────────────────────────────
@@ -107,6 +139,14 @@ export class AuthController {
       method:       'google',
     });
     res.redirect(`${appUrl}/auth/callback?${params}`);
+  }
+
+  @Post('complete-onboarding')
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Assign role after Google signup onboarding' })
+  completeOnboarding(@CurrentUser('sub') userId: string, @Body('role') role: string) {
+    return this.authService.completeGoogleSignup(userId, role);
   }
 
   // ── Change password ───────────────────────────────────────

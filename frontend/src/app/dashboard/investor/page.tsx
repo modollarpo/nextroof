@@ -60,9 +60,11 @@ export default function InvestorPage() {
         annualCosts: calc.annualCosts, currency: userCurrency, result: res.data,
       });
       qc.invalidateQueries({ queryKey: ['investor-portfolio'] });
-    } catch { toast.error('Calculation failed'); }
+    } catch (e: any) { toast.error(e?.message || 'Failed to run analysis'); }
     finally { setCalcLoading(false); }
   };
+
+  if (user?.role !== 'investor') return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
 
   const analyses: any[] = portfolio?.analyses ?? [];
 

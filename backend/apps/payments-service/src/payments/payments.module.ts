@@ -20,8 +20,10 @@ import { StripeProvider } from './providers/stripe.provider';
 
 import { OpenBankingProvider } from './providers/open-banking.provider';
 
+import { PaypalProvider } from './providers/paypal.provider';
+
 import { Wallet, Transaction, LedgerEntry, EscrowAccount, VirtualCard, CardTransaction } from './payments.entities';
 
 @Module({
-  imports: [    TypeOrmModule.forFeature([Wallet, Transaction, LedgerEntry, EscrowAccount, VirtualCard, CardTransaction,]),    KafkaModule,    RegionModule,    KikiModule,  ],  controllers: [PaymentsController],  providers: [PaymentsService, PaystackProvider, FlutterwaveProvider, StripeProvider, OpenBankingProvider],  exports: [PaymentsService, PaystackProvider, FlutterwaveProvider, StripeProvider, OpenBankingProvider],})
+  imports: [    TypeOrmModule.forFeature([Wallet, Transaction, LedgerEntry, EscrowAccount, VirtualCard, CardTransaction,]),    KafkaModule,    RegionModule,    KikiModule,  ],  controllers: [PaymentsController],  providers: [PaymentsService, PaystackProvider, FlutterwaveProvider, StripeProvider, OpenBankingProvider, PaypalProvider],  exports: [PaymentsService, PaystackProvider, FlutterwaveProvider, StripeProvider, OpenBankingProvider, PaypalProvider],})
 export class PaymentsModule {}

@@ -11,6 +11,7 @@ import {
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, EmptyState, Spinner } from '@/components/ui/index';
 import { getSegments, getSegmentPartners, connectSegmentPartner, disconnectSegmentPartner, syncSegmentPartner, getAgencyConnections, getAgencySegmentStatuses } from '@/lib/api/index';
+import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
 
 const SEGMENT_ICONS: Record<string, any> = {
@@ -48,7 +49,8 @@ const SEGMENT_COLORS: Record<string, string> = {
 export default function SegmentsPage() {
   const queryClient = useQueryClient();
   const [selectedSegment, setSelectedSegment] = useState<string | null>(null);
-  const agencyId = 'current-agency';
+  const user = useAuthStore(s => s.user);
+  const agencyId = user?.agencyId ?? '';
 
   const { data: segments, isLoading } = useQuery({
     queryKey: ['segments'],

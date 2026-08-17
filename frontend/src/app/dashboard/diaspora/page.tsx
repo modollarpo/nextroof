@@ -64,9 +64,19 @@ export default function DiasporaPage() {
   const selectedRate = corridor
     ? rates?.find((r: any) => r.toCurrency === corridor.to)
     : null;
-  const amountNum   = parseFloat(amount) || 0;
+  const amountNum   = parseFloat((amount || '').replace(/[^0-9.]/g, '')) || 0;
   const converted   = selectedRate ? (amountNum * selectedRate.rate).toFixed(2) : '—';
   const fee         = selectedRate ? (amountNum * 0.005).toFixed(2) : '—';
+
+  const handleContinue = () => {
+    if (!amountNum || amountNum < 100) return toast.error('Enter an amount of at least £100');
+    if (amountNum > 50000) return toast.error('Maximum £50,000 per transaction');
+    if (!recipient.name.trim()) return toast.error('Enter the recipient full name');
+    if (!recipient.bankName.trim()) return toast.error('Enter the bank name');
+    if (!recipient.accountNumber.trim()) return toast.error('Enter the recipient account number');
+    if (!recipient.sortCode.trim()) return toast.error('Enter the sort code or SWIFT/BIC code');
+    initiateTransfer.mutate();
+  };
 
   return (
     <DashboardShell
@@ -86,10 +96,11 @@ export default function DiasporaPage() {
             <div key={s} className="flex items-center gap-2">
               <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
                 step === s ? 'bg-teal-500 text-white' :
-                ['corridor','amount','review','compliance','done'].indexOf(step) > i ? 'bg-teal-100 text-teal-700' :
+                step === 'compliance' && s === 'review' ? 'bg-teal-100 text-teal-700' :
+                ['corridor','amount','review','done'].indexOf(step as Step) > i ? 'bg-teal-100 text-teal-700' :
                 'bg-slate-100 text-slate-400'
               }`}>{i+1}</div>
-              <span className={step === s ? 'text-teal-700' : 'text-slate-400'}>
+              <span className={step === s || (step === 'compliance' && s === 'review') ? 'text-teal-700' : 'text-slate-400'}>
                 {s === 'corridor' ? 'Destination' : s === 'amount' ? 'Amount' : s === 'review' ? 'Review' : 'Done'}
               </span>
               {i < 3 && <ChevronRight className="w-3 h-3 text-slate-300"/>}
@@ -212,7 +223,7 @@ export default function DiasporaPage() {
                       { key: 'name', label: 'Full name', placeholder: 'John Doe' },
                       { key: 'bankName', label: 'Bank name', placeholder: 'First Bank' },
                       { key: 'accountNumber', label: 'Account number', placeholder: '0123456789' },
-                      { key: 'sortCode', label: 'Sort code / SWIFT', placeholder: '00-00-00' },
+                      { key: 'sortCode', label: 'Sort code / SWIFT', placeholder: 'SWIFT/BIC or sort code' },
                     ].map(f => (
                       <div key={f.key}>
                         <label className="text-xs font-semibold text-slate-600 mb-1 block">{f.label}</label>
@@ -228,8 +239,8 @@ export default function DiasporaPage() {
                 </div>
 
                 <button
-                  onClick={() => initiateTransfer.mutate()}
-                  disabled={!amount || amountNum < 100 || !recipient.name || !recipient.accountNumber || initiateTransfer.isPending}
+                  onClick={handleContinue}
+                  disabled={initiateTransfer.isPending}
                   className="btn-teal w-full gap-2 disabled:opacity-40"
                 >
                   {initiateTransfer.isPending ? <><span className="spinner w-4 h-4"/>Processing…</> : <>Continue <ArrowRight className="w-4 h-4"/></>}
@@ -269,9 +280,11 @@ export default function DiasporaPage() {
                 { label: 'Recipient receives', value: `${parseFloat(converted).toLocaleString()} ${corridor?.to}` },
                 { label: 'Exchange rate', value: selectedRate ? `1 GBP = ${selectedRate.rate} ${corridor?.to}` : '—' },
                 { label: 'Fee', value: `£${fee}` },
-                { label: 'Purpose', value: purpose.replace('_', ' ') },
+                { label: 'Purpose', value: purpose.replace(/_/g, ' ') },
                 { label: 'Recipient', value: recipient.name },
                 { label: 'Bank', value: recipient.bankName },
+                { label: 'Account number', value: recipient.accountNumber },
+                { label: 'Sort code / SWIFT', value: recipient.sortCode },
               ].map(row => (
                 <div key={row.label} className="flex justify-between py-2 border-b border-slate-100 last:border-0 text-sm">
                   <span className="text-slate-500">{row.label}</span>
@@ -305,7 +318,7 @@ export default function DiasporaPage() {
               The recipient will receive funds within 1–2 business days.
             </p>
             <button
-              onClick={() => { setStep('corridor'); setAmount(''); setCorridor(null); setTransfer(null); }}
+              onClick={() => { setStep('corridor'); setAmount(''); setCorridor(null); setTransfer(null); setRecipient({ name: '', accountNumber: '', bankName: '', sortCode: '' }); setPurpose('rent_payment'); }}
               className="btn-teal gap-2"
             >
               Send another transfer

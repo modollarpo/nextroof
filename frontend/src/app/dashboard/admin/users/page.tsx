@@ -95,9 +95,9 @@ export default function AdminUsersPage() {
                 </tr>
               </thead>
               <tbody>
-                {data?.users?.map((u: any) => (
+                {data?.results?.map((u: any) => (
                   <tr key={u.id} className="border-b last:border-0 hover:bg-slate-50">
-                    <td className="py-3 px-3 font-medium text-slate-900">{u.name || '—'}</td>
+                    <td className="py-3 px-3 font-medium text-slate-900">{(u.firstName && u.lastName) ? u.firstName + ' ' + u.lastName : u.email || '—'}</td>
                     <td className="py-3 px-3 text-slate-600">{u.email}</td>
                     <td className="py-3 px-3">
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${ROLE_COLORS[u.role] || ''}`}>{u.role}</span>
@@ -132,18 +132,18 @@ export default function AdminUsersPage() {
                 ))}
               </tbody>
             </table>
-            {(!data?.users || data.users.length === 0) && <p className="text-center text-slate-400 py-8">No users found</p>}
+            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-400 py-8">No users found</p>}
 
             {/* Pagination */}
-            {data?.totalPages > 1 && (
+            {(() => { const tp = Math.ceil((data?.total ?? 0) / parseInt(filters.limit)); return tp > 1 && (
               <div className="flex items-center justify-center gap-1 py-3 border-t">
-                {Array.from({ length: Math.min(data.totalPages, 10) }, (_, i) => i + 1).map(p => (
+                {Array.from({ length: Math.min(tp, 10) }, (_, i) => i + 1).map(p => (
                   <button key={p} onClick={() => setFilters(f => ({ ...f, page: String(p) }))}
                     className={`w-8 h-8 text-xs rounded ${String(p) === filters.page ? 'bg-teal text-white' : 'hover:bg-slate-100 text-slate-600'}`}
                   >{p}</button>
                 ))}
               </div>
-            )}
+            ); })()}
           </div>
         )}
       </div>

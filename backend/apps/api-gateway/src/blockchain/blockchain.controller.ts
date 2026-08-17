@@ -1,4 +1,5 @@
-import { Controller, Get, Post, Body, Param, Query, UseGuards, Req, Inject } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, Req, Inject, BadRequestException, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -30,8 +31,25 @@ export class BlockchainController {
 
   @Post('anchor')
   @Roles('agent','property_manager','admin','super_admin')
-  anchor(@Body() body: any, @Req() req: any) {
-    return firstValueFrom(this.blockchainClient.send({ cmd: 'blockchain.anchor' }, { ...body, submittedBy: req.user.id, agencyId: req.user.agencyId }));
+  @UseInterceptors(FileInterceptor('document'))
+  anchor(@UploadedFile() file: Express.Multer.File, @Body() body: any, @Req() req: any) {
+    if (!file || !file.buffer || file.buffer.length === 0) {
+      throw new BadRequestException('Document file is required');
+    }
+    const payload = {
+      propertyId: body.propertyId,
+      documentType: body.documentType ?? 'title_deed',
+      documentContent: file.buffer,
+      documentName: file.originalname || 'document.pdf',
+      metadata: {
+        propertyAddress: '',
+        countryCode: 'GB',
+        submittedBy: req.user.id,
+      },
+      submittedBy: req.user.id,
+      agencyId: req.user.agencyId,
+    };
+    return firstValueFrom(this.blockchainClient.send({ cmd: 'blockchain.anchor' }, payload));
   }
 
   @Get('property/:propertyId/anchors')
@@ -55,7 +73,7 @@ export class BlockchainController {
         limit: Number.isFinite(parsedLimit) && parsedLimit! > 0 ? parsedLimit : 100,
       },
     ));
-    return { data: anchors };
+    return anchors;
   }
 
   @Post('verify/:anchorId')

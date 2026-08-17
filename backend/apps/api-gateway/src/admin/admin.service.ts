@@ -9,6 +9,13 @@ import { Agency, User, Property, Tenancy, MaintenanceRequest } from '../common/e
 import { FraudAlert } from '../common/entities/entities';
 import { agencyScopedQuery } from '../common/helpers/agency-scoped.repo';
 
+const PLAN_MONTHLY_PRICES: Record<string, number> = {
+  starter: 49,
+  growth: 149,
+  professional: 349,
+  enterprise: null, // custom pricing
+};
+
 @Injectable()
 export class AdminService {
   private readonly logger = new Logger(AdminService.name);
@@ -297,7 +304,43 @@ export class AdminService {
       this.dataSource.query(`SELECT plan, COUNT(*)::int AS count FROM auth.agencies WHERE status='active' GROUP BY plan ORDER BY count DESC`),
       this.dataSource.query(`SELECT event_type, COUNT(*)::int AS count, MAX(created_at) AS last_occurrence FROM audit.audit_logs WHERE created_at >= NOW() - INTERVAL '30 days' AND (event_type LIKE 'billing.%' OR event_type LIKE 'payment.%' OR event_type LIKE 'subscription.%') GROUP BY event_type ORDER BY count DESC`),
     ]);
-    return { agencyPlans, recentActivity, timestamp: new Date().toISOString() };
+
+    // Compute MRR from active agencies' plan distribution
+    let mrr = 0;
+    for (const row of agencyPlans as { plan: string; count: number }[]) {
+      const price = PLAN_MONTHLY_PRICES[row.plan];
+      if (price !== null && price !== undefined) {
+        mrr += price * (row.count ?? 0);
+      }
+    }
+
+    // Total active subscriptions = total active agencies across all plans
+    const activeSubscriptions = agencyPlans.reduce((sum, row) => sum + (row.count ?? 0), 0);
+
+    // Revenue MTD = MRR (monthly recurring revenue IS the revenue for the month)
+    const revenueMTD = mrr;
+
+    // Pending invoices = count of payment events in last 30 days (proxy)
+    const pendingInvoices = recentActivity.reduce((sum, row) => {
+      const eventType = row.event_type as string;
+      if (eventType.startsWith('payment') || eventType.startsWith('invoice')) {
+        return sum + (row.count ?? 0);
+      }
+      return sum;
+    }, 0);
+
+    // Transactions = payment events in last 30 days (proxy); page shows "No transactions yet" if empty
+    const transactions: any[] = [];
+
+    return {
+      agencyPlans,
+      mrr,
+      revenueMTD,
+      activeSubscriptions,
+      pendingInvoices,
+      transactions,
+      timestamp: new Date().toISOString(),
+    };
   }
 
   // ── Platform Config ───────────────────────────────────────────

@@ -11,7 +11,7 @@ import {
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge } from '@/components/ui/index';
 import {
-  getMfaSetup, confirmMfaSetup, changePassword,
+  getMfaSetup, confirmMfaSetup, disableMfaSetup, changePassword,
   getActiveSessions, revokeSession, revokeAllSessions,
 } from '@/lib/api/index';
 import { useAuthStore } from '@/stores/auth.store';
@@ -42,7 +42,7 @@ export default function SecurityPage() {
   const qc   = useQueryClient();
 
   // ── MFA state ─────────────────────────────────────────────
-  const [mfaStep,    setMfaStep]    = useState<'idle' | 'setup' | 'confirm' | 'done'>('idle');
+  const [mfaStep,    setMfaStep]    = useState<'idle' | 'setup' | 'confirm' | 'done' | 'disable'>('idle');
   const [mfaData,    setMfaData]    = useState<{ secret: string; qrCodeUrl: string } | null>(null);
   const [totpCode,   setTotpCode]   = useState('');
   const [showSecret, setShowSecret] = useState(false);
@@ -69,6 +69,12 @@ export default function SecurityPage() {
   const { mutate: confirmMfa, isPending: confirmingMfa } = useMutation({
     mutationFn: () => confirmMfaSetup(totpCode),
     onSuccess: () => { setMfaStep('done'); toast.success('MFA enabled successfully'); },
+    onError:   () => toast.error('Invalid code. Please try again.'),
+  });
+
+  const { mutate: disableMfa, isPending: disablingMfa } = useMutation({
+    mutationFn: () => disableMfaSetup(totpCode),
+    onSuccess: () => { setMfaStep('idle'); setTotpCode(''); toast.success('MFA disabled'); },
     onError:   () => toast.error('Invalid code. Please try again.'),
   });
 
@@ -197,13 +203,44 @@ export default function SecurityPage() {
           )}
 
           {mfaStep === 'done' && (
-            <div className="flex items-center gap-4 p-4 bg-green-50 rounded-xl border border-green-100">
-              <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0" />
-              <div className="flex-1">
-                <p className="font-semibold text-green-800 text-sm">MFA enabled</p>
-                <p className="text-xs text-green-600 mt-0.5">Your account is now protected with two-factor authentication</p>
+            <div className="space-y-4">
+              <div className="flex items-center gap-4 p-4 bg-green-50 rounded-xl border border-green-100">
+                <CheckCircle className="w-6 h-6 text-green-500 flex-shrink-0" />
+                <div className="flex-1">
+                  <p className="font-semibold text-green-800 text-sm">MFA enabled</p>
+                  <p className="text-xs text-green-600 mt-0.5">Your account is now protected with two-factor authentication</p>
+                </div>
+                <Badge color="green">Active</Badge>
               </div>
-              <Badge color="green">Active</Badge>
+              <button onClick={() => { setMfaStep('disable'); setTotpCode(''); }}
+                className="btn-secondary w-full gap-2 text-red-600 hover:text-red-700 hover:border-red-200 hover:bg-red-50">
+                <Shield className="w-4 h-4" /> Disable MFA
+              </button>
+            </div>
+          )}
+
+          {mfaStep === 'disable' && (
+            <div className="space-y-4">
+              <p className="text-sm text-slate-600">Enter the current code from your authenticator app to disable two-factor authentication.</p>
+              <div className="flex gap-3">
+                <input
+                  className="input flex-1 font-mono text-center text-xl tracking-[0.5em]"
+                  placeholder="000000"
+                  maxLength={6}
+                  value={totpCode}
+                  onChange={e => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  onKeyDown={e => e.key === 'Enter' && disableMfa()}
+                />
+                <button
+                  onClick={() => disableMfa()}
+                  disabled={totpCode.length !== 6 || disablingMfa}
+                  className="btn-primary px-6 gap-2">
+                  {disablingMfa ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
+                  Disable
+                </button>
+              </div>
+              <button onClick={() => { setMfaStep('done'); setTotpCode(''); }}
+                className="btn-secondary w-full">Cancel</button>
             </div>
           )}
         </Section>

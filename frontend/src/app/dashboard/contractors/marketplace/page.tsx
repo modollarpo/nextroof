@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Hammer, MapPin, Star, Clock,
-  Wrench, Zap, Droplets, Flame, Home, BadgeCheck,
+  Wrench, Zap, Droplets, Flame, Home, BadgeCheck, Send,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
-import { Badge, Button, EmptyState } from '@/components/ui/index';
-import { getContractorTrades, findContractors, autoDispatchContractors, registerContractor } from '@/lib/api/index';
+import { Badge, Button, EmptyState, Modal, Spinner } from '@/components/ui/index';
+import { getContractorTrades, findContractors, autoDispatchContractors, registerContractor, requestContractorQuotes, getProperties } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 const TRADE_ICONS: Record<string, any> = {
@@ -24,6 +24,9 @@ export default function ContractorsMarketplacePage() {
   const [radius, setRadius] = useState(10);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [showRegister, setShowRegister] = useState(false);
+  const [quoteContractor, setQuoteContractor] = useState<any | null>(null);
+  const [quote, setQuote] = useState({ propertyId: '', description: '', priority: 'medium', budget: '' });
+  const qc = useQueryClient();
   const [form, setForm] = useState({
     name: '', trade: '', postcode: '', serviceAreas: '', specialities: '',
     hourlyRate: '', responseTime: '24h', verified: false, featured: false,
@@ -56,6 +59,26 @@ export default function ContractorsMarketplacePage() {
     onSuccess: () => toast.success('Dispatch request sent'),
     onError: () => toast.error('Dispatch failed'),
   });
+
+  const { data: properties, isLoading: propsLoading } = useQuery({
+    queryKey: ['properties'],
+    queryFn: () => getProperties({ limit: 100 }),
+    staleTime: 60_000,
+    enabled: !!quoteContractor,
+  });
+
+  const requestQuote = useMutation({
+    mutationFn: (data: any) => requestContractorQuotes(data),
+    onSuccess: () => {
+      toast.success('Quote request sent to contractor');
+      setQuoteContractor(null);
+      setQuote({ propertyId: '', description: '', priority: 'medium', budget: '' });
+      qc.invalidateQueries({ queryKey: ['contractor-quotes'] });
+    },
+    onError: () => toast.error('Failed to request quote'),
+  });
+
+  const quoteReady = quote.propertyId && quote.description.trim().length >= 10;
 
   const TRADES = [
     { slug: 'plumbing', label: 'Plumbing', color: 'text-blue-600' },
@@ -272,14 +295,17 @@ export default function ContractorsMarketplacePage() {
                     </div>
                   )}
 
-                  {/* Rate */}
-                  <div className="flex items-center justify-between pt-3 border-t border-slate-100">
+                  {/* Rate + actions */}
+                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-slate-100">
                     <div>
                       {c.hourlyRate && (
                         <p className="text-sm font-bold text-slate-900">£{c.hourlyRate}/hr</p>
                       )}
                     </div>
-                    <Button variant="primary" size="sm">Request Quote</Button>
+                    <Button variant="primary" size="sm" leftIcon={<Send className="w-3.5 h-3.5" />}
+                      onClick={() => { setQuoteContractor(c); setQuote(q => ({ ...q, propertyId: '' })); }}>
+                      Request Quote
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -297,6 +323,69 @@ export default function ContractorsMarketplacePage() {
             description="Browse verified contractors across 14 trade categories in the UK" />
         )}
       </div>
+
+      {/* Quote request modal */}
+      <Modal
+        open={!!quoteContractor}
+        onClose={() => setQuoteContractor(null)}
+        title="Request a Quote"
+        description={quoteContractor ? `Send a quote request to ${quoteContractor.name}` : ''}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="label">Property *</label>
+            {propsLoading ? (
+              <div className="flex items-center gap-2 text-sm text-slate-500 py-2"><Spinner size="sm" /> Loading properties…</div>
+            ) : (
+              <select className="input" value={quote.propertyId}
+                onChange={e => setQuote(q => ({ ...q, propertyId: e.target.value }))}>
+                <option value="">Select a property…</option>
+                {(properties?.results ?? []).map((p: any) => (
+                  <option key={p.id} value={p.id}>{p.addressLine1 || p.name || p.id}</option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          <div>
+            <label className="label">Work description *</label>
+            <textarea className="input min-h-[96px]" placeholder="Describe the work needed (min 10 characters)"
+              value={quote.description}
+              onChange={e => setQuote(q => ({ ...q, description: e.target.value }))} />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="label">Priority</label>
+              <select className="input" value={quote.priority}
+                onChange={e => setQuote(q => ({ ...q, priority: e.target.value }))}>
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="urgent">Urgent</option>
+              </select>
+            </div>
+            <div>
+              <label className="label">Budget (£)</label>
+              <input className="input" type="number" placeholder="Optional" value={quote.budget}
+                onChange={e => setQuote(q => ({ ...q, budget: e.target.value }))} />
+            </div>
+          </div>
+
+          <div className="pt-2">
+            <Button variant="primary" className="w-full" disabled={!quoteReady || requestQuote.isPending}
+              onClick={() => requestQuote.mutate({
+                propertyId: quote.propertyId,
+                trade: quoteContractor?.trade || selectedTrade,
+                description: quote.description.trim(),
+                priority: quote.priority,
+                budget: quote.budget ? parseFloat(quote.budget) : undefined,
+              })}>
+              {requestQuote.isPending ? 'Sending…' : 'Send Quote Request'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </DashboardShell>
   );
 }

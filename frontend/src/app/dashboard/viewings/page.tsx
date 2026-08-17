@@ -29,7 +29,7 @@ export default function ViewingsPage() {
     queryFn: () => api.get(`/crm/viewings?filter=${tab}&limit=50`).then(r => r.data),
     staleTime: 30_000,
   });
-  const viewings: any[] = data?.results ?? [];
+  const viewings: any[] = Array.isArray(data) ? data : data?.results ?? [];
 
   const create = useMutation({
     mutationFn: () => api.post('/crm/viewings', form),

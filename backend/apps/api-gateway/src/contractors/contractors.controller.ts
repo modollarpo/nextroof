@@ -14,6 +14,17 @@ import { RegisterContractorDto, UpdateContractorDto, CreateJobDto, CompleteJobDt
 export class ContractorsController {
   constructor(private readonly con: ContractorsService) {}
 
+  @Get('contractors') @Public()
+  list(@Query('trades') trades: string, @Query('regionCode') regionCode: string, @Query('status') status: string, @Query('page') page: string, @Query('limit') limit: string) {
+    return this.con.listContractors({
+      trades: trades ? trades.split(',') : undefined,
+      regionCode: regionCode || undefined,
+      status: status || undefined,
+      page: page ? +page : undefined,
+      limit: limit ? +limit : undefined,
+    });
+  }
+
   @Get('contractors/nearby') @Public()
   nearby(@Query('lat') lat: string, @Query('lon') lon: string, @Query('radiusKm') r: string, @Query('trades') trades: string, @Query('minRating') mr: string, @Query('maxHourlyRate') hr: string, @Query('regionCodes') rc: string, @Query('limit') limit: string, @Query('page') page: string) {
     return this.con.findNearbyContractors(+lat, +lon, +r || 10, trades ? trades.split(',') : [], {

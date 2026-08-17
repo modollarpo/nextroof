@@ -120,6 +120,13 @@ export class OpenBankingService {
   }
 
   // ── 2. Handle OAuth callback → store tokens → analyse ────
+  async isArrearsFlowState(state: string): Promise<boolean> {
+    const raw = await this.redis.get(`ob:state:${state}`);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    return data?.flow === 'arrears';
+  }
+
   async handleCallback(code: string, state: string): Promise<void> {
     const stateRaw = await this.redis.get(`ob:state:${state}`);
     if (!stateRaw) throw new BadRequestException('Invalid or expired OAuth state');

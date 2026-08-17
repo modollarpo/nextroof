@@ -352,7 +352,7 @@ export default function PortfolioAnalyticsPage() {
                   </div>
                   <div className="space-y-2">
                     {[
-                      { label: 'Total rental income',    value: fmt(s?.totalMonthlyRent ?? 0 * 12), isIncome: true },
+                      { label: 'Total rental income',    value: fmt((s?.totalMonthlyRent ?? 0) * 12), isIncome: true },
                       { label: 'Mortgage interest',      value: '-', isIncome: false },
                       { label: 'Maintenance & repairs',  value: fmt(-(s?.totalMaintenanceCost ?? 0)), isIncome: false },
                       { label: 'Agent management fees',  value: '-', isIncome: false },

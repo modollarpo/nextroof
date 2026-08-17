@@ -56,7 +56,7 @@ export default function ContractorsPage() {
         {tab === 'contractors' && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {conLoading ? [...Array(6)].map((_,i) => <div key={i} className="skeleton h-40 rounded-xl"/>) :
-             (contractors?.results ?? []).map((c: any) => (
+             (Array.isArray(contractors) ? contractors : []).map((c: any) => (
               <div key={c.id} className="card p-5">
                 <div className="flex items-start justify-between mb-3">
                   <div>

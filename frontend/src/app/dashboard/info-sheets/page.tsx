@@ -8,8 +8,7 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal } from '@/components/ui/index';
-import { getInfoSheets, getInfoSheetStats, generateInfoSheet, getInfoSheet } from '@/lib/api/index';
-import { api } from '@/lib/api/index';
+import { getInfoSheets, getInfoSheetStats, generateInfoSheet, getInfoSheet, downloadInfoSheet } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function InfoSheetsPage() {
@@ -36,6 +35,22 @@ export default function InfoSheetsPage() {
     onSuccess: () => { toast.success('Info sheet generated'); qc.invalidateQueries({ queryKey: ['info-sheets'] }); },
     onError: () => toast.error('Generation failed'),
   });
+
+  const downloadSheet = async (id: string) => {
+    try {
+      const blob = await downloadInfoSheet(id);
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = `info-sheet-${id.slice(0, 8)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      toast.error('Download failed');
+    }
+  };
 
   const sheets = sheetsData?.sheets ?? [];
 
@@ -152,10 +167,7 @@ export default function InfoSheetsPage() {
                         <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}
                           onClick={() => { setViewSheet(sheet); setViewOpen(true); }}>View</Button>
                         <Button variant="ghost" size="sm" leftIcon={<Download className="w-3.5 h-3.5" />}
-                          onClick={() => {
-                            const url = sheet.fileUrl ?? `${api.defaults.baseURL}/info-sheets/${sheet.id}/download`;
-                            window.open(url, '_blank');
-                          }}>Download</Button>
+                          onClick={() => downloadSheet(sheet.id)}>Download</Button>
                       </div>
                     </div>
                   </div>
@@ -214,10 +226,7 @@ export default function InfoSheetsPage() {
               )}
               <div className="flex justify-end">
                 <Button variant="primary" size="sm" leftIcon={<Download className="w-3.5 h-3.5" />}
-                  onClick={() => {
-                    const url = viewSheet.fileUrl ?? `${api.defaults.baseURL}/info-sheets/${viewSheet.id}/download`;
-                    window.open(url, '_blank');
-                  }}>Download</Button>
+                  onClick={() => downloadSheet(viewSheet.id)}>Download</Button>
               </div>
             </div>
           )}

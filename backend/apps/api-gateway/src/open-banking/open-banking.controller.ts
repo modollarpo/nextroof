@@ -9,12 +9,14 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { OpenBankingService } from './open-banking.service';
+import { ArrearsService } from '../arrears/arrears.service';
 
 @ApiTags('Open Banking') @ApiBearerAuth()
 @Controller('open-banking') @UseGuards(JwtAuthGuard, RolesGuard)
 export class OpenBankingController {
   constructor(
     private readonly svc: OpenBankingService,
+    private readonly arrears: ArrearsService,
     private readonly config: ConfigService,
   ) {}
 
@@ -37,11 +39,15 @@ export class OpenBankingController {
     const dashboard = this.config.get('FRONTEND_URL', 'https://nextroof.co.uk').replace(/\/+$/, '');
     try {
       if (error) throw new BadRequestException(`Provider returned an error: ${error}`);
+      if (await this.svc.isArrearsFlowState(state)) {
+        await this.arrears.handleOpenBankingCallback(code, state);
+        return { url: `${dashboard}/dashboard/arrears?connected=1`, statusCode: 302 };
+      }
       await this.svc.handleCallback(code, state);
       return { url: `${dashboard}/dashboard/open-banking?connected=1`, statusCode: 302 };
     } catch (err: any) {
       return {
-        url: `${dashboard}/dashboard/open-banking?error=${encodeURIComponent(err?.message ?? 'connection failed')}`,
+        url: `${dashboard}/dashboard/arrears?error=${encodeURIComponent(err?.message ?? 'connection failed')}`,
         statusCode: 302,
       };
     }

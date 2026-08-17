@@ -64,6 +64,13 @@ export class KikiChatController {
     return this.svc.closeSession(id, agencyId);
   }
 
+  @Put('sessions/:id/reopen')
+  @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
+  @ApiOperation({ summary: 'Reopen a closed chat session' })
+  reopenSession(@Param('id', ParseUUIDPipe) id: string, @AgencyId() agencyId: string) {
+    return this.svc.reopenSession(id, agencyId);
+  }
+
   @Post('sessions/:id/messages')
   @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
   @ApiOperation({ summary: 'Send a message and get AI response' })

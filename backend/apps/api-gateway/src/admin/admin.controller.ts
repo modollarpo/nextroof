@@ -119,7 +119,7 @@ export class AdminController {
 
   // ── Billing / Revenue Overview ────────────────────────────────
   @Get('billing')
-  @Roles('admin', 'super_admin')
+  @Roles('admin', 'super_admin', 'agent', 'property_manager')
   billing() { return this.admin.getBillingOverview(); }
 
   // ── Platform Config ───────────────────────────────────────────

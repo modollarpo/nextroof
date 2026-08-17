@@ -7,6 +7,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
+import { EmailClient } from '@azure/communication-email';
+import { SmsClient } from '@azure/communication-sms';
+import { CloudflareEmailService } from './cloudflare-email.service';
 
 export type Channel = 'whatsapp' | 'sms' | 'email' | 'push';
 export type TemplateKey =
@@ -41,13 +44,15 @@ const TEMPLATES: Record<TemplateKey, { body: string; whatsappTemplateId?: string
 @Injectable()
 export class CommunicationsService {
   private readonly logger = new Logger(CommunicationsService.name);
-  private readonly acsEndpoint: string;
   private readonly acsConnectionString: string;
   private readonly dialog360Key: string;
 
-  constructor(@InjectRedis() private redis: Redis, private config: ConfigService) {
+  constructor(
+    @InjectRedis() private redis: Redis,
+    private config: ConfigService,
+    private cloudflareEmailService: CloudflareEmailService,
+  ) {
     this.acsConnectionString = config.get('ACS_CONNECTION_STRING', '');
-    this.acsEndpoint = this.acsConnectionString.match(/endpoint=https:\/\/([^/]+)/)?.[1] ?? '';
     this.dialog360Key = config.get('DIALOG360_API_KEY') ?? '';
   }
 
@@ -62,7 +67,18 @@ export class CommunicationsService {
             : { success: false, error: 'WhatsApp not configured' };
           break;
         case 'sms':   result = await this.sendSms(opts.to, message); break;
-        case 'email': result = await this.sendEmail(opts.to, opts.template, message); break;
+        case 'email':
+          result = await this.cloudflareEmailService.send({
+            to: opts.to,
+            template: opts.template as any,
+            variables: opts.variables,
+            agencyId: opts.agencyId,
+            userId: opts.userId,
+          });
+          break;
+        case 'push':
+          result = { success: false, error: 'Push not yet implemented' };
+          break;
         default:      result = { success: false, error: `Unsupported channel: ${opts.channel}` };
       }
     } catch (err: any) {
@@ -100,34 +116,28 @@ export class CommunicationsService {
     return { success: true, messageId: data.messages?.[0]?.id };
   }
 
-  // ── SMS via Azure Communication Services ───────────────────
+  // ── SMS via Azure Communication Services (official SDK, HMAC-signed) ─────
   private async sendSms(to: string, body: string): Promise<{ success: boolean; messageId?: string; error?: string }> {
     if (!this.acsConnectionString) return { success: false, error: 'ACS not configured' };
 
     try {
-      const url = `https://${this.acsEndpoint}/sms:send?api-version=2023-03-31`;
       const from = this.config.get('ACS_SMS_FROM', '+447700000000');
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${await this.getAcsAccessToken()}`,
-        },
-        body: JSON.stringify({ from, to: [to], message: body }),
-      });
-      if (!res.ok) {
-        const err = await res.text();
-        this.logger.error(`ACS SMS error: ${res.status} ${err}`);
-        return { success: false, error: err };
+      const results = await new SmsClient(this.acsConnectionString).send(
+        { from, to: [to], message: body },
+        { enableDeliveryReport: true, tag: 'nextroof' },
+      );
+      const result = results[0];
+      if (!result?.successful) {
+        this.logger.error(`ACS SMS error: ${result?.errorMessage ?? 'unknown'}`);
+        return { success: false, error: result?.errorMessage ?? 'SMS send failed' };
       }
-      const data = await res.json() as any;
-      return { success: true, messageId: data.messages?.[0]?.id };
+      return { success: true, messageId: result.messageId };
     } catch (err: any) {
       return { success: false, error: err.message };
     }
   }
 
-  // ── Email via Azure Communication Services ─────────────────
+  // ── Email via Azure Communication Services (official SDK, HMAC-signed) ───
   private async sendEmail(to: string, template: TemplateKey, body: string): Promise<{ success: boolean; messageId?: string; error?: string }> {
     if (!this.acsConnectionString) return { success: false, error: 'ACS not configured' };
 
@@ -139,63 +149,25 @@ export class CommunicationsService {
     };
 
     try {
-      const url = `https://${this.acsEndpoint}/emails:send?api-version=2023-03-31`;
       const senderEmail = this.config.get('ACS_SENDER_EMAIL', 'notify@nextroof.co.uk');
-      const senderName = this.config.get('ACS_SENDER_NAME', 'NextRoof');
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${await this.getAcsAccessToken()}`,
+      const poller = await new EmailClient(this.acsConnectionString).beginSend({
+        senderAddress: senderEmail,
+        content: {
+          subject: subjects[template] ?? 'NextRoof Notification',
+          plainText: body,
+          html: `<html><body style="font-family:Arial,sans-serif;padding:20px"><p>${body}</p></body></html>`,
         },
-        body: JSON.stringify({
-          senderAddress: senderEmail,
-          senderDisplayName: senderName,
-          recipients: { to: [{ email: to, displayName: to.split('@')[0] }] },
-          content: {
-            subject: subjects[template] ?? 'NextRoof Notification',
-            plainText: body,
-            html: `<html><body style="font-family:Arial,sans-serif;padding:20px"><p>${body}</p></body></html>`,
-          },
-        }),
+        recipients: { to: [{ address: to, displayName: to.split('@')[0] }] },
       });
-      if (!res.ok) {
-        const err = await res.text();
-        this.logger.error(`ACS email error: ${res.status} ${err}`);
-        return { success: false, error: err };
+      const result = await poller.pollUntilDone();
+      if (result.status !== 'Succeeded') {
+        this.logger.error(`ACS email error: ${result.status} ${result.error?.message ?? ''}`);
+        return { success: false, error: result.error?.message ?? result.status };
       }
-      const data = await res.json() as any;
-      return { success: true, messageId: data.id };
+      return { success: true, messageId: result.id };
     } catch (err: any) {
       return { success: false, error: err.message };
     }
-  }
-
-  // ── Token helper ──────────────────────────────────────────
-  private async getAcsAccessToken(): Promise<string> {
-    const cached = await this.redis.get('acs:access_token');
-    if (cached) return cached;
-
-    const connParts = Object.fromEntries(
-      this.acsConnectionString.split(';').map(p => p.split('=').map(s => s.trim()))
-    );
-
-    const response = await fetch('https://login.microsoftonline.com/common/oauth2/v2.0/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'client_credentials',
-        client_id: connParts.accesskey ?? '',
-        client_secret: connParts.accesskey ?? '',
-        scope: 'https://communication.azure.com/.default',
-      }),
-    });
-
-    const data = await response.json() as any;
-    const token = data.access_token ?? '';
-    if (token) await this.redis.setex('acs:access_token', 3000, token);
-    return token;
   }
 
   // ── Helpers ───────────────────────────────────────────────

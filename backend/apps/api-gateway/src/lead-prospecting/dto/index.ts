@@ -54,3 +54,8 @@ export class BulkSendOutreachDto {
   @IsOptional() @IsDateString() scheduleAt?: string;
   @IsOptional() @IsNumber() @Min(0) @Max(100) minMatchScore?: number;
 }
+
+export class AnalyzeProspectingDto {
+  @IsString() postcode: string;
+  @IsOptional() @IsNumber() radius?: number;
+}

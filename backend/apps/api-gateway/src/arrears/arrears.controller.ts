@@ -28,6 +28,14 @@ export class ArrearsController {
   @Get('tenancy/:tenancyId/assessment')
   assess(@Param('tenancyId') id: string) { return this.svc.assessTenancy(id); }
 
+  @Get('tenancy/:tenancyId/risk')
+  risk(@Param('tenancyId') id: string) {
+    return this.svc.assessTenancy(id).then((r: any) => ({
+      score: Math.round(r.compositeScore * 100),
+      riskLevel: r.riskLevel,
+    }));
+  }
+
   @Post('open-banking/initiate')
   @Roles('agent','property_manager','admin','super_admin')
   initiateOb(@Body() body: { tenancyId: string; provider: string }, @Req() req: any) {

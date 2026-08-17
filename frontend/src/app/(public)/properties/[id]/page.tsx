@@ -17,6 +17,7 @@ import {
   getProperty, saveProperty, unsaveProperty, searchProperties,
   scheduleViewing, submitOffer, calculateStampDuty, getValuation,
   calculateAVM, getMarketTrend, kikiListingIntelligence,
+  getPropertyNeighborhood, getPropertyEpcInsights,
 } from '@/lib/api/index';
 import { Modal, Badge, Spinner, Alert, EmptyState } from '@/components/ui/index';
 import { HeroGallery } from '@/components/hero-gallery';
@@ -545,6 +546,22 @@ export default function PublicPropertyDetailPage() {
     staleTime: 120_000,
   });
 
+  const { data: neighborhoodData, isLoading: neighborhoodLoading } = useQuery({
+    queryKey: ['neighborhood', id],
+    queryFn: () => getPropertyNeighborhood(id),
+    enabled: !!property && activeTab === 'nearby',
+    staleTime: 86_400_000, // 24h — POI data is stable
+    retry: 1,
+  });
+
+  const { data: epcData, isLoading: epcLoading } = useQuery({
+    queryKey: ['epc-insights', id],
+    queryFn: () => getPropertyEpcInsights(id),
+    enabled: !!property && activeTab === 'energy',
+    staleTime: 604_800_000, // 7 days — EPC certs are very stable
+    retry: 1,
+  });
+
   const p = (property as any) ?? {};
   const seoName = p?.title || p?.addressLine1 || 'Property';
   const seoLoc = [p?.addressLine1, p?.postcode].filter(Boolean).join(', ');
@@ -611,6 +628,8 @@ export default function PublicPropertyDetailPage() {
     { id: 'features', label: 'Features' },
     { id: 'floorplan', label: 'Floor Plan' },
     { id: 'map', label: 'Location' },
+    { id: 'energy', label: 'Energy Class' },
+    { id: 'nearby', label: 'What\'s Nearby' },
     { id: 'documents', label: 'Documents' },
   ];
 
@@ -877,6 +896,175 @@ export default function PublicPropertyDetailPage() {
                   </div>
                 </div>
 
+                {/* ── Energy Class (Live: UK EPC API + Azure OpenAI) ── */}
+                <div className={activeTab !== 'energy' ? 'hidden' : ''}>
+                  <h2 className="text-base font-bold text-slate-900 mb-3">Energy Performance Certificate (EPC)</h2>
+                  {epcLoading ? (
+                    <div className="space-y-3">
+                      <div className="skeleton h-20 rounded-xl" />
+                      <div className="skeleton h-16 rounded-xl" />
+                      <div className="grid grid-cols-2 gap-3"><div className="skeleton h-16 rounded-xl" /><div className="skeleton h-16 rounded-xl" /></div>
+                    </div>
+                  ) : epcData ? (
+                    <div className="space-y-4">
+                      {/* AI-generated insight */}
+                      {epcData.insight && (
+                        <div className="flex gap-3 p-4 rounded-xl bg-teal-50 border border-teal-100">
+                          <Sparkles className="w-4 h-4 text-teal-500 flex-shrink-0 mt-0.5" />
+                          <p className="text-sm text-teal-900 leading-relaxed">{epcData.insight}</p>
+                        </div>
+                      )}
+
+                      {/* Current vs Potential ratings */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="p-4 rounded-xl border border-slate-200 bg-slate-50">
+                          <p className="text-[10px] text-slate-400 uppercase font-semibold mb-2">Current Rating</p>
+                          <EpcBadge rating={epcData.currentRating} />
+                          <p className="text-xs text-slate-500 mt-2">Score: {epcData.currentScore}/100</p>
+                        </div>
+                        <div className="p-4 rounded-xl border border-teal-200 bg-teal-50">
+                          <p className="text-[10px] text-teal-600 uppercase font-semibold mb-2">Potential Rating</p>
+                          <EpcBadge rating={epcData.potentialRating} />
+                          <p className="text-xs text-teal-600 mt-2">Score: {epcData.potentialScore}/100</p>
+                        </div>
+                      </div>
+
+                      {/* Property details */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="p-3.5 rounded-xl border border-slate-200">
+                          <p className="text-[10px] text-slate-400 uppercase font-semibold mb-1">Heating</p>
+                          <p className="text-sm font-medium text-slate-900">{epcData.heatingType}</p>
+                        </div>
+                        <div className="p-3.5 rounded-xl border border-slate-200">
+                          <p className="text-[10px] text-slate-400 uppercase font-semibold mb-1">Glazing</p>
+                          <p className="text-sm font-medium text-slate-900">{epcData.glazingType}</p>
+                        </div>
+                        {epcData.co2Emissions && (
+                          <div className="p-3.5 rounded-xl border border-slate-200">
+                            <p className="text-[10px] text-slate-400 uppercase font-semibold mb-1">CO₂ Emissions</p>
+                            <p className="text-sm font-medium text-slate-900">{epcData.co2Emissions}</p>
+                          </div>
+                        )}
+                        {epcData.savingEstimate && epcData.savingEstimate !== '£0' && (
+                          <div className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50">
+                            <p className="text-[10px] text-emerald-600 uppercase font-semibold mb-1">Potential Annual Saving</p>
+                            <p className="text-sm font-semibold text-emerald-700">{epcData.savingEstimate}/yr</p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Recommendations */}
+                      {epcData.recommendations?.length > 0 && (
+                        <div>
+                          <p className="text-xs font-semibold text-slate-700 uppercase tracking-wide mb-2">Recommended Improvements</p>
+                          <div className="space-y-1.5">
+                            {epcData.recommendations.map((rec: string, i: number) => (
+                              <div key={i} className="flex items-start gap-2 p-2.5 rounded-lg bg-slate-50 border border-slate-100">
+                                <CheckCircle className="w-3.5 h-3.5 text-teal-500 flex-shrink-0 mt-0.5" />
+                                <p className="text-xs text-slate-700">{rec}</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {epcData.validUntil && (
+                        <p className="text-[11px] text-slate-400 flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> EPC valid until {new Date(epcData.validUntil).toLocaleDateString('en-GB', { year: 'numeric', month: 'long' })}
+                          {epcData.cached && <span className="ml-1 text-teal-500">· Cached</span>}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center">
+                      <Zap className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                      <p className="text-sm text-slate-500">EPC data is not currently available for this property.</p>
+                      {p.epcRating && (
+                        <div className="mt-4 flex justify-center"><EpcBadge rating={p.epcRating} /></div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* ── What's Nearby (Live: OpenStreetMap + Azure OpenAI) ── */}
+                <div className={activeTab !== 'nearby' ? 'hidden' : ''}>
+                  <h2 className="text-base font-bold text-slate-900 mb-1">What&apos;s Nearby</h2>
+
+                  {neighborhoodLoading ? (
+                    <div className="space-y-3 mt-4">
+                      <div className="skeleton h-12 rounded-xl" />
+                      {[...Array(3)].map((_, i) => <div key={i} className="skeleton h-10 rounded-lg" />)}
+                    </div>
+                  ) : neighborhoodData ? (
+                    <div className="space-y-5">
+                      {/* AI narrative + Walk Score */}
+                      <div className="flex gap-3 p-4 rounded-xl bg-teal-50 border border-teal-100">
+                        <Sparkles className="w-4 h-4 text-teal-500 flex-shrink-0 mt-0.5" />
+                        <p className="text-sm text-teal-900 leading-relaxed">{neighborhoodData.summary}</p>
+                      </div>
+
+                      {neighborhoodData.walkScore > 0 && (
+                        <div className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-slate-50">
+                          <div className="w-10 h-10 rounded-full flex items-center justify-center text-white font-black text-sm flex-shrink-0"
+                            style={{ background: neighborhoodData.walkScore >= 70 ? '#10B981' : neighborhoodData.walkScore >= 50 ? '#F59E0B' : '#EF4444' }}>
+                            {neighborhoodData.walkScore}
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-slate-900">Walk Score</p>
+                            <p className="text-xs text-slate-500">
+                              {neighborhoodData.walkScore >= 90 ? 'Walker\'s Paradise' : neighborhoodData.walkScore >= 70 ? 'Very Walkable' : neighborhoodData.walkScore >= 50 ? 'Somewhat Walkable' : 'Car-Dependent'}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* POI categories */}
+                      {[
+                        { key: 'transport', label: 'Transport', icon: Car, color: 'bg-blue-100 text-blue-600' },
+                        { key: 'schools', label: 'Schools', icon: Award, color: 'bg-emerald-100 text-emerald-600' },
+                        { key: 'healthcare', label: 'Healthcare', icon: Shield, color: 'bg-red-100 text-red-600' },
+                        { key: 'shopping', label: 'Shopping', icon: Tag, color: 'bg-purple-100 text-purple-600' },
+                        { key: 'leisure', label: 'Leisure', icon: Trees, color: 'bg-orange-100 text-orange-600' },
+                      ].map(({ key, label, icon: Icon, color }) => {
+                        const places = neighborhoodData.categories?.[key] ?? [];
+                        if (!places.length) return null;
+                        return (
+                          <div key={key}>
+                            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2 mb-2">
+                              <div className={`w-6 h-6 rounded-full ${color} flex items-center justify-center flex-shrink-0`}>
+                                <Icon className="w-3.5 h-3.5" />
+                              </div>
+                              {label}
+                              <span className="text-[10px] text-slate-400 font-normal ml-auto">{places.length} found nearby</span>
+                            </h3>
+                            <div className="space-y-1.5">
+                              {places.map((place: any, i: number) => (
+                                <div key={i} className="flex justify-between items-center p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors">
+                                  <div className="min-w-0">
+                                    <p className="text-sm font-medium text-slate-700 truncate">{place.name}</p>
+                                    <p className="text-[11px] text-slate-400">{place.type}</p>
+                                  </div>
+                                  <span className="text-xs font-semibold text-slate-500 ml-3 flex-shrink-0">{place.distanceMiles} mi</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+
+                      <p className="text-[10px] text-slate-400 flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> Data sourced from OpenStreetMap contributors.
+                        {neighborhoodData.cached && <span className="ml-1 text-teal-500">· Cached</span>}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-slate-200 p-8 text-center mt-4">
+                      <MapPin className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                      <p className="text-sm text-slate-500">Neighborhood data is loading — please check back shortly.</p>
+                    </div>
+                  )}
+                </div>
+
                 {/* Documents */}
                 <div className={activeTab !== 'documents' ? 'hidden' : ''}>
                   <h2 className="text-base font-bold text-slate-900 mb-3">Documents</h2>
@@ -944,7 +1132,7 @@ export default function PublicPropertyDetailPage() {
             <div className="lg:sticky lg:top-8 space-y-6">
 
               {/* Action buttons */}
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 print:hidden">
                 <button onClick={toggleSave}
                   className={`btn btn-secondary btn-lg w-full gap-2 ${saved ? 'text-red-500 border-red-200 bg-red-50' : ''}`}>
                   <Heart className={`w-5 h-5 ${saved ? 'fill-current' : ''}`} />
@@ -978,7 +1166,7 @@ export default function PublicPropertyDetailPage() {
               )}
 
               {/* Downloads */}
-              <div className="card p-5 space-y-2.5">
+              <div className="card p-5 space-y-2.5 print:hidden">
                 <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Downloads</h3>
                 <button
                   onClick={() => { const fp = p.floorPlans?.[0]?.url; if (fp) window.open(fp, '_blank'); else toast.error('No floor plans available'); }}
@@ -989,6 +1177,11 @@ export default function PublicPropertyDetailPage() {
                   onClick={() => { if (!user) { router.push('/login'); return; } toast.success('An agent will email you the brochure shortly'); }}
                   className="btn btn-secondary w-full gap-2 text-sm justify-start">
                   <FileText className="w-4 h-4 text-slate-400" /> Request brochure
+                </button>
+                <button
+                  onClick={() => window.print()}
+                  className="btn btn-secondary w-full gap-2 text-sm justify-start">
+                  <Download className="w-4 h-4 text-slate-400" /> Save as PDF
                 </button>
               </div>
 

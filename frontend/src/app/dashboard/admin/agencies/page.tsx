@@ -104,7 +104,7 @@ export default function AdminAgenciesPage() {
                 </tr>
               </thead>
               <tbody>
-                {data?.agencies?.map((a: any) => (
+                {data?.results?.map((a: any) => (
                   <tr key={a.id} className="border-b last:border-0 hover:bg-slate-50">
                     <td className="py-3 px-3 font-medium text-slate-900">{a.name}</td>
                     <td className="py-3 px-3 text-slate-500 text-xs font-mono">{a.slug}</td>
@@ -114,8 +114,8 @@ export default function AdminAgenciesPage() {
                     <td className="py-3 px-3">
                       <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${a.status === 'active' ? 'bg-green-50 text-green-700' : a.status === 'suspended' ? 'bg-red-50 text-red-700' : 'bg-slate-50 text-slate-500'}`}>{a.status}</span>
                     </td>
-                    <td className="py-3 px-3 text-slate-600">{a._count?.users ?? a.users ?? '—'}</td>
-                    <td className="py-3 px-3 text-slate-600">{a._count?.properties ?? a.properties ?? '—'}</td>
+                    <td className="py-3 px-3 text-slate-600">{a.users ?? '—'}</td>
+                    <td className="py-3 px-3 text-slate-600">{a.total ?? '—'}</td>
                     <td className="py-3 px-3 text-slate-500 text-xs">{formatDate(a.createdAt)}</td>
                     <td className="py-3 px-3 text-right">
                       <div className="flex items-center justify-end gap-1">
@@ -131,17 +131,17 @@ export default function AdminAgenciesPage() {
                 ))}
               </tbody>
             </table>
-            {(!data?.agencies || data.agencies.length === 0) && <p className="text-center text-slate-400 py-8">No agencies found</p>}
+            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-400 py-8">No agencies found</p>}
 
-            {data?.totalPages > 1 && (
+            {(() => { const tp = Math.ceil((data?.total ?? 0) / parseInt(filters.limit)); return tp > 1 && (
               <div className="flex items-center justify-center gap-1 py-3 border-t">
-                {Array.from({ length: Math.min(data.totalPages, 10) }, (_, i) => i + 1).map(p => (
+                {Array.from({ length: Math.min(tp, 10) }, (_, i) => i + 1).map(p => (
                   <button key={p} onClick={() => setFilters(f => ({ ...f, page: String(p) }))}
                     className={`w-8 h-8 text-xs rounded ${String(p) === filters.page ? 'bg-teal text-white' : 'hover:bg-slate-100 text-slate-600'}`}
                   >{p}</button>
                 ))}
               </div>
-            )}
+            ); })()}
           </div>
         )}
       </div>

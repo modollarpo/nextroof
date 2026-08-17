@@ -214,6 +214,65 @@ export class AppGateway implements OnGatewayInit, OnGatewayConnection, OnGateway
     return { ok: true, ts: Date.now() };
   }
 
+  // ── WebRTC call signaling (relayed via user rooms) ────────
+
+  @SubscribeMessage('call:offer')
+  async handleCallOffer(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() body: { to: string; conversationId: string; callType: 'audio' | 'video'; offer: any },
+  ) {
+    if (!body.to || body.to === client.userId) return { ok: false };
+    this.emitToUser(body.to, 'call:incoming', {
+      callId: `call-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      from: client.userId,
+      callerName: `Agency call from ${client.agencyId}`,
+      conversationId: body.conversationId,
+      callType: body.callType,
+      offer: body.offer,
+    });
+    return { ok: true };
+  }
+
+  @SubscribeMessage('call:answer')
+  async handleCallAnswer(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() body: { to: string; answer: any },
+  ) {
+    if (!body.to) return { ok: false };
+    this.emitToUser(body.to, 'call:answered', { from: client.userId, answer: body.answer });
+    return { ok: true };
+  }
+
+  @SubscribeMessage('call:ice')
+  async handleCallIce(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() body: { to: string; candidate: any },
+  ) {
+    if (!body.to) return { ok: false };
+    this.emitToUser(body.to, 'call:ice', { from: client.userId, candidate: body.candidate });
+    return { ok: true };
+  }
+
+  @SubscribeMessage('call:decline')
+  async handleCallDecline(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() body: { to: string },
+  ) {
+    if (!body.to) return { ok: false };
+    this.emitToUser(body.to, 'call:declined', { from: client.userId });
+    return { ok: true };
+  }
+
+  @SubscribeMessage('call:end')
+  async handleCallEnd(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() body: { to: string; reason?: string },
+  ) {
+    if (!body.to) return { ok: false };
+    this.emitToUser(body.to, 'call:ended', { from: client.userId, reason: body.reason ?? 'ended' });
+    return { ok: true };
+  }
+
   // ── Public helpers (called by other services) ─────────────
 
   emitToUser(userId: string, event: string, data: any) {

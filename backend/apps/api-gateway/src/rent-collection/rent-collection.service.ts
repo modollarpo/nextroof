@@ -1,7 +1,8 @@
 import { InjectDataSource } from '@nestjs/typeorm';
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
+import { createHmac, timingSafeEqual } from 'crypto';
 
 interface GoCardlessApiClient {
   post(path: string, body: any): Promise<any>;
@@ -17,16 +18,43 @@ function createGoCardlessClient(accessToken: string, env: string): GoCardlessApi
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${accessToken}`, 'GoCardless-Version': '2015-07-06' },
         body: JSON.stringify(body),
       });
+      // Network error (timeout, DNS failure) - res.ok will be false
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        let msg: string;
+        try {
+          const parsed = JSON.parse(text);
+          msg = parsed?.error?.message || parsed?.message || text || `GoCardless error ${res.status}`;
+        } catch {
+          msg = text || `GoCardless error ${res.status}`;
+        }
+        const status = res.status;
+        if (status >= 500) throw new Error(`GoCardless server error ${status}: ${msg}`);
+        if (status >= 400) throw new BadRequestException(`GoCardless client error ${status}: ${msg}`);
+        throw new Error(`GoCardless network error: ${msg}`);
+      }
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || `GoCardless error ${res.status}`);
       return data;
     },
     async get(path: string) {
       const res = await fetch(`${base}${path}`, {
         headers: { 'Authorization': `Bearer ${accessToken}`, 'GoCardless-Version': '2015-07-06' },
       });
+      if (!res.ok) {
+        const text = await res.text().catch(() => '');
+        let msg: string;
+        try {
+          const parsed = JSON.parse(text);
+          msg = parsed?.error?.message || parsed?.message || text || `GoCardless error ${res.status}`;
+        } catch {
+          msg = text || `GoCardless error ${res.status}`;
+        }
+        const status = res.status;
+        if (status >= 500) throw new Error(`GoCardless server error ${status}: ${msg}`);
+        if (status >= 400) throw new BadRequestException(`GoCardless client error ${status}: ${msg}`);
+        throw new Error(`GoCardless network error: ${msg}`);
+      }
       const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || `GoCardless error ${res.status}`);
       return data;
     },
   };
@@ -63,11 +91,15 @@ export class RentCollectionService {
 
     const br = await this.gc.post('/billing_requests', {
       billing_requests: {
-        mandate_request: { scheme: tenancy.rent_frequency === 'weekly' ? 'bacs' : 'autogiro' },
+        mandate_request: { scheme: 'bacs' },
         description: `Rent collection for ${tenancy.tenant_name}`,
         metadata: { agency_id: agencyId, tenancy_id: tenancyId },
       },
-    }).catch(e => { throw new BadRequestException(`GoCardless error: ${e.message}`); });
+    }).catch(e => {
+      const msg = e?.message || 'GoCardless error';
+      if (e?.status >= 500) throw new Error(`GoCardless server error: ${msg}`);
+      throw new BadRequestException(`GoCardless client error: ${msg}`);
+    });
 
     const brId = br?.billing_requests?.id;
     if (!brId) throw new BadRequestException('Failed to create billing request');
@@ -77,7 +109,11 @@ export class RentCollectionService {
         redirect_uri: `${this.redirectBase}/dashboard/rent-collection/mandate-complete?billing_request_id=${brId}`,
         links: { billing_request: brId },
       },
-    }).catch(e => { throw new BadRequestException(`GoCardless flow error: ${e.message}`); });
+    }).catch(e => {
+      const msg = e?.message || 'GoCardless error';
+      if (e?.status >= 500) throw new Error(`GoCardless server error: ${msg}`);
+      throw new BadRequestException(`GoCardless client error: ${msg}`);
+    });
 
     const flowId = flow?.billing_request_flows?.id;
     const authUrl = flow?.billing_request_flows?.authorisation_url;
@@ -124,13 +160,15 @@ export class RentCollectionService {
 
     params.push(limit, offset);
     const rows = await this.ds.query(
-      `SELECT m.*, tn."rentAmount", tn."rentFrequency",
-              p."addressLine1", p.city, p.postcode,
+      `SELECT m.*, tn."rentAmount" AS rent_amount, tn."rentFrequency" AS rent_frequency,
+              p."addressLine1" AS address_line1, p.city, p.postcode,
               COALESCE(col.total_collected, 0) AS total_collected,
-              COALESCE(col.failed_count, 0) AS failed_count
+              COALESCE(col.failed_count, 0) AS failed_count,
+              t.name AS tenant_name
        FROM kiki.rent_mandates m
        LEFT JOIN crm.tenancies tn ON tn.id = m."tenancyId"
        LEFT JOIN crm.properties p ON p.id = tn."propertyId"
+       LEFT JOIN crm.tenants t ON t.id = m."tenantId"
        LEFT JOIN (
          SELECT "mandateId", SUM(amount) FILTER (WHERE status = 'collected') AS total_collected,
                 COUNT(*) FILTER (WHERE status = 'failed') AS failed_count
@@ -149,8 +187,8 @@ export class RentCollectionService {
 
   async getMandate(id: string, agencyId: string) {
     const [row] = await this.ds.query(
-      `SELECT m.*, tn."rentAmount", tn."rentFrequency",
-              p."addressLine1", p.city, p.postcode,
+      `SELECT m.*, tn."rentAmount" AS rent_amount, tn."rentFrequency" AS rent_frequency,
+              p."addressLine1" AS address_line1, p.city, p.postcode,
               t.name AS tenant_name, t.email AS tenant_email, t.phone AS tenant_phone
        FROM kiki.rent_mandates m
        LEFT JOIN crm.tenancies tn ON tn.id = m."tenancyId"
@@ -199,7 +237,11 @@ export class RentCollectionService {
         metadata: { agency_id: agencyId, mandate_id: mandateId, tenancy_id: mandate.tenancy_id },
         links: { mandate: mandate.mandate_id },
       },
-    }).catch(e => { throw new BadRequestException(`GoCardless payment error: ${e.message}`); });
+    }).catch(e => {
+      const msg = e?.message || 'GoCardless error';
+      if (e?.status >= 500) throw new Error(`GoCardless server error: ${msg}`);
+      throw new BadRequestException(`GoCardless client error: ${msg}`);
+    });
 
     const paymentId = payment?.payments?.id;
     const chargeDate = payment?.payments?.charge_date || null;
@@ -222,7 +264,12 @@ export class RentCollectionService {
     if (status) { params.push(status); where += ` AND p.status = $${params.length}`; }
     params.push(limit, offset);
     const rows = await this.ds.query(
-      `SELECT p.*, m."tenantName", m."tenantEmail", m.scheme
+      `SELECT p.*,
+              p."paymentId" AS payment_id,
+              p."dueDate" AS due_date,
+              p."collectedAt" AS collected_at,
+              p."failureReason" AS failure_reason,
+              m."tenantName" AS tenant_name, m."tenantEmail" AS tenant_email, m.scheme
        FROM kiki.rent_collections p
        LEFT JOIN kiki.rent_mandates m ON m.id = p."mandateId"
        ${where}
@@ -243,7 +290,7 @@ export class RentCollectionService {
     );
     if (!payment) throw new NotFoundException('Payment not found');
 
-    const gcPayment = await this.gc.get(`/payments/${payment.payment_id}`).catch(() => null);
+    const gcPayment = await this.gc.get(`/payments/${payment.paymentId}`).catch(() => null);
     if (!gcPayment?.payments) throw new BadRequestException('Payment not found in GoCardless');
 
     const status = gcPayment.payments.status;
@@ -285,5 +332,62 @@ export class RentCollectionService {
     ).catch(() => [{ total_payments: 0, collected: 0, pending_payments: 0, failed_payments: 0, total_collected_amount: 0 }]);
 
     return { ...mandateStats, ...paymentStats };
+  }
+
+  /** Verify the GoCardless webhook signature (HMAC-SHA256 of the raw body,
+   *  base64-encoded, sent in the `Webhook-Signature` header) and apply events. */
+  async handleGoCardlessWebhook(rawBody: Buffer, signature: string): Promise<{ received: boolean }> {
+    const secret = this.config.get<string>('GOCARDLESS_WEBHOOK_SECRET');
+    if (!secret) throw new BadRequestException('GoCardless webhook not configured');
+
+    const expected = createHmac('sha256', secret).update(rawBody).digest('base64');
+    const provided = Buffer.from(signature || '');
+    const actual = Buffer.from(expected);
+    if (provided.length !== actual.length || !timingSafeEqual(provided, actual)) {
+      throw new UnauthorizedException('Invalid GoCardless webhook signature');
+    }
+
+    const payload = JSON.parse(rawBody.toString('utf8'));
+    const events: any[] = payload?.events ?? [];
+    for (const event of events) {
+      await this.applyWebhookEvent(event).catch(e =>
+        this.logger.warn(`GoCardless webhook event ${event?.id} failed: ${e?.message}`),
+      );
+    }
+    return { received: true };
+  }
+
+  private async applyWebhookEvent(event: any): Promise<void> {
+    const type = event?.resource_type;
+    const action = event?.action;
+    const resourceId = event?.resource_links?.[type === 'payments' ? 'payment' : 'mandate'];
+    if (!type || !action || !resourceId) return;
+
+    if (type === 'payments') {
+      const status = action === 'paid_out' ? 'collected'
+        : ['failed', 'charged_back', 'cancelled'].includes(action) ? 'failed' : null;
+      if (!status) return;
+      await this.ds.query(
+        `UPDATE kiki.rent_collections
+         SET status = $1,
+             "collectedAt" = CASE WHEN $1 = 'collected' THEN NOW() ELSE "collectedAt" END,
+             "failureReason" = CASE WHEN $1 = 'collected' THEN NULL ELSE $2 END,
+             "updatedAt" = NOW()
+         WHERE "paymentId" = $3`,
+        [status, action, resourceId],
+      );
+    } else if (type === 'mandates') {
+      const status = action === 'activated' ? 'active'
+        : ['cancelled', 'expired', 'failed', 'blocked'].includes(action) ? 'cancelled' : null;
+      if (!status) return;
+      await this.ds.query(
+        `UPDATE kiki.rent_mandates
+         SET status = $1,
+             "cancelledAt" = CASE WHEN $1 = 'cancelled' THEN NOW() ELSE "cancelledAt" END,
+             "updatedAt" = NOW()
+         WHERE "mandateId" = $2`,
+        [status, resourceId],
+      );
+    }
   }
 }

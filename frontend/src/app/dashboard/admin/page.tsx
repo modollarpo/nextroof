@@ -23,7 +23,7 @@ export default function AdminDashboardPage() {
   const cards = [
     { label: 'Users', icon: Users, href: '/dashboard/admin/users', color: 'blue', count: data?.users?.total },
     { label: 'Agencies', icon: Building, href: '/dashboard/admin/agencies', color: 'purple', count: data?.agencies?.total },
-    { label: 'Properties', icon: Home, href: '/dashboard/admin/moderation', color: 'green', count: data?.properties?.total },
+    { label: 'Moderation', icon: Shield, href: '/dashboard/admin/moderation', color: 'green', count: data?.properties?.total },
     { label: 'Audit Trail', icon: FileText, href: '/dashboard/admin/audit', color: 'amber' },
     { label: 'System Health', icon: Activity, href: '/dashboard/admin/health', color: 'teal' },
     { label: 'Security', icon: Lock, href: '/dashboard/admin/security', color: 'red' },

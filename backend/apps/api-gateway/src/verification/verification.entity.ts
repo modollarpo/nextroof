@@ -28,6 +28,12 @@ export class VerificationRecord {
 
   @Column({ type: 'jsonb', default: '{}' }) metadata: Record<string, any>;
 
+  @Column({ type: 'decimal', precision: 5, scale: 4, nullable: true }) aiConfidenceScore: number;
+
+  @Column({ type: 'jsonb', nullable: true }) aiAnalysis: Record<string, unknown>;
+
+  @Column({ type: 'boolean', default: false }) faceMatch: boolean;
+
   @CreateDateColumn() createdAt: Date;
 
   @UpdateDateColumn() updatedAt: Date;

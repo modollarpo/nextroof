@@ -12,6 +12,8 @@ import { AiTrainingModule } from '../ai-training/ai-training.module';
 
 import { KikiPrediction, FraudAlert, KikiContentGeneration, KikiDynamicPrice, Property, Lead, Tenancy, Transaction } from '../common/entities/entities';
 
+import { ValuationSharedModule } from '@nextroof/valuation-shared';
+
 @Module({
-  imports: [    TypeOrmModule.forFeature([      KikiPrediction, FraudAlert, KikiContentGeneration, KikiDynamicPrice,      Property, Lead, Tenancy, Transaction,]),    KafkaModule,    AiTrainingModule,  ],  controllers: [KikiController],  providers: [KikiService],  exports: [KikiService],})
+  imports: [    TypeOrmModule.forFeature([      KikiPrediction, FraudAlert, KikiContentGeneration, KikiDynamicPrice,      Property, Lead, Tenancy, Transaction,]),    KafkaModule,    AiTrainingModule, ValuationSharedModule ],  controllers: [KikiController],  providers: [KikiService],  exports: [KikiService],})
 export class KikiModule {}

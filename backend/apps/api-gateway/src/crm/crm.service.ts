@@ -232,6 +232,17 @@ export class CrmService {
     return this.getLead(leadId, agencyId);
   }
 
+  async addLeadNote(leadId: string, agencyId: string, content: string): Promise<any> {
+    const lead = await this.leads.findOne({ where: { id: leadId, agencyId } });
+    if (!lead) throw new NotFoundException('Lead not found');
+    if (!content?.trim()) throw new BadRequestException('Note content is required');
+
+    const existing = lead.notes?.trim() ? lead.notes : '';
+    const note = `[${new Date().toISOString()}] ${content.trim()}`;
+    await this.leads.update(leadId, { notes: existing ? `${existing}\n${note}` : note } as any);
+    return this.getLead(leadId, agencyId);
+  }
+
   async getPipelineStats(agencyId: string, agentId?: string): Promise<any> {
     const baseWhere: any = { agencyId };
     if (agentId) baseWhere.agentId = agentId;
@@ -473,26 +484,41 @@ export class CrmService {
     role?: string,
   ): Promise<any[]> {
     const agencyRoles = ['agent', 'property_manager', 'admin', 'super_admin'];
-    const qb = this.viewings.createQueryBuilder('v');
+    const params: any[] = [];
+    let where = '';
 
     if (agencyRoles.includes(role ?? '')) {
-      qb.where('v.agencyId = :agencyId', { agencyId });
+      params.push(agencyId);
+      where = 'v."agencyId" = $1';
     } else {
-      // Non-agency roles only see viewings where they are the client
-      // (offer/viewing clientId is the crm.clients record id; map via userId)
-      qb.where('v.clientId IN (SELECT c.id FROM crm.clients c WHERE c."userId" = :requesterId)', { requesterId });
+      params.push(requesterId);
+      where = 'v."clientId" IN (SELECT c.id FROM crm.clients c WHERE c."userId" = $1)';
     }
 
     const isUndef = (v: unknown): boolean => v === undefined || v === null || v === '' || v === 'undefined';
 
-    if (!isUndef(filters.agentId)) qb.andWhere('v.agentId = :agentId', { agentId: filters.agentId });
-    if (!isUndef(filters.propertyId)) qb.andWhere('v.propertyId = :propertyId', { propertyId: filters.propertyId });
-    if (!isUndef(filters.status)) qb.andWhere('v.status = :status', { status: filters.status });
-    if (!isUndef(filters.from)) qb.andWhere('v.scheduledAt >= :from', { from: filters.from });
-    if (!isUndef(filters.to)) qb.andWhere('v.scheduledAt <= :to', { to: filters.to });
+    if (!isUndef(filters.agentId)) { params.push(filters.agentId); where += ` AND v."agentId" = $${params.length}`; }
+    if (!isUndef(filters.propertyId)) { params.push(filters.propertyId); where += ` AND v."propertyId" = $${params.length}`; }
+    if (!isUndef(filters.status)) { params.push(filters.status); where += ` AND v.status = $${params.length}`; }
+    if (!isUndef(filters.from)) { params.push(filters.from); where += ` AND v."scheduledAt" >= $${params.length}`; }
+    if (!isUndef(filters.to)) { params.push(filters.to); where += ` AND v."scheduledAt" <= $${params.length}`; }
 
-    if (filters.limit) qb.limit(filters.limit);
-    return qb.orderBy('v.scheduledAt', 'ASC').getMany();
+    const limit = filters.limit || 50;
+    params.push(limit);
+
+    const rows = await this.dataSource.query(
+      `SELECT v.*,
+              json_build_object('id', p.id, 'addressLine1', p."addressLine1", 'city', p.city, 'postcode', p.postcode) AS property,
+              json_build_object('id', l.id, 'name', l.name, 'email', l.email, 'phone', l.phone) AS lead
+       FROM crm.viewings v
+       LEFT JOIN crm.properties p ON p.id = v."propertyId"
+       LEFT JOIN crm.leads l ON l.id = v."leadId"
+       WHERE ${where}
+       ORDER BY v."scheduledAt" ASC
+       LIMIT $${params.length}`,
+      params,
+    );
+    return rows;
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -506,24 +532,34 @@ export class CrmService {
     filters: { status?: string; propertyId?: string; limit?: number } = {},
   ): Promise<{ results: any[] }> {
     const agencyRoles = ['agent', 'property_manager', 'admin', 'super_admin'];
-    const qb = this.offers.createQueryBuilder('o');
+    const params: any[] = [];
+    let where = '';
 
     if (agencyRoles.includes(role)) {
-      qb.where('o.agencyId = :agencyId', { agencyId });
+      params.push(agencyId);
+      where = 'o."agencyId" = $1';
     } else {
-      // Buyers / tenants / landlords only see offers they submitted
-      // (offer clientId is the crm.clients record id; map via userId)
-      qb.where('o.clientId IN (SELECT c.id FROM crm.clients c WHERE c."userId" = :userId)', { userId });
+      params.push(userId);
+      where = 'o."clientId" IN (SELECT c.id FROM crm.clients c WHERE c."userId" = $1)';
     }
 
-    if (filters.status) qb.andWhere('o.status = :status', { status: filters.status });
-    if (filters.propertyId) qb.andWhere('o.propertyId = :propertyId', { propertyId: filters.propertyId });
+    if (filters.status) { params.push(filters.status); where += ` AND o.status = $${params.length}`; }
+    if (filters.propertyId) { params.push(filters.propertyId); where += ` AND o."propertyId" = $${params.length}`; }
 
-    qb.orderBy('o.submittedAt', 'DESC');
-    if (filters.limit) qb.limit(filters.limit);
+    const limit = filters.limit || 50;
+    params.push(limit);
 
-    const results = await qb.getMany();
-    return { results };
+    const rows = await this.dataSource.query(
+      `SELECT o.*,
+              json_build_object('id', p.id, 'addressLine1', p."addressLine1", 'city', p.city, 'postcode', p.postcode) AS property
+       FROM crm.offers o
+       LEFT JOIN crm.properties p ON p.id = o."propertyId"
+       WHERE ${where}
+       ORDER BY o."submittedAt" DESC
+       LIMIT $${params.length}`,
+      params,
+    );
+    return { results: rows };
   }
 
   async submitOffer(dto: SubmitOfferDto, agencyId: string, userId: string, role: string, userCurrency?: string): Promise<any> {

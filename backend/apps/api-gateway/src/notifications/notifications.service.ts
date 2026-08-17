@@ -9,6 +9,8 @@ import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
+import { EmailClient } from '@azure/communication-email';
+import { SmsClient } from '@azure/communication-sms';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { OnEvent } from '@nestjs/event-emitter';
 
@@ -42,7 +44,6 @@ export interface UserPreferences {
 @Injectable()
 export class NotificationsService {
   private readonly logger = new Logger(NotificationsService.name);
-  private readonly acsEndpoint: string;
   private readonly acsConnectionString: string;
   private readonly nhConnectionString: string;
   private readonly nhHubName: string;
@@ -54,7 +55,6 @@ export class NotificationsService {
     private dataSource: DataSource,
   ) {
     this.acsConnectionString = config.get('ACS_CONNECTION_STRING', '');
-    this.acsEndpoint = this.acsConnectionString.match(/endpoint=https:\/\/([^/]+)/)?.[1] ?? '';
     this.nhConnectionString = config.get('NOTIFICATION_HUB_CONNECTION_STRING', '');
     this.nhHubName = config.get('NOTIFICATION_HUB_NAME', 'nextroof-hub');
   }
@@ -114,7 +114,7 @@ export class NotificationsService {
     }
   }
 
-  // ── Email via Azure Communication Services ─────────────────
+  // ── Email via Azure Communication Services (official SDK, HMAC-signed) ─
   private async sendEmail(payload: NotificationPayload, email: string): Promise<void> {
     if (!this.acsConnectionString) {
       this.logger.warn('ACS connection string not configured — email skipped');
@@ -123,42 +123,31 @@ export class NotificationsService {
 
     try {
       const senderEmail = this.config.get('ACS_SENDER_EMAIL', 'notify@nextroof.co.uk');
-      const senderName = this.config.get('ACS_SENDER_NAME', 'NextRoof');
 
-      const url = `https://${this.acsEndpoint}/emails:send?api-version=2023-03-31`;
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${await this.getAcsAccessToken()}`,
+      const poller = await new EmailClient(this.acsConnectionString).beginSend({
+        senderAddress: senderEmail,
+        content: {
+          subject: payload.title,
+          plainText: payload.body,
+          html: this.buildEmailHtml(payload),
         },
-        body: JSON.stringify({
-          senderAddress: senderEmail,
-          recipients: {
-            to: [{ email, displayName: email.split('@')[0] }],
-          },
-          content: {
-            subject: payload.title,
-            plainText: payload.body,
-            html: this.buildEmailHtml(payload),
-          },
-          headers: {
-            'X-Custom-Header': `nextroof-${payload.type}`,
-          },
-        }),
+        recipients: {
+          to: [{ address: email, displayName: email.split('@')[0] }],
+        },
+        headers: {
+          'X-Custom-Header': `nextroof-${payload.type}`,
+        },
       });
-
-      if (!response.ok) {
-        const err = await response.text();
-        this.logger.error(`ACS email send failed: ${response.status} ${err}`);
+      const result = await poller.pollUntilDone();
+      if (result.status !== 'Succeeded') {
+        this.logger.error(`ACS email send failed: ${result.status} ${result.error?.message ?? ''}`);
       }
     } catch (err) {
       this.logger.error(`Email send failed for ${email}:`, err);
     }
   }
 
-  // ── SMS via Azure Communication Services ───────────────────
+  // ── SMS via Azure Communication Services (official SDK, HMAC-signed) ───
   private async sendSms(payload: NotificationPayload, phone: string): Promise<void> {
     if (!this.acsConnectionString) {
       this.logger.warn('ACS connection string not configured — SMS skipped');
@@ -166,25 +155,13 @@ export class NotificationsService {
     }
 
     try {
-      const url = `https://${this.acsEndpoint}/sms:send?api-version=2023-03-31`;
       const from = this.config.get('ACS_SMS_FROM', '+447700000000');
-
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${await this.getAcsAccessToken()}`,
-        },
-        body: JSON.stringify({
-          from,
-          to: [phone],
-          message: `${payload.title}\n${payload.body}`,
-        }),
-      });
-
-      if (!response.ok) {
-        const err = await response.text();
-        this.logger.error(`ACS SMS send failed: ${response.status} ${err}`);
+      const results = await new SmsClient(this.acsConnectionString).send(
+        { from, to: [phone], message: `${payload.title}\n${payload.body}` },
+        { enableDeliveryReport: true, tag: `nextroof-${payload.type}` },
+      );
+      if (!results[0]?.successful) {
+        this.logger.error(`ACS SMS send failed: ${results[0]?.errorMessage ?? 'unknown'}`);
       }
     } catch (err) {
       this.logger.error(`SMS send failed for ${phone}:`, err);
@@ -273,8 +250,13 @@ export class NotificationsService {
       title: payload.title,
       body: payload.body,
       data: payload.data,
+      priority: payload.priority ?? 'normal',
+      urgent: payload.priority === 'urgent' || payload.priority === 'high',
+      actionLabel: payload.data?.ctaLabel ?? null,
+      actionHref: payload.data?.ctaUrl ?? null,
       read: false,
       createdAt: new Date().toISOString(),
+      time: new Date().toISOString(),
     };
     await this.redis.lpush(key, JSON.stringify(notification));
     await this.redis.ltrim(key, 0, 99);
@@ -284,7 +266,17 @@ export class NotificationsService {
 
   async getInAppNotifications(userId: string, limit = 20): Promise<any[]> {
     const items = await this.redis.lrange(`notif:inapp:${userId}`, 0, limit - 1);
-    return items.map(item => JSON.parse(item));
+    return items.map(item => {
+      const n = JSON.parse(item);
+      // Back-fill legacy items that were stored without these fields
+      return {
+        ...n,
+        time: n.time ?? n.createdAt,
+        urgent: n.urgent ?? (n.priority === 'urgent' || n.priority === 'high'),
+        actionLabel: n.actionLabel ?? n.data?.ctaLabel ?? null,
+        actionHref: n.actionHref ?? n.data?.ctaUrl ?? null,
+      };
+    });
   }
 
   async markRead(userId: string, notificationId: string): Promise<void> {
@@ -316,32 +308,6 @@ export class NotificationsService {
   }
 
   // ── Token helpers ──────────────────────────────────────────
-  private async getAcsAccessToken(): Promise<string> {
-    // Cache token for 50 minutes (expires in 60)
-    const cached = await this.redis.get('acs:access_token');
-    if (cached) return cached;
-
-    const connParts = Object.fromEntries(
-      this.acsConnectionString.split(';').map(p => p.split('=').map(s => s.trim()))
-    );
-
-    const response = await fetch('https://login.microsoftonline.com/common/oauth2/v2.0/token', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'client_credentials',
-        client_id: connParts.accesskey ?? '',
-        client_secret: connParts.accesskey ?? '',
-        scope: 'https://communication.azure.com/.default',
-      }),
-    });
-
-    const data = await response.json() as any;
-    const token = data.access_token ?? '';
-    if (token) await this.redis.setex('acs:access_token', 3000, token);
-    return token;
-  }
-
   private async getNhAccessToken(): Promise<string> {
     const cached = await this.redis.get('nh:access_token');
     if (cached) return cached;

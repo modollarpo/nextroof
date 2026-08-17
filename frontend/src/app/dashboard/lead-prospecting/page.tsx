@@ -41,7 +41,7 @@ export default function LeadProspectingPage() {
 
   const leads = leadsData?.leads ?? [];
   const filteredLeads = search ? leads.filter((l: any) =>
-    l.ownerName?.toLowerCase().includes(search.toLowerCase()) ||
+    l.name?.toLowerCase().includes(search.toLowerCase()) ||
     l.address?.toLowerCase().includes(search.toLowerCase())
   ) : leads;
 
@@ -203,7 +203,7 @@ export default function LeadProspectingPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-semibold text-slate-900 text-sm">{lead.ownerName}</p>
+                          <p className="font-semibold text-slate-900 text-sm">{lead.name}</p>
                           <Badge color={lead.score >= 70 ? 'green' : lead.score >= 40 ? 'amber' : 'red'}>
                             {lead.score >= 70 ? 'Hot' : lead.score >= 40 ? 'Warm' : 'Cold'}
                           </Badge>

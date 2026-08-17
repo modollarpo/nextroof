@@ -2,6 +2,7 @@ import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, Pa
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { PropertiesService } from './properties.service';
+import { NeighborhoodService } from './neighborhood.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Public } from '../common/decorators/public.decorator';
@@ -17,6 +18,7 @@ import { CreateSavedSearchDto, CreatePropertyDto, UpdatePropertyDto, SaveVirtual
 export class PropertiesController {
   constructor(
     private readonly props: PropertiesService,
+    private readonly neighborhood: NeighborhoodService,
     private readonly storage: StorageService,
     private readonly config: ConfigService,
   ) {}
@@ -46,6 +48,16 @@ export class PropertiesController {
     return this.props.deleteSavedSearch(uid, id);
   }
 
+  @Get() @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
+  list(
+    @CurrentUser('sub') uid: string,
+    @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
+    @Query('limit', new DefaultValuePipe(12), ParseIntPipe) limit: number,
+    @Query('keywords') keywords?: string,
+  ) {
+    return this.props.listAgencyProperties(uid, { page, limit, keywords });
+  }
+
   @Get('my') @ApiBearerAuth()
   getMy(@CurrentUser('sub') uid: string) {
     return this.props.getMyProperties(uid);
@@ -54,6 +66,18 @@ export class PropertiesController {
   @Get(':id') @Public()
   getOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid?: string) {
     return this.props.getProperty(id, uid);
+  }
+
+  // ── Neighborhood Intelligence (Azure OpenAI + OpenStreetMap) ──
+  @Get(':id/neighborhood') @Public()
+  getNeighborhood(@Param('id', ParseUUIDPipe) id: string) {
+    return this.neighborhood.getNeighborhood(id);
+  }
+
+  // ── EPC Insights (Azure OpenAI + UK EPC Open Data API) ────────
+  @Get(':id/epc-insights') @Public()
+  getEpcInsights(@Param('id', ParseUUIDPipe) id: string) {
+    return this.neighborhood.getEpcInsights(id);
   }
 
   @Post() @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')

@@ -37,8 +37,8 @@ export class BuildingSafetyService {
     const { page = 1, limit = 20, status } = q;
     const offset = (page - 1) * limit;
     const params: any[] = [agencyId];
-    let where = 'WHERE b.agency_id = $1';
-    if (status) { params.push(status); where += ` AND b.registration_status = $${params.length}`; }
+    let where = 'WHERE b."agencyId" = $1';
+    if (status) { params.push(status); where += ` AND b."registrationStatus" = $${params.length}`; }
     params.push(limit, offset);
     const rows = await this.ds.query(
       `SELECT b.*, p."addressLine1", p.city, p.postcode, p.price
@@ -78,15 +78,14 @@ export class BuildingSafetyService {
     const params: any[] = [];
     let idx = 1;
     for (const [key, value] of Object.entries(dto)) {
-      const col = key.replace(/([A-Z])/g, '_$1').toLowerCase();
-      sets.push(`${col} = $${idx}`);
+      sets.push(`"${key}" = $${idx}`);
       params.push(value);
       idx++;
     }
     if (sets.length === 0) throw new BadRequestException('No fields to update');
     params.push(id);
     const [row] = await this.ds.query(
-      `UPDATE compliance.building_safety_registrations SET ${sets.join(', ')}, "updatedAt" = NOW() WHERE id = ${idx} RETURNING *`,
+      `UPDATE compliance.building_safety_registrations SET ${sets.join(', ')}, "updatedAt" = NOW() WHERE id = $${params.length} RETURNING *`,
       params,
     );
     return row;
@@ -132,7 +131,7 @@ export class BuildingSafetyService {
     ).catch(() => []);
 
     const stats = await this.getStats(agencyId);
-    const overdue = registrations.filter((r: any) => r.next_assessment_date && new Date(r.next_assessment_date) < new Date()).length;
+    const overdue = registrations.filter((r: any) => r.nextAssessmentDate && new Date(r.nextAssessmentDate) < new Date()).length;
 
     return { stats, overdue, registrations };
   }

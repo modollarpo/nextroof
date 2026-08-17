@@ -32,7 +32,7 @@ const ROLE_ROUTES: Record<string, string[]> = {
   '/dashboard/investor':  ['investor', 'agent', 'senior_agent', 'property_manager', 'admin', 'super_admin'],
   '/dashboard/developer': ['developer', 'agent', 'senior_agent', 'property_manager', 'admin', 'super_admin'],
   '/dashboard/accounting':['admin', 'super_admin', 'agent', 'senior_agent', 'property_manager', 'accountant'],
-  '/dashboard/mtd':       ['admin', 'super_admin', 'accountant'],
+  '/dashboard/mtd':       ['admin', 'super_admin', 'accountant', 'agent', 'senior_agent', 'property_manager'],
   '/dashboard/commission':['admin', 'super_admin', 'agent', 'senior_agent', 'property_manager'],
   '/dashboard/fees':      ['admin', 'super_admin', 'agent', 'senior_agent', 'property_manager'],
   '/dashboard/deposit-protection': ['agent', 'senior_agent', 'property_manager', 'admin', 'super_admin', 'landlord'],
@@ -41,7 +41,7 @@ const ROLE_ROUTES: Record<string, string[]> = {
   '/dashboard/ai-compliance': ['agent', 'senior_agent', 'property_manager', 'admin', 'super_admin', 'compliance_officer'],
   '/dashboard/compliance': ['agent', 'senior_agent', 'property_manager', 'admin', 'super_admin', 'compliance_officer'],
   '/dashboard/public-api': ['admin', 'super_admin', 'agent', 'senior_agent', 'property_manager'],
-  '/dashboard/open-banking': ['admin', 'super_admin', 'accountant'],
+  '/dashboard/open-banking': ['admin', 'super_admin', 'agent', 'senior_agent', 'property_manager', 'landlord', 'tenant', 'buyer', 'investor', 'developer', 'contractor', 'accountant', 'compliance_officer'],
 };
 
 const ROLE_HOMES: Record<string, string> = {
@@ -51,6 +51,16 @@ const ROLE_HOMES: Record<string, string> = {
   landlord: '/dashboard/landlord', tenant: '/dashboard/tenant', buyer: '/dashboard/buyer',
   investor: '/dashboard/investor', developer: '/dashboard/developer', contractor: '/dashboard/contractor',
 };
+
+function checkRoleAccess(pathname: string, role?: string): boolean {
+  const sortedPrefixes = Object.keys(ROLE_ROUTES).sort((a, b) => b.length - a.length);
+  for (const prefix of sortedPrefixes) {
+    if (pathname === prefix || pathname.startsWith(prefix + '/')) {
+      return ROLE_ROUTES[prefix].includes(role ?? '');
+    }
+  }
+  return true;
+}
 
 function isPublic(pathname: string): boolean {
   if (pathname === '/') return true;
@@ -84,14 +94,9 @@ export function middleware(request: NextRequest) {
   if (token) {
     const payload = decodeJwt(token);
     if (payload && !(payload.exp && payload.exp * 1000 < Date.now())) {
-      for (const [route, roles] of Object.entries(ROLE_ROUTES)) {
-        if (pathname === route || pathname.startsWith(route + '/')) {
-          if (!roles.includes(payload.role)) {
-            const home = ROLE_HOMES[payload.role] ?? '/dashboard';
-            return NextResponse.redirect(new URL(home, request.url));
-          }
-          break; // first matching rule allowed this role
-        }
+      if (!checkRoleAccess(pathname, payload.role)) {
+        const home = ROLE_HOMES[payload.role] ?? '/dashboard';
+        return NextResponse.redirect(new URL(home, request.url));
       }
       const res = NextResponse.next();
       res.headers.set('x-user-id',   payload.sub ?? '');

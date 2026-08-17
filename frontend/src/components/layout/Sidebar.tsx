@@ -112,12 +112,12 @@ const NAV_AGENT_GROUPS = [
   ]},
   { label: 'Platform', items: [
     { label: 'Public API',          href: '/dashboard/public-api',  icon: Key },
-    { label: 'Blockchain',          href: '/dashboard/blockchain',  icon: Link2 },
-    { label: 'IoT Sensors',         href: '/dashboard/iot',         icon: Cpu },
+    { label: 'Blockchain',          href: '/dashboard/blockchain',  icon: Link2, comingSoon: true },
+    { label: 'IoT Sensors',         href: '/dashboard/iot',         icon: Cpu, comingSoon: true },
     { label: 'Profile',             href: '/dashboard/profile',     icon: UserCircle },
     { label: 'Settings',            href: '/dashboard/settings',    icon: Settings },
     { label: 'Security',            href: '/dashboard/settings/security', icon: Lock },
-    { label: 'Privacy & Data',      href: '/dashboard/gdpr',        icon: ShieldCheck },
+    { label: 'Privacy & Data',     href: '/dashboard/gdpr',          icon: ShieldCheck },
   ]},
 ];
 
@@ -209,6 +209,7 @@ const NAV_BUYER_GROUPS = [
   ]},
   { label: 'Account', items: [
     { label: 'Wallet',             href: '/dashboard/wallet',        icon: CreditCard },
+    { label: 'Diaspora FX',        href: '/dashboard/diaspora',      icon: Globe },
     { label: 'Profile',            href: '/dashboard/profile',       icon: UserCircle },
     { label: 'Settings',           href: '/dashboard/settings',      icon: Settings },
     { label: 'Security',           href: '/dashboard/settings/security', icon: Lock },
@@ -259,7 +260,18 @@ const NAV_CONTRACTOR_GROUPS = [
 ];
 
 const NAV_ADMIN_GROUPS = [
-  ...NAV_AGENT_GROUPS,
+  { label: 'Core', items: [
+    { label: 'Dashboard',          href: '/dashboard',             icon: LayoutDashboard },
+    { label: 'Properties',         href: '/dashboard/properties',  icon: Home },
+    { label: 'Tenancies',          href: '/dashboard/tenancies',   icon: Building2 },
+    { label: 'Maintenance',        href: '/dashboard/maintenance', icon: Wrench },
+    { label: 'Messages',           href: '/dashboard/messaging',   icon: MessageSquare },
+    { label: 'Notifications',      href: '/dashboard/notifications', icon: Bell },
+  ]},
+  { label: 'Finance', items: [
+    { label: 'Wallet',             href: '/dashboard/wallet',        icon: CreditCard },
+    { label: 'Platform Billing',   href: '/dashboard/admin/billing', icon: Receipt },
+  ]},
   { label: 'Developer Tools', items: [
     { label: 'Developer Hub',      href: '/dashboard/developer',     icon: Building },
     { label: 'Boosted Listings',   href: '/dashboard/boosted',       icon: Zap },
@@ -272,7 +284,6 @@ const NAV_ADMIN_GROUPS = [
     { label: 'Audit Trail', href: '/dashboard/admin/audit', icon: FileText },
     { label: 'System Health', href: '/dashboard/admin/health', icon: Activity },
     { label: 'Security', href: '/dashboard/admin/security', icon: Lock },
-    { label: 'Billing', href: '/dashboard/admin/billing', icon: CreditCard },
     { label: 'Config', href: '/dashboard/admin/config', icon: Settings },
   ]},
 ];
@@ -380,15 +391,21 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           <div key={group.label}>
             <p className="sidebar-section-label">{group.label}</p>
             <div className="space-y-0.5">
-              {group.items.map(({ label, href, icon: Icon }) => {
+              {group.items.map((item) => {
+                const { label, href, icon: Icon } = item;
+                const comingSoon = (item as any).comingSoon;
                 const active = isActive(href);
                 return (
-                  <Link key={href} href={href} onClick={onClose} aria-label={label}
+                  <Link key={href} href={comingSoon ? '#' : href} onClick={(e) => { if (comingSoon) { e.preventDefault(); } else if (onClose) { onClose(); } }} aria-label={label}
                     className={active ? 'sidebar-link-active' : 'sidebar-link'}
                   >
                     <Icon className="w-4 h-4 flex-shrink-0" />
                     <span className="flex-1 truncate">{label}</span>
-                    {active && <ChevronRight className="w-3.5 h-3.5 opacity-40" />}
+                    {comingSoon ? (
+                      <span className="text-[9px] uppercase tracking-wider font-bold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">Soon</span>
+                    ) : (
+                      active && <ChevronRight className="w-3.5 h-3.5 opacity-40" />
+                    )}
                   </Link>
                 );
               })}

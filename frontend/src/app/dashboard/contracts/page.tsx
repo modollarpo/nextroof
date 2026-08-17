@@ -32,15 +32,15 @@ export default function ContractsPage() {
               {isLoading ? [...Array(4)].map((_,i) => <tr key={i}><td colSpan={6}><div className="skeleton h-10 rounded m-1"/></td></tr>) :
                contracts.length ? contracts.map((c: any) => (
                 <tr key={c.id}>
-                  <td><div className="flex items-center gap-2"><FileText className="w-4 h-4 text-blue-500"/><span className="font-medium uppercase text-xs">{c.contractType}</span></div></td>
-                  <td>{c.parties?.length ?? 0} parties</td>
-                  <td><Badge color="blue">{c.regionCode}</Badge></td>
+                   <td><div className="flex items-center gap-2"><FileText className="w-4 h-4 text-blue-500"/><span className="font-medium uppercase text-xs">{c.type}</span></div></td>
+                   <td>{c.parties?.length ?? 0} parties</td>
+                   <td><Badge color="blue">{c.region}</Badge></td>
                   <td><Badge color={statusColor[c.status] ?? 'slate'}>{c.status.replace(/_/g,' ')}</Badge></td>
                   <td className="text-slate-500 text-sm">{new Date(c.createdAt).toLocaleDateString('en-GB')}</td>
                   <td>
                     <div className="flex gap-2">
                       <Link href={`/dashboard/contracts/${c.id}`} className="btn-ghost btn-sm">View</Link>
-                      {c.pdfUrl && <a href={c.pdfUrl} target="_blank" className="btn-ghost btn-sm"><Download className="w-3.5 h-3.5"/></a>}
+                      {c.documentUrl && <a href={c.documentUrl} target="_blank" className="btn-ghost btn-sm"><Download className="w-3.5 h-3.5"/></a>}
                     </div>
                   </td>
                 </tr>

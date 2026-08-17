@@ -13,10 +13,10 @@ export default function SecurityPage() {
   if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
 
   const cards = data ? [
-    { label: 'Failed Logins (24h)', value: data.failedLogins ?? '—', icon: UserX, color: '#EF4444' },
-    { label: 'Suspicious IPs', value: data.suspiciousIps ?? '—', icon: Globe, color: '#F59E0B' },
-    { label: 'Active Sessions', value: data.activeSessions ?? '—', icon: Lock, color: '#3B82F6' },
-    { label: 'API Key Rotations', value: data.apiKeyRotations ?? '—', icon: Key, color: '#6366F1' },
+    { label: 'Failed Logins (24h)', value: data.failedLogins?.last24h ?? data.failedLogins?.total ?? 0, icon: UserX, color: '#EF4444' },
+    { label: 'MFA Enabled', value: data.mfa?.enabled ?? 0, icon: Shield, color: '#10B981' },
+    { label: 'Active Sessions', value: data.activeSessions ?? 0, icon: Lock, color: '#3B82F6' },
+    { label: 'Suspicious Events (7d)', value: Array.isArray(data.suspiciousActivity) ? data.suspiciousActivity.length : 0, icon: AlertTriangle, color: '#F59E0B' },
   ] : [];
 
   return (
@@ -41,20 +41,19 @@ export default function SecurityPage() {
             {/* Recent security events */}
             <div className="card p-5">
               <h3 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2"><AlertTriangle className="w-4 h-4 text-amber-500" />Recent Security Events</h3>
-              {data?.events?.length > 0 ? (
+              {data?.suspiciousActivity?.length > 0 ? (
                 <div className="space-y-2">
-                  {data.events.map((e: any, i: number) => (
+                  {data.suspiciousActivity.map((e: any, i: number) => (
                     <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-slate-50">
-                      <span className={`w-2 h-2 rounded-full ${e.severity === 'critical' ? 'bg-red-500' : e.severity === 'high' ? 'bg-orange-500' : 'bg-slate-400'}`} />
+                      <span className="w-2 h-2 rounded-full bg-amber-400" />
                       <div className="flex-1">
-                        <p className="text-sm text-slate-900">{e.type}: {e.detail}</p>
-                        <p className="text-xs text-slate-400">{e.ip} · {e.timestamp}</p>
+                        <p className="text-sm text-slate-900">{e.event_type}</p>
+                        <p className="text-xs text-slate-400">{e.count} occurrence(s) · last: {e.last_occurrence ? new Date(e.last_occurrence).toLocaleString() : '—'}</p>
                       </div>
-                      <span className="text-[10px] font-medium text-slate-500 uppercase">{e.severity}</span>
                     </div>
                   ))}
                 </div>
-              ) : <p className="text-sm text-slate-400 py-8 text-center">No security events</p>}
+              ) : <p className="text-sm text-slate-400 py-8 text-center">No suspicious activity</p>}
             </div>
           </>
         )}

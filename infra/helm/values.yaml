@@ -159,3 +159,7 @@ externalSecrets:
       remoteKey: flutterwave-secret-key
     - secretKey: FLUTTERWAVE_PUBLIC_KEY
       remoteKey: flutterwave-public-key
+    - secretKey: LAND_REGISTRY_API_KEY
+      remoteKey: land-registry-api-key
+    - secretKey: LAND_REGISTRY_ULPD_BASE_URL
+      remoteKey: land-registry-ulpd-base-url

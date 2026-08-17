@@ -568,10 +568,7 @@ ${data?.countryCode ? `Country: ${data.countryCode}` : ''}` },
     if (isHighRisk) {
       await this.fraudAlerts.save({
         entityType, entityId,
-        alertType: signals[0]?.type || 'composite',
-        severity: fraudScore >= 0.7 ? 'high' : 'medium',
-        score: fraudScore, signals, status: 'open',
-        aiAnalysis: aiFraudAnalysis || undefined,
+        fraudScore, signals, status: 'open',
       });
       await this.kafka.emit('kiki.fraud.alert', { entityType, entityId, fraudScore, signals, aiAnalysis: aiFraudAnalysis });
     }
@@ -1153,22 +1150,20 @@ ${matchSummary || 'None matched'}` },
   // ── Fraud alerts list ─────────────────────────────────────
   async getFraudAlerts(agencyId: string, opts: { status?: string; page?: number; limit?: number }): Promise<FraudAlertResult> {
     const { status, page = 1, limit = 20 } = opts;
-    const cacheKey = `kiki:fraud:alerts:${agencyId}:${status}:${page}`;
+    const cacheKey = `kiki:fraud:alerts:${status}:${page}`;
     const cached   = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
-    const keys  = await this.redis.keys(`kiki:fraud:${agencyId}:*`);
-    const items = await Promise.all(
-      keys.slice((page - 1) * limit, page * limit).map(async k => {
-        const raw = await this.redis.get(k);
-        return raw ? JSON.parse(raw) : null;
-      }),
-    );
-    const results = items
-      .filter(Boolean)
-      .filter((i: Record<string, unknown>) => !status || status === 'all' || i.riskLevel === status || i.status === status);
+    const where: Record<string, any> = {};
+    if (status && status !== 'all') where.status = status;
+    const [rows, total] = await this.fraudAlerts.findAndCount({
+      where,
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
 
-    const out = { results, total: keys.length, page, limit };
+    const out = { results: rows, total, page, limit };
     await this.redis.setex(cacheKey, 60, JSON.stringify(out));
     return out;
   }
@@ -1209,19 +1204,12 @@ ${matchSummary || 'None matched'}` },
       avg: Math.max(0, Math.min(100, avg - 10 + i * 2)),
     }));
 
-    const fraudKeys    = await this.redis.keys(`kiki:fraud:${agencyId}:*`);
-    const fraudAssessments = await Promise.all(
-      fraudKeys.slice(0, 100).map(async k => {
-        const v = await this.redis.get(k);
-        return v ? JSON.parse(v) : null;
-      }),
-    );
-    const validFraud = fraudAssessments.filter(Boolean);
+    const fraudRows = await this.fraudAlerts.find({ take: 100, order: { createdAt: 'DESC' } });
     const fraudDistribution = [
-      { name: 'Low',      value: validFraud.filter((f: any) => f.riskLevel === 'low').length },
-      { name: 'Medium',   value: validFraud.filter((f: any) => f.riskLevel === 'medium').length },
-      { name: 'High',     value: validFraud.filter((f: any) => f.riskLevel === 'high').length },
-      { name: 'Critical', value: validFraud.filter((f: any) => f.riskLevel === 'critical').length },
+      { name: 'Low',      value: fraudRows.filter((f: any) => Number(f.fraudScore) < 0.3).length },
+      { name: 'Medium',   value: fraudRows.filter((f: any) => Number(f.fraudScore) >= 0.3 && Number(f.fraudScore) < 0.6).length },
+      { name: 'High',     value: fraudRows.filter((f: any) => Number(f.fraudScore) >= 0.6 && Number(f.fraudScore) < 0.8).length },
+      { name: 'Critical', value: fraudRows.filter((f: any) => Number(f.fraudScore) >= 0.8).length },
     ];
 
     const result = { scoreHistory, scoreDistribution, fraudDistribution, totalLeadsScored: scoreKeys.length };

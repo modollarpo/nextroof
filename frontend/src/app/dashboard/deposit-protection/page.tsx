@@ -5,6 +5,7 @@ import { ShieldCheck, Plus, Banknote, Building2, User, Calendar, ExternalLink } 
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Button, Badge, EmptyState, Modal, Spinner, Pagination, Input, Select, StatCard, Alert } from '@/components/ui/index';
 import { protectDeposit, listDepositProtections, getDepositProtection, releaseDeposit, getDepositProtectionStats } from '@/lib/api/index';
+import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
 
 const STATUS_COLORS: Record<string, 'green' | 'blue' | 'red' | 'slate'> = {
@@ -29,13 +30,16 @@ export default function DepositProtectionPage() {
   const [protectForm, setProtectForm] = useState<any>({});
   const [releaseAmount, setReleaseAmount] = useState('');
 
+  const user = useAuthStore(s => s.user);
+  const isAgency = user ? ['agent', 'property_manager', 'admin', 'super_admin'].includes(user.role) : false;
+
   const { data, isLoading, error } = useQuery({
     queryKey: ['deposit-protections', page, statusFilter],
     queryFn: () => listDepositProtections({ page, limit: 20, status: statusFilter || undefined }),
     staleTime: 15_000,
   });
 
-  const { data: stats } = useQuery({ queryKey: ['deposit-protection-stats'], queryFn: getDepositProtectionStats, staleTime: 60_000 });
+  const { data: stats } = useQuery({ queryKey: ['deposit-protection-stats'], queryFn: getDepositProtectionStats, enabled: isAgency, staleTime: 60_000 });
   const { data: detail } = useQuery({ queryKey: ['deposit-protection-detail', detailId], queryFn: () => getDepositProtection(detailId!), enabled: !!detailId });
   const items: any[] = data?.results ?? [];
 
@@ -60,7 +64,7 @@ export default function DepositProtectionPage() {
           <StatCard label="Protected" value={stats.protected ?? 0} icon={<ShieldCheck className="w-4 h-4" />} />
           <StatCard label="Released" value={stats.released ?? 0} icon={<Banknote className="w-4 h-4" />} />
           <StatCard label="Disputed" value={stats.disputed ?? 0} icon={<ShieldCheck className="w-4 h-4" />} />
-          <StatCard label="Total Amount" value={`\u00a3${Number(stats.totalAmount ?? 0).toLocaleString()}`} icon={<Banknote className="w-4 h-4" />} />
+          <StatCard label="Total Amount" value={`\u00a3${Number(stats.total_protected_amount ?? 0).toLocaleString()}`} icon={<Banknote className="w-4 h-4" />} />
         </div>}
 
         <div className="flex items-center justify-between mb-6">
@@ -79,14 +83,16 @@ export default function DepositProtectionPage() {
                 <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center flex-shrink-0"><User className="w-5 h-5 text-teal-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium">{d.tenant_name || d.tenantName || 'N/A'}</span><Badge color={STATUS_COLORS[d.status] ?? 'slate'}>{d.status}</Badge></div>
-                  <div className="text-xs text-slate-400"><Building2 className="w-3 h-3 inline mr-1" />{d.property_address || d.propertyAddress || 'N/A'}</div>
+                  <div className="text-xs text-slate-400"><Building2 className="w-3 h-3 inline mr-1" />{d.property_address || d.propertyAddress || [d.addressLine1, d.city, d.postcode].filter(Boolean).join(', ') || 'N/A'}</div>
                   <div className="text-xs text-slate-400"><Banknote className="w-3 h-3 inline mr-1" />\u00a3{Number(d.amount ?? d.depositAmount ?? 0).toLocaleString()} &middot; {SCHEME_LABELS[d.scheme] ?? d.scheme ?? 'N/A'} &middot; <Calendar className="w-3 h-3 inline mr-1" />{new Date(d.protected_at || d.protectedAt || d.created_at).toLocaleDateString()}</div>
                 </div>
               </div>
+              {isAgency && (
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setDetailId(d.id)}>View</Button>
                 {d.status === 'protected' && <Button variant="secondary" size="sm" onClick={() => { setReleaseOpen(d.id); setReleaseAmount(''); }}>Release</Button>}
               </div>
+              )}
             </div>
           ))}</div>
         )}
@@ -117,16 +123,16 @@ export default function DepositProtectionPage() {
       <Modal open={!!detailId} onClose={() => setDetailId(null)} title="Deposit Protection Details" size="md">
         {detail && <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2"><span className="text-xs text-slate-500 block">Tenant</span><span className="text-sm font-medium">{detail.tenant_name || detail.tenantName || 'N/A'}</span></div>
-          <div className="col-span-2"><span className="text-xs text-slate-500 block">Property</span><span className="text-sm">{detail.property_address || detail.propertyAddress || 'N/A'}</span></div>
+          <div className="col-span-2"><span className="text-xs text-slate-500 block">Property</span><span className="text-sm">{detail.property_address || detail.propertyAddress || [detail.addressLine1, detail.city, detail.postcode].filter(Boolean).join(', ') || 'N/A'}</span></div>
           <div><span className="text-xs text-slate-500 block">Amount</span><span className="text-sm">\u00a3{Number(detail.amount ?? detail.depositAmount ?? 0).toLocaleString()}</span></div>
           <div><span className="text-xs text-slate-500 block">Scheme</span><span className="text-sm">{SCHEME_LABELS[detail.scheme] ?? detail.scheme ?? 'N/A'}</span></div>
           <div><span className="text-xs text-slate-500 block">Status</span><span className="text-sm"><Badge color={STATUS_COLORS[detail.status] ?? 'slate'}>{detail.status}</Badge></span></div>
-          <div><span className="text-xs text-slate-500 block">Protected Date</span><span className="text-sm">{new Date(detail.protected_at || detail.protectedAt || detail.created_at).toLocaleDateString()}</span></div>
-          {detail.scheme_reference || detail.schemeReference ? <div className="col-span-2"><span className="text-xs text-slate-500 block">Scheme Reference</span><span className="text-sm font-mono">{detail.scheme_reference || detail.schemeReference}</span></div> : null}
+          <div><span className="text-xs text-slate-500 block">Protected Date</span><span className="text-sm">{new Date(detail.protected_at || detail.protectedAt || detail.created_at || detail.createdAt).toLocaleDateString()}</span></div>
+          {detail.scheme_reference || detail.schemeReference || detail.depositReference ? <div className="col-span-2"><span className="text-xs text-slate-500 block">Scheme Reference</span><span className="text-sm font-mono">{detail.scheme_reference || detail.schemeReference || detail.depositReference}</span></div> : null}
           {detail.certificate_url || detail.certificateUrl ? <div className="col-span-2"><span className="text-xs text-slate-500 block">Certificate</span><a href={detail.certificate_url || detail.certificateUrl} target="_blank" rel="noopener noreferrer" className="text-sm text-teal-600 inline-flex items-center gap-1 hover:underline">{detail.certificate_url || detail.certificateUrl} <ExternalLink className="w-3 h-3" /></a></div> : null}
-          {detail.status === 'released' && <><div className="col-span-2"><span className="text-xs text-slate-500 block">Repayment Amount</span><span className="text-sm">\u00a3{Number(detail.repaid_amount ?? detail.repaidAmount ?? 0).toLocaleString()}</span></div>
-            <div className="col-span-2"><span className="text-xs text-slate-500 block">Release Date</span><span className="text-sm">{new Date(detail.released_at || detail.releasedAt).toLocaleDateString()}</span></div></>}
-          {detail.tenancy_reference || detail.tenancyReference ? <div><span className="text-xs text-slate-500 block">Tenancy Ref</span><span className="text-sm">{detail.tenancy_reference || detail.tenancyReference}</span></div> : null}
+          {detail.status === 'released' && <><div className="col-span-2"><span className="text-xs text-slate-500 block">Repayment Amount</span><span className="text-sm">\u00a3{Number(detail.repaid_amount ?? detail.repaidAmount ?? detail.repaymentAmount ?? 0).toLocaleString()}</span></div>
+            <div className="col-span-2"><span className="text-xs text-slate-500 block">Release Date</span><span className="text-sm">{new Date(detail.released_at || detail.releasedAt || detail.repaidAt).toLocaleDateString()}</span></div></>}
+          {detail.tenancy_reference || detail.tenancyReference || detail.tenancyId ? <div><span className="text-xs text-slate-500 block">Tenancy Ref</span><span className="text-sm">{detail.tenancy_reference || detail.tenancyReference || detail.tenancyId}</span></div> : null}
         </div>}
       </Modal>
     </DashboardShell>

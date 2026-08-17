@@ -72,9 +72,9 @@ export class ScreenTenantDto {
 }
 
 export class InvestorAnalyticsDto {
-  @ApiProperty()
-  @IsUUID()
-  propertyId: string;
+  @ApiPropertyOptional()
+  @IsOptional() @IsUUID()
+  propertyId?: string;
 
   @ApiPropertyOptional()
   @IsOptional() @IsNumber()
@@ -91,6 +91,30 @@ export class InvestorAnalyticsDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   timeframe?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  monthlyRent?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  annualCosts?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  ltvPct?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  holdingYears?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  capitalGrowth?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  currency?: string;
 }
 
 export class PostcodeAvmDto {
@@ -109,4 +133,12 @@ export class PostcodeAvmDto {
   @ApiPropertyOptional()
   @IsOptional() @IsNumber()
   squareFootage?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  condition?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  furnished?: string;
 }

@@ -22,9 +22,9 @@ api-gateway:
     maxReplicas: 6
     targetCPUUtilizationPercentage: 75
   env:
-    NODE_ENV: production
+    NODE_ENV: staging
     SERVICE_NAME: api-gateway
-    ALLOWED_ORIGINS: "https://nextroof.co.uk,https://www.nextroof.co.uk,https://app.nextroof.co.uk"
+    ALLOWED_ORIGINS: "https://staging.nextroof.co.uk,https://nextroof.co.uk,https://www.nextroof.co.uk,https://app.nextroof.co.uk"
 
 frontend:
   replicaCount: 1
@@ -36,8 +36,8 @@ frontend:
     maxReplicas: 3
     targetCPUUtilizationPercentage: 80
   env:
-    NEXT_PUBLIC_API_URL: "https://api.nextroof.co.uk/api/v1"
-    NEXT_PUBLIC_ENVIRONMENT: "production"
+    NEXT_PUBLIC_API_URL: "https://api.staging.nextroof.co.uk/api/v1"
+    NEXT_PUBLIC_ENVIRONMENT: "staging"
 
 kiki-service:
   image:
@@ -66,24 +66,27 @@ redis:
 
 externalSecrets:
   refreshInterval: 5m
+  creationPolicy: Merge
   secrets:
     - secretKey: DATABASE_URL
       remoteKey: database-url
-    - secretKey: REDIS_URL
-      remoteKey: redis-url
-    - secretKey: JWT_SECRET
-      remoteKey: jwt-secret
-    - secretKey: JWT_REFRESH_SECRET
-      remoteKey: jwt-refresh-secret
-    - secretKey: ENCRYPTION_KEY
-      remoteKey: encryption-key
     - secretKey: KAFKA_BROKERS
       remoteKey: kafka-brokers
     - secretKey: KAFKA_SASL_PASSWORD
       remoteKey: kafka-sasl-password
-    - secretKey: STRIPE_SECRET_KEY
-      remoteKey: stripe-secret-key
-    - secretKey: GOOGLE_CLIENT_SECRET
-      remoteKey: google-client-secret
-    - secretKey: SENDGRID_API_KEY
-      remoteKey: sendgrid-api-key
+    - secretKey: LAND_REGISTRY_API_KEY
+      remoteKey: land-registry-api-key
+    - secretKey: LAND_REGISTRY_ULPD_BASE_URL
+      remoteKey: land-registry-ulpd-base-url
+    - secretKey: HMRC_APPLICATION_ID
+      remoteKey: hmrc-application-id
+    - secretKey: HMRC_CLIENT_ID
+      remoteKey: hmrc-client-id
+    - secretKey: HMRC_CLIENT_SECRET
+      remoteKey: hmrc-client-secret
+    - secretKey: HMRC_REDIRECT_URI
+      remoteKey: hmrc-redirect-uri
+    - secretKey: HMRC_ENVIRONMENT
+      remoteKey: hmrc-environment
+    - secretKey: HMRC_IP_ALLOW_LIST
+      remoteKey: hmrc-ip-allow-list

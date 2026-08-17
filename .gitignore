@@ -63,3 +63,32 @@ infra/helm/secrets*.yaml
 scripts/patch-secret-azure.sh
 scripts/patch-secret-azure2.sh
 scripts/provision-secret.sh
+
+# ── Temp build / deploy logs ──────────────────────────────────
+*.log
+build-out.txt
+build_output.txt
+frontend-build*.log
+frontend_build.log
+test-output.txt
+test-summary.txt
+
+# ── Temp k8s job manifests ────────────────────────────────────
+*-check*.yaml
+*-verify*.yaml
+ppd-*.yaml
+
+# ── Data artefacts (large CSVs, shapefiles) ───────────────────
+docs/business/*.csv
+docs/business/*.dbf
+docs/business/*.prj
+docs/business/*.shp
+docs/business/*.shx
+
+# ── Gap / scan scripts ───────────────────────────────────────
+dashboard-gaps.json
+gaps-report.json
+scan-gaps.js
+
+# ── Misc ──────────────────────────────────────────────────────
+.last-deploy-tag.txt

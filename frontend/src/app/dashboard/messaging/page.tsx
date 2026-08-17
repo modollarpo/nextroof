@@ -3,20 +3,22 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  MessageSquare, Send, Search, Plus, Check, CheckCheck,
-  Circle, X, Phone, Video, MoreHorizontal, Paperclip,
+  MessageSquare, Send, Search, Check, CheckCheck,
+  Circle, Plus, Phone, Video,
   Loader2, Users, Building2, Wrench, FileText, ChevronLeft,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
-import { Spinner, EmptyState, Badge } from '@/components/ui/index';
+import { Spinner, EmptyState, Badge, Modal, Button } from '@/components/ui/index';
 import {
-  getConversations, getMessages, getOrCreateConversation,
+  getConversations, getMessages,
   markConversationRead, getUserPresence,
+  getOrCreateConversation, getTeamMembers,
 } from '@/lib/api/index';
 import { useAuthStore } from '@/stores/auth.store';
 import { WS_URL } from '@/lib/config';
 import { io, Socket } from 'socket.io-client';
 import { toast } from 'react-hot-toast';
+import { CallOverlay, CallState } from '@/components/messaging/CallOverlay';
 
 // ── Context type icons ─────────────────────────────────────
 const CONTEXT_ICON: Record<string, any> = {
@@ -121,9 +123,16 @@ export default function MessagingPage() {
   const [inputText,    setInputText]      = useState('');
   const [sending,      setSending]        = useState(false);
   const [typingUsers,  setTypingUsers]    = useState<string[]>([]);
-  const [search,       setSearch]         = useState('');
-  const [mobileView,   setMobileView]     = useState<'list' | 'chat'>('list');
+  const [search,       setSearch]       = useState('');
+  const [mobileView,   setMobileView]   = useState<'list' | 'chat'>('list');
   const typingTimer                       = useRef<NodeJS.Timeout>();
+  const [showNew,       setShowNew]       = useState(false);
+  const [newParticipant, setNewParticipant] = useState('');
+  const [newContext,     setNewContext]     = useState('general');
+  const [newTitle,       setNewTitle]       = useState('');
+  const [call,           setCall]           = useState<CallState | null>(null);
+  const callRef = useRef<CallState | null>(null);
+  useEffect(() => { callRef.current = call; }, [call]);
 
   // ── Fetch conversations ───────────────────────────────────
   const { data: convData, isLoading: convsLoading } = useQuery({
@@ -174,6 +183,23 @@ export default function MessagingPage() {
 
     socket.on('notifications:queued', (notifs: any[]) => {
       if (notifs.length) toast(`${notifs.length} new notification${notifs.length > 1 ? 's' : ''}`, { icon: '' });
+    });
+
+    socket.on('call:incoming', (payload: any) => {
+      if (callRef.current) {
+        socket.emit('call:decline', { to: payload.from });
+        return;
+      }
+      setCall({
+        id: payload.callId,
+        status: 'incoming',
+        direction: 'incoming',
+        callType: payload.callType ?? 'audio',
+        peerId: payload.from,
+        conversationId: payload.conversationId,
+        offer: payload.offer,
+        title: payload.callerName ?? 'Incoming call',
+      });
     });
 
     return () => { socket.disconnect(); };
@@ -233,6 +259,46 @@ export default function MessagingPage() {
     setMobileView('chat');
   };
 
+  const startCall = (callType: 'audio' | 'video') => {
+    if (callRef.current || !activeConv || !user) return;
+    const peerId = (activeConv.members ?? []).find((m: string) => m !== user.id);
+    if (!peerId) { toast.error('No other participant in this conversation'); return; }
+    setCall({
+      id: `call-${Date.now()}`,
+      status: 'ringing',
+      direction: 'outgoing',
+      callType,
+      peerId,
+      conversationId: activeConv.id,
+      title: activeConv.title ?? activeConv.context?.title ?? 'Call',
+    });
+  };
+
+  // ── Team members + create conversation ────────────────────
+  const { data: teamData, isLoading: teamLoading } = useQuery({
+    queryKey: ['team-members'],
+    queryFn: () => getTeamMembers({ limit: 100 }),
+    staleTime: 60_000,
+    enabled: showNew,
+  });
+  const teamMembers: any[] = teamData?.results ?? [];
+  const availableMembers = teamMembers.filter((m: any) => m.id !== user?.id);
+
+  const createConv = useMutation({
+    mutationFn: (data: { participantIds: string[]; context: any }) => getOrCreateConversation(data),
+    onSuccess: (res: any) => {
+      toast.success('Conversation created');
+      setShowNew(false);
+      setNewParticipant('');
+      setNewTitle('');
+      openConv(res?.id);
+      qc.invalidateQueries({ queryKey: ['conversations'] });
+    },
+    onError: () => toast.error('Could not create conversation'),
+  });
+
+  const newReady = !!newParticipant;
+
   return (
     <DashboardShell title="Messages" subtitle="Conversations with agents, tenants and contractors">
       <div className="page-container" style={{ padding: 0, maxWidth: '100%' }}>
@@ -245,8 +311,12 @@ export default function MessagingPage() {
             <div className="px-4 pt-4 pb-3 border-b border-slate-200 bg-white">
               <div className="flex items-center justify-between mb-3">
                 <h2 className="font-bold text-slate-900 text-base">Messages</h2>
-                <button className="w-8 h-8 rounded-lg bg-teal-50 hover:bg-teal-100 flex items-center justify-center transition-colors">
-                  <Plus className="w-4 h-4 text-teal-600" />
+                <button
+                  onClick={() => setShowNew(true)}
+                  className="w-8 h-8 rounded-xl flex items-center justify-center text-white transition-transform hover:scale-105 active:scale-95"
+                  style={{ background: 'linear-gradient(135deg, #0E7490, #14B8A6)' }}
+                  title="New conversation">
+                  <Plus className="w-4 h-4" />
                 </button>
               </div>
               <div className="relative">
@@ -326,14 +396,13 @@ export default function MessagingPage() {
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
-                    <button className="p-2 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors">
+                    <button onClick={() => startCall('audio')} title="Start audio call"
+                      className="p-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-teal-600 transition-colors">
                       <Phone className="w-4 h-4" />
                     </button>
-                    <button className="p-2 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors">
+                    <button onClick={() => startCall('video')} title="Start video call"
+                      className="p-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-teal-600 transition-colors">
                       <Video className="w-4 h-4" />
-                    </button>
-                    <button className="p-2 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors">
-                      <MoreHorizontal className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -372,9 +441,6 @@ export default function MessagingPage() {
                 {/* Input */}
                 <div className="flex-shrink-0 px-4 py-3 border-t border-slate-200 bg-white">
                   <div className="flex items-center gap-2">
-                    <button className="p-2 text-slate-400 hover:text-slate-600 transition-colors flex-shrink-0">
-                      <Paperclip className="w-4 h-4" />
-                    </button>
                     <input
                       ref={inputRef}
                       className="flex-1 px-4 py-2.5 bg-slate-100 rounded-xl text-sm outline-none focus:bg-white focus:ring-1 focus:ring-teal-500 transition-all placeholder:text-slate-400"
@@ -399,6 +465,70 @@ export default function MessagingPage() {
           </div>
         </div>
       </div>
+
+      {/* New conversation modal */}
+      <Modal
+        open={showNew}
+        onClose={() => setShowNew(false)}
+        title="New Conversation"
+        description="Start a direct message with a team member"
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="label">Participant *</label>
+            {teamLoading ? (
+              <div className="flex items-center gap-2 text-sm text-slate-500 py-2"><Spinner size="sm" /> Loading team…</div>
+            ) : (
+              <select className="input" value={newParticipant}
+                onChange={e => setNewParticipant(e.target.value)}>
+                <option value="">Select a team member…</option>
+                {availableMembers.map((m: any) => (
+                  <option key={m.id} value={m.id}>
+                    {[m.firstName, m.lastName].filter(Boolean).join(' ') || m.email || m.id} ({m.role})
+                  </option>
+                ))}
+              </select>
+            )}
+            {!teamLoading && availableMembers.length === 0 && (
+              <p className="text-xs text-slate-400 mt-1">No other team members available.</p>
+            )}
+          </div>
+
+          <div>
+            <label className="label">Context</label>
+            <select className="input" value={newContext}
+              onChange={e => setNewContext(e.target.value)}>
+              {['general', 'lead', 'tenancy', 'maintenance', 'contract'].map(t => (
+                <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="label">Title (optional)</label>
+            <input className="input" placeholder="e.g. Spring Grove handover" value={newTitle}
+              onChange={e => setNewTitle(e.target.value)} />
+          </div>
+
+          <Button variant="primary" className="w-full" disabled={!newReady || createConv.isPending}
+            onClick={() => createConv.mutate({
+              participantIds: [newParticipant],
+              context: { type: newContext, title: newTitle.trim() || undefined },
+            })}>
+            {createConv.isPending ? 'Creating…' : 'Start Conversation'}
+          </Button>
+        </div>
+      </Modal>
+
+      {/* Call overlay */}
+      {call && (
+        <CallOverlay
+          call={call}
+          socket={socketRef.current}
+          currentUserId={user?.id}
+          onClose={() => setCall(null)}
+        />
+      )}
     </DashboardShell>
   );
 }

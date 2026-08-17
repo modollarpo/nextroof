@@ -141,6 +141,25 @@ export class ContractorsService {
     return contractor;
   }
 
+  async listContractors(
+    filters: { trades?: string[]; regionCode?: string; status?: string; page?: number; limit?: number } = {},
+  ): Promise<{ results: any[]; total: number }> {
+    const page = Math.max(1, filters.page ?? 1);
+    const limit = Math.min(100, Math.max(1, filters.limit ?? 20));
+    const where: any = {};
+    if (filters.status) where.status = filters.status;
+    if (filters.trades?.length) where.trades = filters.trades;
+    if (filters.regionCode) where.regionCodes = filters.regionCode;
+
+    const [results, total] = await this.contractors.findAndCount({
+      where,
+      order: { createdAt: 'DESC' },
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return { results, total };
+  }
+
   // ═══════════════════════════════════════════════════════════
   // JOBS
   // ═══════════════════════════════════════════════════════════

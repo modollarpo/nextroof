@@ -13,9 +13,9 @@ import { useAuthStore } from '@/stores/auth.store';
 import Link from 'next/link';
 
 export default function BuyerPage() {
-  const [tab, setTab] = useState<'search'|'mortgage'|'activity'>('search');
   const user = useAuthStore(s => s.user);
   const userCurrency = getUserCurrency(user?.regionCode, user?.preferences);
+  const [tab, setTab] = useState<'search'|'mortgage'|'activity'>('search');
   const [q, setQ] = useState('');
   const [maxPrice, setMaxPrice] = useState('');
   const [minBeds, setMinBeds] = useState('');
@@ -69,6 +69,8 @@ export default function BuyerPage() {
       setProducts(Array.isArray(prods) ? prods.slice(0, 5) : []);
     } catch {} finally { setMortLoading(false); }
   };
+
+  if (user?.role !== 'buyer') return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
 
   return (
     <DashboardShell title="Buyer" subtitle="Search properties, check affordability, track activity">

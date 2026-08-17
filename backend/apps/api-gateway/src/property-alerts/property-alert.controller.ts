@@ -33,6 +33,13 @@ export class PropertyAlertController {
     return this.svc.getOne(id, agencyId);
   }
 
+  @Put('read-all')
+  @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
+  @ApiOperation({ summary: 'Mark all alert events as read for the user' })
+  markAllRead(@CurrentUser('id') userId: string, @AgencyId() agencyId: string) {
+    return this.svc.markAllRead(userId, agencyId);
+  }
+
   @Put(':id')
   @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
   @ApiOperation({ summary: 'Update alert configuration' })
@@ -64,13 +71,6 @@ export class PropertyAlertController {
   @ApiOperation({ summary: 'Mark a single alert event as read' })
   markEventRead(@Param('eventId', ParseUUIDPipe) eventId: string, @CurrentUser('id') userId: string) {
     return this.svc.markEventRead(eventId, userId);
-  }
-
-  @Put('read-all')
-  @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
-  @ApiOperation({ summary: 'Mark all alert events as read for the user' })
-  markAllRead(@CurrentUser('id') userId: string, @AgencyId() agencyId: string) {
-    return this.svc.markAllRead(userId, agencyId);
   }
 
   @Get('unread/count')

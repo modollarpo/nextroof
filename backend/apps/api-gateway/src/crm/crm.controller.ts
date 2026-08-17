@@ -41,6 +41,11 @@ export class CrmController {
     return this.crm.updateLeadStage(id, body.stage, uid, aid, body);
   }
 
+  @Post('leads/:id/notes') @Roles('agent','property_manager','admin','super_admin')
+  addLeadNote(@Param('id', ParseUUIDPipe) id: string, @Body('content') content: string, @AgencyId() aid: string) {
+    return this.crm.addLeadNote(id, aid, content);
+  }
+
   @Get('viewings')
   getViewings(@AgencyId() aid: string, @CurrentUser('sub') uid: string, @CurrentUser('role') role: string, @Query() q: any) {
     return this.crm.getViewings(aid, q, uid, role);

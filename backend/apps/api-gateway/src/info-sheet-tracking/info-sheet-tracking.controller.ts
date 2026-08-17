@@ -194,6 +194,15 @@ export class InfoSheetTrackingController {
 
   // ── Single record (declared last so static paths win) ─────────
 
+  @Get(':id/download')
+  downloadInfoSheet(
+    @Param('id') id: string,
+    @Query('agencyId') agencyId: string,
+    @AgencyId() fallbackAgencyId: string,
+  ) {
+    return this.infoSheetService.downloadInfoSheet(id, agencyId ?? fallbackAgencyId);
+  }
+
   @Get(':id')
   getInfoSheetRecord(
     @Param('id') id: string,

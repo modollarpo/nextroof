@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Wrench, Plus, Clock, CheckCircle, AlertTriangle, ChevronRight, X, Loader2, Camera } from 'lucide-react';
+import { Wrench, Plus, Clock, CheckCircle, AlertTriangle, ChevronRight, X, Loader2, Image as ImageIcon, Sparkles, Trash2 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { EmptyState, PageHeader, QueryBoundary, CardSkeleton } from '@/components/ui/index';
-import { getMaintenanceRequests, raiseMaintenance } from '@/lib/api/index';
+import { getMaintenanceRequests, getMyMaintenanceRequests, raiseMaintenance, uploadMaintenancePhotos, triageMaintenancePhotos } from '@/lib/api/index';
+import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
 
 const CATEGORIES = [
@@ -35,15 +36,27 @@ const STATUS_CONFIG: Record<string, { label: string; icon: any; class: string }>
 
 export default function MaintenancePage() {
   const qc = useQueryClient();
+  const currentUser = useAuthStore(s => s.user);
+  const isAgency = ['agent', 'property_manager', 'admin', 'super_admin'].includes(currentUser?.role ?? '');
+  const isLandlord = currentUser?.role === 'landlord';
   const [showForm, setShowForm]     = useState(false);
   const [step, setStep]             = useState<'category'|'detail'|'priority'|'confirm'|'done'>('category');
-  const [form, setForm]             = useState({ category: '', title: '', description: '', priority: '' });
+  const [form, setForm]             = useState({ category: '', title: '', description: '', priority: '', photos: [] as string[] });
   const [filter, setFilter]         = useState<string>('all');
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
+  const [uploading, setUploading]   = useState(false);
+  const [triaging, setTriaging]     = useState(false);
+  const [triageResult, setTriageResult] = useState<any>(null);
+  const [createdRequest, setCreatedRequest] = useState<any>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   const resetForm = () => {
     setShowForm(false);
     setStep('category');
-    setForm({ category: '', title: '', description: '', priority: '' });
+    setForm({ category: '', title: '', description: '', priority: '', photos: [] });
+    setPhotoFiles([]);
+    setTriageResult(null);
+    setCreatedRequest(null);
   };
 
   useEffect(() => {
@@ -53,8 +66,8 @@ export default function MaintenancePage() {
   }, []);
 
   const query = useQuery({
-    queryKey: ['maintenance-requests'],
-    queryFn: () => getMaintenanceRequests(),
+    queryKey: ['maintenance-requests', currentUser?.role],
+    queryFn: () => (isAgency ? getMaintenanceRequests() : getMyMaintenanceRequests()),
     staleTime: 30_000,
   });
 
@@ -63,14 +76,68 @@ export default function MaintenancePage() {
       category:    form.category,
       title:       form.title,
       description: form.description,
-      priority:    form.priority,
+      urgency:     form.priority,
+      photos:      form.photos.length ? form.photos : undefined,
     }),
-    onSuccess: () => {
+    onSuccess: (data: any) => {
+      setCreatedRequest(data ?? null);
       setStep('done');
       qc.invalidateQueries({ queryKey: ['maintenance-requests'] });
     },
     onError: () => toast.error('Failed to submit. Please try again.'),
   });
+
+  const uploadPhotos = async (files: File[]) => {
+    if (!files.length || uploading) return;
+    setUploading(true);
+    try {
+      const { urls } = await uploadMaintenancePhotos(files);
+      setForm(f => ({ ...f, photos: [...f.photos, ...urls] }));
+      setPhotoFiles([]);
+      toast.success(`${urls.length} photo${urls.length > 1 ? 's' : ''} uploaded`);
+    } catch {
+      toast.error('Photo upload failed. Try again.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const onPickPhotos = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []).filter(f => f.type.startsWith('image/'));
+    if (files.length) uploadPhotos(files);
+    if (photoInputRef.current) photoInputRef.current.value = '';
+  };
+
+  const runTriage = async () => {
+    if (!form.photos.length || triaging) return;
+    setTriaging(true);
+    setTriageResult(null);
+    try {
+      const res = await triageMaintenancePhotos({ photoUrls: form.photos, description: form.description });
+      setTriageResult(res);
+      toast.success('AI analysis complete');
+    } catch {
+      toast.error('AI analysis unavailable right now');
+    } finally {
+      setTriaging(false);
+    }
+  };
+
+  const applyTriage = () => {
+    if (!triageResult) return;
+    const severity = triageResult.severity;
+    const cat = triageResult.category?.toLowerCase().replace(/[^a-z_]/g, '');
+    const category = CATEGORIES.some(c => c.value === cat) ? cat : (cat === 'general' ? 'other' : 'other');
+    setForm(f => ({
+      ...f,
+      category,
+      priority: severity === 'emergency' ? 'emergency' : severity === 'functional' ? 'urgent' : 'routine',
+      title: f.title || (triageResult.description ?? '').slice(0, 60),
+      description: f.description || triageResult.description || f.description,
+    }));
+    setStep('priority');
+    toast.success('AI suggestion applied');
+  };
 
   const getRef = (req: any) => req.reference ?? req.ref ?? `MNT-${(req.id ?? '').slice(0, 6).toUpperCase()}`;
 
@@ -79,7 +146,7 @@ export default function MaintenancePage() {
       <div className="page-container max-w-2xl">
         <PageHeader 
           subtitle="Manage maintenance requests" 
-          actions={<button onClick={() => setShowForm(true)} className="btn-teal btn-sm gap-2"><Plus className="w-4 h-4" /> New Request</button>} 
+          actions={!isLandlord ? <button onClick={() => setShowForm(true)} className="btn-teal btn-sm gap-2"><Plus className="w-4 h-4" /> New Request</button> : undefined} 
         />
 
         <QueryBoundary
@@ -204,14 +271,60 @@ export default function MaintenancePage() {
                     <textarea className="input min-h-[80px]" placeholder="Describe the problem in detail — when it started, what you've already tried…"
                       value={form.description} onChange={e => setForm(f=>({...f,description:e.target.value}))} />
                   </div>
+
+                  {/* Photos */}
                   <div>
-                    <label className="label">Photos <span className="text-[rgb(var(--text-faint))] font-normal">(optional)</span></label>
-                    <button className="w-full border-2 border-dashed border-[rgb(var(--border))] rounded-xl p-5 flex flex-col items-center gap-2 text-[rgb(var(--text-secondary))] hover:border-teal-400 hover:text-teal-500 transition-colors">
-                      <Camera className="w-6 h-6" />
-                      <span className="text-sm font-medium">Tap to add photos</span>
-                      <span className="text-xs">Helps contractors diagnose faster</span>
+                    <label className="label">Photos <span className="text-[rgb(var(--text-faint))] font-normal">(up to 5 — helps our AI diagnose the issue)</span></label>
+                    <input ref={photoInputRef} type="file" accept="image/*" multiple className="hidden" onChange={onPickPhotos} />
+                    <button type="button" onClick={() => photoInputRef.current?.click()} disabled={uploading || form.photos.length >= 5}
+                      className="w-full border-2 border-dashed border-[rgb(var(--border))] rounded-xl p-4 flex flex-col items-center gap-1.5 text-[rgb(var(--text-secondary))] hover:border-teal-400 hover:text-teal-600 transition-colors disabled:opacity-50">
+                      {uploading ? <Loader2 className="w-5 h-5 animate-spin" /> : <ImageIcon className="w-5 h-5" />}
+                      <span className="text-sm font-medium">{uploading ? 'Uploading…' : form.photos.length ? 'Add more photos' : 'Tap to add photos'}</span>
                     </button>
+                    {form.photos.length > 0 && (
+                      <div className="grid grid-cols-4 gap-2 mt-3">
+                        {form.photos.map((url, i) => (
+                          <div key={url} className="relative aspect-square rounded-lg overflow-hidden bg-slate-100 group">
+                            <img src={url} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+                            <button type="button" onClick={() => setForm(f => ({ ...f, photos: f.photos.filter(p => p !== url) }))}
+                              className="absolute top-1 right-1 p-1 rounded-md bg-black/50 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {form.photos.length > 0 && (
+                      <button type="button" onClick={runTriage} disabled={triaging}
+                        className="mt-3 w-full btn-teal gap-2">
+                        {triaging ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                        {triaging ? 'Analysing with AI…' : 'Analyse with AI'}
+                      </button>
+                    )}
                   </div>
+
+                  {/* Triage result */}
+                  {triageResult && (
+                    <div className="card p-4 space-y-2 bg-teal-50/50 border-teal-100">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-semibold text-teal-800 flex items-center gap-1.5">
+                          <Sparkles className="w-3.5 h-3.5" /> AI Diagnosis ({triageResult.confidence ?? '—'}% confidence)
+                        </p>
+                        <button onClick={applyTriage} className="btn-teal btn-sm">Apply</button>
+                      </div>
+                      <p className="text-xs text-teal-800">{triageResult.description}</p>
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        <span className="badge badge-blue">Category: {triageResult.category}</span>
+                        <span className="badge badge-amber">Severity: {triageResult.severity}</span>
+                        {triageResult.estimatedCost && (
+                          <span className="badge badge-green">
+                            Est. £{triageResult.estimatedCost.min}–£{triageResult.estimatedCost.max}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   <div className="flex gap-3 pt-2">
                     <button onClick={() => setStep('category')} className="btn-secondary flex-1">Back</button>
                     <button onClick={() => setStep('priority')} disabled={!form.title.trim()} className="btn-teal flex-1">Continue</button>
@@ -240,6 +353,7 @@ export default function MaintenancePage() {
                       { label: 'Issue',       value: form.title },
                       { label: 'Priority',    value: PRIORITY.find(p=>p.value===form.priority)?.label },
                       { label: 'Description', value: form.description || '—' },
+                      { label: 'Photos',      value: form.photos.length ? `${form.photos.length} attached` : '—' },
                     ].map(row => (
                       <div key={row.label} className="flex gap-3 text-sm">
                         <span className="text-[rgb(var(--text-secondary))] w-24 flex-shrink-0">{row.label}</span>
@@ -263,7 +377,7 @@ export default function MaintenancePage() {
                     <CheckCircle className="w-8 h-8 text-green-600" />
                   </div>
                   <h3 className="font-bold text-[rgb(var(--text-primary))] mb-1">Request Submitted</h3>
-                  <p className="text-sm text-[rgb(var(--text-secondary))] mb-2">Reference: <span className="font-mono font-medium text-[rgb(var(--text-primary))]">MNT-005</span></p>
+                  <p className="text-sm text-[rgb(var(--text-secondary))] mb-2">Reference: <span className="font-mono font-medium text-[rgb(var(--text-primary))]">{createdRequest ? getRef(createdRequest) : '—'}</span></p>
                   <p className="text-sm text-[rgb(var(--text-secondary))] mb-6">Your landlord has been notified and will respond within 24 hours.</p>
                   <button onClick={resetForm} className="btn-primary w-full">Done</button>
                 </div>

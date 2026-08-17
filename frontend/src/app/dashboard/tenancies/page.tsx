@@ -7,13 +7,14 @@ import { DashboardShell } from '@/components/layout/Sidebar';
 import { PageHeader, QueryBoundary, DataTable, Badge } from '@/components/ui/index';
 
 import { useAuthStore } from '@/stores/auth.store';
-import { getTenancies } from '@/lib/api/index';
+import { getTenancies, getMyTenancies } from '@/lib/api/index';
 
 export default function TenanciesPage() {
   const user = useAuthStore(s => s.user);
-  const query = useQuery({ 
-    queryKey: ['tenancies'], 
-    queryFn: () => getTenancies(),
+  const isAgency = ['agent', 'property_manager', 'admin', 'super_admin'].includes(user?.role ?? '');
+  const query = useQuery({
+    queryKey: ['tenancies', user?.role],
+    queryFn: () => (isAgency ? getTenancies() : getMyTenancies()),
   });
 
   const columns = [

@@ -836,6 +836,7 @@ export class TaxCalculation {
   @CreateDateColumn() calculatedAt: Date;
 }
 
+
 // ════════════════════════════════════════════════════════════════
 // BLOCKCHAIN SCHEMA
 // ════════════════════════════════════════════════════════════════
@@ -1092,7 +1093,7 @@ export class TransferIntent {
 }
 
 @Entity({ schema: 'diaspora', name: 'fx_rate_cache' })
-@Index(['fromCurrency', 'toCurrency'])
+@Index(['fromCurrency', 'toCurrency', 'provider'], { unique: true })
 export class FxRateCache {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column({ length: 3 }) fromCurrency: string;
@@ -1729,4 +1730,22 @@ export class WorkflowExecutionLog {
   @Column({ type: 'text', nullable: true }) errorMessage: string;
   @Column({ nullable: true }) executedAt: Date;
   @CreateDateColumn() createdAt: Date;
+}
+
+@Entity({ schema: 'crm', name: 'handshakes' })
+@Index(['agencyId', 'status'])
+export class Handshake {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Column() agencyId: string;
+  @Column() type: string;
+  @Column({ default: 'pending' }) status: string;
+  @Column({ nullable: true }) initiatorId: string;
+  @Column({ nullable: true }) initiatorName: string;
+  @Column({ nullable: true }) responderId: string;
+  @Column({ nullable: true }) responderName: string;
+  @Column({ type: 'text', nullable: true }) summary: string;
+  @Column({ nullable: true }) blockchainHash: string;
+  @Column({ nullable: true }) declinedReason: string;
+  @CreateDateColumn() createdAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
 }

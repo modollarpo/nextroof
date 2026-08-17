@@ -117,8 +117,11 @@ export class BlockchainService {
   async anchorTitle(req: AnchorRequest): Promise<AnchorResult> {
     this.logger.log(`Anchoring ${req.documentType} for property ${req.propertyId}`);
 
+    // Redis transport round-trips Buffers as {type:"Buffer",data:[...]} — normalise.
+    const content = this.normalizeBuffer(req.documentContent);
+
     // 1. Hash the document (SHA-256)
-    const documentHash = crypto.createHash('sha256').update(req.documentContent).digest('hex');
+    const documentHash = crypto.createHash('sha256').update(content).digest('hex');
     const documentHashBytes = '0x' + documentHash;
 
     // 2. Build and hash metadata
@@ -130,14 +133,14 @@ export class BlockchainService {
       platform: 'nextroof',
       version: '1.0',
       timestamp: new Date().toISOString(),
-      ...req.metadata,
+      ...(req.metadata ?? {}),
     };
     const metadataJson   = JSON.stringify(metadataObj, null, 2);
     const metadataHash   = crypto.createHash('sha256').update(metadataJson).digest('hex');
     const metadataHashBytes = '0x' + metadataHash;
 
     // 3. Upload to Azure Blob Storage (immutable record)
-    const storageRef = await this.uploadToStorage(req.documentContent, metadataJson, req.documentName, req.propertyId);
+    const storageRef = await this.uploadToStorage(content, metadataJson, req.documentName, req.propertyId);
 
     // 4. Create pending DB record
     const anchor = await this.anchorRepo.save(
@@ -317,6 +320,15 @@ export class BlockchainService {
   }
 
   // ── Private helpers ──────────────────────────────────────────
+
+  private normalizeBuffer(value: any): Buffer {
+    if (Buffer.isBuffer(value)) return value;
+    if (value && typeof value === 'object' && value.type === 'Buffer' && Array.isArray(value.data)) {
+      return Buffer.from(value.data);
+    }
+    if (typeof value === 'string') return Buffer.from(value, 'base64');
+    throw new BadRequestException('Invalid document content');
+  }
 
   private async confirmTransaction(anchorId: string, tx: ethers.TransactionResponse): Promise<void> {
     const receipt = await tx.wait(3);

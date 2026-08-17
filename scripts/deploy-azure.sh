@@ -2,7 +2,7 @@
 # =============================================================================
 # nextroof — Complete Azure Deployment Script  v2.0
 # =============================================================================
-# COMMANDS: bootstrap | secrets | build | extensions | migrate | deploy | frontend |
+# COMMANDS: bootstrap | secrets | build | extensions | migrate | pricepaid | verify-pricepaid |
 # BUILD:    Uses "az acr build" (Azure Container Registry Tasks)
 #           No local Docker / Docker Desktop required.
 #           Source code is uploaded to ACR which builds in Azure cloud.
@@ -149,12 +149,12 @@ cf_purge() {
   else
     zone_id="${CLOUDFLARE_ZONE_ID_STAGING:-}"
   fi
-  if [[ -z "${CLOUDFLARE_EMAIL:-}" || -z "${CLOUDFLARE_API_KEY:-}" ]]; then
-    warn "Cloudflare credentials missing (CLOUDFLARE_EMAIL / CLOUDFLARE_API_KEY). Skipping cache purge."
+  if [[ -z "${CLOUDFLARE_EMAIL:-}" || -z "${CLOUDFLARE_API_KEY:-}" || "${CLOUDFLARE_EMAIL}" == "CHANGE_ME" || "${CLOUDFLARE_API_KEY}" == "CHANGE_ME" ]]; then
+    warn "Cloudflare credentials missing or set to CHANGE_ME. Skipping cache purge."
     return 0
   fi
-  if [[ -z "$zone_id" ]]; then
-    warn "Cloudflare zone ID missing for $ENV (CLOUDFLARE_ZONE_ID_${ENV^^}). Skipping cache purge."
+  if [[ -z "$zone_id" || "$zone_id" == "CHANGE_ME" ]]; then
+    warn "Cloudflare zone ID missing or set to CHANGE_ME for $ENV. Skipping cache purge."
     return 0
   fi
   step "Purging Cloudflare cache for $WEB_DOMAIN (zone $zone_id)..."
@@ -310,7 +310,7 @@ spec:
   template:
     spec:
       restartPolicy: OnFailure
-      serviceAccountName: nextroof-backend
+      serviceAccountName: nextroof-backend-sa
       containers:
       - name: extensions
         image: ${API_GATEWAY_IMAGE}
@@ -352,7 +352,7 @@ spec:
   template:
     spec:
       restartPolicy: OnFailure
-      serviceAccountName: nextroof-backend
+      serviceAccountName: nextroof-backend-sa
       containers:
       - name: migrate
         image: ${API_GATEWAY_IMAGE}
@@ -371,6 +371,98 @@ YAML
   run "kubectl wait job/'$JOB' --for=condition=complete --timeout=300s -n '$NAMESPACE'"
   run "kubectl logs job/'$JOB' -n '$NAMESPACE' --tail=100"
   success "Migration complete"
+}
+
+# ─────────────────────────────────────────────────────────────
+# PRICE PAID — Full HM Land Registry backfill (pp-complete.csv, ~25M rows)
+# One-time operation. Runs as an AKS Job with the api-gateway image.
+# Overrides via env: PPD_LIMIT (smoke-test row cap), PPD_SOURCE (custom URL)
+# ─────────────────────────────────────────────────────────────
+cmd_pricepaid() {
+  header "nextroof Price Paid Backfill ($ENV, $TAG)"
+  az_auth; get_creds
+  run "kubectl get namespace '$NAMESPACE' &>/dev/null || kubectl create namespace '$NAMESPACE'"
+  local JOB="nextroof-pricepaid-${TAG//[^a-z0-9]/-}"
+  step "Creating Price Paid backfill job: $JOB..."
+  kubectl apply -f - << YAML
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB}
+  namespace: ${NAMESPACE}
+spec:
+  ttlSecondsAfterFinished: 86400
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: nextroof-backend-sa
+      containers:
+      - name: pricepaid
+        image: ${API_GATEWAY_IMAGE}
+        command: ["sh","-c","node --max-old-space-size=1536 scripts/load-price-paid-complete.js${PPD_LIMIT:+ --limit $PPD_LIMIT}${PPD_SOURCE:+ --source $PPD_SOURCE}"]
+        envFrom:
+        - secretRef:
+            name: nextroof-backend-secrets
+        resources:
+          requests: {cpu: 500m, memory: 1Gi}
+          limits: {cpu: 1, memory: 2Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1001
+YAML
+  log "Waiting for job (may take up to 1 hour — monitoring in background)..."
+  kubectl wait job/"$JOB" --for=condition=complete --timeout=3600s -n "$NAMESPACE" 2>&1 || true
+  local STATUS=$(kubectl get job "$JOB" -n "$NAMESPACE" -o jsonpath='{.status.conditions[0].type}' 2>/dev/null)
+  run "kubectl logs job/'$JOB' -n '$NAMESPACE' --tail=200"
+  if [[ "$STATUS" == "Complete" ]]; then
+    success "Price Paid backfill complete"
+  else
+    error "Price Paid backfill finished with status: $STATUS"
+  fi
+}
+
+# ─────────────────────────────────────────────────────────────
+# VERIFY PRICE PAID — quick row-count + sample sanity check
+# ─────────────────────────────────────────────────────────────
+cmd_verify_pricepaid() {
+  header "nextroof Price Paid Verification ($ENV, $TAG)"
+  az_auth; get_creds
+  run "kubectl get namespace '$NAMESPACE' &>/dev/null || kubectl create namespace '$NAMESPACE'"
+  local JOB="nextroof-verify-pricepaid-${TAG//[^a-z0-9]/-}"
+  step "Creating Price Paid verification job: $JOB..."
+  kubectl apply -f - << YAML
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB}
+  namespace: ${NAMESPACE}
+spec:
+  ttlSecondsAfterFinished: 3600
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: nextroof-backend-sa
+      containers:
+      - name: verify
+        image: ${API_GATEWAY_IMAGE}
+        command: ["node","scripts/verify-price-paid.js"]
+        envFrom:
+        - secretRef:
+            name: nextroof-backend-secrets
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: 250m, memory: 256Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1001
+YAML
+  run "kubectl wait job/'$JOB' --for=condition=complete --timeout=300s -n '$NAMESPACE'"
+  run "kubectl logs job/'$JOB' -n '$NAMESPACE' --tail=50"
+  success "Price Paid verification complete"
 }
 
 # ─────────────────────────────────────────────────────────────
@@ -405,10 +497,10 @@ cmd_deploy() {
   # Resolve Azure identities + Key Vault URI for Workload Identity / External Secrets
   local KV_URI WI_CLIENT ESO_CLIENT
   KV_URI=$(az keyvault show --name "$KEYVAULT_NAME" --resource-group "$RESOURCE_GROUP" \
-    --query properties.vaultUri -o tsv 2>/dev/null || true)
-  WI_CLIENT=$(az identity show --name "nextroof-${ENV}-aks-identity" --resource-group "$RESOURCE_GROUP" \
+    --query properties.vaultUri -o tsv 2>/dev/null | tr -d '[:space:]' || true)
+  WI_CLIENT=$(az identity show --name "nextroof-${ENV}-${SUFFIX}-aks-identity" --resource-group "$RESOURCE_GROUP" \
     --query clientId -o tsv 2>/dev/null || true)
-  ESO_CLIENT=$(az identity show --name "nextroof-${ENV}-eso-identity" --resource-group "$RESOURCE_GROUP" \
+  ESO_CLIENT=$(az identity show --name "nextroof-${ENV}-${SUFFIX}-eso-identity" --resource-group "$RESOURCE_GROUP" \
     --query clientId -o tsv 2>/dev/null || true)
 
   step "Applying AKS Workload Identity + Azure Key Vault SecretStore..."
@@ -724,6 +816,8 @@ ${BOLD}COMMANDS${RESET}
   ${CYAN}build${RESET}        Build & push images via ACR Tasks (no Docker Desktop)
   ${CYAN}extensions${RESET}   Install PostgreSQL extensions (uuid-ossp, pgcrypto, pg_cron)
   ${CYAN}migrate${RESET}      Run database migrations in AKS job
+  ${CYAN}pricepaid${RESET}    One-time full HM Land Registry Price Paid backfill (~25M rows, AKS job)
+  ${CYAN}verify-pricepaid${RESET} Sanity-check the Price Paid table (row count + sample)
   ${CYAN}deploy${RESET}       Deploy backend to AKS via Helm
   ${CYAN}frontend${RESET}     Build & deploy Next.js to AKS (container)
   ${CYAN}cache${RESET}        Purge Cloudflare CDN cache (auto-runs after 'frontend')
@@ -766,6 +860,11 @@ ${BOLD}EXAMPLES${RESET}
   # First-time staging deployment
   ./scripts/deploy-azure.sh full --env staging
 
+  # One-time HM Land Registry full backfill (smoke test first with PPD_LIMIT)
+  PPD_LIMIT=100000 ./scripts/deploy-azure.sh pricepaid --env staging
+  ./scripts/deploy-azure.sh pricepaid --env staging
+  ./scripts/deploy-azure.sh verify-pricepaid --env staging
+
   # Deploy specific tag to production
   ./scripts/deploy-azure.sh deploy --env production --tag v1.2.3 --yes
 
@@ -801,6 +900,8 @@ case "$COMMAND" in
   build)      cmd_build     ;;
   extensions) cmd_extensions ;;
   migrate)    cmd_migrate   ;;
+  pricepaid)  cmd_pricepaid ;;
+  verify-pricepaid) cmd_verify_pricepaid ;;
   deploy)     cmd_deploy    ;;
   frontend)   cmd_frontend  ;;
   cache)      cmd_cache     ;;

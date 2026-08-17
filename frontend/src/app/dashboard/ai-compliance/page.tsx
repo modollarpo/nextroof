@@ -9,7 +9,7 @@ import {
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner } from '@/components/ui/index';
 import { ProgressBar } from '@/components/ui/atoms';
-import { getAutoCertChecks, getAutoCertCertificates, getAutoCertRenewals, getAiComplianceStats, runAutoCertCheck } from '@/lib/api/index';
+import { getAutoCertChecks, getAutoCertCertificates, getAutoCertRenewals, getAiComplianceStats, runAutoCertCheck, generateCertificatePdf } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function AiCompliancePage() {
@@ -45,8 +45,23 @@ export default function AiCompliancePage() {
 
   const runCheck = useMutation({
     mutationFn: (propertyId: string) => runAutoCertCheck(propertyId),
-    onSuccess: () => { toast.success('AutoCert check complete'); qc.invalidateQueries({ queryKey: ['auto-cert-checks'] }); },
+    onSuccess: () => {
+      toast.success('AutoCert check complete');
+      qc.invalidateQueries({ queryKey: ['auto-cert-checks'] });
+      qc.invalidateQueries({ queryKey: ['auto-cert-certificates'] });
+      qc.invalidateQueries({ queryKey: ['auto-cert-renewals'] });
+      qc.invalidateQueries({ queryKey: ['ai-compliance-stats'] });
+    },
     onError: () => toast.error('Check failed'),
+  });
+
+  const generatePdf = useMutation({
+    mutationFn: (certificateId: string) => generateCertificatePdf(certificateId),
+    onSuccess: (res: any) => {
+      window.open(res?.url, '_blank', 'noopener,noreferrer');
+      qc.invalidateQueries({ queryKey: ['auto-cert-certificates'] });
+    },
+    onError: () => toast.error('Could not generate certificate PDF'),
   });
 
   if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
@@ -205,15 +220,32 @@ export default function AiCompliancePage() {
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <p className="font-semibold text-slate-900 text-sm">{cert.propertyAddress}</p>
-                          <Badge color={cert.valid ? 'green' : 'red'}>{cert.valid ? 'Valid' : 'Expired'}</Badge>
+                          <p className="font-semibold text-slate-900 text-sm capitalize">{cert.certificateType}</p>
+                          <Badge color={cert.status === 'active' ? 'green' : 'red'}>{cert.status}</Badge>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">{cert.type} · Issued: {cert.issuedDate}</p>
-                        <p className="text-xs text-slate-400 mt-1">Expires: {cert.expiryDate}</p>
+                        <p className="text-xs text-slate-500 mt-1">Property <span className="font-mono">{cert.propertyId?.slice(0, 8)}…</span></p>
+                        <p className="text-xs text-slate-400 mt-1">
+                          {cert.validFrom ? `Issued: ${new Date(cert.validFrom).toLocaleDateString('en-GB')}` : ''}
+                          {cert.validUntil ? ` · Expires: ${new Date(cert.validUntil).toLocaleDateString('en-GB')}` : ''}
+                        </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}>View</Button>
-                        <Button variant="ghost" size="sm" leftIcon={<Download className="w-3.5 h-3.5" />}>Download</Button>
+                        {cert.documentUrl ? (
+                          <>
+                            <a href={cert.documentUrl} target="_blank" rel="noopener noreferrer">
+                              <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}>View</Button>
+                            </a>
+                            <a href={cert.documentUrl} target="_blank" rel="noopener noreferrer" download>
+                              <Button variant="ghost" size="sm" leftIcon={<Download className="w-3.5 h-3.5" />}>Download</Button>
+                            </a>
+                          </>
+                        ) : (
+                          <Button variant="ghost" size="sm" leftIcon={generatePdf.isPending ? <Spinner size="sm" /> : <Download className="w-3.5 h-3.5" />}
+                            disabled={generatePdf.isPending}
+                            onClick={() => generatePdf.mutate(cert.id)}>
+                            Generate PDF
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -245,7 +277,8 @@ export default function AiCompliancePage() {
                     </div>
                     <div className="text-right shrink-0">
                       <p className={`text-sm font-bold ${r.urgent ? 'text-red-600' : 'text-amber-600'}`}>{r.daysLeft} days</p>
-                      <Button variant="primary" size="sm" className="mt-1" leftIcon={<Zap className="w-3 h-3" />}>
+                      <Button variant="primary" size="sm" className="mt-1" leftIcon={<Zap className="w-3 h-3" />}
+                        onClick={() => runCheck.mutate(r.propertyId)}>
                         Renew
                       </Button>
                     </div>

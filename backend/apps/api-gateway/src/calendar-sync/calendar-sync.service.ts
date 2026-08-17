@@ -1,4 +1,5 @@
 import { Injectable, Logger, BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import * as jwt from 'jsonwebtoken';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThan, Between, MoreThanOrEqual, LessThanOrEqual, Not, IsNull } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -58,6 +59,111 @@ export class CalendarSyncService {
 
     await this.connRepo.update(connectionId, { isActive: false });
     this.logger.log(`Calendar disconnected: ${connectionId}`);
+  }
+
+  async getOAuthRedirectUrl(provider: string, token: string): Promise<string> {
+    if (!token) throw new BadRequestException('Token required for OAuth redirect');
+    let userId: string;
+    try {
+      const decoded = jwt.verify(token, this.config.get<string>('JWT_SECRET')!) as any;
+      userId = decoded.sub;
+    } catch (err) {
+      throw new ForbiddenException('Invalid token');
+    }
+
+    const state = Buffer.from(JSON.stringify({ userId, provider })).toString('base64');
+    const redirectUri = `${this.config.get('NEXT_PUBLIC_API_URL')}/calendar/oauth/${provider}/callback`;
+
+    if (provider === 'google') {
+      const clientId = this.config.get('GOOGLE_CLIENT_ID');
+      if (!clientId) throw new BadRequestException('Google OAuth not configured');
+      return `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=https://www.googleapis.com/auth/calendar&access_type=offline&prompt=consent&state=${state}`;
+    } else if (provider === 'outlook') {
+      const clientId = this.config.get('MICROSOFT_CLIENT_ID');
+      if (!clientId) throw new BadRequestException('Microsoft OAuth not configured');
+      return `https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=offline_access%20Calendars.ReadWrite&state=${state}`;
+    }
+    throw new BadRequestException('Unsupported provider');
+  }
+
+  async handleOAuthCallback(provider: string, code: string, state: string): Promise<void> {
+    if (!code || !state) throw new BadRequestException('Missing code or state');
+    
+    let stateData: any;
+    try {
+      stateData = JSON.parse(Buffer.from(state, 'base64').toString('utf-8'));
+    } catch (e) {
+      throw new BadRequestException('Invalid state parameter');
+    }
+    const { userId } = stateData;
+    const redirectUri = `${this.config.get('NEXT_PUBLIC_API_URL')}/calendar/oauth/${provider}/callback`;
+
+    let accessToken = '';
+    let refreshToken = null;
+
+    if (provider === 'google') {
+      const clientId = this.config.get('GOOGLE_CLIENT_ID');
+      const clientSecret = this.config.get('GOOGLE_CLIENT_SECRET');
+      const res = await fetch('https://oauth2.googleapis.com/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: clientId!,
+          client_secret: clientSecret!,
+          code,
+          grant_type: 'authorization_code',
+          redirect_uri: redirectUri,
+        }),
+      });
+      const data = await res.json() as any;
+      if (!res.ok) throw new BadRequestException(`Google OAuth error: ${data.error_description || data.error}`);
+      accessToken = data.access_token;
+      refreshToken = data.refresh_token || null;
+    } else if (provider === 'outlook') {
+      const clientId = this.config.get('MICROSOFT_CLIENT_ID');
+      const clientSecret = this.config.get('MICROSOFT_CLIENT_SECRET');
+      const res = await fetch('https://login.microsoftonline.com/common/oauth2/v2.0/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          client_id: clientId!,
+          client_secret: clientSecret!,
+          code,
+          grant_type: 'authorization_code',
+          redirect_uri: redirectUri,
+        }),
+      });
+      const data = await res.json() as any;
+      if (!res.ok) throw new BadRequestException(`Microsoft OAuth error: ${data.error_description || data.error}`);
+      accessToken = data.access_token;
+      refreshToken = data.refresh_token || null;
+    } else {
+      throw new BadRequestException('Unsupported provider');
+    }
+
+    // Upsert connection
+    let connection = await this.connRepo.findOne({ where: { userId, provider } });
+    if (connection) {
+      connection.accessToken = accessToken;
+      if (refreshToken) connection.refreshToken = refreshToken;
+      connection.isActive = true;
+      await this.connRepo.save(connection);
+    } else {
+      connection = this.connRepo.create({
+        userId,
+        provider,
+        accessToken,
+        refreshToken,
+        syncDirection: 'bidirectional',
+        isActive: true,
+      });
+      await this.connRepo.save(connection);
+    }
+
+    // Trigger initial sync
+    this.syncCalendar(connection.id, userId).catch(err =>
+      this.logger.error(`Initial sync failed for ${connection.id}: ${err.message}`),
+    );
   }
 
   async getConnections(userId: string): Promise<CalendarConnection[]> {

@@ -24,10 +24,11 @@ RUN npm run build:${APP_NAME}
 
 # ── Stage 3: Production ───────────────────────────────────────
 FROM node:20-alpine AS production
-ARG APP_NAME
+ARG APP_NAME=api-gateway
 ARG BUILD_DATE
 ARG GIT_SHA
 ENV NODE_ENV=production
+# Bake the app name into the image at build time so the CMD resolves correctly
 ENV SERVICE_NAME=${APP_NAME}
 
 # Security hardening
@@ -39,6 +40,8 @@ WORKDIR /app
 COPY --from=deps --chown=nextroof:nextroof /app/node_modules ./node_modules
 COPY --from=builder --chown=nextroof:nextroof /app/dist ./dist
 COPY --chown=nextroof:nextroof package*.json ./
+# Ops scripts (Price Paid backfill, verification, etc.) run as AKS Jobs
+COPY --chown=nextroof:nextroof scripts/ ./scripts/
 
 # Labels for container registry
 LABEL org.opencontainers.image.created="${BUILD_DATE}"
@@ -53,4 +56,5 @@ USER nextroof
 EXPOSE 3000
 
 ENTRYPOINT ["dumb-init", "--"]
-CMD sh -c "node dist/apps/${SERVICE_NAME}/main.js"
+# Run with sh -c to expand APP_NAME
+CMD ["sh", "-c", "MAIN=$(find /app/dist/apps/${SERVICE_NAME} -name main.js | head -1) && node $MAIN"]

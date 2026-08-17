@@ -37,7 +37,7 @@ export default function ModerationPage() {
 
         {isLoading ? <Spinner /> : (
           <div className="space-y-3">
-            {data?.list?.map((item: any) => (
+            {data?.results?.map((item: any) => (
               <div key={item.id} className="card p-4 flex items-start gap-4">
                 {item.images?.[0] && <Image src={item.images[0]} alt="" width={80} height={80} className="rounded-lg object-cover flex-shrink-0" unoptimized />}
                 <div className="flex-1 min-w-0">
@@ -71,7 +71,7 @@ export default function ModerationPage() {
                 )}
               </div>
             ))}
-            {(!data?.list || data.list.length === 0) && <p className="text-center text-slate-400 py-8">No {filter} items</p>}
+            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-400 py-8">No {filter} items</p>}
           </div>
         )}
       </div>

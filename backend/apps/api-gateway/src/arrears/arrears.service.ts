@@ -22,7 +22,7 @@ import {
   RentScheduleEntry, Tenancy, User,
 } from '../common/entities/entities';
 import { ConfigService } from '@nestjs/config';
-import { trueLayerAuthBase, trueLayerApiBase } from '../common/utils/truelayer.util';
+import { trueLayerAuthBase, trueLayerApiBase, trueLayerRedirectUri } from '../common/utils/truelayer.util';
 
 export type RiskLevel = 'low' | 'medium' | 'high' | 'critical';
 
@@ -263,7 +263,7 @@ export class ArrearsService {
     userId: string, tenancyId: string, provider: string,
   ): Promise<{ consentUrl: string; state: string }> {
     const state        = crypto.randomUUID();
-    const redirectUri  = `${this.config.getOrThrow('APP_URL')}/api/v1/arrears/ob/callback`;
+    const redirectUri  = trueLayerRedirectUri(this.config);
     const providerUrls: Record<string, string> = {
       truelayer: trueLayerAuthBase(this.config),
       plaid:     'https://api.plaid.com/link/token/create',
@@ -273,12 +273,18 @@ export class ArrearsService {
 
     const baseUrl   = providerUrls[provider];
     const clientId  = this.config.getOrThrow(`${provider.toUpperCase()}_CLIENT_ID`);
-    const consentUrl = `${baseUrl}/?response_type=code&client_id=${clientId}` +
-      `&scope=info%20accounts%20balance%20transactions` +
-      `&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}`;
+    const params    = new URLSearchParams({
+      response_type: 'code',
+      client_id:     clientId,
+      scope:         'info accounts balance transactions',
+      redirect_uri:  redirectUri,
+      state,
+    });
+    if (provider === 'truelayer') params.set('providers', 'uk-ob-all uk-oauth-all');
+    const consentUrl = `${baseUrl}/?${params.toString()}`;
 
     // Store state for callback validation
-    await this.redis.setex(`ob:state:${state}`, 600, JSON.stringify({ userId, tenancyId, provider }));
+    await this.redis.setex(`ob:state:${state}`, 600, JSON.stringify({ userId, tenancyId, provider, flow: 'arrears' }));
 
     return { consentUrl, state };
   }

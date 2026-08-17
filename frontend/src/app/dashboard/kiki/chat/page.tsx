@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bot, Send, Plus, Trash2, MessageSquare, User, X, Clock, CheckCircle, Home, Loader2, ChevronLeft } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Button, Badge, EmptyState, Modal, Spinner, Input, Select, StatCard } from '@/components/ui/index';
-import { createChatSession, listChatSessions, getChatSession, deleteChatSession, closeChatSession, sendChatMessage, getChatHistory, getChatStats } from '@/lib/api/index';
+import { createChatSession, listChatSessions, getChatSession, deleteChatSession, closeChatSession, reopenChatSession, sendChatMessage, getChatHistory, getChatStats } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function KikiChatPage() {
@@ -86,6 +86,15 @@ export default function KikiChatPage() {
     },
   });
 
+  const reopenMut = useMutation({
+    mutationFn: () => reopenChatSession(activeSession!),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['kiki-chat-sessions'] });
+      qc.invalidateQueries({ queryKey: ['kiki-chat-stats'] });
+      toast.success('Session reopened');
+    },
+  });
+
   const deleteMut = useMutation({
     mutationFn: (id: string) => deleteChatSession(id),
     onSuccess: () => {
@@ -103,9 +112,9 @@ export default function KikiChatPage() {
 
   return (
     <DashboardShell title="Kiki AI Chat" subtitle="Intelligent tenant & property assistant">
-      <div className="flex h-[calc(100vh-10rem)] gap-4">
+      <div className="flex gap-4">
         {/* Session sidebar */}
-        <div className="w-72 flex-shrink-0 flex flex-col bg-white rounded-lg border border-slate-200 overflow-hidden">
+        <div className="flex-shrink-0 flex flex-col bg-white rounded-lg border border-slate-200 overflow-hidden w-64 sm:w-80">
           <div className="p-3 border-b border-slate-100 flex items-center justify-between">
             <span className="text-sm font-medium text-slate-700">
               Sessions {stats ? `(${stats.active})` : ''}
@@ -199,7 +208,7 @@ export default function KikiChatPage() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="text-center text-sm text-slate-400 py-2">Session is closed. <button onClick={() => closeMut.mutate()} className="text-blue-500 hover:underline">Reopen?</button></div>
+                  <div className="text-center text-sm text-slate-400 py-2">Session is closed. <button onClick={() => reopenMut.mutate()} className="text-blue-500 hover:underline">Reopen?</button></div>
                 )}
               </div>
             </>

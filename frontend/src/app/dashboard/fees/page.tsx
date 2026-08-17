@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal, Input, Select } from '@/components/ui/index';
-import { getFeeStructures, getFeeAgreements, getFeeInvoices, getFeeStats, createFeeStructure } from '@/lib/api/index';
+import { getFeeStructures, getFeeAgreements, getFeeInvoices, getFeeStats, createFeeStructure, createFeeAgreement } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
 export default function FeesPage() {
@@ -18,6 +18,13 @@ export default function FeesPage() {
   const [feeDesc, setFeeDesc] = useState('');
   const [feeType, setFeeType] = useState('percentage');
   const [feeRate, setFeeRate] = useState('');
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailStructure, setDetailStructure] = useState<any>(null);
+  const [agreeOpen, setAgreeOpen] = useState(false);
+  const [agreeStructureId, setAgreeStructureId] = useState('');
+  const [agreeClientId, setAgreeClientId] = useState('');
+  const [agreeRate, setAgreeRate] = useState('');
+  const [agreeStartDate, setAgreeStartDate] = useState(new Date().toISOString().split('T')[0]);
   const qc = useQueryClient();
 
   const { data: stats, isLoading: statsLoading, error: statsError } = useQuery({
@@ -143,7 +150,8 @@ export default function FeesPage() {
                         <p className="text-xs text-slate-500 mt-1">{s.description}</p>
                         <p className="text-xs text-slate-400 mt-1">Type: {s.type} · Rate: {s.rate}</p>
                       </div>
-                      <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}>View</Button>
+                      <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}
+                        onClick={() => { setDetailStructure(s); setDetailOpen(true); }}>View</Button>
                     </div>
                   </div>
                 ))}
@@ -156,7 +164,7 @@ export default function FeesPage() {
         {tab === 'agreements' && (
           <div className="section-gap">
             <div className="flex justify-end">
-              <Button variant="primary" size="sm" leftIcon={<Plus className="w-4 h-4" />}>New Agreement</Button>
+              <Button variant="primary" size="sm" leftIcon={<Plus className="w-4 h-4" />} onClick={() => setAgreeOpen(true)}>New Agreement</Button>
             </div>
             {agreementsLoading ? (
               <div className="flex justify-center py-12"><Spinner size="lg" /></div>
@@ -218,6 +226,43 @@ export default function FeesPage() {
             )}
           </div>
         )}
+
+        {/* Structure detail modal */}
+        <Modal open={detailOpen} onClose={() => setDetailOpen(false)} title={detailStructure?.name ?? 'Fee Structure'} size="md">
+          <div className="space-y-3 text-sm">
+            <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Description</p><p>{detailStructure?.description || '—'}</p></div>
+            <div className="grid grid-cols-2 gap-3">
+              <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Type</p><p className="capitalize">{detailStructure?.type || detailStructure?.feeType || '—'}</p></div>
+              <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Rate</p><p>{detailStructure?.rate ?? (detailStructure?.baseRate != null ? `${detailStructure.baseRate}${detailStructure?.currency ?? ''}` : '—')}</p></div>
+              <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Status</p><p>{detailStructure?.active ? 'Active' : 'Inactive'}</p></div>
+              <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Frequency</p><p className="capitalize">{detailStructure?.frequency || 'one-off'}</p></div>
+            </div>
+            <div className="flex justify-end pt-2">
+              <Button variant="secondary" onClick={() => setDetailOpen(false)}>Close</Button>
+            </div>
+          </div>
+        </Modal>
+
+        {/* Create agreement modal */}
+        <Modal open={agreeOpen} onClose={() => setAgreeOpen(false)} title="New Fee Agreement" size="md">
+          <div className="space-y-4">
+            <Select label="Fee Structure" value={agreeStructureId} onChange={e => setAgreeStructureId(e.target.value)} options={[
+              ...((structures?.structures ?? []).map((s: any) => ({ value: s.id, label: s.name }))),
+            ]} />
+            <Input label="Client ID" placeholder="Client/user ID" value={agreeClientId} onChange={e => setAgreeClientId(e.target.value)} />
+            <Input label="Agreed Rate" placeholder="e.g. 10 or 150" value={agreeRate} onChange={e => setAgreeRate(e.target.value)} />
+            <Input label="Start Date" type="date" value={agreeStartDate} onChange={e => setAgreeStartDate(e.target.value)} />
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setAgreeOpen(false)}>Cancel</Button>
+              <Button variant="primary" onClick={() => {
+                if (!agreeStructureId || !agreeClientId.trim()) { toast.error('Fee structure and client are required'); return; }
+                createFeeAgreement({ feeStructureId: agreeStructureId, clientId: agreeClientId.trim(), rate: Number(agreeRate) || undefined, startDate: agreeStartDate })
+                  .then(() => { toast.success('Agreement created'); setAgreeOpen(false); setAgreeStructureId(''); setAgreeClientId(''); setAgreeRate(''); qc.invalidateQueries({ queryKey: ['fee-agreements'] }); })
+                  .catch(e => { console.error('Operation failed:', e); toast.error(e?.response?.data?.message || 'Operation failed'); });
+              }}>Create Agreement</Button>
+            </div>
+          </div>
+        </Modal>
 
         {/* Create structure modal */}
         <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="New Fee Structure" size="md">

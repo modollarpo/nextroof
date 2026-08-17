@@ -16,9 +16,15 @@ export class MtdVatReturn {
   @Column({ default: 'draft' }) status: string;
   @Column({ nullable: true }) submissionRef: string;
   @Column({ nullable: true }) hmrcRef: string;
-  @Column({ nullable: true }) submittedAt: Date;
-  @Column({ nullable: true }) acceptedAt: Date;
-  @Column({ nullable: true }) dueDate: Date;
+  @Column({ nullable: true }) hmrcSubmissionId: string;
+  @Column({ nullable: true }) hmrcStatus: string;
+  @Column({ type: 'timestamp', nullable: true }) hmrcProcessedAt: Date;
+  @Column({ nullable: true }) correlationId: string;
+  @Column({ nullable: true }) vrn: string;
+  @Column({ type: 'jsonb', nullable: true }) hmrcResponse: any;
+  @Column({ type: 'timestamp', nullable: true }) submittedAt: Date;
+  @Column({ type: 'timestamp', nullable: true }) acceptedAt: Date;
+  @Column({ type: 'timestamp', nullable: true }) dueDate: Date;
   @CreateDateColumn() createdAt: Date;
   @UpdateDateColumn() updatedAt: Date;
 }

@@ -50,7 +50,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       for (const role of ROLE_EXCLUSIVE_PREFIXES) {
         const prefix = ROLE_ROUTES[role];
-        if (pathname.startsWith(prefix) && role !== user.role) {
+        const isUnder = pathname === prefix || pathname.startsWith(prefix + '/');
+        if (isUnder && role !== user.role) {
           router.replace(getRoleRoute(user.role));
           return;
         }

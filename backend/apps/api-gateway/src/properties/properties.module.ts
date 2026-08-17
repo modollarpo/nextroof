@@ -8,6 +8,8 @@ import { PropertiesController } from './properties.controller';
 
 import { PropertyCompareController } from './properties-compare.controller';
 
+import { NeighborhoodService } from './neighborhood.service';
+
 import { KafkaModule } from '../kafka/kafka.module';
 
 import { Property, Media, SavedProperty, SavedSearch, PropertyView } from '../common/entities/entities';
@@ -32,7 +34,7 @@ import { TokenUsage } from '../common/entities/entities';
     forwardRef(() => PropertyMarketingModule),
   ],
   controllers: [PropertiesController, PropertyCompareController],
-  providers: [PropertiesService, AzureOpenAIClient],
-  exports: [PropertiesService],
+  providers: [PropertiesService, AzureOpenAIClient, NeighborhoodService],
+  exports: [PropertiesService, NeighborhoodService],
 })
 export class PropertiesModule {}

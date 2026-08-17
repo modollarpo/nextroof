@@ -16,6 +16,7 @@ import * as argon2 from 'argon2';
 import * as crypto from 'crypto';
 import * as speakeasy from 'speakeasy';
 import { authenticator } from 'otplib';
+import * as QRCode from 'qrcode';
 import { AuditService } from '../common/services/audit.service';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { RegionService } from '../region/region.service';
@@ -301,7 +302,8 @@ export class AuthService {
     const otpAuthUrl = authenticator.keyuri(user.email, 'NextRoof', secret);
     // Store encrypted secret (not yet enabled)
     await this.users.update(userId, { mfaSecret: this.encrypt(secret) });
-    return { secret, qrCodeUrl: otpAuthUrl };
+    const qrCodeUrl = await QRCode.toDataURL(otpAuthUrl);
+    return { secret, qrCodeUrl };
   }
 
   async confirmMfa(userId: string, code: string): Promise<void> {
@@ -310,6 +312,15 @@ export class AuthService {
     const valid = authenticator.verify({ token: code, secret });
     if (!valid) throw new BadRequestException('Invalid MFA code');
     await this.users.update(userId, { mfaEnabled: true });
+  }
+
+  async disableMfa(userId: string, code: string): Promise<void> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (user.mfaSecret) {
+      const valid = authenticator.verify({ token: code, secret: this.decrypt(user.mfaSecret) });
+      if (!valid) throw new BadRequestException('Invalid MFA code');
+    }
+    await this.users.update(userId, { mfaEnabled: false, mfaSecret: null });
   }
 
   // ── Validate JWT ──────────────────────────────────────────
@@ -596,7 +607,7 @@ export class AuthService {
         agencyId:     agency.id,
         email,
         passwordHash: '',
-        role:         'landlord',
+        role:         'pending',
         firstName:    firstName ?? '',
         lastName:     lastName ?? '',
         avatarUrl:    avatarUrl ?? null,
@@ -627,17 +638,36 @@ export class AuthService {
 
     return this.generateTokenPair(user);
   }
+
+  /** Post-Google-signup onboarding: assign the role the user registered for.
+   *  The JWT embeds the role, so we re-issue a fresh token pair so the new
+   *  role takes effect immediately. */
+  async completeGoogleSignup(userId: string, role: string): Promise<TokenPair> {
+    const PUBLIC_ROLES = ['agent', 'tenant', 'landlord', 'buyer', 'contractor', 'investor'];
+    if (!PUBLIC_ROLES.includes(role)) throw new BadRequestException(`Invalid role: ${role}`);
+
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    await this.users.update({ id: userId }, { role });
+    const updated = await this.users.findOne({ where: { id: userId } });
+    if (!updated) throw new NotFoundException('User not found');
+
+    await this.redis.lpush(`audit:onboarding:${userId}`, JSON.stringify({ role, at: new Date().toISOString() }));
+    await this.redis.ltrim(`audit:onboarding:${userId}`, 0, 49);
+
+    return this.generateTokenPair(updated);
+  }
   // ── Stub methods referenced by controller ──────────────────
   async verifyMfaChallenge(challengeToken: string, totpCode: string): Promise<any> {
-    const data = await this.redis.get(`mfa:challenge:${challengeToken}`);
-    if (!data) throw new UnauthorizedException('Invalid or expired MFA challenge');
-    const { userId } = JSON.parse(data);
+    const userId = await this.redis.get(`auth:mfa:${challengeToken}`);
+    if (!userId) throw new UnauthorizedException('Invalid or expired MFA challenge');
     const user = await this.users.findOne({ where: { id: userId }, select: ['id','mfaSecret','mfaEnabled'] });
     if (!user?.mfaEnabled || !user.mfaSecret) throw new UnauthorizedException('MFA not enabled');
     const secret = this.decrypt(user.mfaSecret);
     const valid = authenticator.check(totpCode, secret);
     if (!valid) throw new UnauthorizedException('Invalid TOTP code');
-    await this.redis.del(`mfa:challenge:${challengeToken}`);
+    await this.redis.del(`auth:mfa:${challengeToken}`);
     return this.generateTokenPair(user);
   }
 
@@ -651,9 +681,12 @@ export class AuthService {
   }
 
   async updateProfile(userId: string, dto: Record<string, any>) {
-    await this.users.update({ id: userId }, dto).catch(() => null);
+    const allowed = ['firstName', 'lastName', 'phone', 'avatarUrl', 'preferences', 'regionCode'];
+    const updates: Record<string, any> = {};
+    for (const key of allowed) if (dto[key] !== undefined) updates[key] = dto[key];
+    await this.users.update({ id: userId }, updates).catch(() => null);
     const user = await this.users.findOne({ where: { id: userId } }).catch(() => null);
-    return user ?? { id: userId, ...dto };
+    return user ?? { id: userId, ...updates };
   }
 
   async getProfile(userId: string) {
@@ -672,6 +705,25 @@ export class AuthService {
       phone: user.phone,
       preferences: user.preferences ?? {},
       status: user.status,
+    };
+  }
+
+  async findUserByEmail(email: string): Promise<{ results: any[]; total: number }> {
+    if (!email?.trim()) return { results: [], total: 0 };
+    const user = await this.users.findOne({ where: { email: email.trim().toLowerCase() } });
+    if (!user) return { results: [], total: 0 };
+    return {
+      results: [{
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        role: user.role,
+        agencyId: user.agencyId,
+        avatarUrl: user.avatarUrl,
+        status: user.status,
+      }],
+      total: 1,
     };
   }
 

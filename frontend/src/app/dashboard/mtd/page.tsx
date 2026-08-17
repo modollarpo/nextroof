@@ -1,20 +1,113 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   FileText, Clock, CheckCircle, AlertTriangle, Calendar,
-  TrendingUp, Send, Eye,
+  TrendingUp, Send, Eye, Link, Unlink, ExternalLink, Shield,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
-import { Badge, Button, Tabs, EmptyState, Spinner } from '@/components/ui/index';
-import { getMtdReturns, getMtdStats, getMtdDeadlines, submitMtdReturn } from '@/lib/api/index';
+import { Badge, Button, Tabs, EmptyState, Spinner, Modal } from '@/components/ui/index';
+import {
+  getMtdReturns, getMtdStats, getMtdDeadlines, submitMtdReturn, getMtdReturn,
+  getHmrcAuthUrl, getHmrcConnectionStatus, disconnectHmrc,
+} from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
+
+const fmtDate = (v: any) => (v ? String(v).slice(0, 10) : '—');
+const fmtMoney = (v: any) => (v == null ? '—' : `£${Number(v).toLocaleString()}`);
+
+function DetailRow({ label, value, mono = false }: { label: string; value: any; mono?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-4 py-2 border-b border-slate-50 last:border-0">
+      <span className="text-xs text-slate-500">{label}</span>
+      <span className={`text-sm font-medium text-slate-900 text-right ${mono ? 'font-mono' : ''}`}>{value}</span>
+    </div>
+  );
+}
+
+function HmrcStatusBanner({ status, onConnect, onDisconnect }: {
+  status: any;
+  onConnect: () => void;
+  onDisconnect: () => void;
+}) {
+  if (status?.connected) {
+    return (
+      <div className="p-4 bg-green-50 border border-green-200 rounded-2xl">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center">
+              <CheckCircle className="w-5 h-5 text-green-600" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-green-800">HMRC Connected</p>
+              <p className="text-xs text-green-600">
+                Environment: {status.environment} · Token expires: {fmtDate(status.expiresAt)}
+              </p>
+            </div>
+          </div>
+          <Button variant="secondary" size="sm" leftIcon={<Unlink className="w-3.5 h-3.5" />} onClick={onDisconnect}>
+            Disconnect
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+            <AlertTriangle className="w-5 h-5 text-amber-600" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-amber-800">HMRC Not Connected</p>
+            <p className="text-xs text-amber-600">
+              Connect to HMRC to submit VAT returns and view obligations directly from the API.
+            </p>
+          </div>
+        </div>
+        <Button variant="primary" size="sm" leftIcon={<Link className="w-3.5 h-3.5" />} onClick={onConnect}>
+          Connect to HMRC
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export default function MtdPage() {
   const [tab, setTab] = useState<'returns' | 'deadlines' | 'estimates'>('returns');
   const [filter, setFilter] = useState('all');
+  const [detailId, setDetailId] = useState<string | null>(null);
   const qc = useQueryClient();
+
+  // Check for HMRC callback result in URL
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('hmrcConnected') === 'true') {
+      toast.success('Successfully connected to HMRC');
+      qc.invalidateQueries({ queryKey: ['hmrc-status'] });
+      window.history.replaceState({}, '', '/dashboard/mtd');
+    }
+    if (params.get('hmrc_error')) {
+      toast.error(`HMRC connection failed: ${params.get('hmrc_error')}`);
+      window.history.replaceState({}, '', '/dashboard/mtd');
+    }
+  }, [qc]);
+
+  const { data: hmrcStatus, isLoading: hmrcLoading } = useQuery({
+    queryKey: ['hmrc-status'],
+    queryFn: getHmrcConnectionStatus,
+    staleTime: 60_000,
+  });
+
+  const { data: detail, isLoading: detailLoading } = useQuery({
+    queryKey: ['mtd-return', detailId],
+    queryFn: () => getMtdReturn(detailId as string),
+    enabled: !!detailId,
+    staleTime: 60_000,
+  });
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['mtd-stats'],
@@ -36,15 +129,53 @@ export default function MtdPage() {
     enabled: tab === 'deadlines',
   });
 
+  const connectHmrc = useMutation({
+    mutationFn: getHmrcAuthUrl,
+    onSuccess: (data) => {
+      if (data?.url) window.location.href = data.url;
+    },
+    onError: () => toast.error('Failed to generate HMRC authorisation URL'),
+  });
+
+  const disconnectMutation = useMutation({
+    mutationFn: disconnectHmrc,
+    onSuccess: () => {
+      toast.success('Disconnected from HMRC');
+      qc.invalidateQueries({ queryKey: ['hmrc-status'] });
+    },
+    onError: () => toast.error('Failed to disconnect from HMRC'),
+  });
+
   const submitReturn = useMutation({
-    mutationFn: (data: any) => submitMtdReturn(data),
-    onSuccess: () => { toast.success('Return submitted to HMRC'); qc.invalidateQueries({ queryKey: ['mtd-returns'] }); },
-    onError: () => toast.error('Submission failed'),
+    mutationFn: (returnId: string) => submitMtdReturn(returnId),
+    onSuccess: (data) => {
+      if (data?.hmrcStatus === 'accepted') {
+        toast.success('VAT return accepted by HMRC');
+      } else if (data?.hmrcStatus === 'rejected') {
+        toast.error('VAT return rejected by HMRC');
+      } else {
+        toast.success('VAT return submitted');
+      }
+      qc.invalidateQueries({ queryKey: ['mtd-returns'] });
+      qc.invalidateQueries({ queryKey: ['mtd-stats'] });
+    },
+    onError: () => toast.error('Submission failed — check your HMRC connection'),
   });
 
   return (
     <DashboardShell title="MTD Compliance" subtitle="Making Tax Digital — VAT returns and income tax">
       <div className="page-container section-gap">
+
+        {/* HMRC Connection Status */}
+        {hmrcLoading ? (
+          <div className="card p-4"><div className="skeleton h-16 rounded-xl" /></div>
+        ) : (
+          <HmrcStatusBanner
+            status={hmrcStatus}
+            onConnect={() => connectHmrc.mutate()}
+            onDisconnect={() => disconnectMutation.mutate()}
+          />
+        )}
 
         {/* Stats */}
         <div className="stat-grid">
@@ -91,8 +222,8 @@ export default function MtdPage() {
                     <AlertTriangle className="w-5 h-5 text-red-600" />
                   </div>
                   <div>
-                    <p className="stat-value">{stats?.overdue ?? 0}</p>
-                    <p className="stat-label">Overdue</p>
+                    <p className="stat-value">{stats?.rejected ?? stats?.overdue ?? 0}</p>
+                    <p className="stat-label">{stats?.rejected != null ? 'Rejected' : 'Overdue'}</p>
                   </div>
                 </div>
               </div>
@@ -100,15 +231,15 @@ export default function MtdPage() {
           )}
         </div>
 
-        {/* HMRC warning */}
-        <div className="p-4 bg-amber-50 border border-amber-200 rounded-2xl">
+        {/* MTD Deadline notice */}
+        <div className="p-4 bg-blue-50 border border-blue-200 rounded-2xl">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <Shield className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-amber-800">HMRC MTD Deadline</p>
-              <p className="text-xs text-amber-600 mt-0.5">
+              <p className="text-sm font-semibold text-blue-800">HMRC MTD Compliance</p>
+              <p className="text-xs text-blue-600 mt-0.5">
                 All landlords with gross income above £50,000 must comply with MTD for Income Tax from April 2026.
-                Those earning £30,000–£50,000 must comply from April 2027.
+                Those earning £30,000–£50,000 from April 2027. VAT-registered businesses must file digitally via MTD for VAT.
               </p>
             </div>
           </div>
@@ -128,7 +259,7 @@ export default function MtdPage() {
         {tab === 'returns' && (
           <div className="section-gap">
             <div className="flex flex-wrap gap-2">
-              {['all', 'draft', 'submitted', 'overdue'].map(f => (
+              {['all', 'draft', 'submitted', 'rejected'].map(f => (
                 <button key={f} onClick={() => setFilter(f)}
                   className={`px-3 py-2 rounded-xl text-sm font-medium capitalize transition-colors ${
                     filter === f ? 'bg-teal-50 text-teal-700 border border-teal-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
@@ -150,7 +281,12 @@ export default function MtdPage() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-semibold text-slate-900 text-sm">{r.period}</p>
-                          <Badge color={r.status === 'submitted' ? 'green' : r.status === 'overdue' ? 'red' : 'amber'}>{r.status}</Badge>
+                          <Badge color={r.status === 'submitted' ? 'green' : r.status === 'rejected' ? 'red' : 'amber'}>{r.status}</Badge>
+                          {r.hmrcStatus && (
+                            <Badge color={r.hmrcStatus === 'accepted' ? 'green' : r.hmrcStatus === 'rejected' ? 'red' : 'slate'}>
+                              HMRC: {r.hmrcStatus}
+                            </Badge>
+                          )}
                           <Badge color="slate">{r.type}</Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">
@@ -158,13 +294,17 @@ export default function MtdPage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        {r.status === 'draft' && (
+                        <Button variant="secondary" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}
+                          onClick={() => setDetailId(r.id)}>
+                          View
+                        </Button>
+                        {r.status === 'draft' && hmrcStatus?.connected && (
                           <Button variant="primary" size="sm" leftIcon={<Send className="w-3.5 h-3.5" />}
-                            onClick={() => submitReturn.mutate({ returnId: r.id })}>
-                            Submit
+                            onClick={() => submitReturn.mutate(r.id)}
+                            loading={submitReturn.isPending}>
+                            Submit to HMRC
                           </Button>
                         )}
-                        <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}>View</Button>
                       </div>
                     </div>
                   </div>
@@ -221,6 +361,47 @@ export default function MtdPage() {
           </div>
         )}
       </div>
+
+      {/* Return detail modal */}
+      <Modal
+        open={!!detailId}
+        onClose={() => setDetailId(null)}
+        title={detail ? `${detail.period} — ${detail.type}` : 'Return details'}
+        description={detail ? `Status: ${detail.status}${detail.hmrcStatus ? ` (HMRC: ${detail.hmrcStatus})` : ''}` : 'Loading…'}
+      >
+        {detailLoading ? (
+          <div className="flex justify-center py-10"><Spinner /></div>
+        ) : detail ? (
+          <div>
+            <div className="mb-4 flex items-center gap-2 flex-wrap">
+              <Badge color={detail.status === 'submitted' ? 'green' : detail.status === 'rejected' ? 'red' : 'amber'}>{detail.status}</Badge>
+              {detail.hmrcStatus && (
+                <Badge color={detail.hmrcStatus === 'accepted' ? 'green' : detail.hmrcStatus === 'rejected' ? 'red' : 'slate'}>
+                  HMRC: {detail.hmrcStatus}
+                </Badge>
+              )}
+              <p className="text-xs text-slate-500 mt-2">Period: {fmtDate(detail.periodStart)} → {fmtDate(detail.periodEnd)}</p>
+            </div>
+            <div>
+              <DetailRow label="Total Sales" value={fmtMoney(detail.totalSales)} />
+              <DetailRow label="Total Exempt" value={fmtMoney(detail.totalExempt)} />
+              <DetailRow label="VAT Due" value={fmtMoney(detail.totalVatDue)} />
+              <DetailRow label="VAT Reclaimed" value={fmtMoney(detail.totalVatReclaimed)} />
+              <DetailRow label="Net VAT Due" value={fmtMoney(detail.netVatDue)} mono />
+              <DetailRow label="Due Date" value={fmtDate(detail.dueDate)} />
+              <DetailRow label="Period Key" value={detail.periodKey ?? '—'} mono />
+              <DetailRow label="VRN" value={detail.vrn ?? '—'} mono />
+              <DetailRow label="HMRC Submission ID" value={detail.hmrcSubmissionId ?? '—'} mono />
+              <DetailRow label="HMRC Status" value={detail.hmrcStatus ?? '—'} />
+              <DetailRow label="Correlation ID" value={detail.correlationId ?? '—'} mono />
+              <DetailRow label="Submitted" value={fmtDate(detail.submittedAt)} />
+              <DetailRow label="HMRC Processed" value={fmtDate(detail.hmrcProcessedAt)} />
+            </div>
+          </div>
+        ) : (
+          <EmptyState icon={<FileText className="w-6 h-6" />} title="Not found" description="This return could not be loaded" />
+        )}
+      </Modal>
     </DashboardShell>
   );
 }

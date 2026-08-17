@@ -258,6 +258,18 @@ export const INTEGRATION_CATALOG: Record<string, IntegrationCatalogEntry> = {
     features: ['Title & ownership lookups', 'Sold price verification', 'Property history enrichment'],
     popular: true,
   },
+  'use-land-property-data': {
+    tagline: 'Use land and property data API',
+    description:
+      'Download HM Land Registry datasets — UK and overseas companies that own property, National Polygon, restrictive covenants and registered leases — with secure, time-limited download links.',
+    features: [
+      'Dataset catalogue & metadata',
+      'Company property ownership data (CCOD/OCOD)',
+      'National Polygon Service & lease/covenant datasets',
+      'Secure 10-second download URLs',
+    ],
+    popular: true,
+  },
   'zoopla-valuation': {
     tagline: 'Zoopla automated valuations',
     description:

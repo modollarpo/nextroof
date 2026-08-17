@@ -5,7 +5,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   TrendingUp, MapPin, Home, BedDouble,
   ArrowUpRight, ArrowDownRight, Minus,
-  BarChart3,
+  BarChart3, Info,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, EmptyState, Spinner } from '@/components/ui/index';
@@ -122,15 +122,31 @@ export default function ValuationPage() {
                   </p>
                 </div>
                 <div className="text-right">
-                  <div className="flex items-center gap-2">
-                    <Badge color={data.confidence >= 80 ? 'green' : data.confidence >= 50 ? 'amber' : 'red'}>
-                      {data.confidence}% confidence
-                    </Badge>
+                  <div className="flex flex-col items-end gap-2">
+                    <div className="flex items-center gap-2">
+                      {data.marketTrend && (
+                        <Badge color={data.marketTrend === 'rising' ? 'green' : data.marketTrend === 'falling' ? 'red' : 'amber'}>
+                          {data.marketTrend === 'rising' ? '↗ ' : data.marketTrend === 'falling' ? '↘ ' : '→ '}
+                          {data.marketTrend} market
+                        </Badge>
+                      )}
+                      <Badge color={data.confidence >= 80 ? 'green' : data.confidence >= 50 ? 'amber' : 'red'}>
+                        {data.confidence}% confidence
+                      </Badge>
+                    </div>
+                    {data.leaseAdjusted && (
+                      <Badge color="amber">
+                        Leasehold ({data.remainingLeaseYears} yrs remaining)
+                      </Badge>
+                    )}
                   </div>
                   <p className="text-white/50 text-xs mt-2">{data.dataPoints} comparables used</p>
-                  {data.pricePerSqft && (
-                    <p className="text-white/50 text-xs">{formatCurrency(data.pricePerSqft, userCurrency)}/sq ft</p>
-                  )}
+                    {data.pricePerSqft && (
+                      <p className="text-white/50 text-xs">{formatCurrency(data.pricePerSqft, userCurrency)}/sq ft</p>
+                    )}
+                    {data.leaseAdjustmentPct !== undefined && data.leaseAdjustmentPct !== 0 && (
+                      <p className="text-amber-500/80 text-xs mt-1">Lease value impact: {(data.leaseAdjustmentPct * 100).toFixed(1)}%</p>
+                    )}
                 </div>
               </div>
 
@@ -219,6 +235,61 @@ export default function ValuationPage() {
               <EmptyState icon={<Home className="w-6 h-6" />} title="No comparables found"
                 description="Try a different postcode or property type" />
             )}
+
+            {/* AI Reasoning */}
+            {data.reasoning && (
+              <div className="card p-5 border border-blue-100 bg-blue-50/40">
+                <div className="flex items-start gap-3">
+                  <Info className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
+                  <p className="text-sm text-slate-700 leading-relaxed">{data.reasoning}</p>
+                </div>
+              </div>
+            )}
+
+            {/* AVM Methodology */}
+            <div className="card p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <BarChart3 className="w-4 h-4 text-slate-400" />
+                <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">How This Valuation Was Calculated</h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    step: '01',
+                    title: 'Price Paid Comparables',
+                    body: 'Sourced from HM Land Registry Price Paid data. Filtered to matching type and bedrooms within the same postcode district.',
+                  },
+                  {
+                    step: '02',
+                    title: 'HPI Forward-Compounding',
+                    body: "Older comparable sales are uplifted to today's market value using monthly ONS House Price Index data for the local district.",
+                  },
+                  {
+                    step: '03',
+                    title: 'IQR Outlier Removal',
+                    body: 'Distressed or unrepresentative sales are removed using an interquartile range filter before averaging.',
+                  },
+                  {
+                    step: '04',
+                    title: 'Leasehold Adjustment',
+                    body: 'Leasehold properties receive a RICS-informed decay discount based on remaining lease years (≥125 yrs = 0%, <40 yrs = up to −95%).',
+                  },
+                ].map(({ step, title, body }) => (
+                  <div key={step} className="flex gap-3">
+                    <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                      <span className="text-[10px] font-bold text-slate-400">{step}</span>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-800 mb-1">{title}</p>
+                      <p className="text-xs text-slate-500 leading-relaxed">{body}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[10px] text-slate-400 mt-4 border-t border-slate-100 pt-3">
+                Kiki AVM is an indicative estimate only. It is not a formal RICS valuation and should not be used as the sole basis for financial decisions.
+              </p>
+            </div>
           </div>
         )}
 

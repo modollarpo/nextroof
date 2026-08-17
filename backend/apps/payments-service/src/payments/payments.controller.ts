@@ -7,8 +7,10 @@ export class PaymentsController {
   constructor(private readonly pay: PaymentsService) {}
 
   @MessagePattern({ cmd: 'payments.myWallet' })
-  myWallet(@Payload() uid: string) { 
-    return this.pay.getWalletByOwner(uid); 
+  myWallet(@Payload() data: { uid: string; regionCode?: string } | string) {
+    const uid = typeof data === 'string' ? data : data.uid;
+    const regionCode = typeof data === 'string' ? undefined : data.regionCode;
+    return this.pay.getWalletByOwner(uid, regionCode);
   }
 
   @MessagePattern({ cmd: 'payments.getWallet' })
@@ -51,6 +53,11 @@ export class PaymentsController {
     return this.pay.issueVirtualCard(data.dto, data.uid); 
   }
 
+  @MessagePattern({ cmd: 'payments.listCards' })
+  listCards(@Payload() data: { uid: string }) { 
+    return this.pay.listVirtualCards(data.uid); 
+  }
+
   @MessagePattern({ cmd: 'payments.freezeCard' })
   freezeCard(@Payload() data: { id: string, uid: string }) { 
     return this.pay.freezeCard(data.id, data.uid); 
@@ -62,12 +69,24 @@ export class PaymentsController {
   }
 
   @MessagePattern({ cmd: 'payments.paystackWebhook' })
-  paystackWebhook(@Payload() data: { body: any, sig: string }) { 
-    return this.pay.handlePaystackWebhook(data.body, data.sig); 
+  paystackWebhook(@Payload() data: { raw?: string; sig?: string; body?: any }) {
+    const raw = data.raw ?? (typeof data.body === 'string' ? data.body : JSON.stringify(data.body ?? ''));
+    return this.pay.handlePaystackWebhook(raw, data.sig ?? '').then(() => ({ received: true }));
   }
 
   @MessagePattern({ cmd: 'payments.stripeWebhook' })
-  stripeWebhook(@Payload() data: { body: any, sig: string }) { 
-    return this.pay.handleStripeWebhook(data.body, data.sig); 
+  stripeWebhook(@Payload() data: { raw?: string; sig?: string; body?: any }) {
+    const raw = data.raw ?? (typeof data.body === 'string' ? data.body : JSON.stringify(data.body ?? ''));
+    return this.pay.handleStripeWebhook(raw, data.sig ?? '').then(() => ({ received: true }));
+  }
+
+  @MessagePattern({ cmd: 'payments.flutterwaveWebhook' })
+  flutterwaveWebhook(@Payload() data: { raw?: string; sig?: string }) {
+    return this.pay.handleFlutterwaveWebhook(data.raw ?? '', data.sig ?? '').then(() => ({ received: true }));
+  }
+
+  @MessagePattern({ cmd: 'payments.paypalWebhook' })
+  paypalWebhook(@Payload() data: { raw?: string; headers?: Record<string, string> }) {
+    return this.pay.handlePaypalWebhook(data.raw ?? '', data.headers ?? {}).then(() => ({ received: true }));
   }
 }

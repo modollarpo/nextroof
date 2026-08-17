@@ -16,6 +16,8 @@ import { AuthService } from './auth.service';
 
 import { AuthController } from './auth.controller';
 
+import { UsersController } from './users.controller';
+
 import { GoogleStrategy } from './google.strategy';
 
 import { KafkaModule } from '../kafka/kafka.module';
@@ -43,7 +45,7 @@ import { Global } from '@nestjs/common';
     RegionModule,
     NotificationsModule,
   ],
-  controllers: [AuthController, GdprController],
+  controllers: [AuthController, GdprController, UsersController],
   providers: [AuthService, GdprService, GoogleStrategy],
   exports: [AuthService, JwtModule],
 })

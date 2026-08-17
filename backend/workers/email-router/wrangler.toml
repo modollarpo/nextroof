@@ -1,0 +1,35 @@
+name = "nextroof-email-router"
+main = "index.js"
+compatibility_date = "2024-01-01"
+
+# ── Email Service binding (outbound sending) ──────────────────
+[[send_email]]
+name = "EMAIL"
+
+# ── Worker Routes ──────────────────────────────────────────────
+[[routes]]
+pattern = "email.nextroof.co.uk/send"
+zone_name = "nextroof.co.uk"
+
+# ── Environment Variables (set secrets via `wrangler secret put`) ─
+# wrangler secret put NEXTROOF_AUTH_TOKEN
+
+[vars]
+FROM_EMAIL = "hello@nextroof.co.uk"
+FROM_NAME = "NextRoof"
+
+# ── Production ───────────────────────────────────────────────
+[env.production]
+name = "nextroof-email-router-prod"
+
+[env.production.vars]
+FROM_EMAIL = "hello@nextroof.co.uk"
+FROM_NAME = "NextRoof"
+
+# ── Staging ──────────────────────────────────────────────────
+[env.staging]
+name = "nextroof-email-router-staging"
+
+[env.staging.vars]
+FROM_EMAIL = "staging@nextroof.co.uk"
+FROM_NAME = "NextRoof Staging"

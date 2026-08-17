@@ -1,21 +1,23 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigModule } from '@nestjs/config';
 import { DiasporaService } from './diaspora.service';
 import { DiasporaController } from './diaspora.controller';
 import { KafkaModule } from '../kafka/kafka.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { TransferIntent, FxRateCache, User } from '../common/entities/entities';
-
 import { FlutterwaveProvider } from '../payments/providers/flutterwave.provider';
+import { CurrencyService } from '../common/services/currency.service';
 
 @Module({
   imports: [
+    ConfigModule,
     TypeOrmModule.forFeature([TransferIntent, FxRateCache, User]),
     KafkaModule,
     PaymentsModule,
   ],
   controllers: [DiasporaController],
-  providers: [DiasporaService, FlutterwaveProvider],
+  providers: [DiasporaService, FlutterwaveProvider, CurrencyService],
   exports: [DiasporaService],
 })
 export class DiasporaModule {}

@@ -73,3 +73,7 @@ externalSecrets:
       remoteKey: anthropic-api-key
     - secretKey: MAPBOX_TOKEN
       remoteKey: mapbox-token
+    - secretKey: LAND_REGISTRY_API_KEY
+      remoteKey: land-registry-api-key
+    - secretKey: LAND_REGISTRY_ULPD_BASE_URL
+      remoteKey: land-registry-ulpd-base-url

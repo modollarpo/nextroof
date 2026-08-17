@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -14,6 +14,12 @@ export class IoTController {
   @Roles('agent','property_manager','admin','super_admin','landlord')
   register(@Body() dto: RegisterDeviceDto, @Req() req: any) {
     return this.svc.registerDevice(dto.propertyId, req.user.agencyId, dto, req.user.id);
+  }
+
+  @Get('devices')
+  @Roles('agent','property_manager','admin','super_admin','landlord')
+  listDevices(@Req() req: any, @Query('propertyId') propertyId?: string) {
+    return this.svc.listDevices(req.user.agencyId, propertyId);
   }
 
   @Get('property/:propertyId/health')

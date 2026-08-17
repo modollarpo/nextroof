@@ -513,10 +513,10 @@ export class TenanciesService {
       const tenantRecords = await this.tenants.find({ where: { userId } });
       const ids = tenantRecords.map((t: any) => t.tenancyId);
       if (!ids.length) return [];
-      return this.tenancies.find({ where: ids.map(id => ({ id })) });
+      return this.tenancies.find({ where: ids.map(id => ({ id })), relations: ['property'] });
     }
     if (role === 'landlord') {
-      return this.tenancies.find({ where: { landlordId: userId } });
+      return this.tenancies.find({ where: { landlordId: userId }, relations: ['property'] });
     }
     return [];
   }

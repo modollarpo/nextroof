@@ -111,7 +111,7 @@ describe('DepositProtectionService', () => {
       expect(mockQuery).toHaveBeenCalledTimes(4);
       expect(mockQuery.mock.calls[0][0]).toContain('SELECT tn.*');
       expect(mockQuery.mock.calls[2][0]).toContain('INSERT INTO compliance.deposit_protections');
-      expect(mockQuery.mock.calls[3][0]).toContain('UPDATE crm.tenancies');
+      expect(mockQuery.mock.calls[3][0]).toContain('UPDATE tenancy.tenancies');
     });
   });
 

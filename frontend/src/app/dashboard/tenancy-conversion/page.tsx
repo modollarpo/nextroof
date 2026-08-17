@@ -16,6 +16,8 @@ export default function TenancyConversionPage() {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const [convertModal, setConvertModal] = useState<string | null>(null);
+  const [effectiveDate, setEffectiveDate] = useState('');
+  const [noticePeriod, setNoticePeriod] = useState('2');
   const qc = useQueryClient();
 
   const { data: stats, isLoading: statsLoading } = useQuery({
@@ -170,7 +172,7 @@ export default function TenancyConversionPage() {
                       </div>
                       {task.status !== 'converted' && (
                         <Button variant="primary" size="sm" leftIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                          onClick={() => setConvertModal(task.id)}>
+                          onClick={() => { setEffectiveDate(''); setNoticePeriod('2'); setConvertModal(task.id); }}>
                           Convert
                         </Button>
                       )}
@@ -207,8 +209,11 @@ export default function TenancyConversionPage() {
         <Modal open={!!convertModal} onClose={() => setConvertModal(null)} title="Convert Tenancy" size="md">
           <div className="space-y-4">
             <p className="text-sm text-slate-600">Convert this fixed-term AST to a periodic tenancy under RRA requirements.</p>
-            <Input label="Effective Date" type="date" />
-            <Select label="Notice Period" options={[
+            <Input label="Effective Date" type="date"
+              value={effectiveDate}
+              onChange={(e) => setEffectiveDate(e.target.value)} />
+            <Select label="Notice Period" value={noticePeriod} onChange={(e) => setNoticePeriod(e.target.value)}
+              options={[
               { value: '1', label: '1 month' },
               { value: '2', label: '2 months' },
               { value: '3', label: '3 months' },
@@ -216,7 +221,7 @@ export default function TenancyConversionPage() {
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setConvertModal(null)}>Cancel</Button>
               <Button variant="primary" loading={convert.isPending}
-                onClick={() => convert.mutate({ id: convertModal!, data: { effectiveDate: new Date().toISOString() } })}>
+                onClick={() => convert.mutate({ id: convertModal!, data: { effectiveDate: effectiveDate ? new Date(effectiveDate).toISOString() : new Date().toISOString(), noticePeriodDays: Number(noticePeriod) } })}>
                 Confirm Conversion
               </Button>
             </div>

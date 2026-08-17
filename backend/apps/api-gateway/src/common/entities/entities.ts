@@ -1756,7 +1756,7 @@ export class Handshake {
 
 @Entity({ name: 'land_registry_ccod' })
 @Index(['postcode'])
-@Index(['title_number'])
+@Index(['titleNumber'])
 @Index(['companyRegistrationNo1'])
 export class CorporateOwnership {
   @PrimaryGeneratedColumn() id: number;

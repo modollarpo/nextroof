@@ -41,17 +41,19 @@ function CopyButton({ text }: { text: string }) {
 }
 
 function PartyRow({ party }: { party: any }) {
-  const statusIcon = party.signedAt ? CheckCircle : party.declinedAt ? XCircle : Clock;
-  const statusCol  = party.signedAt ? 'text-green-600' : party.declinedAt ? 'text-red-500' : 'text-amber-500';
+  const statusIcon = party.signedAt ? CheckCircle : Clock;
+  const statusCol  = party.signedAt ? 'text-green-600' : 'text-amber-500';
   const StatusIcon = statusIcon;
+  const displayName = party.name || `${party.firstName ?? ''} ${party.lastName ?? ''}`.trim() || 'Unknown';
+  const initials = displayName.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || '?';
   return (
     <div className="flex items-center gap-3 py-3 border-b border-slate-100 last:border-0">
       <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
         style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)))' }}>
-        {`${party.firstName?.[0] ?? ''}${party.lastName?.[0] ?? ''}`.toUpperCase() || '?'}
+        {initials}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-slate-900 truncate">{party.firstName} {party.lastName}</p>
+        <p className="text-sm font-semibold text-slate-900 truncate">{displayName}</p>
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs text-slate-500 capitalize">{party.role}</span>
           {party.email && <span className="text-xs text-slate-400 truncate">{party.email}</span>}
@@ -60,8 +62,7 @@ function PartyRow({ party }: { party: any }) {
       <div className="flex items-center gap-1.5 flex-shrink-0">
         <StatusIcon className={`w-4 h-4 ${statusCol}`} />
         <span className={`text-xs font-medium ${statusCol}`}>
-          {party.signedAt   ? `Signed ${new Date(party.signedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` :
-           party.declinedAt ? 'Declined' : 'Pending'}
+          {party.signedAt ? `Signed ${new Date(party.signedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'Pending'}
         </span>
       </div>
     </div>
@@ -69,10 +70,9 @@ function PartyRow({ party }: { party: any }) {
 }
 
 function BlockchainCard({ contract }: { contract: any }) {
-  const bc = contract.blockchain ?? {};
-  if (!bc.txHash && !contract.mintOnChain) return null;
+  if (!contract.blockchainTx) return null;
 
-  const explorer = CHAIN_EXPLORERS[bc.networkName ?? contract.networkName ?? 'polygon'] ?? CHAIN_EXPLORERS.polygon;
+  const explorer = CHAIN_EXPLORERS.polygon;
 
   return (
     <div className="rounded-2xl border border-slate-200 overflow-hidden">
@@ -80,31 +80,29 @@ function BlockchainCard({ contract }: { contract: any }) {
         style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)/0.05), rgb(var(--nr-teal)/0.05))' }}>
         <Link2 className="w-4 h-4 text-teal-600" />
         <span className="text-sm font-semibold text-slate-900">Blockchain Record</span>
-        {bc.txHash
-          ? <span className="ml-auto badge badge-green badge-dot text-xs">Minted</span>
-          : <span className="ml-auto badge badge-amber text-xs">Pending</span>}
+        <span className="ml-auto badge badge-green badge-dot text-xs">Anchored</span>
       </div>
       <div className="p-4 space-y-3 text-sm">
-        {[
-          { label: 'Network',     value: bc.networkName ?? contract.networkName ?? 'polygon', mono: false },
-          { label: 'Token ID',    value: bc.tokenId ?? '—',    mono: true },
-          { label: 'IPFS Hash',   value: bc.ipfsHash ?? '—',   mono: true },
-          { label: 'Minted at',   value: bc.mintedAt ? new Date(bc.mintedAt).toLocaleString('en-GB') : '—', mono: false },
-        ].map(({ label, value, mono }) => (
-          <div key={label} className="flex items-center justify-between gap-3">
-            <span className="text-slate-500 flex-shrink-0">{label}</span>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-slate-500 flex-shrink-0">Transaction</span>
+          <div className="flex items-center gap-1 min-w-0">
+            <span className="font-mono text-xs text-slate-700 truncate">{contract.blockchainTx}</span>
+            <CopyButton text={contract.blockchainTx} />
+          </div>
+        </div>
+        {contract.ipfsHash && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-slate-500 flex-shrink-0">IPFS Hash</span>
             <div className="flex items-center gap-1 min-w-0">
-              <span className={`truncate ${mono ? 'font-mono text-xs text-slate-700' : 'text-slate-800 capitalize'}`}>{value}</span>
-              {mono && value !== '—' && <CopyButton text={value} />}
+              <span className="font-mono text-xs text-slate-700 truncate">{contract.ipfsHash}</span>
+              <CopyButton text={contract.ipfsHash} />
             </div>
           </div>
-        ))}
-        {bc.txHash && (
-          <a href={`${explorer}${bc.txHash}`} target="_blank" rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-teal-600 hover:text-teal-700 text-xs font-semibold mt-1">
-            <ExternalLink className="w-3.5 h-3.5" /> View on explorer
-          </a>
         )}
+        <a href={`${explorer}${contract.blockchainTx}`} target="_blank" rel="noopener noreferrer"
+          className="flex items-center gap-1.5 text-teal-600 hover:text-teal-700 text-xs font-semibold mt-1">
+          <ExternalLink className="w-3.5 h-3.5" /> View on explorer
+        </a>
       </div>
     </div>
   );
@@ -166,7 +164,7 @@ export default function ContractDetailPage() {
   ];
 
   return (
-    <DashboardShell title={`Contract · ${c.contractType?.toUpperCase() ?? 'CONTRACT'}`} subtitle="Contracts">
+    <DashboardShell title={`Contract · ${c.type?.toUpperCase() ?? 'CONTRACT'}`} subtitle="Contracts">
       <div className="page-container space-y-5">
 
         {/* ── Header ──────────────────────────────────────── */}
@@ -178,21 +176,21 @@ export default function ContractDetailPage() {
                 <FileText className="w-6 h-6 text-teal-700" />
               </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900 capitalize">{c.contractType?.replace(/_/g, ' ')} Agreement</h2>
+                <h2 className="text-base font-bold text-slate-900 capitalize">{c.type?.replace(/_/g, ' ')} Agreement</h2>
                 <p className="text-sm text-slate-500 mt-0.5">{c.propertyAddress ?? 'No address'}</p>
                 <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                   <span className={`badge ${status.color} gap-1`}>
                     <StatusIcon className="w-3 h-3" /> {status.label}
                   </span>
-                  <span className="badge badge-blue">{c.regionCode}</span>
-                  {c.mintOnChain && <span className="badge badge-teal gap-1"><Link2 className="w-2.5 h-2.5" /> On-chain</span>}
+                  <span className="badge badge-blue">{c.region}</span>
+                  {c.metadata?.mintOnChain && <span className="badge badge-teal gap-1"><Link2 className="w-2.5 h-2.5" /> On-chain</span>}
                 </div>
               </div>
             </div>
 
             <div className="flex gap-2 flex-wrap">
-              {c.pdfUrl && (
-                <a href={c.pdfUrl} download target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm gap-1.5">
+              {c.documentUrl && (
+                <a href={c.documentUrl} download target="_blank" rel="noopener noreferrer" className="btn btn-secondary btn-sm gap-1.5">
                   <Download className="w-4 h-4" /> PDF
                 </a>
               )}
@@ -269,13 +267,14 @@ export default function ContractDetailPage() {
               <h3 className="section-title mb-4">Summary</h3>
               <div className="grid sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">
                 {[
-                  ['Contract type',      c.contractType?.replace(/_/g, ' ')],
-                  ['Jurisdiction',       c.regionCode],
-                  ['Rent / Payment',     c.rentAmount ? `${c.rentCurrency ?? '£'} ${Number(c.rentAmount).toLocaleString()} / ${c.paymentFrequency}` : '—'],
-                  ['Deposit',            c.depositAmount ? `${c.rentCurrency ?? '£'} ${Number(c.depositAmount).toLocaleString()}` : '—'],
-                  ['Deposit scheme',     c.depositScheme || '—'],
-                  ['Notice period',      c.noticePeriodDays ? `${c.noticePeriodDays} days` : '—'],
-                  ['Break clause',       c.breakClauseMonths ? `${c.breakClauseMonths} months` : 'None'],
+                  ['Contract type',      c.type?.replace(/_/g, ' ')],
+                  ['Reference',          c.referenceNumber],
+                  ['Jurisdiction',       c.region],
+                  ['Rent / Payment',     c.metadata?.variables?.rentAmount ? `${c.currency ?? '£'} ${Number(c.metadata.variables.rentAmount).toLocaleString()} / ${c.metadata.variables.paymentFrequency ?? 'monthly'}` : '—'],
+                  ['Deposit',            c.metadata?.variables?.depositAmount ? `${c.currency ?? '£'} ${Number(c.metadata.variables.depositAmount).toLocaleString()}` : '—'],
+                  ['Deposit scheme',     c.metadata?.variables?.depositScheme || '—'],
+                  ['Notice period',      c.metadata?.variables?.noticePeriodDays ? `${c.metadata.variables.noticePeriodDays} days` : '—'],
+                  ['Break clause',       c.metadata?.variables?.breakClauseMonths ? `${c.metadata.variables.breakClauseMonths} months` : 'None'],
                   ['Contract ID',        c.id],
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between border-b border-slate-50 pb-2 last:border-0">
@@ -312,21 +311,15 @@ export default function ContractDetailPage() {
         {activeTab === 'terms' && (
           <div className="card p-5 animate-fade-in space-y-5">
             <h3 className="section-title">Contract Terms</h3>
-            {c.specialClauses && (
+            {c.metadata?.variables?.specialClauses && (
               <div>
                 <p className="text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Special Clauses</p>
                 <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">
-                  {c.specialClauses}
+                  {c.metadata.variables.specialClauses}
                 </div>
               </div>
             )}
-            {c.standardTermsUrl && (
-              <a href={c.standardTermsUrl} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-2 text-sm text-teal-600 hover:text-teal-700 font-medium">
-                <ExternalLink className="w-4 h-4" /> View standard template terms
-              </a>
-            )}
-            {!c.specialClauses && !c.standardTermsUrl && (
+            {!c.metadata?.variables?.specialClauses && (
               <EmptyState icon={<AlignLeft className="w-7 h-7" />} title="Standard terms" description="No special clauses were added — standard template applies" />
             )}
           </div>
@@ -335,26 +328,39 @@ export default function ContractDetailPage() {
         {/* ── History tab ──────────────────────────────────── */}
         {activeTab === 'history' && (
           <div className="animate-fade-in">
-            {(c.auditLog ?? []).length === 0 ? (
-              <EmptyState icon={<Clock className="w-7 h-7" />} title="No history" description="Contract events will appear here" />
-            ) : (
-              <div className="card p-5 space-y-0 divide-y divide-slate-100">
-                {(c.auditLog as any[]).map((entry: any, i: number) => (
-                  <div key={i} className="flex gap-3 py-3.5">
-                    <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center flex-shrink-0">
-                      <Clock className="w-3.5 h-3.5 text-slate-500" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-slate-800">{entry.description ?? entry.event ?? 'Event'}</p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        {entry.actorName && <span className="text-xs text-slate-400">{entry.actorName}</span>}
-                        {entry.createdAt && <span className="text-xs text-slate-400">{new Date(entry.createdAt).toLocaleString('en-GB')}</span>}
-                      </div>
-                    </div>
-                  </div>
-                ))}
+            <div className="card p-5 space-y-0 divide-y divide-slate-100">
+              <div className="flex gap-3 py-3.5">
+                <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-3.5 h-3.5 text-blue-600" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-slate-800">Contract created</p>
+                  {c.createdAt && <span className="text-xs text-slate-400">{new Date(c.createdAt).toLocaleString('en-GB')}</span>}
+                </div>
               </div>
-            )}
+              {c.executedAt && (
+                <div className="flex gap-3 py-3.5">
+                  <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center flex-shrink-0">
+                    <CheckCircle className="w-3.5 h-3.5 text-green-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-slate-800">Contract executed</p>
+                    <span className="text-xs text-slate-400">{new Date(c.executedAt).toLocaleString('en-GB')}</span>
+                  </div>
+                </div>
+              )}
+              {c.blockchainTx && (
+                <div className="flex gap-3 py-3.5">
+                  <div className="w-8 h-8 rounded-full bg-teal-100 flex items-center justify-center flex-shrink-0">
+                    <Link2 className="w-3.5 h-3.5 text-teal-600" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm text-slate-800">Anchored on blockchain</p>
+                    <span className="text-xs text-slate-400 font-mono">{c.blockchainTx.slice(0, 16)}…</span>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>

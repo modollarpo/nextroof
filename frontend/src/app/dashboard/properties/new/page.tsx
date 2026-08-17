@@ -6,7 +6,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Alert, Spinner } from '@/components/ui/index';
-import { createProperty, uploadPropertyImages, geocodeAddress } from '@/lib/api/index';
+import { createProperty, publishProperty, uploadPropertyImages, geocodeAddress } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 import {
   Home, Key, Building, ChevronRight, ChevronLeft, Upload, X,
@@ -147,9 +147,10 @@ export default function NewPropertyPage() {
   const mutation = useMutation({
     mutationFn: async () => {
       const formData: any = {
-        listingType, region, propertyType, addressLine1, addressLine2, city, postcode,
+        listingType, propertyType, addressLine1, addressLine2, city, postcode,
+        countryCode: region,
         bedrooms: Number(bedrooms), bathrooms: Number(bathrooms),
-        floorAreaSqm: floorArea ? Number(floorArea) : undefined,
+        sqm: floorArea ? Number(floorArea) : undefined,
         yearBuilt: yearBuilt ? Number(yearBuilt) : undefined,
         epcRating: epcRating || undefined,
         features, price: Number(price), currency, description,
@@ -178,6 +179,10 @@ export default function NewPropertyPage() {
         if (files.length > 0) {
           await uploadPropertyImages(property.id, files);
         }
+      }
+      // Publish if requested
+      if (publishNow && property.id) {
+        await publishProperty(property.id);
       }
       return property;
     },

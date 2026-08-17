@@ -85,6 +85,7 @@ import { TenantExperienceModule } from './tenant-experience/tenant-experience.mo
 import { WorkflowBuilderModule } from './workflow-builder/workflow-builder.module';
 import { ActivityModule } from './activity/activity.module';
 import { ContactModule } from './contact/contact.module';
+import { JobsModule } from './jobs/jobs.module';
 
 @Module({
   imports: [
@@ -204,6 +205,7 @@ import { ContactModule } from './contact/contact.module';
     WorkflowBuilderModule,
     ActivityModule,
     ContactModule,
+    JobsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

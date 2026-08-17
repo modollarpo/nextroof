@@ -130,19 +130,31 @@ export default function NewContractPage() {
 
   const { mutate, isPending } = useMutation({
     mutationFn: () => (api as any).post('/contracts', {
-      contractType: form.contractType, regionCode: form.regionCode,
+      type: form.contractType,
+      regionCode: form.regionCode,
       tenancyId: form.tenancyId || undefined,
-      propertyAddress: form.propertyAddress,
-      parties: form.parties.map(p => ({ ...p, name: `${p.firstName} ${p.lastName}` })),
-      startDate: form.startDate, endDate: form.endDate,
-      rentAmount: Number(form.rentAmount), rentCurrency: currency,
-      paymentFrequency: form.paymentFrequency,
-      depositAmount: form.depositAmount ? Number(form.depositAmount) : undefined,
-      depositScheme: form.depositScheme || undefined,
-      noticePeriodDays: Number(form.noticePeriodDays),
-      breakClauseMonths: form.breakClauseMonths ? Number(form.breakClauseMonths) : undefined,
-      specialClauses: form.specialClauses || undefined,
-      mintOnChain: form.mintOnChain, networkName: form.networkName,
+      parties: form.parties.map(p => ({
+        role: p.role,
+        name: `${p.firstName} ${p.lastName}`.trim(),
+        email: p.email,
+        phone: p.phone,
+        signatureRequired: true,
+      })),
+      variables: {
+        propertyAddress: form.propertyAddress,
+        startDate: form.startDate,
+        endDate: form.endDate,
+        rentAmount: Number(form.rentAmount) || 0,
+        rentCurrency: currency,
+        paymentFrequency: form.paymentFrequency,
+        depositAmount: form.depositAmount ? Number(form.depositAmount) : undefined,
+        depositScheme: form.depositScheme || undefined,
+        noticePeriodDays: Number(form.noticePeriodDays) || 60,
+        breakClauseMonths: form.breakClauseMonths ? Number(form.breakClauseMonths) : undefined,
+        specialClauses: form.specialClauses || undefined,
+        mintOnChain: form.mintOnChain,
+        networkName: form.networkName,
+      },
     }),
     onSuccess: (r: any) => {
       setNewId(r.data?.id ?? '');

@@ -102,18 +102,23 @@ export class PropertiesService {
 
     const overrides: any = {
       agencyId: effectiveAgencyId,
-      status: 'draft',
+      status: dto.status || 'draft',
       externalRef: this.generateRef(dto.propertyType, dto.postcode),
+      countryCode: dto.countryCode || 'GB',
       regionCode: user?.regionCode ?? (dto.countryCode || 'GB'),
-      geoPoint: { type: 'Point', coordinates: [dto.lon, dto.lat] },
+      geoPoint: (dto.lat != null && dto.lon != null)
+        ? { type: 'Point', coordinates: [dto.lon, dto.lat] }
+        : undefined,
     };
 
     if (isLandlord) {
       overrides.agentId = user.sub;
       overrides.landlordId = user.sub;
     } else if (user?.sub) {
-      // agents / property managers / admins are the listing agent for created properties
       overrides.agentId = user.sub;
+    }
+    if (!overrides.agentId) {
+      overrides.agentId = effectiveAgencyId;
     }
 
     const property = this.properties.create({ ...dto, ...overrides });

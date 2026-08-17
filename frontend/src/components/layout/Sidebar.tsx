@@ -117,8 +117,8 @@ const NAV_AGENT_GROUPS = [
   ]},
   { label: 'Platform', items: [
     { label: 'Public API',          href: '/dashboard/public-api',  icon: Key },
-    { label: 'Blockchain',          href: '/dashboard/blockchain',  icon: Link2, comingSoon: true },
-    { label: 'IoT Sensors',         href: '/dashboard/iot',         icon: Cpu, comingSoon: true },
+    { label: 'Blockchain',          href: '/dashboard/blockchain',  icon: Link2 },
+    { label: 'IoT Sensors',         href: '/dashboard/iot',         icon: Cpu },
     { label: 'Profile',             href: '/dashboard/profile',     icon: UserCircle },
     { label: 'Settings',            href: '/dashboard/settings',    icon: Settings },
     { label: 'Security',            href: '/dashboard/settings/security', icon: Lock },

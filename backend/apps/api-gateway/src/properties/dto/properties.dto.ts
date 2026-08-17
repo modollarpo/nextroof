@@ -14,7 +14,7 @@ export class CreateSavedSearchDto {
 
 export class CreatePropertyDto {
   @ApiProperty({ enum: ['lettings', 'rental', 'rent', 'sale', 'commercial'] })
-  @IsIn(['lettings', 'rental', 'rent', 'sale', 'commercial'])
+  @IsIn(['lettings', 'rental', 'rent', 'sale', 'commercial', 'new_build'])
   listingType: string;
 
   @ApiProperty()

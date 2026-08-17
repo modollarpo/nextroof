@@ -102,21 +102,32 @@ export class ContractsService {
     await this.uploadDocument(pdfBuffer, storagePath);
 
     // Create contract record
+    const referenceNumber = `NR-${new Date().getFullYear()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
     const contract = await this.contracts.save({
-      agencyId: dto.agencyId,
+      organizationId: dto.agencyId,  // agencyId maps to organizationId
       tenancyId: dto.tenancyId,
       propertyId: dto.propertyId,
-      offerId: dto.offerId,
       type: dto.type,
-      templateCode: template.code,
+      referenceNumber,
       region: dto.regionCode,
-      version: 1,
       status: 'draft',
-      parties: dto.parties,
-      contentHash,
+      parties: dto.parties.map(p => ({ ...p, signatureRequired: p.signatureRequired ?? true })),
       documentUrl: storagePath,
-      watermarkText: `NEXTROOF CONFIDENTIAL · Generated ${new Date().toLocaleDateString('en-GB')}`,
-      metadata: { variables: enrichedVariables, templateVersion: template.version },
+      metadata: {
+        variables: enrichedVariables,
+        templateVersion: template.version,
+        rentAmount: dto.variables?.rentAmount,
+        rentCurrency: dto.variables?.rentCurrency,
+        paymentFrequency: dto.variables?.paymentFrequency,
+        depositAmount: dto.variables?.depositAmount,
+        depositScheme: dto.variables?.depositScheme,
+        noticePeriodDays: dto.variables?.noticePeriodDays,
+        breakClauseMonths: dto.variables?.breakClauseMonths,
+        specialClauses: dto.variables?.specialClauses,
+        mintOnChain: dto.variables?.mintOnChain,
+        networkName: dto.variables?.networkName,
+        propertyAddress: dto.variables?.propertyAddress,
+      },
     });
 
     // Create signature records for each party
@@ -124,18 +135,19 @@ export class ContractsService {
       .filter(p => p.signatureRequired)
       .map(p => ({
         contractId: contract.id,
-        partyUserId: p.userId,
+        userId: p.userId ?? p.email,  // fallback to email if no userId
         partyRole: p.role,
-        status: 'pending',
-        expiresAt: new Date(Date.now() + 30 * 86400 * 1000), // 30 days
       }));
     await this.signatures.save(sigRecords);
 
     // Store initial version
     await this.versions.save({
-      contractId: contract.id, version: 1,
-      contentHash, contentUrl: storagePath,
-      changedBy: creatorId, changeSummary: 'Initial version',
+      contractId: contract.id,
+      version: 1,
+      changedBy: creatorId,
+      changeReason: 'Initial version',
+      documentUrl: storagePath,
+      diff: { contentHash },
     });
 
     await this.audit.log({
@@ -173,26 +185,21 @@ export class ContractsService {
     }
 
     const sigRecord = await this.signatures.findOne({
-      where: { contractId: data.contractId, partyUserId: data.userId, status: 'pending' },
+      where: { contractId: data.contractId, userId: data.userId },
     });
     if (!sigRecord) throw new ForbiddenException('No pending signature found for this user');
-    if (sigRecord.expiresAt && new Date() > sigRecord.expiresAt) {
-      throw new BadRequestException('Signature invitation has expired');
-    }
 
     // Generate cryptographic signature hash
     const signedHash = crypto
       .createHash('sha256')
-      .update(`${contract.contentHash}:${data.userId}:${new Date().toISOString()}`)
+      .update(`${contract.documentUrl}:${data.userId}:${new Date().toISOString()}`)
       .digest('hex');
 
     // Update signature record
     await this.signatures.update(sigRecord.id, {
-      status: 'signed',
       ipAddress: data.ipAddress,
-      userAgent: data.userAgent,
-      biometricRef: data.biometricRef,
-      signedHash,
+      deviceFingerprint: data.userAgent,
+      hmacHash: signedHash,
       signedAt: new Date(),
     });
 
@@ -210,9 +217,10 @@ export class ContractsService {
     });
 
     // Check if all required signatures collected
-    const pendingCount = await this.signatures.count({
-      where: { contractId: data.contractId, status: 'pending' },
+    const allPartySigs = await this.signatures.find({
+      where: { contractId: data.contractId },
     });
+    const pendingCount = allPartySigs.filter(s => !s.signedAt).length;
 
     if (pendingCount === 0) {
       return this.executeContract(data.contractId, data.userId);
@@ -230,7 +238,7 @@ export class ContractsService {
     // Build execution hash from all signatures
     const executionHash = crypto
       .createHash('sha256')
-      .update(allSigs.map(s => s.signedHash).sort().join(':'))
+      .update(allSigs.map(s => s.hmacHash).sort().join(':'))
       .digest('hex');
 
     // Regenerate PDF with signed watermark
@@ -248,10 +256,10 @@ export class ContractsService {
           data: ethers.hexlify(ethers.toUtf8Bytes(JSON.stringify({
             platform: 'nextroof',
             contractId,
-            contentHash: contract.contentHash,
+            contentHash: contract.metadata?.contentHash,
             executionHash,
             executedAt: new Date().toISOString(),
-            parties: allSigs.map(s => ({ userId: s.partyUserId, role: s.partyRole, signedAt: s.signedAt })),
+            parties: allSigs.map(s => ({ userId: s.userId, role: s.partyRole, signedAt: s.signedAt })),
           }))),
         });
         await tx.wait();
@@ -262,11 +270,15 @@ export class ContractsService {
       }
     }
 
+    const existingContract = await this.contracts.findOne({ where: { id: contractId } });
     await this.contracts.update(contractId, {
       status: 'executed',
       blockchainTx,
-      blockchainAt: blockchainTx ? new Date() : undefined,
       executedAt: new Date(),
+      metadata: {
+        ...(existingContract?.metadata ?? {}),
+        blockchainAt: blockchainTx ? new Date().toISOString() : null,
+      },
     });
 
     await this.kafka.emit('contracts.contract.executed', { contractId, blockchainTx });
@@ -287,22 +299,23 @@ export class ContractsService {
   }
 
   async list(agencyId: string, query: any): Promise<any> {
-    const where: any = { agencyId };
+    const where: any = { organizationId: agencyId };
     if (query.tenancyId) where.tenancyId = query.tenancyId;
     if (query.status) where.status = query.status;
     if (query.type) where.type = query.type;
-    const take = Math.min(parseInt(query.limit) || 30, 100);
-    const skip = parseInt(query.offset) || 0;
+    const limit = Math.min(parseInt(query.limit) || 30, 100);
+    const page = parseInt(query.page) || 1;
+    const offset = (page - 1) * limit;
     const [results, total] = await this.contracts.findAndCount({
-      where, order: { createdAt: 'DESC' }, take, skip,
+      where, order: { createdAt: 'DESC' }, take: limit, skip: offset,
     });
-    return { results, total, limit: take, offset: skip };
+    return { results, total, limit, offset, page };
   }
 
   async getContract(id: string, userId: string): Promise<any> {
     const contract = await this.contracts.findOne({ where: { id } });
     if (!contract) throw new NotFoundException();
-    const isParty = (contract.parties as ContractParty[]).some(p => p.userId === userId);
+    const isParty = (contract.parties as any[]).some(p => p.userId === userId || p.email === userId);
     if (!isParty) throw new ForbiddenException();
     return contract;
   }
@@ -315,10 +328,10 @@ export class ContractsService {
     if (!contract) throw new NotFoundException();
 
     // Verify user is a party to this contract
-    const isParty = (contract.parties as ContractParty[]).some(p => p.userId === userId);
+    const isParty = (contract.parties as any[]).some(p => p.userId === userId || p.email === userId);
     if (!isParty) throw new ForbiddenException('You are not a party to this contract');
 
-    return this.getSignedDownloadUrl(contract.contentUrl);
+    return this.getSignedDownloadUrl(contract.documentUrl);
   }
 
   async getAuditTrail(contractId: string): Promise<any[]> {
@@ -330,9 +343,9 @@ export class ContractsService {
     const contract = await this.contracts.findOne({ where: { id: contractId } });
 
     return [
-      ...versions.map(v => ({ type: 'version', createdAt: v.createdAt, summary: v.changeSummary, hash: v.contentHash })),
-      ...signatures.map(s => ({ type: 'signature', createdAt: s.signedAt || s.createdAt, userId: s.partyUserId, role: s.partyRole, status: s.status, ip: s.ipAddress })),
-      ...(contract.blockchainTx ? [{ type: 'blockchain', createdAt: contract.blockchainAt, tx: contract.blockchainTx }] : []),
+      ...versions.map(v => ({ type: 'version', createdAt: v.createdAt, summary: v.changeReason, hash: v.diff?.contentHash })),
+      ...signatures.map(s => ({ type: 'signature', createdAt: s.signedAt || s.createdAt, userId: s.userId, role: s.partyRole, ip: s.ipAddress })),
+      ...(contract.blockchainTx ? [{ type: 'blockchain', createdAt: contract.metadata?.blockchainAt, tx: contract.blockchainTx }] : []),
     ].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
   }
 
@@ -545,7 +558,7 @@ export class ContractsService {
   private async sendSigningInvitations(contract: any, parties: ContractParty[]): Promise<void> {
     for (const party of parties.filter(p => p.signatureRequired)) {
       const sigRecord = await this.signatures.findOne({
-        where: { contractId: contract.id, partyUserId: party.userId },
+        where: { contractId: contract.id, userId: party.userId },
       });
       await this.notifications.send({
         userId: party.userId,

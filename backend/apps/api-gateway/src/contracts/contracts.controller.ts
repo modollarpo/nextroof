@@ -16,7 +16,7 @@ export class ContractsController {
     private readonly handshakes: HandshakeService,
   ) {}
 
-  @Get('handshakes') @Roles('agent','property_manager','admin','super_admin','landlord','tenant')
+  @Get('handshakes') @Roles('agent','property_manager','admin','super_admin','landlord','tenant','investor')
   listHandshakes(
     @AgencyId() aid: string,
     @Query('status') status?: string,
@@ -36,7 +36,7 @@ export class ContractsController {
   }
 
   @Get()
-  @Roles('agent','property_manager','admin','super_admin','landlord','tenant')
+  @Roles('agent','property_manager','admin','super_admin','landlord','tenant','investor')
   list(@AgencyId() aid: string, @Query() q: any) {
     return this.contracts.list(aid, q);
   }
@@ -47,7 +47,7 @@ export class ContractsController {
   }
 
   @Get('templates')
-  @Roles('agent','property_manager','admin','super_admin')
+  @Roles('agent','property_manager','admin','super_admin','landlord','tenant','investor')
   templates(@Query('type') type?: string, @Query('region') region?: string) {
     return this.contracts.listTemplates(type, region);
   }
@@ -85,7 +85,7 @@ export class ContractsController {
     return this.contracts.getDownloadUrl(id, uid);
   }
 
-  @Get(':id/audit-trail') @Roles('agent','property_manager','admin','super_admin')
+  @Get(':id/audit-trail') @Roles('agent','property_manager','admin','super_admin','investor')
   auditTrail(@Param('id', ParseUUIDPipe) id: string) {
     return this.contracts.getAuditTrail(id);
   }

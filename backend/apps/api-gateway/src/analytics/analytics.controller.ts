@@ -20,7 +20,7 @@ export class AnalyticsController {
   ) {}
 
   @Get('portfolio')
-  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant', 'investor')
   getPortfolio(
     @AgencyId() agencyId: string,
     @Query('period') period: '3m' | '6m' | '12m' | 'ytd' = '12m',
@@ -29,7 +29,7 @@ export class AnalyticsController {
   }
 
   @Get('portfolio/export')
-  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant', 'investor')
   async exportPortfolio(
     @AgencyId() agencyId: string,
     @Query('period') period: '3m' | '6m' | '12m' | 'ytd' = '12m',
@@ -64,14 +64,14 @@ export class AnalyticsController {
 
   @Get('currency/rates')
   @ApiOperation({ summary: 'Get latest FX rates for all supported currencies (OER)' })
-  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant', 'investor')
   getCurrencyRates() {
     return this.currency.getRates();
   }
 
   @Get('currency/convert')
   @ApiOperation({ summary: 'Convert an amount between two currencies' })
-  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant', 'investor')
   convertCurrency(
     @Query('amount') amount: string,
     @Query('from') from: string = 'GBP',
@@ -82,7 +82,7 @@ export class AnalyticsController {
 
   @Get('currency/convert-all')
   @ApiOperation({ summary: 'Convert a price into all supported currencies at once' })
-  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant', 'investor')
   convertToAll(
     @Query('amount') amount: string,
     @Query('from') from: string = 'GBP',
@@ -94,14 +94,14 @@ export class AnalyticsController {
 
   @Get('market-intelligence')
   @ApiOperation({ summary: 'Live UK House Price Index, rental index & CPI from ONS (no key required)' })
-  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant', 'investor')
   getMarketIntelligence(@Query('region') region?: string) {
     return this.market.getMarketIntelligence(region ?? 'E92000001');
   }
 
   @Get('market-intelligence/postcode')
   @ApiOperation({ summary: 'Get UK market intelligence for a specific postcode' })
-  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant')
+  @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant', 'investor')
   getMarketForPostcode(@Query('postcode') postcode: string = 'SW1A') {
     return this.market.getMarketForPostcode(postcode);
   }

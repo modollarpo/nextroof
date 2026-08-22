@@ -1,6 +1,8 @@
 import { Controller, Get, Post, Put, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, DefaultValuePipe, ParseIntPipe, Req } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { MtdComplianceService } from './mtd-compliance.service';
+import { DigitalRecordService } from './digital-record.service';
+import { QuarterlySchedulerService } from './quarterly-scheduler.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -12,7 +14,11 @@ import { Request } from 'express';
 @ApiTags('MTD Compliance') @ApiBearerAuth()
 @Controller('mtd-compliance') @UseGuards(JwtAuthGuard, RolesGuard)
 export class MtdComplianceController {
-  constructor(private readonly svc: MtdComplianceService) {}
+  constructor(
+    private readonly svc: MtdComplianceService,
+    private readonly digitalRecords: DigitalRecordService,
+    private readonly scheduler: QuarterlySchedulerService,
+  ) {}
 
   // ── VAT Returns (local) ──────────────────────────────────
 
@@ -422,5 +428,160 @@ export class MtdComplianceController {
   @ApiOperation({ summary: 'Get sample fraud prevention headers for current request' })
   async getSampleFraudHeaders(@AgencyId() agencyId: string, @CurrentUser('sub') userId: string, @Req() req: Request) {
     return this.svc.getSampleFraudHeaders(req, userId);
+  }
+
+  // ── Digital Record-Keeping ──────────────────────────────
+
+  @Post('digital-records')
+  @Roles('admin', 'super_admin', 'accountant', 'agent')
+  @ApiOperation({ summary: 'Create a digital record (income or expense)' })
+  async createDigitalRecord(
+    @AgencyId() agencyId: string,
+    @CurrentUser('sub') userId: string,
+    @Body() dto: Record<string, unknown>,
+  ) {
+    return this.digitalRecords.create({ ...dto, transactionDate: dto.transactionDate || dto.date, agencyId, userId } as any);
+  }
+
+  @Get('digital-records/:taxYear')
+  @ApiOperation({ summary: 'List digital records for a tax year' })
+  async listDigitalRecords(
+    @AgencyId() agencyId: string,
+    @Param('taxYear') taxYear: string,
+    @Query('recordType') recordType?: string,
+    @Query('quarter') quarter?: string,
+    @Query('category') category?: string,
+    @Query('propertyId') propertyId?: string,
+    @Query('businessId') businessId?: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.digitalRecords.list(agencyId, taxYear, {
+      recordType, quarter, category, propertyId, businessId, from, to,
+      page: page ? parseInt(page, 10) : 1,
+      limit: limit ? parseInt(limit, 10) : 50,
+    });
+  }
+
+  @Get('digital-records/summary/:taxYear')
+  @ApiOperation({ summary: 'Get digital record summary for a tax year' })
+  async getDigitalRecordSummary(
+    @AgencyId() agencyId: string,
+    @Param('taxYear') taxYear: string,
+    @Query('quarter') quarter?: string,
+  ) {
+    return this.digitalRecords.getSummary(agencyId, taxYear, quarter);
+  }
+
+  @Get('digital-records/quarterly/:taxYear')
+  @ApiOperation({ summary: 'Get quarterly totals for digital records' })
+  async getQuarterlyTotals(
+    @AgencyId() agencyId: string,
+    @Param('taxYear') taxYear: string,
+  ) {
+    return this.digitalRecords.getQuarterlyTotals(agencyId, taxYear);
+  }
+
+  @Get('digital-records/categories/:taxYear')
+  @ApiOperation({ summary: 'Get category breakdown for digital records' })
+  async getCategoryBreakdown(
+    @AgencyId() agencyId: string,
+    @Param('taxYear') taxYear: string,
+    @Query('quarter') quarter?: string,
+  ) {
+    return this.digitalRecords.getCategoryBreakdown(agencyId, taxYear, quarter);
+  }
+
+  @Put('digital-records/:id')
+  @Roles('admin', 'super_admin', 'accountant', 'agent')
+  @ApiOperation({ summary: 'Update a digital record' })
+  async updateDigitalRecord(
+    @AgencyId() agencyId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: Record<string, unknown>,
+  ) {
+    return this.digitalRecords.update(agencyId, id, dto as any);
+  }
+
+  @Post('digital-records/:id/exclude')
+  @Roles('admin', 'super_admin', 'accountant')
+  @ApiOperation({ summary: 'Exclude a digital record from MTD submissions' })
+  async excludeDigitalRecord(
+    @AgencyId() agencyId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('reason') reason: string,
+  ) {
+    return this.digitalRecords.exclude(agencyId, id, reason);
+  }
+
+  @Post('digital-records/:id/include')
+  @Roles('admin', 'super_admin', 'accountant')
+  @ApiOperation({ summary: 'Include a previously excluded digital record' })
+  async includeDigitalRecord(
+    @AgencyId() agencyId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.digitalRecords.include(agencyId, id);
+  }
+
+  @Delete('digital-records/:id')
+  @Roles('admin', 'super_admin')
+  @ApiOperation({ summary: 'Delete a digital record' })
+  async deleteDigitalRecord(
+    @AgencyId() agencyId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    await this.digitalRecords.delete(agencyId, id);
+    return { deleted: true };
+  }
+
+  // ── Quarterly Deadlines ────────────────────────────────
+
+  @Get('deadlines')
+  @ApiOperation({ summary: 'Get quarterly deadlines' })
+  async getDeadlines(
+    @AgencyId() agencyId: string,
+    @Query('taxYear') taxYear?: string,
+  ) {
+    return this.scheduler.getDeadlines(agencyId, taxYear);
+  }
+
+  @Post('deadlines/ensure/:taxYear')
+  @Roles('admin', 'super_admin')
+  @ApiOperation({ summary: 'Ensure quarterly deadlines exist for a tax year' })
+  async ensureDeadlines(
+    @AgencyId() agencyId: string,
+    @Param('taxYear') taxYear: string,
+  ) {
+    return this.scheduler.ensureDeadlinesExist(agencyId, taxYear);
+  }
+
+  @Get('deadlines/upcoming')
+  @ApiOperation({ summary: 'Get upcoming deadlines within N days' })
+  async getUpcomingDeadlines(
+    @AgencyId() agencyId: string,
+    @Query('days') days?: string,
+  ) {
+    return this.scheduler.getUpcomingDeadlines(agencyId, days ? parseInt(days, 10) : 30);
+  }
+
+  @Get('deadlines/stats')
+  @ApiOperation({ summary: 'Get deadline statistics' })
+  async getDeadlineStats(@AgencyId() agencyId: string) {
+    return this.scheduler.getDeadlineStats(agencyId);
+  }
+
+  @Put('deadlines/:id/status')
+  @Roles('admin', 'super_admin', 'accountant')
+  @ApiOperation({ summary: 'Update deadline status' })
+  async updateDeadlineStatus(
+    @AgencyId() agencyId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body('status') status: string,
+    @Body('submissionId') submissionId?: string,
+  ) {
+    return this.scheduler.updateStatus(agencyId, id, status, submissionId);
   }
 }

@@ -1,10 +1,19 @@
 'use client';
+
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Zap, MapPin, BarChart3, Clock } from 'lucide-react';
+import {
+  Sparkles, Zap, MapPin, BarChart3,
+  ArrowUpRight, ArrowDownRight, Minus,
+  Home, BedDouble, Info,
+} from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
+import { Badge, Button, EmptyState } from '@/components/ui/index';
+import { ProgressBar } from '@/components/ui/atoms';
 import { api } from '@/lib/api/index';
-import { FieldHelp, InlineHint, SectionGuide } from '@/components/ui/HelperText';
+import { FieldHelp, InlineHint } from '@/components/ui/HelperText';
+import { formatCurrency, getUserCurrency } from '@/lib/currency';
+import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
 
 type AvmResult = {
@@ -14,17 +23,26 @@ type AvmResult = {
   confidence: number;
   comparablesCount: number;
   dataWindowDays: number;
-  comparables?: { distance: string; bedrooms: number; type: string; rent: number }[];
+  comparables?: { distance: string; bedrooms: number; type: string; rent: number; address?: string }[];
   marketTrend?: 'rising' | 'stable' | 'falling';
   trendPct?: number;
+  reasoning?: string;
 };
 
 export default function AvmPage() {
+  const user = useAuthStore(s => s.user);
+  const userCurrency = getUserCurrency(user?.regionCode, user?.preferences);
+
   const [postcode, setPostcode] = useState('');
   const [bedrooms, setBedrooms] = useState('2');
   const [type, setType] = useState('flat');
   const [condition, setCondition] = useState('good');
   const [furnished, setFurnished] = useState('unfurnished');
+  const [sqm, setSqm] = useState('');
+  const [bathrooms, setBathrooms] = useState('1');
+  const [yearBuilt, setYearBuilt] = useState('');
+  const [hasParking, setHasParking] = useState(false);
+  const [searched, setSearched] = useState(false);
 
   const avm = useMutation<{ data: AvmResult }, Error>({
     mutationFn: () =>
@@ -34,239 +52,314 @@ export default function AvmPage() {
         propertyType: type,
         condition,
         furnished,
+        sqm: sqm ? Number(sqm) : undefined,
+        bathrooms: Number(bathrooms),
+        yearBuilt: yearBuilt ? Number(yearBuilt) : undefined,
+        hasParking,
       }),
+    onSuccess: () => setSearched(true),
     onError: (e: any) => toast.error(e?.response?.data?.message || e?.message || 'Operation failed'),
   });
   const r = (avm.data?.data ?? null) as AvmResult | null;
 
   return (
-    <DashboardShell title="Kiki AVM" subtitle="AI-powered rental valuation model">
-      <div className="page-container max-w-4xl">
-        <SectionGuide
-          title="What is Kiki AVM?"
-          body="Kiki analyses comparable lettings within 0.5 miles of the postcode to estimate market rental value. It adjusts for property type, condition, furnishing, and local supply/demand. Use this to set competitive asking rents, validate landlord expectations, or benchmark your portfolio."
-          storageKey="kiki-avm"
-          link={{ href: '/help', label: 'How Kiki calculates valuations' }}
-        />
+    <DashboardShell title="Kiki Rental AVM" subtitle="AI-powered rental valuation with comparable lettings data">
+      <div className="page-container section-gap max-w-6xl">
 
-        <div className="grid lg:grid-cols-2 gap-8">
-          {/* ─── Input ─── */}
-          <div className="card p-6 space-y-5">
-            <h2 className="font-bold text-slate-900">Property details</h2>
-
+        {/* ─── Search Form ─── */}
+        <div className="card p-6">
+          <div className="flex items-center gap-3 mb-5">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-blue-500 flex items-center justify-center">
+              <Sparkles className="w-4.5 h-4.5 text-white" />
+            </div>
             <div>
-              <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
-                Postcode
-                <FieldHelp
-                  text="Full UK postcode. Kiki searches comparables within 0.5 miles. Outer areas may have lower confidence."
-                  position="right"
+              <h3 className="font-bold text-slate-900">Calculate Rental Value</h3>
+              <p className="text-xs text-slate-500">Using comparable lettings data and hedonic regression</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="lg:col-span-2">
+              <label className="label">Postcode</label>
+              <div className="relative">
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <input
+                  className="input pl-9 font-mono uppercase tracking-widest"
+                  placeholder="e.g. SW1A 1AA"
+                  value={postcode}
+                  onChange={e => setPostcode(e.target.value.toUpperCase())}
+                  maxLength={8}
                 />
-              </label>
-              <input
-                value={postcode}
-                onChange={e => setPostcode(e.target.value.toUpperCase())}
-                placeholder="Enter postcode e.g. SW1A 1AA"
-                className="input w-full font-mono uppercase tracking-widest"
-                maxLength={8}
-              />
+              </div>
               <InlineHint text="UK postcodes only. African & UAE markets: Q3 2025." type="info" />
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
-                  Bedrooms
-                  <FieldHelp text="Studios count as 0. HMO rooms are priced per room." />
-                </label>
-                <select value={bedrooms} onChange={e => setBedrooms(e.target.value)} className="select w-full">
-                  <option value="0">Studio</option>
-                  {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n} bed</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
-                  Property type
-                  <FieldHelp text="HMOs are valued per room. All others are per property." />
-                </label>
-                <select value={type} onChange={e => setType(e.target.value)} className="select w-full">
-                  <option value="flat">Flat / Apartment</option>
-                  <option value="terraced">Terraced House</option>
-                  <option value="semi">Semi-Detached</option>
-                  <option value="detached">Detached</option>
-                  <option value="hmo">HMO</option>
-                  <option value="studio">Studio</option>
-                </select>
-              </div>
+            <div>
+              <label className="label">Bedrooms</label>
+              <select className="input" value={bedrooms} onChange={e => setBedrooms(e.target.value)}>
+                <option value="0">Studio</option>
+                {[1,2,3,4,5,6].map(n => <option key={n} value={n}>{n} bed</option>)}
+              </select>
             </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
-                  Condition
-                  <FieldHelp text="Newly renovated adds 8–15% premium over fair condition in most markets." />
-                </label>
-                <select value={condition} onChange={e => setCondition(e.target.value)} className="select w-full">
-                  <option value="excellent">Excellent / New</option>
-                  <option value="good">Good</option>
-                  <option value="fair">Fair</option>
-                  <option value="poor">Poor / Needs work</option>
-                </select>
-              </div>
-              <div>
-                <label className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5">
-                  Furnished
-                  <FieldHelp text="Furnished adds 5–12% in city centres. Minimal effect in suburban areas." />
-                </label>
-                <select value={furnished} onChange={e => setFurnished(e.target.value)} className="select w-full">
-                  <option value="furnished">Furnished</option>
-                  <option value="part_furnished">Part-furnished</option>
-                  <option value="unfurnished">Unfurnished</option>
-                </select>
-              </div>
+            <div>
+              <label className="label">Property Type</label>
+              <select className="input" value={type} onChange={e => setType(e.target.value)}>
+                <option value="flat">Flat / Apartment</option>
+                <option value="terraced">Terraced House</option>
+                <option value="semi">Semi-Detached</option>
+                <option value="detached">Detached</option>
+                <option value="hmo">HMO</option>
+                <option value="studio">Studio</option>
+              </select>
             </div>
-
-            <button
-              onClick={() => avm.mutate()}
-              disabled={postcode.replace(/\s/g,'').length < 5 || avm.isPending}
-              className="btn-teal w-full gap-2 disabled:opacity-40"
-            >
-              {avm.isPending
-                ? <><span className="spinner w-4 h-4" />Analysing comparable lettings…</>
-                : <><Zap className="w-4 h-4" />Get Kiki valuation</>
-              }
-            </button>
-
-            {avm.isError && (
-              <InlineHint text="Valuation failed. The postcode may be invalid or have insufficient data." type="error" />
-            )}
+            <div className="flex items-end">
+              <Button
+                variant="primary"
+                className="w-full"
+                onClick={() => avm.mutate()}
+                loading={avm.isPending}
+                disabled={postcode.replace(/\s/g,'').length < 5}
+              >
+                Get Valuation
+              </Button>
+            </div>
           </div>
 
-          {/* ─── Results ─── */}
-          <div>
-            {!r && !avm.isPending && (
-              <div className="card p-10 flex flex-col items-center justify-center text-center gap-4 h-full border-dashed border-slate-200">
-                <BarChart3 className="w-12 h-12 text-slate-200" />
-                <div>
-                  <p className="font-semibold text-slate-500">Enter property details</p>
-                  <p className="text-sm text-slate-400 mt-1">
-                    Kiki will analyse comparable lettings and return an instant valuation with confidence score
-                  </p>
-                </div>
-              </div>
-            )}
-            {avm.isPending && (
-              <div className="card p-10 flex flex-col items-center justify-center gap-4 h-full">
-                <Zap className="w-10 h-10 text-teal-400 animate-pulse" />
-                <p className="font-semibold text-slate-700">Kiki is analysing local market data…</p>
-              </div>
-            )}
-            {r && (
-              <div className="space-y-4">
-                {/* Main estimate */}
-                <div className="card p-6 bg-gradient-to-br from-[#0B1F33] to-[#0C3B52] text-white">
-                  <div className="flex items-center gap-2 mb-3">
-                    <Zap className="w-4 h-4 text-teal-300" />
-                    <span className="text-xs font-bold uppercase tracking-widest text-teal-300">Kiki AVM Estimate</span>
-                    <FieldHelp
-                      text="This is an AI estimate based on comparable lettings data. It is not a formal RICS valuation."
-                      position="bottom"
-                    />
-                  </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-5xl font-black font-mono tracking-tight">
-                      £{r.estimatedRent?.toLocaleString()}
-                    </span>
-                    <span className="text-slate-300 text-lg">pcm</span>
-                  </div>
-                  <p className="text-sm text-slate-300 mt-1">
-                    Range: £{r.lowEnd?.toLocaleString()} – £{r.highEnd?.toLocaleString()} pcm
-                  </p>
-                  <div className="flex items-center gap-2 text-xs text-teal-300 mt-4">
-                    <Clock className="w-3.5 h-3.5" />
-                    {r.comparablesCount} comparable {r.comparablesCount === 1 ? 'property' : 'properties'} analysed
-                  </div>
-                </div>
-
-                {/* Confidence */}
-                <div className="card p-4">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
-                      Data confidence
-                      <FieldHelp text="Based on R² fit, sample size, and spatial proximity of comparables. Below 60%: treat estimate with caution." />
-                    </span>
-                    <span className="font-mono font-bold text-teal-700">{r.confidence}%</span>
-                  </div>
-                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-1000 ${r.confidence >= 80 ? 'bg-teal-500' : r.confidence >= 60 ? 'bg-amber-400' : 'bg-red-400'}`}
-                      style={{ width: `${r.confidence}%` }}
-                    />
-                  </div>
-                  {r.confidence < 60 && (
-                    <InlineHint
-                      text="Low confidence — hedonic model has limited local data. Consider a formal valuation for high-value decisions."
-                      type="warning"
-                    />
-                  )}
-                </div>
-
-                {/* Model Metrics (enterprise) */}
-                {(r as any).modelMetrics && (r as any).modelMetrics.r2 > 0 && (
-                  <div className="card p-4">
-                    <h3 className="text-sm font-bold text-slate-900 mb-2">Model metrics</h3>
-                    <div className="grid grid-cols-3 gap-3 text-center">
-                      <div className="p-2 rounded-lg bg-slate-50">
-                        <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.r2}</p>
-                        <p className="text-[10px] text-slate-500 font-semibold">R² Score</p>
-                      </div>
-                      <div className="p-2 rounded-lg bg-slate-50">
-                        <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.residualSE}</p>
-                        <p className="text-[10px] text-slate-500 font-semibold">Residual SE</p>
-                      </div>
-                      <div className="p-2 rounded-lg bg-slate-50">
-                        <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.featureCount}</p>
-                        <p className="text-[10px] text-slate-500 font-semibold">Features</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Comparables */}
-                {(r.comparables?.length ?? 0) > 0 && (
-                  <div className="card p-4">
-                    <h3 className="text-sm font-bold text-slate-900 mb-3 flex items-center gap-1.5">
-                      Top comparables
-                      <FieldHelp text="Recent lettings within 0.5 miles that Kiki used to build the estimate." />
-                    </h3>
-                    <div className="space-y-1">
-                      {r.comparables!.slice(0, 5).map((c: any, i: number) => (
-                        <div
-                          key={i}
-                          className="flex items-center justify-between text-sm py-2 border-b border-slate-100 last:border-0"
-                        >
-                          <div className="flex items-center gap-2 text-slate-600">
-                            <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                            {c.distance ? `${c.distance}mi · ` : ''}{c.address ? c.address : `${c.bedrooms || 0} bed ${c.type ?? 'property'}`}
-                          </div>
-                          <span className="font-semibold font-mono text-slate-900">
-                            £{c.rent?.toLocaleString()}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* RICS / Regulatory Disclaimer */}
-                <div className="card p-4 bg-slate-50 border border-slate-200">
-                  <p className="text-[11px] leading-relaxed text-slate-500">
-                    <span className="font-semibold text-slate-600">Important:</span> This Automated Valuation Model (AVM) provides an indicative rental estimate based on comparable letting data and hedonic regression analysis. It is <span className="font-semibold">not a formal RICS Red Book valuation</span> and should not be relied upon as the sole basis for rental pricing decisions. Estimates may be affected by data limitations, property condition changes, and local market fluctuations. For high-value decisions, a professional valuation surveyor&apos;s opinion is recommended. NextRoof Ltd is not responsible for any losses arising from reliance on this estimate. Data sourced from HM Land Registry and internal records.
-                  </p>
-                </div>
-              </div>
-            )}
+          {/* Advanced fields */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 pt-4 border-t border-slate-100">
+            <div>
+              <label className="label">Condition</label>
+              <select className="input" value={condition} onChange={e => setCondition(e.target.value)}>
+                <option value="excellent">Excellent / New</option>
+                <option value="good">Good</option>
+                <option value="fair">Fair</option>
+                <option value="poor">Poor / Needs work</option>
+              </select>
+            </div>
+            <div>
+              <label className="label">Furnished</label>
+              <select className="input" value={furnished} onChange={e => setFurnished(e.target.value)}>
+                <option value="furnished">Furnished</option>
+                <option value="part_furnished">Part-furnished</option>
+                <option value="unfurnished">Unfurnished</option>
+              </select>
+            </div>
+            <div>
+              <label className="label">Bathrooms</label>
+              <select className="input" value={bathrooms} onChange={e => setBathrooms(e.target.value)}>
+                {[1,2,3,4,5].map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="label">Floor area (m²)</label>
+              <input type="number" className="input" value={sqm} onChange={e => setSqm(e.target.value)} placeholder="e.g. 75" min={10} max={1000} />
+            </div>
           </div>
         </div>
+
+        {/* ─── Results ─── */}
+        {!searched && !avm.isPending && (
+          <EmptyState
+            icon={<Sparkles className="w-6 h-6" />}
+            title="Enter property details to get started"
+            description="Kiki will analyse comparable lettings and return an instant rental valuation with confidence score"
+          />
+        )}
+
+        {avm.isPending && (
+          <div className="card p-10 flex flex-col items-center justify-center gap-4">
+            <Zap className="w-10 h-10 text-teal-400 animate-pulse" />
+            <p className="font-semibold text-slate-700">Kiki is analysing local market data…</p>
+          </div>
+        )}
+
+        {r && (
+          <div className="space-y-6">
+            {/* Main valuation card */}
+            <div className="card p-6 bg-gradient-to-br from-slate-900 to-slate-800 text-white">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <p className="text-white/60 text-xs font-medium uppercase tracking-wider">Estimated Monthly Rent</p>
+                  <p className="text-3xl sm:text-4xl font-bold mt-1">
+                    {formatCurrency(r.estimatedRent ?? 0, userCurrency)}<span className="text-lg text-white/50 ml-1">pcm</span>
+                  </p>
+                  <p className="text-white/50 text-sm mt-1">
+                    Range: {formatCurrency(r.lowEnd ?? 0, userCurrency)} – {formatCurrency(r.highEnd ?? 0, userCurrency)} pcm
+                  </p>
+                </div>
+                <div className="text-right">
+                  <div className="flex flex-col items-end gap-2">
+                    <div className="flex items-center gap-2">
+                      {r.marketTrend && (
+                        <Badge color={r.marketTrend === 'rising' ? 'green' : r.marketTrend === 'falling' ? 'red' : 'amber'}>
+                          {r.marketTrend === 'rising' ? '↗ ' : r.marketTrend === 'falling' ? '↘ ' : '→ '}
+                          {r.marketTrend} market
+                        </Badge>
+                      )}
+                      <Badge color={r.confidence >= 80 ? 'green' : r.confidence >= 60 ? 'amber' : 'red'}>
+                        {r.confidence}% confidence
+                      </Badge>
+                    </div>
+                  </div>
+                  <p className="text-white/50 text-xs mt-2">{r.comparablesCount} comparables analysed</p>
+                </div>
+              </div>
+
+              {/* Confidence bar */}
+              <div className="mt-4">
+                <ProgressBar value={r.confidence} color="teal" />
+              </div>
+            </div>
+
+            {/* Market Rental Trend */}
+            {r.marketTrend && (
+              <div className="card p-5">
+                <div className="flex items-center gap-3 mb-4">
+                  <BarChart3 className="w-5 h-5 text-blue-600" />
+                  <h3 className="font-bold text-slate-900">Rental Market Trend — {postcode}</h3>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                  <div>
+                    <p className="text-xs text-slate-500">Average Rent</p>
+                    <p className="text-lg font-bold text-slate-900">{formatCurrency(r.estimatedRent ?? 0, userCurrency)}/mo</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Trend</p>
+                    <div className="flex items-center gap-1">
+                      {r.marketTrend === 'rising' ? <ArrowUpRight className="w-4 h-4 text-green-600" /> :
+                       r.marketTrend === 'falling' ? <ArrowDownRight className="w-4 h-4 text-red-600" /> :
+                       <Minus className="w-4 h-4 text-slate-400" />}
+                      <p className={`text-lg font-bold ${r.marketTrend === 'rising' ? 'text-green-600' : r.marketTrend === 'falling' ? 'text-red-600' : 'text-slate-900'}`}>
+                        {r.trendPct ? `${r.trendPct > 0 ? '+' : ''}${r.trendPct}%` : 'Stable'}
+                      </p>
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs text-slate-500">Data Window</p>
+                    <p className="text-lg font-bold text-slate-900">{r.dataWindowDays} days</p>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <Badge color={r.marketTrend === 'rising' ? 'green' : r.marketTrend === 'falling' ? 'red' : 'blue'}>
+                    {r.marketTrend === 'rising' ? '↑ Rising rents' : r.marketTrend === 'falling' ? '↓ Falling rents' : '→ Stable rents'}
+                  </Badge>
+                </div>
+              </div>
+            )}
+
+            {/* Comparable Lettings */}
+            {(r.comparables?.length ?? 0) > 0 && (
+              <div className="card p-5">
+                <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  Comparable Lettings Nearby
+                  <FieldHelp text="Recent lettings within 0.5 miles that Kiki used to build the estimate." />
+                </h3>
+                <div className="space-y-3">
+                  {r.comparables!.slice(0, 8).map((c: any, i: number) => (
+                    <div key={i} className="flex items-center justify-between py-3 border-b border-slate-100 last:border-0">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-900 truncate">{c.address || `${c.bedrooms || 0} bed ${c.type ?? 'property'}`}</p>
+                        <div className="flex items-center gap-3 mt-1 text-xs text-slate-500">
+                          <span className="flex items-center gap-1"><BedDouble className="w-3 h-3" /> {c.bedrooms} bed</span>
+                          <span>{c.type}</span>
+                          {c.distance && <span>{c.distance} mi</span>}
+                        </div>
+                      </div>
+                      <div className="text-right shrink-0 ml-4">
+                        <p className="text-sm font-bold text-slate-900">{formatCurrency(c.rent ?? 0, userCurrency)}</p>
+                        <p className="text-xs text-slate-400">pcm</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {searched && (r.comparables?.length ?? 0) === 0 && (
+              <EmptyState icon={<Home className="w-6 h-6" />} title="No comparables found"
+                description="Try a different postcode or property type" />
+            )}
+
+            {/* AI Reasoning */}
+            {r.reasoning && (
+              <div className="card p-5 border border-blue-100 bg-blue-50/40">
+                <div className="flex items-start gap-3">
+                  <Info className="w-4 h-4 text-blue-500 mt-0.5 shrink-0" />
+                  <p className="text-sm text-slate-700 leading-relaxed">{r.reasoning}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Model Metrics (enterprise) */}
+            {(r as any).modelMetrics && (r as any).modelMetrics.r2 > 0 && (
+              <div className="card p-5">
+                <h3 className="text-sm font-bold text-slate-900 mb-3">Model Metrics</h3>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="p-3 rounded-lg bg-slate-50">
+                    <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.r2}</p>
+                    <p className="text-[10px] text-slate-500 font-semibold">R² Score</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-slate-50">
+                    <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.residualSE}</p>
+                    <p className="text-[10px] text-slate-500 font-semibold">Residual SE</p>
+                  </div>
+                  <div className="p-3 rounded-lg bg-slate-50">
+                    <p className="text-lg font-black font-mono text-slate-900">{(r as any).modelMetrics.featureCount}</p>
+                    <p className="text-[10px] text-slate-500 font-semibold">Features</p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* AVM Methodology */}
+            <div className="card p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <BarChart3 className="w-4 h-4 text-slate-400" />
+                <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">How This Valuation Was Calculated</h3>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    step: '01',
+                    title: 'Comparable Lettings Analysis',
+                    body: 'Identifies recent lettings within 0.5 miles matching property type, bedroom count, and condition.',
+                  },
+                  {
+                    step: '02',
+                    title: 'Hedonic Regression Model',
+                    body: 'A multi-factor model that adjusts for property features, location quality, and local supply/demand dynamics.',
+                  },
+                  {
+                    step: '03',
+                    title: 'Market Adjustment Factors',
+                    body: 'Accounts for seasonal patterns, rent trends, and current market conditions using live index data.',
+                  },
+                  {
+                    step: '04',
+                    title: 'Confidence Scoring',
+                    body: 'Based on R² fit, sample size, and spatial proximity of comparables. Below 60%: treat with caution.',
+                  },
+                ].map(({ step, title, body }) => (
+                  <div key={step} className="flex gap-3">
+                    <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
+                      <span className="text-[10px] font-bold text-slate-400">{step}</span>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-slate-800 mb-1">{title}</p>
+                      <p className="text-xs text-slate-500 leading-relaxed">{body}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* RICS Disclaimer */}
+            <div className="card p-4 bg-slate-50 border border-slate-200">
+              <p className="text-[11px] leading-relaxed text-slate-500">
+                <span className="font-semibold text-slate-600">Important:</span> This Automated Valuation Model (AVM) provides an indicative rental estimate based on comparable letting data and hedonic regression analysis. It is <span className="font-semibold">not a formal RICS Red Book valuation</span> and should not be relied upon as the sole basis for rental pricing decisions. Estimates may be affected by data limitations, property condition changes, and local market fluctuations. For high-value decisions, a professional valuation surveyor&apos;s opinion is recommended. NextRoof Ltd is not responsible for any losses arising from reliance on this estimate.
+              </p>
+            </div>
+          </div>
+        )}
       </div>
     </DashboardShell>
   );

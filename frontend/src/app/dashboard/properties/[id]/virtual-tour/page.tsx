@@ -88,11 +88,12 @@ export default function VirtualTourBuilderPage() {
   // Load existing tour
   const { data: existingTour } = useQuery({
     queryKey: ['virtual-tour', propertyId],
-    queryFn: async () => { const r = await (api as any).get(`/properties/${propertyId}/virtual-tour`); return r.data; },
-    onSuccess: (d: any) => {
-      if (d?.scenes?.length) setScenes(d.scenes);
-    },
-  } as any);
+    queryFn: async () => { const r = await api.get(`/properties/${propertyId}/virtual-tour`); return r.data as { scenes?: TourScene[] } | undefined; },
+  });
+
+  useEffect(() => {
+    if (existingTour?.scenes?.length) setScenes(existingTour.scenes);
+  }, [existingTour]);
 
   const scene = scenes[activeScene];
 
@@ -173,12 +174,12 @@ export default function VirtualTourBuilderPage() {
       scenes.forEach((s, i) => {
         if (s.panoramaFile) formData.append(`panorama_${i}`, s.panoramaFile);
       });
-      const r = await (api as any).post(`/properties/${propertyId}/virtual-tour`, formData, {
+      const r = await api.post(`/properties/${propertyId}/virtual-tour`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       return r.data;
     },
-    onSuccess: (d: any) => {
+    onSuccess: (d: { tourId?: string }) => {
       toast.success('Virtual tour saved!');
       setPublished(true);
       setEmbedCode(`<iframe src="${SITE_URL}/embed/tour/${d?.tourId ?? propertyId}" width="100%" height="600" frameborder="0" allowfullscreen></iframe>`);

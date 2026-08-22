@@ -1080,7 +1080,7 @@ ${matchSummary || 'None matched'}` },
            date_trunc('month', sold_at) AS month,
            ROUND(AVG(price)) AS "avgPrice",
            COUNT(*)::int AS "volume",
-           ROUND(AVG(EXTRACT(DAY FROM NOW() - listed_at)))::int AS "daysOnMarket"
+            ROUND(AVG(EXTRACT(EPOCH FROM NOW() - listed_at)) / 86400)::int AS "daysOnMarket"
          FROM properties
          WHERE status = 'sold'
            AND postcode LIKE $1 || '%'
@@ -1630,7 +1630,8 @@ Sample break clauses: ${breakClause.slice(0, 3).map((t: Record<string, any>) => 
       furnished: 1.07, part_furnished: 1.03, unfurnished: 1.0,
     };
 
-    const postcodePrefix = postcode.slice(0, postcode.length - 2).trim();
+    const spaceIdx = postcode.indexOf(' ');
+    const postcodePrefix = spaceIdx > 0 ? postcode.substring(0, spaceIdx) : postcode.slice(0, postcode.length - 2).trim();
     const comparables = await this.dataSource.query(
       `SELECT address_line1 AS address, bedrooms, property_type,
               monthly_rent AS monthly_rent, created_at,

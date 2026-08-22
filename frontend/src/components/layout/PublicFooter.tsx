@@ -14,6 +14,7 @@ const FOOTER_LINKS = [
       { label: 'Rent', href: '/rent' },
       { label: 'Buy', href: '/buy' },
       { label: 'Sell', href: '/sell' },
+      { label: 'House Prices', href: '/house-prices' },
       { label: 'Map Search', href: '/map' },
       { label: 'Compare', href: '/compare' },
       { label: 'New Homes', href: '/new-homes' },
@@ -35,6 +36,7 @@ const FOOTER_LINKS = [
     title: 'Company',
     links: [
       { label: 'About', href: '/about' },
+      { label: 'Blog', href: '/blog' },
       { label: 'Careers', href: '/careers' },
       { label: 'Press', href: '/press' },
       { label: 'Partners', href: '/partners' },

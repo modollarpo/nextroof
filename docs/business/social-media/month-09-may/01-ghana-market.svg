@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <linearGradient id="goldAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#CE1126" stop-opacity="0.1"/>
+      <stop offset="50%" stop-color="#FCD116" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#006B3F" stop-opacity="0.1"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- Ghana flag accent strip (subtle) -->
+  <rect x="0" y="0" width="1080" height="8" fill="url(#goldAccent)"/>
+
+  <!-- Ghana flag mini -->
+  <g transform="translate(100, 160)" opacity="0.7">
+    <rect width="60" height="40" rx="4" fill="#CE1126"/>
+    <rect y="0" width="60" height="13" rx="4" fill="#CE1126"/>
+    <rect y="13" width="60" height="14" fill="#FCD116"/>
+    <rect y="27" width="60" height="13" rx="4" fill="#006B3F"/>
+    <polygon points="30,16 34,24 26,24" fill="#000000"/>
+    <polygon points="30,26 34,18 26,18" fill="#000000"/>
+  </g>
+
+  <!-- Tag -->
+  <rect x="190" y="170" width="200" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="290" y="193" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">MARKET INTELLIGENCE</text>
+
+  <!-- Title -->
+  <text x="100" y="270" class="title" font-size="48">Ghana Property</text>
+  <text x="100" y="330" class="title" font-size="48">Market 2025</text>
+
+  <rect x="100" y="350" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Stats grid -->
+  <g transform="translate(100, 400)">
+    <rect x="0" y="0" width="260" height="120" rx="10" fill="#ffffff" opacity="0.04"/>
+    <text x="130" y="55" text-anchor="middle" class="stat" font-size="48">12.4%</text>
+    <text x="130" y="85" text-anchor="middle" class="label" font-size="15">Annual price growth</text>
+    <text x="130" y="105" text-anchor="middle" class="label" font-size="13">Accra metro area</text>
+
+    <rect x="280" y="0" width="260" height="120" rx="10" fill="#ffffff" opacity="0.04"/>
+    <text x="410" y="55" text-anchor="middle" class="stat" font-size="48">8.2%</text>
+    <text x="410" y="85" text-anchor="middle" class="label" font-size="15">Average rental yield</text>
+    <text x="410" y="105" text-anchor="middle" class="label" font-size="13">Residential portfolio</text>
+
+    <rect x="560" y="0" width="260" height="120" rx="10" fill="#ffffff" opacity="0.04"/>
+    <text x="690" y="55" text-anchor="middle" class="stat" font-size="48">$1.2B</text>
+    <text x="690" y="85" text-anchor="middle" class="label" font-size="15">Foreign investment 2024</text>
+    <text x="690" y="105" text-anchor="middle" class="label" font-size="13">Up 34% year-on-year</text>
+  </g>
+
+  <!-- Body -->
+  <text x="100" y="580" class="body" font-size="24">Opportunities for diaspora investors</text>
+  <text x="100" y="612" class="body" font-size="24">are growing faster than ever.</text>
+
+  <!-- Key points -->
+  <g transform="translate(100, 660)">
+    <circle cx="8" cy="8" r="4" fill="#2DD4BF" opacity="0.5"/>
+    <text x="24" y="13" class="body" font-size="20">Cedi stabilisation creating entry points</text>
+
+    <circle cx="8" cy="48" r="4" fill="#2DD4BF" opacity="0.5"/>
+    <text x="24" y="53" class="body" font-size="20">New diaspora mortgage products available</text>
+
+    <circle cx="8" cy="88" r="4" fill="#2DD4BF" opacity="0.5"/>
+    <text x="24" y="93" class="body" font-size="20">Regulatory reforms simplifying acquisition</text>
+  </g>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

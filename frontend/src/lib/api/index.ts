@@ -4,6 +4,7 @@
 import axios, { AxiosInstance, AxiosError, AxiosResponse } from 'axios';
 import { TOKEN_KEY, setAccessToken, setRefreshToken, getRefreshToken, clearTokens } from '@/stores/auth.store';
 import { DEFAULT_REGION } from '@/lib/currency';
+import type { Property, PropertySearchResult, PropertyFilters, MaintenanceRequest, SavedProperty } from '@/types/property';
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? '/api/v1';
 
@@ -122,19 +123,33 @@ export interface PropertySearchParams {
   currency?: string;
 }
 
-export async function searchProperties(params: PropertySearchParams) {
+export async function searchProperties(params: PropertyFilters): Promise<PropertySearchResult> {
   const p = new URLSearchParams();
   Object.entries(params).forEach(([k, v]) => {
     if (v == null || v === '') return;
+    if (k === 'polygon' && Array.isArray(v)) {
+      p.set('polygon', JSON.stringify(v));
+      return;
+    }
     if (Array.isArray(v)) v.forEach(i => p.append(k, String(i)));
     else p.set(k, String(v));
   });
   const r = await api.get(`/properties/search?${p}`);
-  return r.data as { results: any[]; total: number; aggregations: any };
+  return r.data as PropertySearchResult;
 }
 
-export async function getProperty(id: string) {
+export async function getProperty(id: string): Promise<Property> {
   const r = await api.get(`/properties/${id}`);
+  return r.data;
+}
+
+export async function getDashboardProperty(id: string): Promise<Property> {
+  const r = await api.get(`/properties/${id}/dashboard`);
+  return r.data;
+}
+
+export async function deleteProperty(id: string) {
+  const r = await api.delete(`/properties/${id}`);
   return r.data;
 }
 
@@ -153,7 +168,7 @@ export async function compareProperties(propertyIds: string[]) {
   return r.data;
 }
 
-export async function createProperty(data: any) {
+export async function createProperty(data: Partial<Property>): Promise<Property> {
   const r = await api.post('/properties', data);
   return r.data;
 }
@@ -193,12 +208,12 @@ export async function getCcodByTitle(titleNumber: string) {
   return r.data;
 }
 
-export async function updateProperty(id: string, data: any) {
+export async function updateProperty(id: string, data: Partial<Property>): Promise<Property> {
   const r = await api.patch(`/properties/${id}`, data);
   return r.data;
 }
 
-export async function publishProperty(id: string) {
+export async function publishProperty(id: string): Promise<Property> {
   const r = await api.post(`/properties/${id}/publish`);
   return r.data;
 }
@@ -211,7 +226,7 @@ export async function unsaveProperty(id: string) {
   await api.delete(`/properties/${id}/save`);
 }
 
-export async function getSavedProperties(page = 1) {
+export async function getSavedProperties(page = 1): Promise<SavedProperty[]> {
   const r = await api.get(`/properties/saved?page=${page}`);
   return r.data;
 }
@@ -253,8 +268,8 @@ export async function getMyProperties() {
 
 export async function getMaintenanceStats() {
   const r = await api.get('/tenancies/maintenance/mine');
-  const list = Array.isArray(r.data) ? r.data : r.data?.results ?? [];
-  return { openIssues: list.filter((m: any) => m.status === 'open' || m.status === 'in_progress').length };
+  const list: MaintenanceRequest[] = Array.isArray(r.data) ? r.data : r.data?.results ?? [];
+  return { openIssues: list.filter((m) => m.status === 'open' || m.status === 'in_progress').length };
 }
 
 /** Tenant/landlord-scoped maintenance requests (their own tenancies). */
@@ -651,6 +666,36 @@ export async function moderateProperty(id: string, action: string, reason?: stri
   return r.data;
 }
 
+export async function getAdminProperties(params: any = {}) {
+  const p = new URLSearchParams(params).toString();
+  const r = await api.get(`/admin/properties${p ? '?' + p : ''}`);
+  return r.data;
+}
+
+export async function getAdminPropertyDetail(id: string) {
+  const r = await api.get(`/admin/properties/${id}`);
+  return r.data;
+}
+
+export async function updateAdminProperty(id: string, data: any) {
+  const r = await api.patch(`/admin/properties/${id}`, data);
+  return r.data;
+}
+
+export async function deleteAdminProperty(id: string) {
+  await api.delete(`/admin/properties/${id}`);
+}
+
+export async function publishAdminProperty(id: string) {
+  const r = await api.post(`/admin/properties/${id}/publish`);
+  return r.data;
+}
+
+export async function unpublishAdminProperty(id: string) {
+  const r = await api.post(`/admin/properties/${id}/unpublish`);
+  return r.data;
+}
+
 export async function getAdminHealth() {
   const r = await api.get('/admin/health');
   return r.data;
@@ -682,10 +727,84 @@ export async function updateAdminConfig(data: any) {
   return r.data;
 }
 
+// ── Admin Content / Blog Posts ─────────────────────────────────
+export async function getContentPosts(params: any = {}) {
+  const p = new URLSearchParams(params).toString();
+  const r = await api.get(`/admin/content${p ? '?' + p : ''}`);
+  return r.data;
+}
+
+export async function getContentPostStats() {
+  const r = await api.get('/admin/content/stats');
+  return r.data;
+}
+
+export async function getContentPost(id: string) {
+  const r = await api.get(`/admin/content/${id}`);
+  return r.data;
+}
+
+export async function createContentPost(data: any) {
+  const r = await api.post('/admin/content', data);
+  return r.data;
+}
+
+export async function updateContentPost(id: string, data: any) {
+  const r = await api.patch(`/admin/content/${id}`, data);
+  return r.data;
+}
+
+export async function publishContentPost(id: string) {
+  const r = await api.post(`/admin/content/${id}/publish`);
+  return r.data;
+}
+
+export async function unpublishContentPost(id: string) {
+  const r = await api.post(`/admin/content/${id}/unpublish`);
+  return r.data;
+}
+
+export async function scheduleContentPost(id: string, scheduledFor: string) {
+  const r = await api.post(`/admin/content/${id}/schedule`, { scheduledFor });
+  return r.data;
+}
+
+export async function archiveContentPost(id: string) {
+  const r = await api.post(`/admin/content/${id}/archive`);
+  return r.data;
+}
+
+export async function deleteContentPost(id: string) {
+  const r = await api.delete(`/admin/content/${id}`);
+  return r.data;
+}
+
+// ── Public Blog ─────────────────────────────────────────────
+export async function getBlogPosts(params: { category?: string; search?: string; page?: number; limit?: number } = {}) {
+  const p = new URLSearchParams();
+  if (params.category) p.set('category', params.category);
+  if (params.search) p.set('search', params.search);
+  if (params.page) p.set('page', String(params.page));
+  if (params.limit) p.set('limit', String(params.limit));
+  const qs = p.toString();
+  const r = await axios.get(`${BASE}/blog${qs ? '?' + qs : ''}`);
+  return r.data;
+}
+
+export async function getBlogPost(slug: string) {
+  const r = await axios.get(`${BASE}/blog/${slug}`);
+  return r.data;
+}
+
 // ── Properties (search/list) ──────────────────────────────────
 export async function getProperties(params: any = {}) {
   const p = new URLSearchParams(params).toString();
   const r = await api.get(`/properties${p ? '?' + p : ''}`);
+  return r.data;
+}
+
+export async function getPropertyCount() {
+  const r = await api.get('/properties/count');
   return r.data;
 }
 
@@ -1400,6 +1519,66 @@ export async function getMtdDeadlines() {
   const r = await api.get('/mtd/deadlines');
   return r.data;
 }
+export async function createMtdVatReturn(dto: {
+  periodKey: string; periodStart: string; periodEnd: string;
+  totalSales: number; totalExempt: number; totalVatDue: number;
+  totalVatReclaimed: number; netVatDue: number; vrn?: string; dueAt?: string;
+}) {
+  const r = await api.post('/mtd-compliance/vat-returns', dto);
+  return r.data;
+}
+export async function getMtdVatReturns(params: any = {}) {
+  const p = new URLSearchParams(params).toString();
+  const r = await api.get(`/mtd-compliance/vat-returns${p ? '?' + p : ''}`);
+  return r.data;
+}
+
+// ── Digital Records ─────────────────────────────────────────────
+export async function createDigitalRecord(dto: any) {
+  const r = await api.post('/mtd-compliance/digital-records', dto);
+  return r.data;
+}
+export async function getDigitalRecords(taxYear: string, params: any = {}) {
+  const p = new URLSearchParams(params).toString();
+  const r = await api.get(`/mtd-compliance/digital-records/${taxYear}${p ? '?' + p : ''}`);
+  return r.data;
+}
+export async function getDigitalRecordSummary(taxYear: string, quarter?: string) {
+  const q = quarter ? `?quarter=${quarter}` : '';
+  const r = await api.get(`/mtd-compliance/digital-records/summary/${taxYear}${q}`);
+  return r.data;
+}
+export async function getQuarterlyTotals(taxYear: string) {
+  const r = await api.get(`/mtd-compliance/digital-records/quarterly/${taxYear}`);
+  return r.data;
+}
+export async function excludeDigitalRecord(id: string, reason: string) {
+  const r = await api.post(`/mtd-compliance/digital-records/${id}/exclude`, { reason });
+  return r.data;
+}
+export async function includeDigitalRecord(id: string) {
+  const r = await api.post(`/mtd-compliance/digital-records/${id}/include`);
+  return r.data;
+}
+export async function deleteDigitalRecord(id: string) {
+  const r = await api.delete(`/mtd-compliance/digital-records/${id}`);
+  return r.data;
+}
+
+// ── Quarterly Deadlines ────────────────────────────────────────
+export async function ensureQuarterlyDeadlines(taxYear: string) {
+  const r = await api.post(`/mtd-compliance/deadlines/ensure/${taxYear}`);
+  return r.data;
+}
+export async function getQuarterlyDeadlines(taxYear?: string) {
+  const q = taxYear ? `?taxYear=${taxYear}` : '';
+  const r = await api.get(`/mtd-compliance/deadlines${q}`);
+  return r.data;
+}
+export async function getDeadlineStats() {
+  const r = await api.get('/mtd-compliance/deadlines/stats');
+  return r.data;
+}
 
 // ── HMRC Auth ──────────────────────────────────────────────────
 export async function getHmrcAuthUrl() {
@@ -1725,9 +1904,10 @@ export async function getRraStats() {
 
 // ── Public contact / enquiries ───────────────────────────────
 export async function submitContactMessage(data: {
-  source: 'contact' | 'help' | 'careers' | 'support' | 'demo' | 'new_homes';
+  source: 'contact' | 'help' | 'careers' | 'support' | 'demo' | 'new_homes' | 'property';
   name: string; email: string; message: string;
   company?: string; subject?: string; phone?: string;
+  propertyId?: string; agentId?: string;
 }) {
   const r = await api.post('/contact/messages', data);
   return r.data;
@@ -2001,6 +2181,16 @@ export async function verifyContractor(contractorId: string, data?: any) {
 // ── Playwright Portal Scraping ───────────────────────────────
 export async function searchPortals(postcode: string, options?: any) {
   const r = await api.post('/playwright/portal/search', { postcode, ...options });
+  return r.data;
+}
+
+export async function importFromPortalUrl(url: string) {
+  const r = await api.post('/playwright/portal/import-url', { url });
+  return r.data;
+}
+
+export async function bulkImportFromPortals(listings: any[]) {
+  const r = await api.post('/properties/import-from-portal/bulk', { listings });
   return r.data;
 }
 
@@ -2611,4 +2801,35 @@ export async function uploadAvatar(file: File): Promise<{ url: string; user: any
     timeout: 30000,
   });
   return r.data;
+}
+
+// ════════════════════════════════════════════════════════════════
+// PROPERTY BROCHURE REQUEST
+// ════════════════════════════════════════════════════════════════
+export async function requestBrochure(propertyId: string) {
+  const r = await api.post(`/properties/${propertyId}/brochure`); return r.data;
+}
+
+// ════════════════════════════════════════════════════════════════
+// COMMUTE TIME (OSRM — free, no API key)
+// ════════════════════════════════════════════════════════════════
+export async function getCommuteTime(params: {
+  originLat: number; originLng: number;
+  destLat: number; destLng: number;
+  profile?: 'driving' | 'walking' | 'cycling';
+}): Promise<{ durationSec: number; distanceMeters: number; durationText: string } | null> {
+  const r = await api.get('/postcode/commute', { params }); return r.data;
+}
+
+// ════════════════════════════════════════════════════════════════
+// TRUSTED LOCAL TRADES
+// ════════════════════════════════════════════════════════════════
+export async function getNearbyTrades(params: {
+  lat: number; lng: number; trade?: string; radiusKm?: number;
+}): Promise<Array<{
+  id: string; name: string; trade: string; rating: number;
+  reviewCount: number; distanceMiles: number; phone?: string;
+  website?: string; verified: boolean;
+}>> {
+  const r = await api.get('/trades/nearby', { params }); return r.data;
 }

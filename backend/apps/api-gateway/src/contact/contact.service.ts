@@ -24,15 +24,25 @@ export class ContactService {
   }
 
   async submit(dto: SubmitContactDto, ip?: string, userAgent?: string): Promise<{ id: string; status: string }> {
+    const metadata: Record<string, any> = { ip, userAgent };
+    if (dto.propertyId) metadata.propertyId = dto.propertyId;
+    if (dto.agentId) metadata.agentId = dto.agentId;
+
+    const subject =
+      dto.subject ??
+      (dto.source === 'property' && dto.propertyId
+        ? `Enquiry about property ${dto.propertyId}`
+        : null);
+
     const message = this.messages.create({
       source: dto.source,
       name: dto.name,
       email: dto.email,
       company: dto.company ?? null,
-      subject: dto.subject ?? null,
+      subject: subject ?? null,
       message: dto.message,
       phone: dto.phone ?? null,
-      metadata: { ip, userAgent },
+      metadata,
       status: 'new',
     });
     const saved = await this.messages.save(message);
@@ -46,12 +56,18 @@ export class ContactService {
     if (!this.acsConnectionString) return;
 
     const subject = `${this.subjectLabel(msg.source)}: ${msg.subject || msg.name}`;
+    const propId = msg.metadata?.propertyId as string | undefined;
+    const agentId = msg.metadata?.agentId as string | undefined;
     const body = [
       `Source: ${msg.source}`,
       `From: ${msg.name} <${msg.email}>${msg.company ? ` (${msg.company})` : ''}${msg.phone ? ` / ${msg.phone}` : ''}`,
+      propId ? `Property: https://nextroof.co.uk/properties/${propId}` : null,
+      agentId ? `Agent: ${agentId}` : null,
       ``,
       msg.message,
-    ].join('\n');
+    ]
+      .filter(Boolean)
+      .join('\n');
 
     try {
       const client = new EmailClient(this.acsConnectionString);

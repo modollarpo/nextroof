@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <rect width="1080" height="1080" fill="url(#glow)"/>
+  <circle cx="200" cy="880" r="200" fill="#0E7490" opacity="0.04"/>
+  <circle cx="880" cy="200" r="150" fill="#2DD4BF" opacity="0.03"/>
+  <text x="540" y="120" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="24" opacity="0.5" letter-spacing="8">INTRODUCING</text>
+  <text x="540" y="200" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="800" font-size="80">Kiki AI</text>
+  <g transform="translate(540, 380)">
+    <circle r="120" fill="#0E7490" opacity="0.15" stroke="#2DD4BF" stroke-width="2"/>
+    <circle r="80" fill="none" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+    <circle r="40" fill="#2DD4BF" opacity="0.2"/>
+    <circle r="15" fill="#2DD4BF" opacity="0.6"/>
+    <line x1="-60" y1="-30" x2="60" y2="-30" stroke="#2DD4BF" stroke-width="1" opacity="0.3"/>
+    <line x1="-40" y1="0" x2="40" y2="0" stroke="#2DD4BF" stroke-width="1" opacity="0.3"/>
+    <line x1="-60" y1="30" x2="60" y2="30" stroke="#2DD4BF" stroke-width="1" opacity="0.3"/>
+    <circle cx="-50" cy="-50" r="8" fill="#14B8A6" opacity="0.5"/>
+    <circle cx="50" cy="-50" r="8" fill="#14B8A6" opacity="0.5"/>
+    <circle cx="-50" cy="50" r="8" fill="#14B8A6" opacity="0.5"/>
+    <circle cx="50" cy="50" r="8" fill="#14B8A6" opacity="0.5"/>
+    <line x1="-50" y1="-50" x2="-15" y2="-15" stroke="#2DD4BF" stroke-width="1" opacity="0.3"/>
+    <line x1="50" y1="-50" x2="15" y2="-15" stroke="#2DD4BF" stroke-width="1" opacity="0.3"/>
+    <line x1="-50" y1="50" x2="-15" y2="15" stroke="#2DD4BF" stroke-width="1" opacity="0.3"/>
+    <line x1="50" y1="50" x2="15" y2="15" stroke="#2DD4BF" stroke-width="1" opacity="0.3"/>
+  </g>
+  <text x="540" y="560" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="48">AI Property Valuation</text>
+  <g transform="translate(540, 660)">
+    <rect x="-440" y="-25" width="240" height="50" rx="25" fill="#0E7490" opacity="0.15" stroke="#2DD4BF" stroke-width="1.5" stroke-opacity="0.4"/>
+    <text x="-320" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="20">INSTANT</text>
+    <rect x="-180" y="-25" width="360" height="50" rx="25" fill="#0E7490" opacity="0.15" stroke="#2DD4BF" stroke-width="1.5" stroke-opacity="0.4"/>
+    <text x="0" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="20">DATA-BACKED</text>
+    <rect x="210" y="-25" width="260" height="50" rx="25" fill="#0E7490" opacity="0.15" stroke="#2DD4BF" stroke-width="1.5" stroke-opacity="0.4"/>
+    <text x="340" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="20">LAND REGISTRY</text>
+  </g>
+  <rect x="340" y="740" width="400" height="1" fill="#2DD4BF" opacity="0.2"/>
+  <text x="540" y="800" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.6">Powered by Land Registry data, market analytics,</text>
+  <text x="540" y="835" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.6">and machine learning</text>
+  <text x="540" y="920" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="28">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

@@ -9,6 +9,7 @@ import {
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Tabs, EmptyState, Spinner, Modal, Input, Select } from '@/components/ui/index';
 import { getCalendarEvents, getCalendarSyncStatus, createCalendarEvent, connectCalendarProvider, getCalendarConnections, disconnectCalendarConnection } from '@/lib/api/index';
+import { TOKEN_KEY } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
 
 export default function CalendarPage() {
@@ -45,7 +46,7 @@ export default function CalendarPage() {
 
   const handleConnect = (providerName: string) => {
     const provider = providerName === 'Google Calendar' ? 'google' : providerName === 'Microsoft Outlook' ? 'outlook' : 'caldav';
-    const token = sessionStorage.getItem('nr:auth:token'); // Using generic token name, will be verified
+    const token = sessionStorage.getItem(TOKEN_KEY);
     const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.nextroof.co.uk/api/v1';
     window.location.href = `${apiUrl}/calendar/oauth/${provider}?token=${token}`;
   };

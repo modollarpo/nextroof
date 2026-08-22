@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <circle cx="200" cy="540" r="200" fill="#0E7490" opacity="0.04"/>
+  <circle cx="880" cy="540" r="200" fill="#2DD4BF" opacity="0.03"/>
+  <text x="540" y="100" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.5" letter-spacing="6">GLOBAL PROPERTY MANAGEMENT</text>
+  <g transform="translate(540, 350)">
+    <g transform="translate(-300, 0)">
+      <rect x="-80" y="-80" width="160" height="160" rx="20" fill="#0E7490" opacity="0.12" stroke="#2DD4BF" stroke-width="1.5"/>
+      <text x="0" y="-15" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="14" opacity="0.5">LONDON</text>
+      <text x="0" y="25" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="800" font-size="32">UK</text>
+      <rect x="-60" y="50" width="120" height="8" rx="4" fill="#2DD4BF" opacity="0.2"/>
+    </g>
+    <g transform="translate(0, 0)">
+      <line x1="-180" y1="0" x2="180" y2="0" stroke="#2DD4BF" stroke-width="2" stroke-dasharray="8,4" opacity="0.4"/>
+      <circle cx="0" cy="0" r="20" fill="#2DD4BF" opacity="0.2"/>
+      <circle cx="0" cy="0" r="8" fill="#2DD4BF" opacity="0.5"/>
+    </g>
+    <g transform="translate(300, 0)">
+      <rect x="-80" y="-80" width="160" height="160" rx="20" fill="#0E7490" opacity="0.12" stroke="#14B8A6" stroke-width="1.5"/>
+      <text x="0" y="-15" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="14" opacity="0.5">LAGOS</text>
+      <text x="0" y="25" text-anchor="middle" fill="#14B8A6" font-family="DM Sans, sans-serif" font-weight="800" font-size="32">NG</text>
+      <rect x="-60" y="50" width="120" height="8" rx="4" fill="#14B8A6" opacity="0.2"/>
+    </g>
+  </g>
+  <text x="540" y="560" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="48">From Brixton to Lagos</text>
+  <text x="540" y="620" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="24" opacity="0.6">Manage properties across continents</text>
+  <rect x="240" y="660" width="600" height="1" fill="#2DD4BF" opacity="0.2"/>
+  <g transform="translate(540, 740)">
+    <rect x="-400" y="-25" width="180" height="50" rx="25" fill="#0E7490" opacity="0.12" stroke="#2DD4BF" stroke-width="1"/>
+    <text x="-310" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="16">6 MARKETS</text>
+    <rect x="-200" y="-25" width="180" height="50" rx="25" fill="#0E7490" opacity="0.12" stroke="#2DD4BF" stroke-width="1"/>
+    <text x="-110" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="16">6 CURRENCIES</text>
+    <rect x="0" y="-25" width="180" height="50" rx="25" fill="#0E7490" opacity="0.12" stroke="#2DD4BF" stroke-width="1"/>
+    <text x="90" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="16">1 PLATFORM</text>
+  </g>
+  <text x="540" y="880" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="24">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

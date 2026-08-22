@@ -2,13 +2,14 @@
 // NextRoof — Neighborhood & EPC Intelligence Service
 // Azure OpenAI for narrative synthesis
 // OpenStreetMap Nominatim + Overpass API for POI data (free, no API key)
+// Google Places Nearby Search as reliable paid fallback when Overpass is down
 // UK EPC Open Data API for energy performance certificates
 // Redis for aggressive caching (24h TTL on expensive lookups)
 // ============================================================
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import { Property } from '../common/entities/entities';
@@ -47,6 +48,15 @@ const POI_CATEGORIES = {
     { tag: 'amenity=cafe', label: 'Cafe' },
     { tag: 'amenity=pub', label: 'Pub' },
   ],
+};
+
+// Search radius (metres) per category when bundling all POIs into one Overpass call.
+const POI_RADIUS: Record<keyof typeof POI_CATEGORIES, number> = {
+  transport: 1000,
+  schools: 1500,
+  healthcare: 2000,
+  shopping: 1500,
+  leisure: 1500,
 };
 
 // ── EPC Rating Config ────────────────────────────────────────────────────────
@@ -106,63 +116,176 @@ export class NeighborhoodService {
   private readonly epcApiUrl = 'https://epc.opendatacommunities.org/api/v1';
   private readonly epcApiKey: string;
   private readonly epcApiEmail: string;
-  private readonly overpassUrl = 'https://overpass-api.de/api/interpreter';
+  // Multiple Overpass mirrors — the public instance is frequently overloaded,
+  // so we fall through to alternates on failure.
+  private readonly overpassUrls = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://overpass.osm.ch/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  ];
+
+  private mapabilityKey = '';
 
   constructor(
     @InjectRedis() private redis: Redis,
     @InjectRepository(Property) private propertyRepo: Repository<Property>,
+    private readonly dataSource: DataSource,
     private ai: AzureOpenAIClient,
     private config: ConfigService,
   ) {
     this.epcApiKey   = config.get('EPC_API_KEY', '');
     this.epcApiEmail = config.get('EPC_API_EMAIL', '');
+    this.mapabilityKey = config.get('MAPABILITY_API_KEY', '');
+  }
+
+  // NOTE: the provisioned POI key (MAPABILITY_API_KEY) is a Google API key.
+  // Mapability's host (api.mapability.co.uk) is unreachable, so we use Google
+  // Places Nearby Search as the reliable POI source. Called only as a paid
+  // fallback when Overpass returns nothing, to keep cost minimal (24h cache).
+  private async fetchGooglePlaces(lat: number, lng: number, radius: number): Promise<any[]> {
+    const key = this.mapabilityKey;
+    const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${lat},${lng}&radius=${radius}&key=${key}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error(`Google Places HTTP ${res.status}`);
+    const data = await res.json();
+    if (data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
+      throw new Error(`Google Places status ${data.status}: ${data.error_message || ''}`);
+    }
+    let results: any[] = data.results || [];
+    // Follow pagination (Google requires a short delay before using the token).
+    let pageToken = data.next_page_token;
+    let pages = 0;
+    while (pageToken && pages < 2) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const r2 = await fetch(`${url}&pagetoken=${pageToken}`, { headers: { Accept: 'application/json' } });
+      const d2 = await r2.json();
+      results = results.concat(d2.results || []);
+      pageToken = d2.next_page_token;
+      pages++;
+    }
+    return results;
+  }
+
+  private categorizeGoogle(places: any[], lat: number, lng: number): {
+    transport: NearbyPlace[]; schools: NearbyPlace[]; healthcare: NearbyPlace[];
+    shopping: NearbyPlace[]; leisure: NearbyPlace[];
+  } {
+    const out = { transport: [], schools: [], healthcare: [], shopping: [], leisure: [] } as Record<string, NearbyPlace[]>;
+    const rules: Array<[string, RegExp]> = [
+      ['transport', /train_station|transit_station|bus_station|subway_station|light_rail_station|airport|taxi_stand|ferry_terminal|parking/i],
+      ['healthcare', /hospital|doctor|pharmacy|dentist|health|physiotherapist|clinic|veterinary_care|optician/i],
+      ['schools', /school|university|primary_school|secondary_school|college|kindergarten/i],
+      ['shopping', /store|supermarket|convenience_store|shopping_mall|bakery|grocery|market|clothing_store|book_store|electronics_store|furniture_store|jewelry_store|shoe_store|department_store|cafe|restaurant|bar|meal_takeaway|meal_delivery|bank|atm|post_office|beauty_salon|hair_care|florist|pet_store/i],
+      ['leisure', /park|gym|fitness_center|movie_theater|tourist_attraction|bowling_alley|spa|night_club|stadium|zoo|aquarium|art_gallery|museum|amusement_park|campground|rv_park|marina|casino|library|swimming_pool|tennis|golf/i],
+    ];
+
+    for (const p of places) {
+      const types: string[] = p.types || [];
+      const plat = p.geometry?.location?.lat;
+      const plng = p.geometry?.location?.lng;
+      const distM = (plat != null && plng != null)
+        ? Math.round(this.haversineMeters(lat, lng, plat, plng))
+        : 0;
+      const place: NearbyPlace = {
+        name: p.name,
+        category: 'transport',
+        type: (types[0] || 'place').replace(/_/g, ' '),
+        distanceMeters: distM,
+        distanceMiles: (distM / 1609.34).toFixed(1),
+        lat: plat ?? undefined,
+        lng: plng ?? undefined,
+      };
+      for (const [cat, re] of rules) {
+        if (types.some((t) => re.test(t))) {
+          place.category = cat;
+          out[cat].push(place);
+          break;
+        }
+      }
+    }
+    for (const k of Object.keys(out)) {
+      out[k] = out[k].sort((a, b) => a.distanceMeters - b.distanceMeters).slice(0, 6);
+    }
+    return out as any;
   }
 
   // ────────────────────────────────────────────────────────────────────────────
   // PUBLIC: Get neighborhood insights for a property
   // ────────────────────────────────────────────────────────────────────────────
   async getNeighborhood(propertyId: string): Promise<NeighborhoodResult> {
-    const cacheKey = `neighborhood:v2:${propertyId}`;
+    const cacheKey = `neighborhood:v3:${propertyId}`;
     const cached = await this.redis.get(cacheKey);
     if (cached) return { ...JSON.parse(cached), cached: true };
 
-    const property = await this.propertyRepo.findOne({ where: { id: propertyId } });
-    if (!property) throw new NotFoundException('Property not found');
+    // Public portal listings live in properties.properties (same table as getProperty),
+    // with lat/lng stored as plain numeric columns (not a PostGIS geoPoint).
+    const rows = await this.dataSource.query(
+      `SELECT id, "addressLine1", city, postcode,
+              lat, lng
+       FROM properties.properties p
+       WHERE id = $1`,
+      [propertyId],
+    );
+    if (!rows.length) throw new NotFoundException('Property not found');
+    const property = rows[0];
 
-    const { lat, lng } = property as any;
+    let lat = property.lat != null ? Number(property.lat) : null;
+    let lng = property.lng != null ? Number(property.lng) : null;
+
     if (!lat || !lng) {
       // Fallback: geocode from address
       const geocoded = await this.geocodeAddress(
-        [property.addressLine1, property.city, (property as any).postcode].filter(Boolean).join(', ')
+        [property.addressLine1, property.city, property.postcode].filter(Boolean).join(', ')
       );
       if (!geocoded) {
         return this.buildFallbackNeighborhood();
       }
-      (property as any).lat = geocoded.lat;
-      (property as any).lng = geocoded.lng;
+      lat = geocoded.lat;
+      lng = geocoded.lng;
     }
 
-    const pLat = (property as any).lat;
-    const pLng = (property as any).lng;
+    const pLat = lat;
+    const pLng = lng;
 
-    // Fetch POIs from all categories in parallel using Overpass API
-    const [transport, schools, healthcare, shopping, leisure] = await Promise.all([
-      this.fetchPois(pLat, pLng, 'transport', 1000),
-      this.fetchPois(pLat, pLng, 'schools', 1500),
-      this.fetchPois(pLat, pLng, 'healthcare', 2000),
-      this.fetchPois(pLat, pLng, 'shopping', 1500),
-      this.fetchPois(pLat, pLng, 'leisure', 1500),
-    ]);
+    // Fetch all POIs in a single Overpass call (parallel calls get rate-limited)
+    let { transport, schools, healthcare, shopping, leisure } = await this.fetchAllPois(pLat, pLng);
 
     // Calculate walk score (0-100) based on POI density
     const totalPois = transport.length + schools.length + healthcare.length + shopping.length + leisure.length;
-    const walkScore = Math.min(100, Math.round(
+    let walkScore = Math.min(100, Math.round(
       (transport.length * 12) + (schools.length * 8) + (healthcare.length * 10) +
       (shopping.length * 10) + (leisure.length * 6)
     ));
 
+    // Reliable POI fallback via Google Places (the provisioned key is a Google key).
+    // Only invoked when Overpass returned nothing, to keep the paid API cost minimal
+    // (results are also cached for 24h). Covers all five categories + a density walk score.
+    const overpassEmpty = walkScore === 0 &&
+      transport.length === 0 && schools.length === 0 && healthcare.length === 0 &&
+      shopping.length === 0 && leisure.length === 0;
+    if (this.mapabilityKey && overpassEmpty) {
+      try {
+        const places = await this.fetchGooglePlaces(pLat, pLng, 1500);
+        if (places.length) {
+          const g = this.categorizeGoogle(places, pLat, pLng);
+          transport = g.transport;
+          schools = g.schools;
+          healthcare = g.healthcare;
+          shopping = g.shopping;
+          leisure = g.leisure;
+          walkScore = Math.min(100, Math.round(
+            transport.length * 12 + schools.length * 8 + healthcare.length * 10 +
+            shopping.length * 10 + leisure.length * 6
+          ));
+        }
+      } catch (e) {
+        this.logger.warn(`Google Places fallback failed, using Overpass only: ${e}`);
+      }
+    }
+
     // Build address context for AI
-    const addressCtx = [property.addressLine1, property.city, (property as any).postcode].filter(Boolean).join(', ');
+    const addressCtx = [property.addressLine1, property.city, property.postcode].filter(Boolean).join(', ');
 
     // Synthesise a rich narrative using Azure OpenAI
     const summary = await this.synthesiseNarrative(addressCtx, { transport, schools, healthcare, shopping, leisure }, walkScore);
@@ -175,8 +298,15 @@ export class NeighborhoodService {
       cached: false,
     };
 
-    // Cache for 24 hours — POIs don't change frequently
-    await this.redis.setex(cacheKey, 86400, JSON.stringify(result));
+    // Cache for 24 hours — POIs don't change frequently.
+    // Never cache empty results (all categories empty + walkScore 0): likely a transient Overpass failure,
+    // and a cached empty result would serve stale blanks until TTL expiry.
+    const isEmptyResult = walkScore === 0 &&
+      transport.length === 0 && schools.length === 0 && healthcare.length === 0 &&
+      shopping.length === 0 && leisure.length === 0;
+    if (!isEmptyResult) {
+      await this.redis.setex(cacheKey, 86400, JSON.stringify(result));
+    }
     return result;
   }
 
@@ -241,50 +371,89 @@ export class NeighborhoodService {
   }
 
   // ────────────────────────────────────────────────────────────────────────────
-  // PRIVATE: Overpass API query for POIs
+  // PRIVATE: Single Overpass API query for ALL POI categories
+  // (One request instead of five avoids Overpass rate-limiting / 429s)
   // ────────────────────────────────────────────────────────────────────────────
-  private async fetchPois(lat: number, lng: number, category: keyof typeof POI_CATEGORIES, radiusM: number): Promise<NearbyPlace[]> {
-    const tags = POI_CATEGORIES[category];
-    const tagFilters = tags.map(t => `node[${t.tag}](around:${radiusM},${lat},${lng});`).join('\n');
-    const query = `[out:json][timeout:15];\n(\n${tagFilters}\n);\nout body;`;
+  private async fetchAllPois(lat: number, lng: number): Promise<{
+    transport: NearbyPlace[];
+    schools: NearbyPlace[];
+    healthcare: NearbyPlace[];
+    shopping: NearbyPlace[];
+    leisure: NearbyPlace[];
+  }> {
+    const empty = { transport: [], schools: [], healthcare: [], shopping: [], leisure: [] };
+    const tagFilters: string[] = [];
+    for (const [cat, tags] of Object.entries(POI_CATEGORIES) as [keyof typeof POI_CATEGORIES, { tag: string; label: string }[]][]) {
+      const radius = POI_RADIUS[cat];
+      for (const { tag } of tags) tagFilters.push(`node[${tag}](around:${radius},${lat},${lng});`);
+    }
+    const query = `[out:json][timeout:25];\n(\n${tagFilters.join('\n')}\n);\nout body;`;
 
-    try {
-      const res = await fetch(this.overpassUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(15000),
-      });
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < this.overpassUrls.length * 2; attempt++) {
+      const overpassUrl = this.overpassUrls[attempt % this.overpassUrls.length];
+      try {
+        const res = await fetch(overpassUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'NextRoof/1.0 (neighborhood-intelligence)',
+            'Accept': '*/*',
+          },
+          body: `data=${encodeURIComponent(query)}`,
+          signal: AbortSignal.timeout(25000),
+        });
 
-      if (!res.ok) return [];
-      const data = await res.json() as any;
+        if (!res.ok) {
+          this.logger.warn(`Overpass responded ${res.status} (attempt ${attempt + 1})`);
+          await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+          continue;
+        }
+        const data = await res.json() as any;
+        const elements: any[] = data.elements ?? [];
 
-      return (data.elements ?? [])
-        .filter((el: any) => el.lat && el.lon && (el.tags?.name))
-        .map((el: any) => {
+        const result = { transport: [], schools: [], healthcare: [], shopping: [], leisure: [] } as Record<keyof typeof POI_CATEGORIES, NearbyPlace[]>;
+
+        for (const el of elements) {
+          if (!el.lat || !el.lon || !el.tags?.name) continue;
           const distM = this.haversineMeters(lat, lng, el.lat, el.lon);
-          // Determine label
-          let type = 'Point of Interest';
-          for (const { tag, label } of tags) {
-            const [key, val] = tag.split('=');
-            if (el.tags?.[key] === val) { type = label; break; }
-          }
-          return {
+          const place: NearbyPlace = {
             name: el.tags.name,
-            category,
-            type,
+            category: 'transport',
+            type: 'Point of Interest',
             distanceMeters: Math.round(distM),
             distanceMiles: (distM / 1609.34).toFixed(1),
             lat: el.lat,
             lng: el.lon,
           };
-        })
-        .sort((a: NearbyPlace, b: NearbyPlace) => a.distanceMeters - b.distanceMeters)
-        .slice(0, 6); // Top 6 closest per category
-    } catch (err) {
-      this.logger.warn(`Overpass fetch failed for ${category}: ${err}`);
-      return [];
+          for (const [cat, tags] of Object.entries(POI_CATEGORIES) as [keyof typeof POI_CATEGORIES, { tag: string; label: string }[]][]) {
+            const match = tags.find(({ tag }) => {
+              const [key, val] = tag.split('=');
+              return el.tags?.[key] === val;
+            });
+            if (match) {
+              place.category = cat;
+              place.type = match.label;
+              break;
+            }
+          }
+          result[place.category].push(place);
+        }
+
+        for (const cat of Object.keys(result) as (keyof typeof POI_CATEGORIES)[]) {
+          result[cat] = result[cat]
+            .sort((a, b) => a.distanceMeters - b.distanceMeters)
+            .slice(0, 6);
+        }
+        return result;
+      } catch (err) {
+        lastErr = err;
+        this.logger.warn(`Overpass fetch failed (attempt ${attempt + 1}): ${err}`);
+        await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      }
     }
+    this.logger.warn(`Overpass all attempts failed: ${lastErr}`);
+    return empty;
   }
 
   // ────────────────────────────────────────────────────────────────────────────
@@ -311,10 +480,36 @@ export class NeighborhoodService {
         },
       ], { maxTokens: 180, temperature: 0.6, cacheTtlSeconds: 86400 });
 
-      return result.content;
+      if (result?.content && result.content.trim()) return result.content.trim();
     } catch {
-      return `This property is ideally located with excellent transport links, quality schools, and a wide range of local amenities within easy reach.`;
+      /* fall through to the POI-derived summary */
     }
+    return this.buildSummaryFromPois(pois, walkScore);
+  }
+
+  // Build a data-driven narrative from the actual POIs when Azure OpenAI is
+  // unavailable (or returns an empty completion). Avoids a blank summary.
+  private buildSummaryFromPois(
+    pois: { transport: NearbyPlace[]; schools: NearbyPlace[]; healthcare: NearbyPlace[]; shopping: NearbyPlace[]; leisure: NearbyPlace[] },
+    walkScore: number,
+  ): string {
+    const total = Object.values(pois).reduce((sum, arr) => sum + arr.length, 0);
+    if (total === 0) {
+      return 'This property sits in a well-connected area with everyday amenities and transport links within easy reach, making it a convenient base for daily life.';
+    }
+    const nearest: string[] = [];
+    for (const places of Object.values(pois)) {
+      if (places.length) nearest.push(`${places[0].name} (${places[0].distanceMiles}mi)`);
+    }
+    const highlight = nearest.length
+      ? `Notable nearby spots include ${nearest.slice(0, 3).join(', ')}.`
+      : '';
+    const walk = walkScore >= 70
+      ? 'excellent walkability'
+      : walkScore >= 40
+        ? 'good walkability'
+        : 'a practical, car-friendly layout';
+    return `This property benefits from ${walk} (walk score ${walkScore}/100) and is close to everyday essentials. ${highlight}`;
   }
 
   // ────────────────────────────────────────────────────────────────────────────

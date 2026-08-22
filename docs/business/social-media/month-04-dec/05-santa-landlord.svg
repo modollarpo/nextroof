@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&amp;display=swap');
+      text { font-family: 'DM Sans', sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bgGrad)"/>
+
+  <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+    <path d="M 60 0 L 0 0 0 60" fill="none" stroke="white" stroke-width="0.5" opacity="0.04"/>
+  </pattern>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+
+  <!-- Snowflakes decorative -->
+  <text x="120" y="150" fill="white" font-size="24" opacity="0.06">*</text>
+  <text x="300" y="100" fill="white" font-size="18" opacity="0.05">*</text>
+  <text x="800" y="130" fill="white" font-size="20" opacity="0.06">*</text>
+  <text x="950" y="200" fill="white" font-size="16" opacity="0.04">*</text>
+  <text x="180" y="900" fill="white" font-size="22" opacity="0.05">*</text>
+  <text x="880" y="880" fill="white" font-size="18" opacity="0.04">*</text>
+
+  <!-- N Mark with Santa Hat -->
+  <g transform="translate(390, 160)">
+    <!-- Santa Hat -->
+    <path d="M 150 10 L 290 80 L 260 85 Z" fill="#DC2626" opacity="0.9"/>
+    <ellipse cx="195" cy="85" rx="80" ry="12" fill="white" opacity="0.9"/>
+    <circle cx="290" cy="75" r="14" fill="white" opacity="0.9"/>
+
+    <!-- N Mark -->
+    <g transform="scale(0.5)">
+      <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.8"/>
+    </g>
+  </g>
+
+  <!-- Main text -->
+  <text x="540" y="500" fill="white" font-size="40" font-weight="400" opacity="0.7" text-anchor="middle">Santa's a landlord.</text>
+  <text x="540" y="570" fill="white" font-size="44" font-weight="700" text-anchor="middle">He should use</text>
+  <text x="540" y="630" fill="#2DD4BF" font-size="52" font-weight="800" text-anchor="middle">NextRoof.</text>
+
+  <!-- Decorative line -->
+  <rect x="420" y="660" width="240" height="3" rx="1.5" fill="#2DD4BF" opacity="0.3"/>
+
+  <!-- Joke list -->
+  <text x="540" y="720" fill="white" font-size="20" font-weight="400" opacity="0.4" text-anchor="middle">Free elf labour for maintenance</text>
+  <text x="540" y="755" fill="white" font-size="20" font-weight="400" opacity="0.4" text-anchor="middle">Reindeer-powered same-day viewings</text>
+  <text x="540" y="790" fill="white" font-size="20" font-weight="400" opacity="0.4" text-anchor="middle">Listings on the Nice registry, not Naughty</text>
+
+  <!-- CTA -->
+  <rect x="370" y="840" width="340" height="56" rx="28" fill="#2DD4BF" opacity="0.15"/>
+  <rect x="370" y="840" width="340" height="56" rx="28" fill="none" stroke="#2DD4BF" stroke-width="2" opacity="0.4"/>
+  <text x="540" y="875" fill="#2DD4BF" font-size="20" font-weight="600" text-anchor="middle">nextroof.co.uk</text>
+
+  <!-- Logo mark -->
+  <g transform="translate(980, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.4"/>
+  </g>
+</svg>

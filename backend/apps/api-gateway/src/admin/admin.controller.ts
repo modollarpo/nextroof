@@ -102,6 +102,34 @@ export class AdminController {
     return this.admin.moderateProperty(id, action, reason);
   }
 
+  // ── Admin Property Management ─────────────────────────────────
+  @Get('properties')
+  @Roles('admin', 'super_admin')
+  adminProperties(@Query() q: any) { return this.admin.getAdminProperties(q); }
+
+  @Get('properties/:id')
+  @Roles('admin', 'super_admin')
+  adminPropertyDetail(@Param('id', ParseUUIDPipe) id: string) { return this.admin.getAdminPropertyDetail(id); }
+
+  @Patch('properties/:id')
+  @Roles('admin', 'super_admin')
+  updateAdminProperty(@Param('id', ParseUUIDPipe) id: string, @Body() dto: Record<string, any>) {
+    return this.admin.updateAdminProperty(id, dto);
+  }
+
+  @Delete('properties/:id')
+  @Roles('super_admin')
+  @HttpCode(204)
+  deleteAdminProperty(@Param('id', ParseUUIDPipe) id: string) { return this.admin.deleteAdminProperty(id); }
+
+  @Post('properties/:id/publish')
+  @Roles('admin', 'super_admin')
+  publishAdminProperty(@Param('id', ParseUUIDPipe) id: string) { return this.admin.publishAdminProperty(id); }
+
+  @Post('properties/:id/unpublish')
+  @Roles('admin', 'super_admin')
+  unpublishAdminProperty(@Param('id', ParseUUIDPipe) id: string) { return this.admin.unpublishAdminProperty(id); }
+
   // ── System Health ─────────────────────────────────────────────
   @Get('health')
   @Roles('admin', 'super_admin')

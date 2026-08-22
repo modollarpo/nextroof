@@ -4,6 +4,8 @@ RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
 COPY package*.json ./
+ENV CI=true
+ENV NPM_CONFIG_loglevel=error
 RUN npm ci --no-audit
 
 # ── Stage 2: builder ───────────────────────────────────────────
@@ -19,10 +21,11 @@ ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_ENVIRONMENT=$NEXT_PUBLIC_ENVIRONMENT
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 
+ENV CI=true
+ENV NPM_CONFIG_loglevel=error
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Next.js build telemetry disabled for privacy
 ENV NEXT_TELEMETRY_DISABLED=1
 
 RUN npm run build

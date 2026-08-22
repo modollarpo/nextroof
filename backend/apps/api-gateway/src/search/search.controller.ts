@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/comm
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { AiUsage } from '../common/decorators/ai-usage.decorator';
 import { SearchService } from './search.service';
 
 @Controller('search')
@@ -11,6 +12,7 @@ export class SearchController {
 
   @Post('conversational')
   @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer')
+  @AiUsage({ rateLimitPerMinute: 15, dailySpendCap: 2.00 })
   search(@Body() body: { query: string; sessionId: string; conversationId?: string }, @Req() req: any) {
     return this.svc.conversationalSearch(body.query, body.sessionId, req.user?.id, body.conversationId);
   }

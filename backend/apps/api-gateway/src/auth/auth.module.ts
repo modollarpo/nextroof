@@ -2,7 +2,7 @@ import { GdprController } from './gdpr.controller';
 
 import { GdprService } from './gdpr.service';
 
-import { Module } from '@nestjs/common';
+import { Module, Global, OnModuleInit, Injectable, Logger } from '@nestjs/common';
 
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -19,6 +19,7 @@ import { AuthController } from './auth.controller';
 import { UsersController } from './users.controller';
 
 import { GoogleStrategy } from './google.strategy';
+import { LinkedInStrategy } from './linkedin.strategy';
 
 import { KafkaModule } from '../kafka/kafka.module';
 
@@ -26,13 +27,24 @@ import { Agency, User, RefreshToken } from '../common/entities/entities';
 
 import { RegionModule } from '../region/region.module';
 import { NotificationsModule } from '../notifications/notifications.module';
-import { Global } from '@nestjs/common';
+
+@Injectable()
+class StrategyInitializer implements OnModuleInit {
+  private readonly logger = new Logger(StrategyInitializer.name);
+  constructor(
+    private readonly google: GoogleStrategy,
+    private readonly linkedin: LinkedInStrategy,
+  ) {}
+  onModuleInit() {
+    this.logger.log('Passport strategies registered: google, linkedin');
+  }
+}
 
 @Global()
 @Module({
   imports: [
     TypeOrmModule.forFeature([Agency, User, RefreshToken]),
-    PassportModule.register({ defaultStrategy: 'jwt' }),
+    PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -46,7 +58,7 @@ import { Global } from '@nestjs/common';
     NotificationsModule,
   ],
   controllers: [AuthController, GdprController, UsersController],
-  providers: [AuthService, GdprService, GoogleStrategy],
+  providers: [AuthService, GdprService, GoogleStrategy, LinkedInStrategy, StrategyInitializer],
   exports: [AuthService, JwtModule],
 })
 export class AuthModule {}

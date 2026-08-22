@@ -1,5 +1,6 @@
 import { Module, Global } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { HttpModule } from '@nestjs/axios';
 import { PlaywrightPoolService } from './playwright-pool.service';
 import { PortalScraperAdapter } from './portal-scraper.adapter';
 import { ContractorVerificationScraper } from './contractor-verification.scraper';
@@ -9,7 +10,7 @@ import { PlaywrightController } from './playwright.controller';
 
 @Global()
 @Module({
-  imports: [ConfigModule],
+  imports: [ConfigModule, HttpModule.register({ timeout: 20000 })],
   controllers: [PlaywrightController],
   providers: [
     PlaywrightPoolService,

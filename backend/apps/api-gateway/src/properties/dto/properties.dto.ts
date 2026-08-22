@@ -75,6 +75,10 @@ export class CreatePropertyDto {
 
   @ApiPropertyOptional()
   @IsOptional() @IsNumber()
+  receptions?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
   floor?: number;
 
   @ApiPropertyOptional()
@@ -144,6 +148,30 @@ export class CreatePropertyDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   furnished?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  deposit?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  holdingDeposit?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  pricePerWeek?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsBoolean()
+  petFriendly?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsBoolean()
+  evCharging?: boolean;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  availabilityDate?: string;
 
   @ApiPropertyOptional({ enum: ['draft', 'published', 'archived'] })
   @IsOptional() @IsIn(['draft', 'published', 'archived'])

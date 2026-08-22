@@ -9,12 +9,16 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
 import { BillingService } from './billing.service';
+import { SubscriptionService } from './subscription.service';
 import { QuoteDto, ChangePlanDto, LtvSnapshotDto } from './dto/billing.dto';
 
 @ApiTags('Billing') @ApiBearerAuth()
 @Controller('billing') @UseGuards(JwtAuthGuard, RolesGuard)
 export class BillingController {
-  constructor(private readonly svc: BillingService) {}
+  constructor(
+    private readonly svc: BillingService,
+    private readonly subscriptions: SubscriptionService,
+  ) {}
 
   /** All supported regions + starter price (public — shown on pricing page) */
   @Get('regions') @Public()
@@ -38,14 +42,24 @@ export class BillingController {
     return this.svc.calculateRevenue({ agencyId, ...body });
   }
 
-  /** Change agency plan */
+  /** Change agency plan — delegates to SubscriptionService for real DB + Stripe updates */
   @Post('plan')
-  @Roles('admin', 'super_admin', 'agent', 'property_manager')
-  changePlan(
+  @Roles('admin', 'super_admin', 'agent', 'property_manager', 'landlord')
+  async changePlan(
     @AgencyId() agencyId: string,
     @Body() body: ChangePlanDto,
   ) {
-    return this.svc.changePlan(agencyId, body);
+    try {
+      return await this.subscriptions.changePlan({
+        agencyId,
+        newPlan: body.plan,
+        newBilling: body.billing as any,
+        prorationBehavior: 'none' as any,
+      });
+    } catch {
+      // Fallback to Redis-only path if no subscription record exists
+      return this.svc.changePlan(agencyId, body);
+    }
   }
 
   /** Get current billing for agency */

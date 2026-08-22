@@ -7,6 +7,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
+import { AiUsage } from '../common/decorators/ai-usage.decorator';
 import { GenerateDescriptionDto, GenerateEmailDto, ScreenTenantDto, InvestorAnalyticsDto, PostcodeAvmDto } from './dto/kiki.dto';
 
 @ApiTags('Kiki AI') @ApiBearerAuth()
@@ -34,12 +35,12 @@ export class KikiController {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.assessFraud' }, { entityType, entityId })); 
   }
 
-  @Post('content/description') @Roles('agent','property_manager','admin','super_admin')
+  @Post('content/description') @Roles('agent','property_manager','admin','super_admin') @AiUsage({ rateLimitPerMinute: 5, dailySpendCap: 3.00 })
   description(@Body() dto: GenerateDescriptionDto) { 
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.generatePropertyDescription' }, dto)); 
   }
 
-  @Post('content/email') @Roles('agent','property_manager','admin','super_admin')
+  @Post('content/email') @Roles('agent','property_manager','admin','super_admin') @AiUsage({ rateLimitPerMinute: 5, dailySpendCap: 3.00 })
   email(@Body() dto: GenerateEmailDto) { 
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.generateEmail' }, dto)); 
   }
@@ -69,7 +70,7 @@ export class KikiController {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.analyseListingIntelligence' }, id));
   }
 
-  @Post('tenant/screen') @Roles('agent','property_manager','admin','super_admin')
+  @Post('tenant/screen') @Roles('agent','property_manager','admin','super_admin') @AiUsage({ rateLimitPerMinute: 5, dailySpendCap: 5.00 })
   screenTenant(@Body() dto: ScreenTenantDto, @AgencyId() agencyId: string) {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.screenTenant' }, { ...dto, agencyId }));
   }
@@ -89,7 +90,7 @@ export class KikiController {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.computeInvestorAnalytics' }, { ...dto, agencyId }));
   }
 
-  @Post('avm') @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor')
+  @Post('avm') @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor') @AiUsage({ rateLimitPerMinute: 10, dailySpendCap: 5.00 })
   postcodeAvm(@Body() dto: PostcodeAvmDto) {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.postcodeAvm' }, dto));
   }

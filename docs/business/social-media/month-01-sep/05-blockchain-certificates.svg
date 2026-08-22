@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <circle cx="540" cy="540" r="400" fill="#0E7490" opacity="0.03"/>
+  <polygon points="0,0 300,0 0,300" fill="#2DD4BF" opacity="0.03"/>
+  <polygon points="1080,1080 780,1080 1080,780" fill="#2DD4BF" opacity="0.03"/>
+  <text x="540" y="110" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="52">Blockchain-Verified</text>
+  <text x="540" y="175" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="52">Certificates</text>
+  <g transform="translate(540, 350)">
+    <polygon points="0,-140 120,-40 80,120 -80,120 -120,-40" fill="none" stroke="#2DD4BF" stroke-width="3" opacity="0.5"/>
+    <polygon points="0,-100 85,-30 57,86 -57,86 -85,-30" fill="#0E7490" opacity="0.15"/>
+    <path d="M -20,-20 L -10,-10 L 0,-25 L 15,10 L 30,-10" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="0" cy="50" r="20" fill="none" stroke="#2DD4BF" stroke-width="2" opacity="0.5"/>
+    <line x1="0" y1="30" x2="0" y2="42" stroke="#2DD4BF" stroke-width="2" opacity="0.5"/>
+  </g>
+  <text x="540" y="540" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="600" font-size="32">Tamper-Proof. Forever Verifiable.</text>
+  <g transform="translate(540, 660)">
+    <rect x="-420" y="-30" width="240" height="60" rx="30" fill="#0E7490" opacity="0.2" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="-300" y="10" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="18">GAS SAFETY</text>
+    <rect x="-150" y="-30" width="200" height="60" rx="30" fill="#0E7490" opacity="0.2" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="-50" y="10" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="18">EPC</text>
+    <rect x="80" y="-30" width="240" height="60" rx="30" fill="#0E7490" opacity="0.2" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="200" y="10" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="18">INSURANCE</text>
+  </g>
+  <rect x="200" y="740" width="680" height="1" fill="#2DD4BF" opacity="0.15"/>
+  <text x="540" y="800" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.6">Every certificate stored on an immutable ledger</text>
+  <text x="540" y="840" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.6">that tenants, landlords, and councils can trust</text>
+  <text x="540" y="930" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="28">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

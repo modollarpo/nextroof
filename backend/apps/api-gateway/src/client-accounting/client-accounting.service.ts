@@ -199,31 +199,44 @@ export class ClientAccountingService {
     return { ...ledgerStats, ...invoiceStats };
   }
 
-  async getAgedDebtorReport(agencyId: string): Promise<any> {
+  async getAgedDebtorReport(agencyId: string): Promise<any[]> {
     const now = new Date();
-    const buckets = [
-      { label: 'current', daysFrom: 0, daysTo: 30 },
-      { label: '31_60', daysFrom: 31, daysTo: 60 },
-      { label: '61_90', daysFrom: 61, daysTo: 90 },
-      { label: '90_plus', daysFrom: 91, daysTo: 9999 },
-    ];
 
-    const results = await Promise.all(
-      buckets.map(async (b) => {
-        const from = new Date(now.getTime() - b.daysTo * 86400000);
-        const to = new Date(now.getTime() - b.daysFrom * 86400000);
-        const row = await this.invoices.createQueryBuilder('i')
-          .select('SUM(i.total)', 'amount')
-          .addSelect('COUNT(*)', 'count')
-          .where('i.agencyId = :agencyId', { agencyId })
-          .andWhere('i.status IN (:...statuses)', { statuses: ['sent', 'overdue'] })
-          .andWhere('i.issuedAt BETWEEN :from AND :to', { from, to })
-          .getRawOne();
-        return { ...b, ...row };
-      }),
-    );
+    const ageDays = `EXTRACT(EPOCH FROM AGE(:now, i."issuedAt")) / 86400`;
+    const raw = await this.invoices.createQueryBuilder('i')
+      .select('i.clientId', 'clientId')
+      .addSelect(`SUM(CASE WHEN ${ageDays} <= 30 THEN i.total ELSE 0 END)`, 'current')
+      .addSelect(`SUM(CASE WHEN ${ageDays} > 30 AND ${ageDays} <= 60 THEN i.total ELSE 0 END)`, 'days30')
+      .addSelect(`SUM(CASE WHEN ${ageDays} > 60 AND ${ageDays} <= 90 THEN i.total ELSE 0 END)`, 'days60')
+      .addSelect(`SUM(CASE WHEN ${ageDays} > 90 THEN i.total ELSE 0 END)`, 'days90')
+      .addSelect('SUM(i.total)', 'total')
+      .where('i.agencyId = :agencyId', { agencyId })
+      .andWhere("i.status IN ('sent','overdue')")
+      .andWhere('i.issuedAt IS NOT NULL')
+      .groupBy('i.clientId')
+      .orderBy('SUM(i.total)', 'DESC')
+      .setParameters({ now })
+      .getRawMany();
 
-    return results;
+    if (!raw.length) return [];
+
+    const clientIds = raw.map(r => r.clientId);
+    const users = await this.users.find({ where: { id: In(clientIds) } });
+    const userById = new Map(users.map(u => [u.id, u]));
+
+    return raw.map(r => {
+      const u = userById.get(r.clientId);
+      const clientName = u ? [u.firstName, u.lastName].filter(Boolean).join(' ') || u.email : r.clientId;
+      return {
+        clientId: r.clientId,
+        clientName,
+        current: Number(r.current ?? 0),
+        days30: Number(r.days30 ?? 0),
+        days60: Number(r.days60 ?? 0),
+        days90: Number(r.days90 ?? 0),
+        total: Number(r.total ?? 0),
+      };
+    });
   }
 
   async exportLedger(agencyId: string, clientId: string, format = 'csv'): Promise<any> {

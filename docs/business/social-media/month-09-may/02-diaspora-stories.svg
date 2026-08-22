@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+      .quote { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.85); font-size: 22px; font-style: italic; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- Two city skylines connected -->
+  <!-- Left skyline (Brixton/London) -->
+  <g transform="translate(80, 200)" opacity="0.2">
+    <!-- Buildings -->
+    <rect x="0" y="80" width="30" height="100" fill="#2DD4BF"/>
+    <rect x="40" y="40" width="25" height="140" fill="#2DD4BF"/>
+    <rect x="75" y="60" width="35" height="120" fill="#2DD4BF"/>
+    <rect x="120" y="30" width="20" height="150" fill="#2DD4BF"/>
+    <rect x="150" y="70" width="28" height="110" fill="#2DD4BF"/>
+    <rect x="190" y="50" width="22" height="130" fill="#2DD4BF"/>
+    <!-- Dome -->
+    <circle cx="240" cy="120" r="30" fill="#2DD4BF"/>
+    <rect x="210" y="120" width="60" height="60" fill="#2DD4BF"/>
+  </g>
+
+  <!-- Right skyline (Lagos) -->
+  <g transform="translate(700, 200)" opacity="0.2">
+    <rect x="0" y="90" width="28" height="90" fill="#2DD4BF"/>
+    <rect x="38" y="50" width="22" height="130" fill="#2DD4BF"/>
+    <rect x="70" y="70" width="30" height="110" fill="#2DD4BF"/>
+    <rect x="110" y="20" width="18" height="160" fill="#2DD4BF"/>
+    <rect x="138" y="60" width="25" height="120" fill="#2DD4BF"/>
+    <rect x="175" y="40" width="20" height="140" fill="#2DD4BF"/>
+    <rect x="205" y="80" width="30" height="100" fill="#2DD4BF"/>
+    <!-- Tower -->
+    <rect x="250" y="10" width="12" height="170" fill="#2DD4BF"/>
+    <polygon points="250,10 256,0 262,10" fill="#2DD4BF"/>
+  </g>
+
+  <!-- Connection arc -->
+  <path d="M 300,250 Q 540,150 780,250" fill="none" stroke="#2DD4BF" stroke-width="2" opacity="0.25" stroke-dasharray="8,4"/>
+
+  <!-- City labels -->
+  <text x="180" y="195" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF" opacity="0.6">BRIXTON</text>
+  <text x="900" y="195" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF" opacity="0.6">LAGOS</text>
+
+  <!-- Tag -->
+  <rect x="100" y="340" width="260" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="230" y="363" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">SUCCESS STORY</text>
+
+  <!-- Title -->
+  <text x="100" y="430" class="title" font-size="48">From Brixton to Lagos</text>
+
+  <rect x="100" y="450" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Quote -->
+  <text x="100" y="510" class="quote">"I built a 12-unit portfolio across</text>
+  <text x="100" y="540" class="quote">two countries — all from my phone."</text>
+
+  <!-- Stats -->
+  <g transform="translate(100, 590)">
+    <rect x="0" y="0" width="200" height="100" rx="10" fill="#ffffff" opacity="0.04"/>
+    <text x="100" y="50" text-anchor="middle" class="stat" font-size="42">12</text>
+    <text x="100" y="80" text-anchor="middle" class="label" font-size="14">Properties managed</text>
+
+    <rect x="220" y="0" width="200" height="100" rx="10" fill="#ffffff" opacity="0.04"/>
+    <text x="320" y="50" text-anchor="middle" class="stat" font-size="42">2</text>
+    <text x="320" y="80" text-anchor="middle" class="label" font-size="14">Countries</text>
+
+    <rect x="440" y="0" width="200" height="100" rx="10" fill="#ffffff" opacity="0.04"/>
+    <text x="540" y="50" text-anchor="middle" class="stat" font-size="42">£4.2k</text>
+    <text x="540" y="80" text-anchor="middle" class="label" font-size="14">Monthly passive income</text>
+  </g>
+
+  <!-- Testimonial detail -->
+  <text x="100" y="740" class="body" font-size="20">"NextRoof let me manage everything</text>
+  <text x="100" y="770" class="body" font-size="20">from London. The AI handles tenant</text>
+  <text x="100" y="800" class="body" font-size="20">screening, rent collection, even</text>
+  <text x="100" y="830" class="body" font-size="20">compliance deadlines."</text>
+
+  <!-- Avatar placeholder -->
+  <circle cx="130" cy="890" r="20" fill="#2DD4BF" opacity="0.2"/>
+  <text x="130" y="896" text-anchor="middle" class="stat" font-size="16">AO</text>
+  <text x="165" y="888" class="body" font-size="16">Adaeze O.</text>
+  <text x="165" y="908" class="label" font-size="14">Diaspora investor since 2023</text>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

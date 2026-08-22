@@ -34,13 +34,14 @@ export class AdminService {
     const cached = await this.redis.get('admin:dashboard');
     if (cached) return JSON.parse(cached);
 
-    const [agencyStats, userStats, propertyStats, tenancyStats, maintenanceStats, fraudStats] = await Promise.all([
+    const [agencyStats, userStats, propertyStats, tenancyStats, maintenanceStats, fraudStats, contentStats] = await Promise.all([
       this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active, COUNT(*) FILTER (WHERE status='suspended')::int AS suspended, COUNT(*) FILTER (WHERE "createdAt" >= NOW() - INTERVAL '7 days')::int AS newThisWeek FROM auth.agencies`),
       this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active, COUNT(*) FILTER (WHERE role='agent')::int AS agents, COUNT(*) FILTER (WHERE role='tenant')::int AS tenants, COUNT(*) FILTER (WHERE role='landlord')::int AS landlords, COUNT(*) FILTER (WHERE role='buyer')::int AS buyers, COUNT(*) FILTER (WHERE "createdAt" >= NOW() - INTERVAL '7 days')::int AS newThisWeek, COUNT(*) FILTER (WHERE "mfaEnabled"=true)::int AS mfaEnabled FROM auth.users`),
       this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='published')::int AS published, COUNT(*) FILTER (WHERE status='draft')::int AS draft, COUNT(*) FILTER (WHERE status='archived')::int AS archived, COUNT(*) FILTER (WHERE "createdAt" >= NOW() - INTERVAL '7 days')::int AS newThisWeek FROM crm.properties`),
       this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='active')::int AS active, COUNT(*) FILTER (WHERE status='pending')::int AS pending, COUNT(*) FILTER (WHERE "endDate" IS NOT NULL AND "endDate" < NOW() + INTERVAL '30 days' AND status='active')::int AS endingSoon FROM tenancy.tenancies`),
       this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='open')::int AS open, COUNT(*) FILTER (WHERE urgency='emergency' AND status='open')::int AS emergencies FROM tenancy.maintenance_requests`),
       this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='open')::int AS openAlerts, COUNT(*) FILTER (WHERE "createdAt" >= NOW() - INTERVAL '7 days')::int AS newThisWeek FROM kiki.fraud_alerts`),
+      this.dataSource.query(`SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE status='published')::int AS published, COUNT(*) FILTER (WHERE status='draft')::int AS draft, COUNT(*) FILTER (WHERE status='scheduled')::int AS scheduled FROM content.posts`),
     ]);
 
     const dailySignups = await this.dataSource.query(`SELECT to_char("createdAt", 'YYYY-MM-DD') AS date, COUNT(*)::int AS count FROM auth.users WHERE "createdAt" >= NOW() - INTERVAL '14 days' GROUP BY 1 ORDER BY 1`);
@@ -54,6 +55,7 @@ export class AdminService {
       tenancies: tenancyStats[0],
       maintenance: maintenanceStats[0],
       fraud: fraudStats[0],
+      content: contentStats[0],
       trends: {
         signups: dailySignups,
         propertyListings: dailyProperties,
@@ -453,5 +455,144 @@ export class AdminService {
 
   async removeTeamMember(agencyId: string, memberId: string) {
     await this.users.update({ id: memberId, agencyId } as any, { agencyId: undefined as any }).catch(() => null);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  // ADMIN PROPERTY MANAGEMENT
+  // ═══════════════════════════════════════════════════════════════
+
+  async getAdminProperties(query: { page?: number; limit?: number; search?: string; status?: string; listingType?: string; propertyType?: string; agencyId?: string }) {
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.min(100, Math.max(1, query.limit ?? 25));
+    const offset = (page - 1) * limit;
+
+    const conditions: string[] = ['p."deletedAt" IS NULL'];
+    const params: any[] = [];
+    let paramIdx = 1;
+
+    if (query.search) {
+      conditions.push(`(p."addressLine1" ILIKE $${paramIdx} OR p.city ILIKE $${paramIdx} OR p.postcode ILIKE $${paramIdx})`);
+      params.push(`%${query.search}%`);
+      paramIdx++;
+    }
+    if (query.status) {
+      conditions.push(`p.status = $${paramIdx}`);
+      params.push(query.status);
+      paramIdx++;
+    }
+    if (query.listingType) {
+      conditions.push(`p."listingType" = $${paramIdx}`);
+      params.push(query.listingType);
+      paramIdx++;
+    }
+    if (query.propertyType) {
+      conditions.push(`p."propertyType" = $${paramIdx}`);
+      params.push(query.propertyType);
+      paramIdx++;
+    }
+    if (query.agencyId) {
+      conditions.push(`p."agencyId" = $${paramIdx}`);
+      params.push(query.agencyId);
+      paramIdx++;
+    }
+
+    const whereSql = conditions.join(' AND ');
+
+    const [rows, countRows] = await Promise.all([
+      this.dataSource.query(
+        `SELECT p.id, p."addressLine1", p."addressLine2", p.city, p.postcode,
+                p.status, p."listingType", p."propertyType",
+                p.bedrooms, p.bathrooms, p.price, p.currency,
+                p."epcRating", p.sqm, p."publishedAt", p."createdAt",
+                a.name AS "agencyName",
+                COALESCE(m.photos, '[]'::json) AS media
+         FROM crm.properties p
+         LEFT JOIN auth.agencies a ON a.id = p."agencyId"
+         LEFT JOIN LATERAL (
+           SELECT json_agg(json_build_object('url', med.url, 'isPrimary', med."isPrimary", 'mediaType', med."mediaType") ORDER BY med."sortOrder") AS photos
+           FROM crm.media med
+           WHERE med."propertyId" = p.id
+         ) m ON true
+         WHERE ${whereSql}
+         ORDER BY p."createdAt" DESC
+         LIMIT $${paramIdx} OFFSET $${paramIdx + 1}`,
+        [...params, limit, offset],
+      ),
+      this.dataSource.query(
+        `SELECT COUNT(*)::int AS total FROM crm.properties p WHERE ${whereSql}`,
+        params,
+      ),
+    ]);
+
+    return {
+      results: rows.map((r: any) => ({
+        id: r.id,
+        addressLine1: r.addressLine1,
+        addressLine2: r.addressLine2,
+        city: r.city,
+        postcode: r.postcode,
+        status: r.status,
+        listingType: r.listingType,
+        propertyType: r.propertyType,
+        bedrooms: r.bedrooms,
+        bathrooms: r.bathrooms,
+        price: r.price != null ? Number(r.price) : null,
+        currency: r.currency,
+        epcRating: r.epcRating,
+        sqm: r.sqm != null ? Number(r.sqm) : null,
+        publishedAt: r.publishedAt,
+        createdAt: r.createdAt,
+        agencyName: r.agencyName ?? '—',
+        media: r.media ?? [],
+      })),
+      total: countRows[0]?.total ?? 0,
+      page,
+      limit,
+    };
+  }
+
+  async getAdminPropertyDetail(propertyId: string) {
+    const rows = await this.dataSource.query(
+      `SELECT p.*, a.name AS "agencyName",
+              COALESCE(m.photos, '[]'::json) AS media
+       FROM crm.properties p
+       LEFT JOIN auth.agencies a ON a.id = p."agencyId"
+       LEFT JOIN LATERAL (
+         SELECT json_agg(json_build_object('id', med.id, 'url', med.url, 'isPrimary', med."isPrimary", 'mediaType', med."mediaType", 'sortOrder', med."sortOrder") ORDER BY med."sortOrder") AS photos
+         FROM crm.media med
+         WHERE med."propertyId" = p.id
+       ) m ON true
+       WHERE p.id = $1`,
+      [propertyId],
+    );
+    if (!rows.length) throw new NotFoundException('Property not found');
+    return rows[0];
+  }
+
+  async updateAdminProperty(propertyId: string, dto: Record<string, any>) {
+    const allowed = ['addressLine1','addressLine2','city','postcode','countryCode','status','listingType','propertyType','bedrooms','bathrooms','price','currency','description','epcRating','sqm','tenure','councilTaxBand','serviceCharge','groundRent','parking','furnished'];
+    const updates: Record<string, any> = {};
+    for (const key of allowed) {
+      if (dto[key] !== undefined) updates[key] = dto[key];
+    }
+    if (Object.keys(updates).length === 0) return { id: propertyId, message: 'No changes' };
+    updates.updatedAt = new Date();
+    await this.properties.update(propertyId, updates);
+    return { id: propertyId, updated: Object.keys(updates) };
+  }
+
+  async deleteAdminProperty(propertyId: string) {
+    await this.properties.update(propertyId, { deletedAt: new Date() } as any);
+    return { id: propertyId, deleted: true };
+  }
+
+  async publishAdminProperty(propertyId: string) {
+    await this.properties.update(propertyId, { status: 'published', publishedAt: new Date() } as any);
+    return { id: propertyId, status: 'published' };
+  }
+
+  async unpublishAdminProperty(propertyId: string) {
+    await this.properties.update(propertyId, { status: 'draft' } as any);
+    return { id: propertyId, status: 'draft' };
   }
 }

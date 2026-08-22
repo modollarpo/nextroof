@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <circle cx="540" cy="540" r="350" fill="#2DD4BF" opacity="0.02"/>
+  <polygon points="0,0 200,0 0,200" fill="#2DD4BF" opacity="0.03"/>
+  <polygon points="1080,1080 880,1080 1080,880" fill="#2DD4BF" opacity="0.03"/>
+  <text x="540" y="100" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.5" letter-spacing="6">PROPERTY TRUST</text>
+  <g transform="translate(540, 280)">
+    <g transform="translate(-60, 0)">
+      <rect x="-20" y="-40" width="40" height="40" rx="8" fill="none" stroke="#2DD4BF" stroke-width="3" opacity="0.6"/>
+      <circle cx="0" cy="-20" r="10" fill="#2DD4BF" opacity="0.3"/>
+    </g>
+    <line x1="-20" y1="0" x2="20" y2="0" stroke="#2DD4BF" stroke-width="4" opacity="0.6"/>
+    <line x1="-20" y1="0" x2="-20" y2="-20" stroke="#2DD4BF" stroke-width="3" opacity="0.4"/>
+    <line x1="20" y1="0" x2="20" y2="-20" stroke="#2DD4BF" stroke-width="3" opacity="0.4"/>
+    <g transform="translate(60, 0)">
+      <rect x="-20" y="-40" width="40" height="40" rx="8" fill="none" stroke="#2DD4BF" stroke-width="3" opacity="0.6"/>
+      <circle cx="0" cy="-20" r="10" fill="#2DD4BF" opacity="0.3"/>
+    </g>
+  </g>
+  <text x="540" y="400" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="56">Blockchain = Trust</text>
+  <rect x="290" y="440" width="500" height="1" fill="#2DD4BF" opacity="0.2"/>
+  <text x="540" y="520" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="36" opacity="0.9">NOT crypto.</text>
+  <text x="540" y="570" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="36" opacity="0.9">NOT speculation.</text>
+  <text x="540" y="630" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="800" font-size="44">Just trust.</text>
+  <g transform="translate(540, 760)">
+    <rect x="-50" y="-50" width="100" height="100" rx="16" fill="#0E7490" opacity="0.12" stroke="#2DD4BF" stroke-width="1.5"/>
+    <rect x="-30" y="-35" width="60" height="70" rx="4" fill="none" stroke="#2DD4BF" stroke-width="2" opacity="0.5"/>
+    <line x1="-20" y1="-20" x2="20" y2="-20" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+    <line x1="-20" y1="-8" x2="20" y2="-8" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+    <line x1="-20" y1="4" x2="10" y2="4" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+    <polyline points="-8,18 -2,26 12,12" fill="none" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="540" y="870" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.6">Every certificate, every transaction,</text>
+  <text x="540" y="905" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.6">verified on an immutable ledger</text>
+  <text x="540" y="970" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="22">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

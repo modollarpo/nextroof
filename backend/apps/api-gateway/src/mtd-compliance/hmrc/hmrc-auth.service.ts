@@ -34,12 +34,12 @@ export class HmrcAuthService {
   async getAuthUrl(agencyId: string, userId: string): Promise<{ url: string; state: string }> {
     const nonce = randomBytes(16).toString('hex');
     const state = `${Buffer.from(agencyId).toString('base64url')}.${Buffer.from(userId).toString('base64url')}.${nonce}`;
-    const redirectUri = this.config.get<string>('HMRC_REDIRECT_URI', 'https://api.nextroof.co.uk/mtd/callback');
+    const redirectUri = this.config.get<string>('HMRC_REDIRECT_URI', 'https://api.nextroof.co.uk/api/v1/mtd/callback');
 
     const verifier = this.generateCodeVerifier();
     const challenge = this.generateCodeChallenge(verifier);
 
-    await this.redis.setex(`mtd:hmrc:pkce:${state}`, 600, verifier);
+    await this.redis.setex(`mtd:hmrc:pkce:${state}`, 3600, verifier);
 
     const url = this.hmrcClient.buildAuthorizeUrl(SCOPES, state, redirectUri, challenge);
     this.logger.log(`HMRC auth URL generated for agency ${agencyId} user ${userId}`);
@@ -64,7 +64,7 @@ export class HmrcAuthService {
   async handleCallback(code: string, state: string): Promise<HmrcToken> {
     const { agencyId, userId } = this.decodeState(state);
 
-    const redirectUri = this.config.get<string>('HMRC_REDIRECT_URI', 'https://api.nextroof.co.uk/mtd/callback');
+    const redirectUri = this.config.get<string>('HMRC_REDIRECT_URI', 'https://api.nextroof.co.uk/api/v1/mtd/callback');
 
     const verifier = await this.redis.get(`mtd:hmrc:pkce:${state}`);
     await this.redis.del(`mtd:hmrc:pkce:${state}`);

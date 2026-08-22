@@ -25,8 +25,25 @@ const Popup = dynamic(() => import('react-leaflet').then(m => m.Popup), { ssr: f
 const DEFAULT_CENTER: [number, number] = [51.505, -0.09];
 const DEFAULT_ZOOM = 12;
 
+// Region definitions for map grouping (center + fallback zoom per region)
+const REGIONS: Array<{ code: string; name: string; flag: string; center: [number, number]; zoom: number }> = [
+  { code: 'GB', name: 'UK', flag: '🇬🇧', center: [51.505, -0.09], zoom: 12 },
+  { code: 'NG', name: 'Nigeria', flag: '🇳🇬', center: [6.524, 3.379], zoom: 11 },
+  { code: 'GH', name: 'Ghana', flag: '🇬🇭', center: [5.604, -0.187], zoom: 12 },
+  { code: 'KE', name: 'Kenya', flag: '🇰🇪', center: [-1.292, 36.822], zoom: 11 },
+  { code: 'ZA', name: 'S. Africa', flag: '🇿🇦', center: [-29.0, 24.0], zoom: 5 },
+  { code: 'AE', name: 'UAE', flag: '🇦🇪', center: [25.276, 55.296], zoom: 10 },
+];
+const ALL_REGIONS = 'all';
+// Platform is UK-primary, so default the map to the UK region
+const DEFAULT_REGION = 'GB';
+
 function formatPrice(price: number, currency: string) {
   return `${currency} ${price.toLocaleString()}`;
+}
+
+function getPropertyRegion(p: any): string {
+  return String(p.regionCode ?? p.countryCode ?? '').toUpperCase();
 }
 
 function PropertyMarker({ property, isSaved, onToggleSave, makeIcon }: { property: any; isSaved: boolean; onToggleSave: () => void; makeIcon: ((opts: any) => DivIcon) | null }) {
@@ -95,7 +112,10 @@ export default function MapSearchPage() {
   const [mapCenter, setMapCenter] = useState<[number, number]>(DEFAULT_CENTER);
   const [mapZoom, setMapZoom] = useState(DEFAULT_ZOOM);
   const [makeIcon, setMakeIcon] = useState<((opts: any) => DivIcon) | null>(null);
+  const [selectedRegion, setSelectedRegion] = useState<string>(DEFAULT_REGION);
+  const [mapReady, setMapReady] = useState(false);
   const mapRef = useRef<any>(null);
+  const fittedViewKeyRef = useRef<string>('');
 
   useEffect(() => {
     let active = true;
@@ -118,11 +138,13 @@ export default function MapSearchPage() {
     maxBeds: filters.maxBeds ? Number(filters.maxBeds) : undefined,
     minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
     maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
-    latitude: mapCenter[0],
-    longitude: mapCenter[1],
+    // Geo anchor only applies when browsing all regions; a specific region uses regionCode instead
+    latitude: selectedRegion === ALL_REGIONS ? mapCenter[0] : undefined,
+    longitude: selectedRegion === ALL_REGIONS ? mapCenter[1] : undefined,
     radius: filters.radius,
+    regionCode: selectedRegion !== ALL_REGIONS ? selectedRegion : undefined,
     limit: 50,
-  } as any), [searchQuery, filters, mapCenter]);
+  } as any), [searchQuery, filters, mapCenter, selectedRegion]);
 
   const { data, isLoading } = useQuery({
     queryKey: ['map-search', searchParams],
@@ -131,6 +153,90 @@ export default function MapSearchPage() {
   });
 
   const properties = useMemo(() => data?.results ?? [], [data]);
+
+  // Lightweight query used purely to count properties per region for the selector badges
+  const countsParams = useMemo(() => ({
+    q: searchQuery || undefined,
+    listingType: filters.listingType || undefined,
+    minBeds: filters.minBeds ? Number(filters.minBeds) : undefined,
+    maxBeds: filters.maxBeds ? Number(filters.maxBeds) : undefined,
+    minPrice: filters.minPrice ? Number(filters.minPrice) : undefined,
+    maxPrice: filters.maxPrice ? Number(filters.maxPrice) : undefined,
+    limit: 300,
+  } as any), [searchQuery, filters]);
+
+  const { data: countsData } = useQuery({
+    queryKey: ['map-region-counts', countsParams],
+    queryFn: () => searchProperties(countsParams),
+    staleTime: 120_000,
+  });
+
+  const regionCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const r of REGIONS) counts[r.code] = 0;
+    (countsData?.results ?? []).forEach((p: any) => {
+      const code = getPropertyRegion(p);
+      if (code in counts) counts[code] += 1;
+    });
+    return counts;
+  }, [countsData]);
+
+  const allCount = useMemo(
+    () => countsData?.total ?? Object.values(regionCounts).reduce((a, b) => a + b, 0),
+    [countsData, regionCounts],
+  );
+
+  // Only show properties belonging to the selected region (client-side guarantee)
+  const visibleProperties = useMemo(() => (
+    selectedRegion === ALL_REGIONS
+      ? properties
+      : properties.filter((p: any) => getPropertyRegion(p) === selectedRegion)
+  ), [properties, selectedRegion]);
+
+  function handleSelectRegion(code: string) {
+    setSelectedRegion(code);
+    if (code === ALL_REGIONS) {
+      setMapCenter(DEFAULT_CENTER);
+      setMapZoom(DEFAULT_ZOOM);
+    } else {
+      const region = REGIONS.find(r => r.code === code);
+      if (region) {
+        setMapCenter(region.center);
+        setMapZoom(region.zoom);
+      }
+    }
+  }
+
+  // Auto-zoom the map whenever the region changes (or visible markers change):
+  // fit bounds to all visible markers, otherwise fall back to the region center
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const viewKey = `${selectedRegion}|${visibleProperties.map((p: any) => p.id).join(',')}`;
+    if (fittedViewKeyRef.current === viewKey) return;
+    fittedViewKeyRef.current = viewKey;
+
+    if (visibleProperties.length > 0) {
+      let minLat = Infinity, maxLat = -Infinity, minLng = Infinity, maxLng = -Infinity;
+      let hasCoords = false;
+      visibleProperties.forEach((p: any) => {
+        const lat = Number(p.latitude ?? p.lat);
+        const lng = Number(p.longitude ?? p.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+        hasCoords = true;
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+        if (lng < minLng) minLng = lng;
+        if (lng > maxLng) maxLng = lng;
+      });
+      if (hasCoords) {
+        map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [48, 48], maxZoom: 14 });
+        return;
+      }
+    }
+    const region = REGIONS.find(r => r.code === selectedRegion);
+    map.setView(region ? region.center : DEFAULT_CENTER, region ? region.zoom : DEFAULT_ZOOM);
+  }, [mapReady, selectedRegion, visibleProperties]);
 
   async function toggleSave(id: string) {
     if (!user) { toast.error('Sign in to save properties'); router.push('/login'); return; }
@@ -165,6 +271,50 @@ export default function MapSearchPage() {
             <SlidersHorizontal className="w-4 h-4" />
             <span className="hidden sm:inline">Filters</span>
           </Button>
+        </div>
+
+        {/* Region selector */}
+        <div className="max-w-4xl mx-auto mt-3 flex items-center gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Filter properties by region">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedRegion === ALL_REGIONS}
+            onClick={() => handleSelectRegion(ALL_REGIONS)}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold transition-colors ${
+              selectedRegion === ALL_REGIONS
+                ? 'bg-teal-600 border-teal-600 text-white shadow-sm'
+                : 'bg-white border-slate-200 text-[#0F2942] hover:border-teal-400 hover:text-teal-700'
+            }`}
+          >
+            <span aria-hidden>🌍</span>
+            <span>All</span>
+            <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${selectedRegion === ALL_REGIONS ? 'bg-white/20' : 'bg-slate-100'}`}>
+              {allCount}
+            </span>
+          </button>
+          {REGIONS.map(region => {
+            const isActive = selectedRegion === region.code;
+            return (
+              <button
+                key={region.code}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => handleSelectRegion(region.code)}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-sm font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-teal-600 border-teal-600 text-white shadow-sm'
+                    : 'bg-white border-slate-200 text-[#0F2942] hover:border-teal-400 hover:text-teal-700'
+                }`}
+              >
+                <span aria-hidden>{region.flag}</span>
+                <span>{region.name}</span>
+                <span className={`text-xs font-bold px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20' : 'bg-slate-100'}`}>
+                  {regionCounts[region.code] ?? 0}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Filter panel */}
@@ -211,12 +361,13 @@ export default function MapSearchPage() {
             zoom={mapZoom}
             className="h-full w-full"
             zoomControl={true}
+            whenReady={() => setMapReady(true)}
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
-            {properties.map((p: any) => (
+            {visibleProperties.map((p: any) => (
               <PropertyMarker
                 key={p.id}
                 property={p}
@@ -231,7 +382,7 @@ export default function MapSearchPage() {
           <div className="absolute top-3 left-3 z-[1000]">
             <div className="bg-white/95 backdrop-blur-sm rounded-xl px-4 py-2 shadow-lg border border-slate-200">
               <p className="text-sm font-semibold text-slate-900">
-                {isLoading ? 'Searching...' : `${properties.length} properties`}
+                {isLoading ? 'Searching...' : `${visibleProperties.length} properties${selectedRegion !== ALL_REGIONS ? ` in ${REGIONS.find(r => r.code === selectedRegion)?.name ?? ''}` : ''}`}
               </p>
             </div>
           </div>
@@ -243,15 +394,15 @@ export default function MapSearchPage() {
             <div className="flex items-center justify-center py-20">
               <Spinner size="lg" />
             </div>
-          ) : properties.length === 0 ? (
+          ) : visibleProperties.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-20 text-center px-6">
               <MapPin className="w-10 h-10 text-slate-300 mb-3" />
               <p className="text-sm font-semibold text-slate-900 mb-1">No properties found</p>
-              <p className="text-xs text-slate-500">Try adjusting your search or filters</p>
+              <p className="text-xs text-slate-500">Try adjusting your search, filters, or region</p>
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {properties.map((p: any) => {
+              {visibleProperties.map((p: any) => {
                 const price = Number(p.price);
                 return (
                   <div key={p.id} className="p-4 hover:bg-slate-50 transition-colors">

@@ -5,14 +5,14 @@ import { DiasporaService } from './diaspora.service';
 import { DiasporaController } from './diaspora.controller';
 import { KafkaModule } from '../kafka/kafka.module';
 import { PaymentsModule } from '../payments/payments.module';
-import { TransferIntent, FxRateCache, User } from '../common/entities/entities';
+import { TransferIntent, FxRateCache, User, DiasporaSavedRecipient } from '../common/entities/entities';
 import { FlutterwaveProvider } from '../payments/providers/flutterwave.provider';
 import { CurrencyService } from '../common/services/currency.service';
 
 @Module({
   imports: [
     ConfigModule,
-    TypeOrmModule.forFeature([TransferIntent, FxRateCache, User]),
+    TypeOrmModule.forFeature([TransferIntent, FxRateCache, User, DiasporaSavedRecipient]),
     KafkaModule,
     PaymentsModule,
   ],

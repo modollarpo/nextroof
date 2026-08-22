@@ -11,7 +11,7 @@ import { useSeo } from '@/lib/use-seo';
 
 function DevCard({ dev }: { dev: any }) {
   const [photoIdx, setPhotoIdx] = useState(0);
-  const photos = dev.media?.filter((m: any) => m.type === 'photo' || !m.type) ?? [];
+  const photos = dev.media?.filter((m: any) => m.type === 'photo' || m.type === 'image' || !m.type) ?? [];
   const primaryPhoto = photos.find((m: any) => m.isPrimary) ?? photos[0];
   const currentPhoto = photos[photoIdx] ?? primaryPhoto;
   

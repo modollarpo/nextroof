@@ -241,12 +241,12 @@ export default function AccountingPage() {
                     <tbody>
                       {(data.rows).map((row: any) => (
                         <tr key={row.clientId}>
-                          <td className="font-medium text-[rgb(var(--text-primary))]">{row.clientName}</td>
-                          <td className="text-right">£{row.current.toLocaleString()}</td>
-                          <td className="text-right">£{row.days30.toLocaleString()}</td>
-                          <td className="text-right">£{row.days60.toLocaleString()}</td>
-                          <td className="text-right text-[rgb(var(--danger))] font-medium">£{row.days90.toLocaleString()}</td>
-                          <td className="text-right font-bold">£{row.total.toLocaleString()}</td>
+                          <td className="font-medium text-[rgb(var(--text-primary))]">{row.clientName ?? row.clientId}</td>
+                          <td className="text-right">£{Number(row.current ?? 0).toLocaleString()}</td>
+                          <td className="text-right">£{Number(row.days30 ?? 0).toLocaleString()}</td>
+                          <td className="text-right">£{Number(row.days60 ?? 0).toLocaleString()}</td>
+                          <td className="text-right text-[rgb(var(--danger))] font-medium">£{Number(row.days90 ?? 0).toLocaleString()}</td>
+                          <td className="text-right font-bold">£{Number(row.total ?? 0).toLocaleString()}</td>
                         </tr>
                       ))}
                     </tbody>

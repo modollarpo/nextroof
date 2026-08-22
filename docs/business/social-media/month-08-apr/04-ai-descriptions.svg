@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+      .mono { font-family: 'DM Sans', sans-serif; font-weight: 400; font-size: 16px; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- Pen / writing icon with AI sparkle -->
+  <g transform="translate(180, 160)">
+    <line x1="0" y1="60" x2="40" y2="0" stroke="#2DD4BF" stroke-width="3" opacity="0.5"/>
+    <polygon points="-4,60 0,72 8,56" fill="#2DD4BF" opacity="0.4"/>
+    <!-- Sparkle -->
+    <g transform="translate(50, -15)">
+      <line x1="0" y1="-8" x2="0" y2="8" stroke="#2DD4BF" stroke-width="2"/>
+      <line x1="-8" y1="0" x2="8" y2="0" stroke="#2DD4BF" stroke-width="2"/>
+      <line x1="-5" y1="-5" x2="5" y2="5" stroke="#2DD4BF" stroke-width="1.5"/>
+      <line x1="5" y1="-5" x2="-5" y2="5" stroke="#2DD4BF" stroke-width="1.5"/>
+    </g>
+  </g>
+
+  <!-- Tag -->
+  <rect x="100" y="280" width="200" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="200" y="303" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">AI COPYWRITING</text>
+
+  <!-- Title -->
+  <text x="100" y="370" class="title" font-size="50">AI Property</text>
+  <text x="100" y="430" class="title" font-size="50">Descriptions</text>
+
+  <rect x="100" y="450" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Body -->
+  <text x="100" y="495" class="body" font-size="24">From data to compelling copy in seconds.</text>
+
+  <!-- Before / After comparison -->
+  <g transform="translate(100, 540)">
+    <!-- BEFORE -->
+    <rect x="0" y="0" width="420" height="180" rx="10" fill="#ffffff" opacity="0.04"/>
+    <text x="20" y="30" class="label" font-size="14">BEFORE — RAW DATA</text>
+    <text x="20" y="60" class="mono" fill="rgba(255,255,255,0.4)">3-bed semi, Ealing. £650k. 1200 sq ft.</text>
+    <text x="20" y="85" class="mono" fill="rgba(255,255,255,0.4)">Garden, garage, EPC: C. Built 1995.</text>
+    <text x="20" y="110" class="mono" fill="rgba(255,255,255,0.4)">Close to Central line. Chain free.</text>
+    <text x="20" y="140" class="mono" fill="rgba(255,255,255,0.3)">Flat. Boring. Generic.</text>
+
+    <!-- Arrow -->
+    <g transform="translate(440, 80)">
+      <line x1="0" y1="0" x2="30" y2="0" stroke="#2DD4BF" stroke-width="2" opacity="0.5"/>
+      <polygon points="30,-6 42,0 30,6" fill="#2DD4BF" opacity="0.5"/>
+    </g>
+
+    <!-- AFTER -->
+    <rect x="500" y="0" width="420" height="180" rx="10" fill="#2DD4BF" opacity="0.06" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.2"/>
+    <text x="520" y="30" class="label" font-size="14" fill="#2DD4BF">AFTER — AI GENERATED</text>
+    <text x="520" y="60" class="mono" fill="rgba(255,255,255,0.75)">A charming 3-bedroom semi-detached</text>
+    <text x="520" y="85" class="mono" fill="rgba(255,255,255,0.75)">home in sought-after Ealing, offering</text>
+    <text x="520" y="110" class="mono" fill="rgba(255,255,255,0.75)">1,200 sq ft of living space with a</text>
+    <text x="520" y="135" class="mono" fill="rgba(255,255,255,0.75)">private garden and garage. Chain free</text>
+    <text x="520" y="160" class="mono" fill="rgba(255,255,255,0.75)">and moments from the Central line...</text>
+  </g>
+
+  <!-- Speed indicator -->
+  <text x="100" y="810" class="stat" font-size="32">2.4s</text>
+  <text x="195" y="810" class="body" font-size="20">average generation time</text>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

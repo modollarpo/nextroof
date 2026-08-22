@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&amp;display=swap');
+      text { font-family: 'DM Sans', sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bgGrad)"/>
+
+  <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+    <path d="M 60 0 L 0 0 0 60" fill="none" stroke="white" stroke-width="0.5" opacity="0.04"/>
+  </pattern>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+
+  <!-- Title -->
+  <text x="100" y="100" fill="#2DD4BF" font-size="20" font-weight="500" letter-spacing="3" opacity="0.8">TENANT PORTAL</text>
+  <text x="100" y="165" fill="white" font-size="48" font-weight="700">Tenant Portal</text>
+  <text x="100" y="220" fill="white" font-size="48" font-weight="700">Features</text>
+  <rect x="100" y="235" width="60" height="3" rx="1.5" fill="#2DD4BF" opacity="0.5"/>
+
+  <!-- Phone mockup -->
+  <g transform="translate(340, 260)">
+    <!-- Phone frame -->
+    <rect x="0" y="0" width="400" height="700" rx="36" fill="white" fill-opacity="0.06" stroke="white" stroke-width="2" opacity="0.12"/>
+
+    <!-- Phone notch -->
+    <rect x="140" y="8" width="120" height="24" rx="12" fill="white" fill-opacity="0.04"/>
+
+    <!-- Screen content -->
+    <rect x="16" y="44" width="368" height="640" rx="4" fill="#0B1F33" fill-opacity="0.5"/>
+
+    <!-- App header -->
+    <rect x="16" y="44" width="368" height="60" rx="4" fill="#2DD4BF" fill-opacity="0.1"/>
+    <g transform="translate(32, 54)">
+      <path d="M 10 30 L 10 8 L 22 8 C 34 8 44 11 44 15 L 44 30 L 34 30 L 34 15 L 30 12 L 22 8 L 22 30 Z" fill="#2DD4BF" opacity="0.5" transform="scale(0.35)"/>
+    </g>
+    <text x="52" y="80" fill="white" font-size="16" font-weight="700" opacity="0.8">NextRoof</text>
+    <text x="350" y="80" fill="white" font-size="14" font-weight="400" opacity="0.4" text-anchor="end">Tenant</text>
+
+    <!-- Feature cards inside phone -->
+    <!-- Requests -->
+    <g transform="translate(32, 120)">
+      <rect x="0" y="0" width="336" height="100" rx="12" fill="#2DD4BF" fill-opacity="0.08"/>
+      <rect x="0" y="0" width="4" height="100" rx="2" fill="#2DD4BF" opacity="0.6"/>
+      <circle cx="40" cy="50" r="24" fill="#2DD4BF" fill-opacity="0.12"/>
+      <path d="M 32 50 L 38 56 L 50 44" stroke="#2DD4BF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="80" y="40" fill="white" font-size="18" font-weight="600">Requests</text>
+      <text x="80" y="65" fill="white" font-size="13" font-weight="400" opacity="0.4">Report issues, track progress</text>
+    </g>
+
+    <!-- Payments -->
+    <g transform="translate(32, 240)">
+      <rect x="0" y="0" width="336" height="100" rx="12" fill="#2DD4BF" fill-opacity="0.08"/>
+      <rect x="0" y="0" width="4" height="100" rx="2" fill="#14B8A6" opacity="0.6"/>
+      <circle cx="40" cy="50" r="24" fill="#2DD4BF" fill-opacity="0.12"/>
+      <text x="40" y="56" fill="#2DD4BF" font-size="20" font-weight="800" text-anchor="middle">£</text>
+      <text x="80" y="40" fill="white" font-size="18" font-weight="600">Payments</text>
+      <text x="80" y="65" fill="white" font-size="13" font-weight="400" opacity="0.4">Pay rent, view history</text>
+    </g>
+
+    <!-- Documents -->
+    <g transform="translate(32, 360)">
+      <rect x="0" y="0" width="336" height="100" rx="12" fill="#2DD4BF" fill-opacity="0.08"/>
+      <rect x="0" y="0" width="4" height="100" rx="2" fill="#2DD4BF" opacity="0.6"/>
+      <circle cx="40" cy="50" r="24" fill="#2DD4BF" fill-opacity="0.12"/>
+      <rect x="30" y="36" width="20" height="28" rx="3" fill="none" stroke="#2DD4BF" stroke-width="2" opacity="0.6"/>
+      <line x1="34" y1="44" x2="46" y2="44" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+      <line x1="34" y1="50" x2="46" y2="50" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+      <text x="80" y="40" fill="white" font-size="18" font-weight="600">Documents</text>
+      <text x="80" y="65" fill="white" font-size="13" font-weight="400" opacity="0.4">Contracts, certificates, notices</text>
+    </g>
+
+    <!-- Bottom nav -->
+    <rect x="16" y="620" width="368" height="64" rx="4" fill="white" fill-opacity="0.03"/>
+    <line x1="102" y1="624" x2="102" y2="680" stroke="white" stroke-width="1" opacity="0.06"/>
+    <line x1="194" y1="624" x2="194" y2="680" stroke="white" stroke-width="1" opacity="0.06"/>
+    <line x1="286" y1="624" x2="286" y2="680" stroke="white" stroke-width="1" opacity="0.06"/>
+
+    <text x="59" y="656" fill="#2DD4BF" font-size="10" font-weight="500" text-anchor="middle">Home</text>
+    <text x="148" y="656" fill="white" font-size="10" font-weight="500" text-anchor="middle" opacity="0.4">Requests</text>
+    <text x="240" y="656" fill="white" font-size="10" font-weight="500" text-anchor="middle" opacity="0.4">Payments</text>
+    <text x="332" y="656" fill="white" font-size="10" font-weight="500" text-anchor="middle" opacity="0.4">Docs</text>
+  </g>
+
+  <!-- Callout text -->
+  <text x="860" y="500" fill="white" font-size="28" font-weight="700" text-anchor="end">Everything</text>
+  <text x="860" y="540" fill="white" font-size="28" font-weight="700" text-anchor="end">in one</text>
+  <text x="860" y="580" fill="#2DD4BF" font-size="32" font-weight="800" text-anchor="end">app</text>
+
+  <!-- Feature callout lines -->
+  <line x1="740" y1="430" x2="760" y2="410" stroke="#2DD4BF" stroke-width="1.5" opacity="0.3"/>
+  <text x="765" y="408" fill="white" font-size="13" font-weight="400" opacity="0.4">Smart requests</text>
+
+  <line x1="740" y1="530" x2="760" y2="530" stroke="#2DD4BF" stroke-width="1.5" opacity="0.3"/>
+  <text x="765" y="534" fill="white" font-size="13" font-weight="400" opacity="0.4">Instant payments</text>
+
+  <line x1="740" y1="630" x2="760" y2="650" stroke="#2DD4BF" stroke-width="1.5" opacity="0.3"/>
+  <text x="765" y="660" fill="white" font-size="13" font-weight="400" opacity="0.4">Digital docs</text>
+
+  <!-- Footer -->
+  <text x="540" y="1020" fill="white" font-size="18" font-weight="500" opacity="0.35" text-anchor="middle">Happy tenants. Less admin. Better outcomes.</text>
+
+  <!-- Logo mark -->
+  <g transform="translate(980, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.4"/>
+  </g>
+</svg>

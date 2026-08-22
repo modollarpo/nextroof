@@ -47,7 +47,7 @@ export function MediaGallery({ photos, videos, floorPlans, title }: {
   const videoCount = videos.length;
   const floorPlanCount = floorPlans.length;
   const current    = view[idx] ?? view[0];
-  const FALLBACK   = 'https://placehold.co/1200x800?text=Image+unavailable';
+  const FALLBACK   = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" fill="%230B1F33"><rect width="1200" height="800"/><text x="600" y="400" text-anchor="middle" fill="%2314B8A6" font-family="sans-serif" font-size="36">Image Unavailable</text></svg>');
 
   const go = (delta: number) => setIdx(i => (i + delta + view.length) % view.length);
   const goLb = (delta: number) => setLbIdx(i => (i + delta + view.length) % view.length);

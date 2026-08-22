@@ -99,7 +99,7 @@ export class LeadProspectingService {
       // 1. Find matching properties via PostgreSQL
       const query = this.properties.createQueryBuilder('p')
         .where('p.agencyId = :agencyId', { agencyId })
-        .andWhere('p.status = :status', { status: 'active' });
+        .andWhere('p.status = :status', { status: 'published' });
 
       if (list.targetArea) {
         query.andWhere('LOWER(p.city) = LOWER(:area) OR LOWER(p.postcode) LIKE :areaLike', {

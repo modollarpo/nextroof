@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber, IsArray, IsObject, IsUUID, IsIn } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsArray, IsObject, IsUUID, IsIn, IsBoolean } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class GenerateDescriptionDto {
@@ -141,4 +141,20 @@ export class PostcodeAvmDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   furnished?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  sqm?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  bathrooms?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsNumber()
+  yearBuilt?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsBoolean()
+  hasParking?: boolean;
 }

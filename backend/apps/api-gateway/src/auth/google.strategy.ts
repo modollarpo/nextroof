@@ -1,17 +1,23 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy, VerifyCallback } from 'passport-google-oauth20';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
+  private readonly logger = new Logger(GoogleStrategy.name);
   constructor(config: ConfigService) {
+    const clientId = config.get('GOOGLE_CLIENT_ID', '');
+    const clientSecret = config.get('GOOGLE_CLIENT_SECRET', '');
     super({
-      clientID:     config.getOrThrow('GOOGLE_CLIENT_ID'),
-      clientSecret: config.getOrThrow('GOOGLE_CLIENT_SECRET'),
+      clientID:     clientId || 'disabled',
+      clientSecret: clientSecret || 'disabled',
       callbackURL:  config.get('GOOGLE_CALLBACK_URL', 'https://api.nextroof.co.uk/api/v1/auth/google/callback'),
       scope: ['email', 'profile'],
     });
+    if (!clientId || !clientSecret) {
+      this.logger.warn('Google OAuth not configured — strategy disabled');
+    }
   }
 
   async validate(

@@ -32,7 +32,8 @@ export default function BulkUploadPage() {
   const importMut = useMutation({
     mutationFn: () => { if (!agencyId) throw new Error('Agency not found'); return importBulkUpload(preview.properties, agencyId); },
     onSuccess: (d: any) => {
-      toast.success(`Imported ${d?.imported ?? stats?.validRows ?? 0} properties`);
+      const count = d?.imported ?? preview?.summary?.validRows ?? 0;
+      toast.success(`Imported ${count} properties`);
       setPreview(null);
     },
     onError: () => toast.error('Import failed'),

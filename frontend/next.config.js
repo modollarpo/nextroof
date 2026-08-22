@@ -48,9 +48,12 @@ const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'cdn.nextroof.co.uk' },
+      { protocol: 'https', hostname: 'storage.nextroof.co.uk' },
+      { protocol: 'https', hostname: 'api.nextroof.co.uk' },
       { protocol: 'https', hostname: 'storage.googleapis.com' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: '*.blob.core.windows.net' },
     ],
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [390, 640, 750, 828, 1080, 1200, 1920],
@@ -65,10 +68,15 @@ const nextConfig = {
   },
   async headers() {
     const isDev = process.env.NODE_ENV === 'development';
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.staging.nextroof.co.uk';
-    const cdnUrl = process.env.CDN_BASE_URL ?? 'https://cdn.nextroof.co.uk';
-    let apiOrigin = apiUrl;
-    try { apiOrigin = new URL(apiUrl).origin; } catch { /* keep full url */ }
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
+    const cdnUrl = process.env.CDN_BASE_URL || 'https://cdn.nextroof.co.uk';
+    let apiOrigin = '';
+    try { if (apiUrl) apiOrigin = new URL(apiUrl).origin; } catch { /* keep full url */ }
+
+    const apiHosts = [apiOrigin, apiUrl, 'https://api.nextroof.co.uk', 'https://api.staging.nextroof.co.uk']
+      .filter(Boolean)
+      .filter((v, i, a) => a.indexOf(v) === i)
+      .join(' ');
 
     const csp = [
       "default-src 'self'",
@@ -77,7 +85,7 @@ const nextConfig = {
       `img-src 'self' data: blob: https: ${cdnUrl}`,
       "font-src 'self' https://fonts.gstatic.com",
       "media-src 'self' blob: https://commondatastorage.googleapis.com https://storage.nextroof.co.uk https://cdn.nextroof.co.uk https://*.blob.core.windows.net",
-      `connect-src 'self' ${apiOrigin} ${apiUrl} https://api.stripe.com https://*.sentry.io https://cloudflareinsights.com wss:`,
+      `connect-src 'self' ${apiHosts} https://api.stripe.com https://*.sentry.io https://cloudflareinsights.com wss:`,
       "frame-src https://js.stripe.com https://hooks.stripe.com",
       "worker-src 'self' blob:",
       "object-src 'none'",

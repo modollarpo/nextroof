@@ -25,6 +25,19 @@ api-gateway:
     NODE_ENV: staging
     SERVICE_NAME: api-gateway
     ALLOWED_ORIGINS: "https://staging.nextroof.co.uk,https://nextroof.co.uk,https://www.nextroof.co.uk,https://app.nextroof.co.uk"
+    HMRC_CLIENT_ID: "CHANGE_ME"
+    HMRC_CLIENT_SECRET: "CHANGE_ME"
+    HMRC_REDIRECT_URI: "https://api.nextroof.co.uk/api/v1/mtd/callback"
+    HMRC_ENVIRONMENT: "sandbox"
+    FRONTEND_URL: "https://nextroof.co.uk"
+    ROOT_API_KEY: ""
+    ROOT_API_SECRET: ""
+    ROOT_ENVIRONMENT: "sandbox"
+    ROOT_ORGANISATION_ID: ""
+    ROOT_PRODUCT_MODULE_RGI: "nextroof_rgi"
+    ROOT_PRODUCT_MODULE_TLI: "nextroof_tli"
+    ROOT_PRODUCT_MODULE_DRI: "nextroof_dri"
+    ROOT_WEBHOOK_SECRET: ""
 
 frontend:
   replicaCount: 1

@@ -17,37 +17,37 @@ import { AuditService } from '../common/services/audit.service';
 import { REGIONAL_PLANS, RegionCode } from './billing.service';
 import { Subscription, Invoice, DunningAttempt, PlanChange, TaxInvoice } from './subscription.entities';
 
-// Stripe price IDs — in production these come from a db-backed plans table
+// Stripe price IDs — live from Stripe Dashboard (created via scripts/stripe-setup.cjs)
 const STRIPE_PRICE_MAP: Record<string, Record<string, string>> = {
   GB: {
-    'starter_monthly':  'price_gb_starter_m',     'starter_annual': 'price_gb_starter_a',
-    'growth_monthly':   'price_gb_growth_m',      'growth_annual':  'price_gb_growth_a',
-    'professional_monthly': 'price_gb_professional_m', 'professional_annual': 'price_gb_professional_a',
+    'starter_monthly':  'price_1U5W8EE18kkIjUPtsrHQpKua',     'starter_annual': 'price_1U5W8FE18kkIjUPtxjjSuT9V',
+    'growth_monthly':   'price_1U5W8GE18kkIjUPt99STaWE6',      'growth_annual':  'price_1U5W8HE18kkIjUPtXTwv60cQ',
+    'professional_monthly': 'price_1U5W8IE18kkIjUPtFyoMcHWQ', 'professional_annual': 'price_1U5W8IE18kkIjUPtXxtUk8n0',
   },
   NG: {
-    'starter_monthly':  'price_ng_starter_m',     'starter_annual': 'price_ng_starter_a',
-    'growth_monthly':   'price_ng_growth_m',      'growth_annual':  'price_ng_growth_a',
-    'professional_monthly': 'price_ng_professional_m', 'professional_annual': 'price_ng_professional_a',
+    'starter_monthly':  'price_1U5W8JE18kkIjUPtOx0PorjD',     'starter_annual': 'price_1U5W8KE18kkIjUPtp04y60F6',
+    'growth_monthly':   'price_1U5W8LE18kkIjUPtiqbTWEoX',      'growth_annual':  'price_1U5W8LE18kkIjUPtKAIetUqE',
+    'professional_monthly': 'price_1U5W8ME18kkIjUPt17Weag4k', 'professional_annual': 'price_1U5W8ME18kkIjUPtOQ4MB49I',
   },
   GH: {
-    'starter_monthly':  'price_gh_starter_m',     'starter_annual': 'price_gh_starter_a',
-    'growth_monthly':   'price_gh_growth_m',      'growth_annual':  'price_gh_growth_a',
-    'professional_monthly': 'price_gh_professional_m', 'professional_annual': 'price_gh_professional_a',
+    'starter_monthly':  'price_1U5W9cE18kkIjUPt2Gc1jzKW',     'starter_annual': 'price_1U5W9cE18kkIjUPt2yksRly5',
+    'growth_monthly':   'price_1U5W9dE18kkIjUPt5yz4V2xO',      'growth_annual':  'price_1U5W9dE18kkIjUPtwbzMyp0y',
+    'professional_monthly': 'price_1U5W9eE18kkIjUPtovEnjp3m', 'professional_annual': 'price_1U5W9fE18kkIjUPt8jTy84Bo',
   },
   KE: {
-    'starter_monthly':  'price_ke_starter_m',     'starter_annual': 'price_ke_starter_a',
-    'growth_monthly':   'price_ke_growth_m',      'growth_annual':  'price_ke_growth_a',
-    'professional_monthly': 'price_ke_professional_m', 'professional_annual': 'price_ke_professional_a',
+    'starter_monthly':  'price_1U5W9gE18kkIjUPtCuMoXssu',     'starter_annual': 'price_1U5W9gE18kkIjUPt3ecuM1tZ',
+    'growth_monthly':   'price_1U5W9hE18kkIjUPtqv0Bkusl',      'growth_annual':  'price_1U5W9iE18kkIjUPtJfayyjGS',
+    'professional_monthly': 'price_1U5W9jE18kkIjUPtqVQmObzQ', 'professional_annual': 'price_1U5W9jE18kkIjUPthQ8mRvMi',
   },
   ZA: {
-    'starter_monthly':  'price_za_starter_m',     'starter_annual': 'price_za_starter_a',
-    'growth_monthly':   'price_za_growth_m',      'growth_annual':  'price_za_growth_a',
-    'professional_monthly': 'price_za_professional_m', 'professional_annual': 'price_za_professional_a',
+    'starter_monthly':  'price_1U5W9kE18kkIjUPtXixcIlAm',     'starter_annual': 'price_1U5W9kE18kkIjUPt4nkRQerN',
+    'growth_monthly':   'price_1U5W9lE18kkIjUPtadK1Wp4N',      'growth_annual':  'price_1U5W9lE18kkIjUPtzuhMjruJ',
+    'professional_monthly': 'price_1U5W9mE18kkIjUPtWXin8wXk', 'professional_annual': 'price_1U5W9nE18kkIjUPt7b7kv4tn',
   },
   AE: {
-    'starter_monthly':  'price_ae_starter_m',     'starter_annual': 'price_ae_starter_a',
-    'growth_monthly':   'price_ae_growth_m',      'growth_annual':  'price_ae_growth_a',
-    'professional_monthly': 'price_ae_professional_m', 'professional_annual': 'price_ae_professional_a',
+    'starter_monthly':  'price_1U5W9oE18kkIjUPtpwVYPFE6',     'starter_annual': 'price_1U5W9oE18kkIjUPtJ91lhHgn',
+    'growth_monthly':   'price_1U5W9pE18kkIjUPt42zV8AAO',      'growth_annual':  'price_1U5W9qE18kkIjUPtoU1QxTMW',
+    'professional_monthly': 'price_1U5W9rE18kkIjUPtrqnPATJB', 'professional_annual': 'price_1U5W9rE18kkIjUPthD0E5AuG',
   },
 };
 

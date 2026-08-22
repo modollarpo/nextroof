@@ -313,7 +313,7 @@ export default function NewPropertyPage() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="label" htmlFor="year">Year Built</label>
-                  <input id="year" type="number" className="input" min={1800} max={2025} value={yearBuilt}
+                  <input id="year" type="number" className="input" min={1800} max={new Date().getFullYear()} value={yearBuilt}
                     onChange={e => setYearBuilt(e.target.value)} />
                 </div>
                 <div>

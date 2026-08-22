@@ -32,7 +32,7 @@ export default function AuthCallbackPage() {
     (api as any).get('/auth/me')
       .then((res: any) => {
         setUser(res.data);
-        // Brand-new Google sign-ups must pick the role they're registering for.
+        // Brand-new OAuth sign-ups must pick the role they're registering for.
         if (res.data?.role === 'pending') router.replace('/onboarding/role');
         else router.replace(getRoleRoute(res.data?.role));
       })

@@ -1,25 +1,36 @@
 'use client';
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import Image from 'next/image';
-import { Bed, Bath, Square, MapPin, Calendar, Eye, Zap, CheckCircle, XCircle } from 'lucide-react';
-import { getProperty, publishProperty, getValuation, uploadPropertyImages, deletePropertyImage } from '@/lib/api/index';
+import { Bed, Bath, Square, MapPin, Calendar, Eye, Zap, CheckCircle, XCircle, Trash2, Ruler, Pencil } from 'lucide-react';
+import { getDashboardProperty, publishProperty, deleteProperty, getValuation, uploadPropertyImages, deletePropertyImage } from '@/lib/api/index';
+import { formatCurrency } from '@/lib/currency';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button, Spinner, Alert } from '@/components/ui/index';
 import { toast } from 'react-hot-toast';
+import { isImageMedia, PLACEHOLDER_IMAGE } from '@/lib/utils/media';
+import type { Property } from '@/types/property';
 
 export default function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const qc = useQueryClient();
+  const router = useRouter();
 
-  const { data: property, isLoading } = useQuery({ queryKey: ['property', id], queryFn: () => getProperty(id) });
+  const { data: property, isLoading } = useQuery({ queryKey: ['property', id], queryFn: () => getDashboardProperty(id) });
   const { data: valuation } = useQuery({ queryKey: ['valuation', id], queryFn: () => getValuation(id), enabled: !!property });
 
   const publishMutation = useMutation({
     mutationFn: () => publishProperty(id),
     onSuccess: () => { toast.success('Property published!'); qc.invalidateQueries({ queryKey: ['property', id] }); },
-    onError: (e: any) => toast.error(e.response?.data?.message ?? 'Publish failed'),
+    onError: (e: { response?: { data?: { message?: string } } }) => toast.error(e.response?.data?.message ?? 'Publish failed'),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => deleteProperty(id),
+    onSuccess: () => { toast.success('Property deleted'); router.push('/dashboard/properties'); },
+    onError: (e: { response?: { data?: { message?: string } } }) => toast.error(e.response?.data?.message ?? 'Delete failed'),
   });
 
   if (isLoading) return <DashboardShell><div className="flex justify-center p-20"><Spinner size="lg" /></div></DashboardShell>;
@@ -49,7 +60,7 @@ export default function PropertyDetailPage() {
   };
 
   const p = property;
-  const primaryPhoto = p.media?.find((m: any) => m.isPrimary) ?? p.media?.[0];
+  const primaryPhoto = p.media?.find((m) => m.isPrimary) ?? p.media?.[0];
 
   return (
     <DashboardShell title={p.addressLine1}>
@@ -68,6 +79,14 @@ export default function PropertyDetailPage() {
                 <Badge color={p.status === 'published' ? 'green' : 'slate'}>{p.status}</Badge>
                 <Badge color="blue" className="capitalize">{p.listingType}</Badge>
               </div>
+              <div className="absolute top-4 right-4">
+                <Link
+                  href={`/dashboard/properties/${id}/edit`}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/90 backdrop-blur text-sm font-medium text-slate-700 hover:bg-white shadow transition-colors"
+                >
+                  <Pencil className="w-3.5 h-3.5" /> Edit
+                </Link>
+              </div>
             </div>
 
             {/* Details card */}
@@ -75,7 +94,7 @@ export default function PropertyDetailPage() {
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <h1 className="text-2xl font-bold text-slate-900">
-                    {p.currency} {Number(p.price).toLocaleString()}
+                    {formatCurrency(Number(p.price), p.currency)}
                     {p.listingType === 'rental' && <span className="text-base font-normal text-slate-500">/mo</span>}
                   </h1>
                   <p className="text-slate-600 flex items-center gap-1.5 mt-1">
@@ -112,10 +131,40 @@ export default function PropertyDetailPage() {
                   </div>
                 </div>
               )}
+
+              {/* Room metadata from Vision analysis */}
+              {p.rooms && p.rooms.length > 0 && (
+                <div className="mt-4 pt-4 border-t border-slate-100">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3 flex items-center gap-1.5">
+                    <Ruler className="w-3.5 h-3.5" />Room Breakdown
+                  </p>
+                  {p.roomAnalysis && (
+                    <div className="flex gap-3 mb-3 text-xs text-slate-500">
+                      {p.roomAnalysis.roomCount && <span>{p.roomAnalysis.roomCount} rooms</span>}
+                      {p.roomAnalysis.totalSqmMeasured && <span>{p.roomAnalysis.totalSqmMeasured} m² total</span>}
+                      {p.roomAnalysis.overallCondition && <span>Condition: {p.roomAnalysis.overallCondition}</span>}
+                    </div>
+                  )}
+                  <div className="space-y-2">
+                    {p.rooms.map((room, i: number) => (
+                      <div key={i} className="flex items-center justify-between py-2 px-3 bg-slate-50 rounded-lg text-sm">
+                        <div>
+                          <span className="font-medium text-slate-800 capitalize">{room.type}</span>
+                          {room.condition && <span className="ml-2 text-xs text-slate-500">({room.condition})</span>}
+                        </div>
+                        <div className="flex items-center gap-3 text-xs text-slate-600">
+                          {room.lengthM && room.widthM && <span>{room.lengthM} × {room.widthM} m</span>}
+                          {room.sqm && <span className="font-medium">{room.sqm} m²</span>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Images Section */}
-            {p.media && p.media.filter((m: any) => m.mediaType === 'image').length > 0 && (
+            {p.media && p.media.filter(isImageMedia).length > 0 && (
               <div className="card p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold text-slate-800">Property Images</h3>
@@ -131,9 +180,9 @@ export default function PropertyDetailPage() {
                   </label>
                 </div>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {p.media.filter((m: any) => m.mediaType === 'image').map((m: any) => (
+                  {p.media.filter(isImageMedia).map((m) => (
                     <div key={m.id} className="relative group aspect-video rounded-xl overflow-hidden bg-slate-100">
-                      <img src={m.url} alt={m.caption || ''} className="w-full h-full object-cover" />
+                      <img src={m.url} alt={m.caption || ''} className="w-full h-full object-cover" onError={(e) => { (e.target as HTMLImageElement).src = PLACEHOLDER_IMAGE; }} />
                       {m.isPrimary && (
                         <span className="absolute top-2 left-2 bg-teal-500 text-white text-xs px-2 py-0.5 rounded-full">Primary</span>
                       )}
@@ -148,7 +197,7 @@ export default function PropertyDetailPage() {
                 </div>
               </div>
             )}
-            {p.media && p.media.filter((m: any) => m.mediaType === 'image').length === 0 && (
+            {p.media && p.media.filter(isImageMedia).length === 0 && (
               <div className="card p-6">
                 <div className="flex items-center justify-between">
                   <div>
@@ -188,15 +237,29 @@ export default function PropertyDetailPage() {
               </div>
             )}
 
+            {/* Delete card */}
+            <div className="card p-5 border-red-100">
+              <h3 className="font-semibold mb-3 text-red-700">Danger Zone</h3>
+              <p className="text-sm text-slate-500 mb-4">Permanently remove this listing. This action cannot be undone.</p>
+              <Button
+                variant="danger"
+                className="w-full"
+                onClick={() => { if (confirm('Are you sure you want to delete this property?')) deleteMutation.mutate(); }}
+                loading={deleteMutation.isPending}
+              >
+                <Trash2 className="w-4 h-4 mr-2" />Delete Property
+              </Button>
+            </div>
+
             {/* Kiki AVM */}
             {valuation && (
               <div className="card p-5">
                 <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Kiki AI Valuation</p>
                 <p className="text-2xl font-bold text-slate-900 mb-1">
-                  {p.currency} {Number(valuation.estimatedValue).toLocaleString()}
+                  {formatCurrency(Number(valuation.estimatedValue), p.currency)}
                 </p>
                 <p className="text-xs text-slate-500 mb-3">
-                  Range: {p.currency} {Number(valuation.rangeLow).toLocaleString()} — {Number(valuation.rangeHigh).toLocaleString()}
+                  Range: {formatCurrency(Number(valuation.rangeLow), p.currency)} — {formatCurrency(Number(valuation.rangeHigh), p.currency)}
                 </p>
                 <div className="flex items-center gap-2 text-xs text-slate-500">
                   <Badge color={valuation.confidence >= 0.8 ? 'green' : 'amber'}>

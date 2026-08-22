@@ -13,7 +13,7 @@ export class AiComplianceController {
   constructor(private readonly svc: AiComplianceService) {}
 
   @Post('check/:propertyId')
-  @Roles('agent','property_manager','admin','super_admin')
+  @Roles('agent','property_manager','admin','super_admin','landlord')
   runCheck(@Param('propertyId', ParseUUIDPipe) propertyId: string, @Body() dto: RunPropertyCheckDto) {
     return this.svc.runPropertyCheck(propertyId, dto);
   }
@@ -40,14 +40,14 @@ export class AiComplianceController {
   }
 
   @Post('checks')
-  @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
   runCheckByProperty(@Body('propertyId') propertyId: string, @Body('checkType') checkType: string, @AgencyId() agencyId: string) {
     if (!propertyId) throw new BadRequestException('propertyId is required');
     return this.svc.runCheckByPropertyId(propertyId, agencyId, checkType);
   }
 
   @Post('certificate')
-  @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
   generateCertificate(@Body() dto: GenerateCertificateDto) {
     return this.svc.generateCertificate(dto);
   }
@@ -59,13 +59,13 @@ export class AiComplianceController {
   }
 
   @Post('certificate/:id/pdf')
-  @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
   generateCertificatePdf(@Param('id', ParseUUIDPipe) id: string, @AgencyId() agencyId: string) {
     return this.svc.generateCertificatePdf(id, agencyId);
   }
 
   @Post('renewal-schedule')
-  @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
   createRenewalSchedule(@Body() dto: CreateRenewalScheduleDto) {
     return this.svc.createRenewalSchedule(dto);
   }

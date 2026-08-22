@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700;800&amp;display=swap');
+      text { font-family: 'DM Sans', sans-serif; }
+    </style>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <g opacity="0.04">
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#2DD4BF" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#2DD4BF" stroke-width="1"/>
+  </g>
+  <text x="540" y="100" text-anchor="middle" fill="#2DD4BF" font-size="20" font-weight="500" letter-spacing="4" opacity="0.8">NEXTROOF</text>
+  <text x="540" y="195" text-anchor="middle" fill="white" font-size="52" font-weight="700">Q2 2025</text>
+  <text x="540" y="265" text-anchor="middle" fill="white" font-size="52" font-weight="700">Market Report</text>
+  <!-- Document icon -->
+  <g transform="translate(540,420)">
+    <rect x="-70" y="-90" width="140" height="180" rx="10" fill="#0E7490" opacity="0.3" stroke="#2DD4BF" stroke-width="1.5"/>
+    <!-- Folded corner -->
+    <path d="M 30,-90 L 70,-50 L 30,-50 Z" fill="#2DD4BF" opacity="0.3"/>
+    <!-- Lines on doc -->
+    <line x1="-40" y1="-30" x2="40" y2="-30" stroke="#2DD4BF" stroke-width="2" opacity="0.5"/>
+    <line x1="-40" y1="-10" x2="30" y2="-10" stroke="#2DD4BF" stroke-width="1.5" opacity="0.35"/>
+    <line x1="-40" y1="10" x2="35" y2="10" stroke="#2DD4BF" stroke-width="1.5" opacity="0.35"/>
+    <line x1="-40" y1="30" x2="20" y2="30" stroke="#2DD4BF" stroke-width="1.5" opacity="0.35"/>
+    <line x1="-40" y1="50" x2="40" y2="50" stroke="#2DD4BF" stroke-width="1.5" opacity="0.35"/>
+    <!-- Badge -->
+    <circle cx="50" cy="60" r="22" fill="#2DD4BF" opacity="0.9"/>
+    <text x="50" y="65" text-anchor="middle" fill="#0B1F33" font-size="14" font-weight="800">Q2</text>
+  </g>
+  <!-- Key findings -->
+  <g transform="translate(540,640)">
+    <rect x="-350" y="-50" width="700" height="260" rx="12" fill="#0B1F33" opacity="0.5" stroke="#2DD4BF" stroke-width="0.8"/>
+    <text x="0" y="-20" text-anchor="middle" fill="white" font-size="18" font-weight="600" opacity="0.8">Key Findings</text>
+    <line x1="-300" y1="-5" x2="300" y2="-5" stroke="#2DD4BF" stroke-width="0.5" opacity="0.2"/>
+    <!-- Finding 1 -->
+    <circle cx="-280" cy="30" r="6" fill="#2DD4BF"/>
+    <text x="-260" y="36" fill="white" font-size="16" font-weight="500" opacity="0.8">Average rent up 8.3% year-on-year</text>
+    <!-- Finding 2 -->
+    <circle cx="-280" cy="70" r="6" fill="#2DD4BF"/>
+    <text x="-260" y="76" fill="white" font-size="16" font-weight="500" opacity="0.8">Yields strongest in Manchester &amp; Birmingham</text>
+    <!-- Finding 3 -->
+    <circle cx="-280" cy="110" r="6" fill="#2DD4BF"/>
+    <text x="-260" y="116" fill="white" font-size="16" font-weight="500" opacity="0.8">Demand outpaces supply by 3:1 in London</text>
+    <!-- Finding 4 -->
+    <circle cx="-280" cy="150" r="6" fill="#14B8A6"/>
+    <text x="-260" y="156" fill="white" font-size="16" font-weight="500" opacity="0.8">Short-let revenue 22% above long-let average</text>
+  </g>
+  <text x="540" y="1000" text-anchor="middle" fill="white" font-size="22" font-weight="400" opacity="0.6">Prices, yields, demand by region</text>
+  <g transform="translate(1000,1020) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF"/>
+  </g>
+</svg>

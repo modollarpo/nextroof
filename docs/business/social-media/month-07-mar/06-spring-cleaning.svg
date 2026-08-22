@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+      .checkItem { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.8); font-size: 20px; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- Spring leaf accents -->
+  <g transform="translate(880, 100) scale(0.6)" opacity="0.15">
+    <path d="M 0,40 Q 20,0 40,0 Q 60,0 40,40 Q 60,80 40,80 Q 20,80 0,40 Z" fill="#2DD4BF"/>
+  </g>
+  <g transform="translate(920, 150) scale(0.35) rotate(20)" opacity="0.12">
+    <path d="M 0,40 Q 20,0 40,0 Q 60,0 40,40 Q 60,80 40,80 Q 20,80 0,40 Z" fill="#14B8A6"/>
+  </g>
+
+  <!-- Tag -->
+  <rect x="100" y="180" width="240" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="220" y="203" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">PORTFOLIO OPTIMIZATION</text>
+
+  <!-- Title -->
+  <text x="100" y="270" class="title" font-size="48">Portfolio Spring</text>
+  <text x="100" y="325" class="title" font-size="48">Cleaning</text>
+
+  <rect x="100" y="345" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Subtitle -->
+  <text x="100" y="385" class="body" font-size="24">10 Things to Check in March</text>
+
+  <!-- Checklist -->
+  <g transform="translate(100, 430)">
+    <!-- Item 1 -->
+    <rect x="0" y="0" width="28" height="28" rx="6" fill="#2DD4BF" opacity="0.2"/>
+    <path d="M 7,14 L 12,19 L 21,9" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="42" y="20" class="checkItem">Review rental yield per property</text>
+
+    <!-- Item 2 -->
+    <rect x="0" y="48" width="28" height="28" rx="6" fill="#2DD4BF" opacity="0.2"/>
+    <path d="M 7,62 L 12,67 L 21,57" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="42" y="68" class="checkItem">Update tenant contact details</text>
+
+    <!-- Item 3 -->
+    <rect x="0" y="96" width="28" height="28" rx="6" fill="#2DD4BF" opacity="0.2"/>
+    <path d="M 7,110 L 12,115 L 21,105" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="42" y="116" class="checkItem">Check insurance renewal dates</text>
+
+    <!-- Item 4 -->
+    <rect x="0" y="144" width="28" height="28" rx="6" fill="#2DD4BF" opacity="0.2"/>
+    <path d="M 7,158 L 12,163 L 21,153" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="42" y="164" class="checkItem">Verify EPC certificates</text>
+
+    <!-- Item 5 -->
+    <rect x="0" y="192" width="28" height="28" rx="6" fill="#2DD4BF" opacity="0.2"/>
+    <path d="M 7,206 L 12,211 L 21,201" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="42" y="212" class="checkItem">Assess underperforming assets</text>
+
+    <!-- Item 6 -->
+    <rect x="0" y="240" width="28" height="28" rx="6" fill="#2DD4BF" opacity="0.2"/>
+    <path d="M 7,254 L 12,259 L 21,249" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linecap="round"/>
+    <text x="42" y="260" class="checkItem">Review market rent benchmarks</text>
+  </g>
+
+  <!-- Accent line right side -->
+  <rect x="980" y="300" width="4" height="400" rx="2" fill="#2DD4BF" opacity="0.1"/>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

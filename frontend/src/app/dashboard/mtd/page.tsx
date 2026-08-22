@@ -135,7 +135,14 @@ export default function MtdPage() {
     onSuccess: (data) => {
       if (data?.url) window.location.href = data.url;
     },
-    onError: () => toast.error('Failed to generate HMRC authorisation URL'),
+    onError: (err: any) => {
+      const msg = err?.response?.data?.message || err?.message || '';
+      if (msg.includes('not configured') || msg.includes('not set')) {
+        toast.error('HMRC integration is not configured. Please contact your administrator to set up HMRC credentials.', { duration: 6000 });
+      } else {
+        toast.error('Failed to generate HMRC authorisation URL. Please try again.', { duration: 4000 });
+      }
+    },
   });
 
   const disconnectMutation = useMutation({
@@ -179,7 +186,19 @@ export default function MtdPage() {
         )}
 
         {/* Sub-navigation */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Link href="/dashboard/mtd/vat" className="card p-5 hover:border-teal-300 hover:shadow-md transition-all group">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 flex items-center justify-center group-hover:bg-teal-100 transition-colors">
+                <FileText className="w-5 h-5 text-teal-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-slate-800">VAT Return</p>
+                <p className="text-xs text-slate-500">9-box wizard & submit</p>
+              </div>
+              <ExternalLink className="w-4 h-4 text-slate-400 ml-auto group-hover:text-teal-500 transition-colors" />
+            </div>
+          </Link>
           <Link href="/dashboard/mtd/self-assessment" className="card p-5 hover:border-teal-300 hover:shadow-md transition-all group">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center group-hover:bg-purple-100 transition-colors">

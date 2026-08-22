@@ -864,7 +864,7 @@ export class KikiService {
            date_trunc('month', sold_at) AS month,
            ROUND(AVG(price)) AS "avgPrice",
            COUNT(*)::int AS "volume",
-           ROUND(AVG(EXTRACT(DAY FROM NOW() - listed_at)))::int AS "daysOnMarket"
+            ROUND(AVG(EXTRACT(EPOCH FROM NOW() - listed_at)) / 86400)::int AS "daysOnMarket"
          FROM properties
          WHERE status = 'sold'
            AND postcode LIKE $1 || '%'

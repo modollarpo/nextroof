@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" role="img" aria-label="NextRoof Before After">
+  <defs>
+    <linearGradient id="nr-bg" x1="0" y1="0" x2="1080" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&amp;display=swap');
+    </style>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#nr-bg)"/>
+  <g stroke="rgba(255,255,255,0.04)" stroke-width="1">
+    <line x1="0" y1="180" x2="1080" y2="180"/><line x1="0" y1="360" x2="1080" y2="360"/>
+    <line x1="0" y1="540" x2="1080" y2="540"/><line x1="0" y1="720" x2="1080" y2="720"/>
+    <line x1="0" y1="900" x2="1080" y2="900"/><line x1="180" y1="0" x2="180" y2="1080"/>
+    <line x1="360" y1="0" x2="360" y2="1080"/><line x1="540" y1="0" x2="540" y2="1080"/>
+    <line x1="720" y1="0" x2="720" y2="1080"/><line x1="900" y1="0" x2="900" y2="1080"/>
+  </g>
+
+  <!-- Title -->
+  <text x="540" y="120" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="700" font-size="44" fill="#FFFFFF">MAINTENANCE RESPONSE</text>
+
+  <!-- BEFORE side -->
+  <rect x="60" y="200" width="460" height="500" rx="20" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.2)" stroke-width="1"/>
+  <text x="290" y="260" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="600" font-size="24" fill="rgba(239,68,68,0.7)">BEFORE</text>
+  <text x="290" y="380" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="800" font-size="96" fill="rgba(239,68,68,0.6)">14</text>
+  <text x="290" y="430" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="400" font-size="28" fill="rgba(255,255,255,0.5)">days average</text>
+  <!-- X marks -->
+  <text x="140" y="540" font-family="'DM Sans',sans-serif" font-weight="500" font-size="20" fill="rgba(255,255,255,0.4)">X  Manual tracking</text>
+  <text x="140" y="580" font-family="'DM Sans',sans-serif" font-weight="500" font-size="20" fill="rgba(255,255,255,0.4)">X  Lost requests</text>
+  <text x="140" y="620" font-family="'DM Sans',sans-serif" font-weight="500" font-size="20" fill="rgba(255,255,255,0.4)">X  No follow-up</text>
+
+  <!-- Arrow -->
+  <g transform="translate(540, 450)">
+    <circle r="40" fill="rgba(45,212,191,0.2)" stroke="#2DD4BF" stroke-width="2"/>
+    <text x="0" y="8" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="700" font-size="32" fill="#2DD4BF">&#8594;</text>
+  </g>
+
+  <!-- AFTER side -->
+  <rect x="560" y="200" width="460" height="500" rx="20" fill="rgba(16,185,129,0.06)" stroke="rgba(16,185,129,0.2)" stroke-width="1"/>
+  <text x="790" y="260" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="600" font-size="24" fill="rgba(16,185,129,0.7)">AFTER</text>
+  <text x="790" y="380" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="800" font-size="96" fill="#10B981">3</text>
+  <text x="790" y="430" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="400" font-size="28" fill="rgba(255,255,255,0.5)">days average</text>
+  <!-- Check marks -->
+  <text x="640" y="540" font-family="'DM Sans',sans-serif" font-weight="500" font-size="20" fill="rgba(255,255,255,0.6)">&#10003; Auto-assignment</text>
+  <text x="640" y="580" font-family="'DM Sans',sans-serif" font-weight="500" font-size="20" fill="rgba(255,255,255,0.6)">&#10003; Real-time tracking</text>
+  <text x="640" y="620" font-family="'DM Sans',sans-serif" font-weight="500" font-size="20" fill="rgba(255,255,255,0.6)">&#10003; Auto follow-up</text>
+
+  <!-- Bottom stat -->
+  <rect x="260" y="760" width="560" height="80" rx="16" fill="rgba(45,212,191,0.1)" stroke="rgba(45,212,191,0.3)" stroke-width="1"/>
+  <text x="540" y="810" text-anchor="middle" font-family="'DM Sans',sans-serif" font-weight="700" font-size="28" fill="#2DD4BF">60% FASTER RESPONSE TIME</text>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="rgba(0,0,0,0.3)"/>
+  <g transform="translate(980, 1030) scale(0.065)">
+    <rect width="600" height="600" rx="96" fill="#0B1F33"/>
+    <path fill="#2DD4BF" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/>
+  </g>
+  <text x="960" y="1058" text-anchor="end" font-family="'DM Sans',sans-serif" font-size="18" fill="rgba(255,255,255,0.35)">nextroof</text>
+</svg>

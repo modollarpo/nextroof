@@ -60,3 +60,49 @@ export class MtdSubmissionLog {
   @Column({ nullable: true }) submittedAt: Date;
   @CreateDateColumn() createdAt: Date;
 }
+
+@Entity({ schema: 'compliance', name: 'digital_records' })
+@Index(['agencyId', 'recordType', 'taxYear'])
+@Index(['agencyId', 'taxYear', 'quarter'])
+export class DigitalRecord {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Column() agencyId: string;
+  @Column() userId: string;
+  @Column() recordType: string;
+  @Column() taxYear: string;
+  @Column() quarter: string;
+  @Column({ type: 'timestamp' }) transactionDate: Date;
+  @Column('decimal', { precision: 18, scale: 2 }) amount: number;
+  @Column({ default: 'GBP' }) currency: string;
+  @Column() description: string;
+  @Column({ nullable: true }) category: string;
+  @Column({ nullable: true }) supplier: string;
+  @Column({ nullable: true }) reference: string;
+  @Column({ nullable: true }) propertyId: string;
+  @Column({ nullable: true }) businessId: string;
+  @Column({ type: 'jsonb', nullable: true }) metadata: any;
+  @Column({ default: true }) digitalOnly: boolean;
+  @Column({ default: false }) excluded: boolean;
+  @Column({ nullable: true }) excludedReason: string;
+  @CreateDateColumn() createdAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
+}
+
+@Entity({ schema: 'compliance', name: 'quarterly_deadlines' })
+@Index(['agencyId', 'taxYear'])
+@Index(['agencyId', 'status'])
+export class QuarterlyDeadline {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Column() agencyId: string;
+  @Column() taxYear: string;
+  @Column() quarter: string;
+  @Column() returnType: string;
+  @Column({ type: 'timestamp' }) periodStart: Date;
+  @Column({ type: 'timestamp' }) periodEnd: Date;
+  @Column({ type: 'timestamp' }) submissionDeadline: Date;
+  @Column({ default: 'pending' }) status: string;
+  @Column({ nullable: true }) submissionId: string;
+  @Column({ type: 'jsonb', nullable: true }) reminderConfig: any;
+  @CreateDateColumn() createdAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
+}

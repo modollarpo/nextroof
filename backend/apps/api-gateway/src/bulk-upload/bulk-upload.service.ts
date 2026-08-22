@@ -1,8 +1,34 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { Inject } from '@nestjs/common';
 import { Readable } from 'stream';
 import * as csv from 'csv-parser';
+import { ConfigService } from '@nestjs/config';
 import { PropertiesService } from '../properties/properties.service';
+import { VALID_PROPERTY_TYPES } from '../common/constants/property-types';
+
+const OLD_TO_NEW: Record<string, string> = {
+  detached: 'house', 'semi-detached': 'house', terraced: 'townhouse',
+  cottage: 'cottage', maisonette: 'maisonette',
+};
+const VALID_LISTING_TYPES = ['rent', 'sale'];
+
+const HEADER_MAPPINGS: Record<string, string> = {
+  'bedrooms': 'bedrooms', 'beds': 'bedrooms', 'bed': 'bedrooms', 'number_of_bedrooms': 'bedrooms',
+  'bathrooms': 'bathrooms', 'baths': 'bathrooms', 'bath': 'bathrooms',
+  'property_type': 'propertyType', 'type': 'propertyType', 'prop_type': 'propertyType',
+  'address_line_1': 'addressLine1', 'address1': 'addressLine1', 'address_line1': 'addressLine1', 'address': 'addressLine1',
+  'address_line_2': 'addressLine2', 'address2': 'addressLine2',
+  'city': 'city', 'town': 'city', 'locality': 'city',
+  'county': 'county',
+  'postcode': 'postcode', 'post_code': 'postcode', 'postal_code': 'postcode', 'zip': 'postcode',
+  'price': 'price', 'rent': 'price', 'asking_price': 'price', 'monthly_rent': 'price',
+  'listing_type': 'listingType', 'type_of_listing': 'listingType', 'listing': 'listingType',
+  'description': 'description', 'desc': 'description',
+  'features': 'features', 'amenities': 'features',
+  'photos': 'photos', 'images': 'photos', 'photo_urls': 'photos',
+  'receptions': 'receptions', 'reception_rooms': 'receptions',
+  'country': 'country',
+};
 
 export interface ParsedProperty {
   addressLine1: string;
@@ -34,39 +60,13 @@ export interface ImportResult {
   importedIds: string[];
 }
 
-import { VALID_PROPERTY_TYPES } from '../common/constants/property-types';
-
-// Backward-compatible mapping for old bulk-upload values
-const OLD_TO_NEW: Record<string, string> = {
-  detached: 'house', 'semi-detached': 'house', terraced: 'townhouse',
-  cottage: 'cottage', maisonette: 'maisonette',
-};
-const VALID_LISTING_TYPES = ['rent', 'sale'];
-
-const HEADER_MAPPINGS: Record<string, string> = {
-  'bedrooms': 'bedrooms', 'beds': 'bedrooms', 'bed': 'bedrooms', 'number_of_bedrooms': 'bedrooms',
-  'bathrooms': 'bathrooms', 'baths': 'bathrooms', 'bath': 'bathrooms',
-  'property_type': 'propertyType', 'type': 'propertyType', 'prop_type': 'propertyType',
-  'address_line_1': 'addressLine1', 'address1': 'addressLine1', 'address_line1': 'addressLine1', 'address': 'addressLine1',
-  'address_line_2': 'addressLine2', 'address2': 'addressLine2',
-  'city': 'city', 'town': 'city', 'locality': 'city',
-  'county': 'county',
-  'postcode': 'postcode', 'post_code': 'postcode', 'postal_code': 'postcode', 'zip': 'postcode',
-  'price': 'price', 'rent': 'price', 'asking_price': 'price', 'monthly_rent': 'price',
-  'listing_type': 'listingType', 'type_of_listing': 'listingType', 'listing': 'listingType',
-  'description': 'description', 'desc': 'description',
-  'features': 'features', 'amenities': 'features',
-  'photos': 'photos', 'images': 'photos', 'photo_urls': 'photos',
-  'receptions': 'receptions', 'reception_rooms': 'receptions',
-  'country': 'country',
-};
-
 @Injectable()
 export class BulkUploadService {
   private readonly logger = new Logger(BulkUploadService.name);
 
   constructor(
     @Inject(PropertiesService) private readonly propertiesService: PropertiesService,
+    private readonly config: ConfigService,
   ) {}
 
   // ── Parse CSV Buffer ───────────────────────────────────────
@@ -97,14 +97,19 @@ export class BulkUploadService {
       const workbook = XLSX.read(buffer, { type: 'buffer' });
       const sheetName = workbook.SheetNames[0];
       const sheet = workbook.Sheets[sheetName];
-      const data = XLSX.utils.sheet_to_json(sheet);
+      const data = XLSX.utils.sheet_to_json(sheet, { header: 1 });
 
-      return data.map((row: any, i) => {
+      return data.map((row: any[], i) => {
+        const headers = data[0];
+        const rowObj: Record<string, any> = {};
+        row.forEach((cell, j) => {
+          rowObj[headers[j]] = cell;
+        });
         const normalised: Record<string, string> = {};
-        for (const [key, value] of Object.entries(row)) {
-          normalised[this.normaliseHeader(key)] = String(value || '');
+        for (const [key, value] of Object.entries(rowObj)) {
+          normalised[this.normaliseHeader(String(key))] = String(value || '');
         }
-        return this.mapRowToProperty(normalised, i + 2); // +2 for header row and 0-index
+        return this.mapRowToProperty(normalised, i + 1);
       });
     } catch (error) {
       throw new BadRequestException(`Excel parse error: ${error.message}`);
@@ -221,8 +226,8 @@ export class BulkUploadService {
         city: p.city || '',
         postcode: postcode.toString().trim().toUpperCase(),
         countryCode,
-        lat: 0,
-        lon: 0,
+        lat: p.lat || 0,
+        lon: p.lon || 0,
         agentId: agencyId,
         regionCode: countryCode,
         description: p.description,
@@ -231,12 +236,27 @@ export class BulkUploadService {
         status: 'draft',
       };
 
+      // Geocode if lat/lng not provided
+      if (!dto.lat || !dto.lon) {
+        try {
+          const fullAddress = [dto.addressLine1, dto.city, dto.postcode, dto.countryCode].filter(Boolean).join(', ');
+          const geoUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullAddress)}&limit=1&countrycodes=gb,ng,gh,ke,za,us`;
+          const geoRes = await fetch(geoUrl, { headers: { 'User-Agent': 'NextRoof/1.0' } });
+          const geoData = await geoRes.json() as Array<{ lat: string; lon: string }>;
+          if (geoData.length) {
+            dto.lat = parseFloat(geoData[0].lat);
+            dto.lon = parseFloat(geoData[0].lon);
+          }
+        } catch { /* geocoding failed, keep 0,0 */ }
+      }
+
       try {
         await this.propertiesService.createProperty(dto, agencyId);
         imported++;
       } catch (err: any) {
         failed++;
         errors.push(`Failed to import "${addressLine1}": ${err?.message ?? 'unknown error'}`);
+        this.logger.error(`Bulk import failed for "${addressLine1}": ${err.stack}`);
       }
     }
 

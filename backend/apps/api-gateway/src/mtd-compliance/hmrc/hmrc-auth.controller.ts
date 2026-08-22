@@ -7,6 +7,7 @@ import { AgencyId } from '../../common/decorators/agency-id.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { HmrcAuthService } from './hmrc-auth.service';
 import { HmrcClientService } from './hmrc-client.service';
+import { AuthService } from '../../auth/auth.service';
 import { Response } from 'express';
 
 @ApiTags('HMRC MTD Auth')
@@ -18,6 +19,7 @@ export class HmrcAuthController {
   constructor(
     private hmrcAuth: HmrcAuthService,
     private hmrcClient: HmrcClientService,
+    private authService: AuthService,
   ) {
     this.frontendUrl = process.env.FRONTEND_URL ?? 'https://nextroof.co.uk';
   }
@@ -51,8 +53,11 @@ export class HmrcAuthController {
     }
 
     try {
-      await this.hmrcAuth.handleCallback(code, state);
-      return res.redirect(`${this.frontendUrl}/dashboard/mtd?hmrcConnected=true`);
+      const hmrcToken = await this.hmrcAuth.handleCallback(code, state);
+      const { accessToken, refreshToken } = await this.authService.generateTokensForUserId(hmrcToken.userId);
+      return res.redirect(
+        `${this.frontendUrl}/auth/callback?accessToken=${encodeURIComponent(accessToken)}&refreshToken=${encodeURIComponent(refreshToken)}&method=hmrc`,
+      );
     } catch (err: any) {
       this.logger.error('HMRC callback error', err?.message ?? err);
       const msg = err?.message?.includes('Invalid state') ? 'invalid_state' : 'token_exchange_failed';

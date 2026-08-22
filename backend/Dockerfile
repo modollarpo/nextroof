@@ -2,13 +2,15 @@
 # NextRoof — Multi-stage Dockerfile
 # backend/Dockerfile
 # ============================================================
-ARG APP_NAME=api-gateway
+ARG SERVICE_NAME=api-gateway
+ARG APP_NAME=${SERVICE_NAME}
 ARG NODE_ENV=production
 ARG BUILD_DATE
 ARG GIT_SHA
 
 # ── Stage 1: Dependencies ─────────────────────────────────────
 FROM node:20-alpine AS deps
+RUN apk add --no-cache python3 make g++
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --only=production && npm cache clean --force
@@ -24,7 +26,8 @@ RUN npm run build:${APP_NAME}
 
 # ── Stage 3: Production ───────────────────────────────────────
 FROM node:20-alpine AS production
-ARG APP_NAME=api-gateway
+ARG SERVICE_NAME=api-gateway
+ARG APP_NAME=${SERVICE_NAME}
 ARG BUILD_DATE
 ARG GIT_SHA
 ENV NODE_ENV=production

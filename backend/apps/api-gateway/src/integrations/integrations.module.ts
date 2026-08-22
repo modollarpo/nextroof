@@ -44,6 +44,7 @@ import { OnTheMarketCommercialAdapter } from './portals/onthemarket-commercial.a
 import { RightmoveCommercialAdapter } from './portals/rightmove-commercial.adapter';
 
 import { OnTheMarketOverseasAdapter } from './portals/onthemarket-overseas.adapter';
+import { GuestyAdapter } from './portals/guesty.adapter';
 // Compliance Adapters
 import { PropertymarkAdapter } from './compliance/propertymark.adapter';
 
@@ -115,7 +116,7 @@ import { EnergyCertificateAdapter } from './data/energy-certificate.adapter';
 import { UseLandPropertyDataAdapter } from './data/use-land-property-data.adapter';
 import { PlaywrightModule } from './playwright/playwright.module';
 import { SegmentsModule } from './segments/segments.module';
-const portalAdapters = [  RightmoveAdapter, ZooplaAdapter, OnTheMarketAdapter, PrimeLocationAdapter,  GumtreeAdapter, OpenRentAdapter, SpareRoomAdapter, OnTheMarketCommercialAdapter,  RightmoveCommercialAdapter, OnTheMarketOverseasAdapter,];
+const portalAdapters = [  RightmoveAdapter, ZooplaAdapter, OnTheMarketAdapter, PrimeLocationAdapter,  GumtreeAdapter, OpenRentAdapter, SpareRoomAdapter, OnTheMarketCommercialAdapter,  RightmoveCommercialAdapter, OnTheMarketOverseasAdapter, GuestyAdapter,];
 const complianceAdapters = [  PropertymarkAdapter, ARLAAdapter, NALAAdapter, GasSafeRegisterAdapter,  EPCDirectAdapter, NRLAAdapter, HousingOmbudsmanAdapter, DecentHomesAdapter,];
 const accountingAdapters = [  XeroAdapter, QuickBooksAdapter, FreeAgentAdapter, SageAdapter, ReceiptBankAdapter,];
 const communicationsAdapters = [  TwilioAdapter, MessageBirdAdapter, RingCentralAdapter, VoIPAdapter, WhatsAppBusinessAdapter,];

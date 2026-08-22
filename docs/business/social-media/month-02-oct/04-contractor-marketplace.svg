@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <circle cx="540" cy="300" r="300" fill="#0E7490" opacity="0.04"/>
+  <text x="540" y="100" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.5" letter-spacing="6">NEXTROOF MARKETPLACE</text>
+  <g transform="translate(540, 270)">
+    <rect x="-60" y="-60" width="120" height="120" rx="24" fill="#0E7490" opacity="0.2" stroke="#2DD4BF" stroke-width="2"/>
+    <g transform="translate(0, 0)">
+      <rect x="-25" y="-35" width="50" height="10" rx="2" fill="#2DD4BF" opacity="0.6"/>
+      <rect x="-8" y="-25" width="16" height="60" rx="2" fill="#2DD4BF" opacity="0.6"/>
+      <rect x="-25" y="10" width="50" height="8" rx="2" fill="#2DD4BF" opacity="0.4"/>
+    </g>
+  </g>
+  <text x="540" y="420" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="52">Contractor Marketplace</text>
+  <text x="540" y="480" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="24" opacity="0.6">Vetted tradespeople at your fingertips</text>
+  <g transform="translate(540, 600)">
+    <rect x="-400" y="-30" width="220" height="60" rx="30" fill="#0E7490" opacity="0.15" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="-290" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="18">DBS CHECKED</text>
+    <rect x="-160" y="-30" width="200" height="60" rx="30" fill="#0E7490" opacity="0.15" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="-60" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="18">INSURED</text>
+    <rect x="60" y="-30" width="220" height="60" rx="30" fill="#0E7490" opacity="0.15" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="170" y="8" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="18">REVIEWED</text>
+  </g>
+  <rect x="200" y="700" width="680" height="1" fill="#2DD4BF" opacity="0.15"/>
+  <g transform="translate(200, 750)">
+    <text x="0" y="0" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.6">Plumbers, Electricians, Gas Engineers,</text>
+    <text x="0" y="35" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.6">Roofers, Decorators, Cleaners</text>
+  </g>
+  <text x="540" y="900" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="24">Book through NextRoof. Track in real time.</text>
+  <text x="540" y="950" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="400" font-size="18" opacity="0.6">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

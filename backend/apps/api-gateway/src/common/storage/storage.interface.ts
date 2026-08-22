@@ -16,7 +16,7 @@ export interface StorageObject {
 }
 
 export abstract class StorageService {
-  abstract readonly provider: 'azure';
+  abstract readonly provider: 'azure' | 'local';
 
   abstract upload(
     bucket:  string,

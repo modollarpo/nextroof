@@ -15,11 +15,12 @@ import * as compression from 'compression';
 import helmet from 'helmet';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { setupApplicationInsights } from './common/appinsights.bootstrap';
+import { NestExpressApplication } from '@nestjs/platform-express';
 
 async function bootstrap() {
   setupApplicationInsights();
 
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['error', 'warn', 'log', 'debug'],
     rawBody: true,
   });
@@ -94,6 +95,20 @@ async function bootstrap() {
   const logger = new Logger('NextRoof');
   logger.log(`🏠 NextRoof ${serviceName} service running on port ${port}`);
   logger.log(`📚 Swagger docs: ${config.get('APP_URL', `http://localhost:${port}`).replace(/\/+$/, '')}/api/docs`);
+
+  // One-time URL migration: fix broken storage.nextroof.co.uk URLs
+  try {
+    const { DataSource } = await import('typeorm');
+    const ds = app.get(DataSource);
+    const result = await ds.query(
+      `UPDATE crm.media SET url = REPLACE(url, 'https://storage.nextroof.co.uk/', 'https://nextroofstagings1storage.blob.core.windows.net/property-images/') WHERE url LIKE '%storage.nextroof.co.uk%'`,
+    );
+    if (result[1] > 0) {
+      logger.log(`🔄 Migrated ${result[1]} broken image URLs from storage.nextroof.co.uk to Azure Blob`);
+    }
+  } catch (e: any) {
+    logger.warn('URL migration skipped: ' + e.message);
+  }
 }
 
 bootstrap();

@@ -157,19 +157,15 @@ export class PostcodeService {
   // ── Geocoding (Address → Coordinates) ──────────────────────
   async geocode(address: string): Promise<Coordinates | null> {
     try {
-      // Google Places geocoding
       const r = await firstValueFrom(
-        this.http.get(`https://maps.googleapis.com/maps/api/geocode/json`, {
-          params: { address, key: process.env.GOOGLE_MAPS_API_KEY },
-        }),
+        this.http.get(`https://api.postcodes.io/postcodes/${encodeURIComponent(address)}`),
       );
-
-      const location = r.data?.results?.[0]?.geometry?.location;
-      if (location) {
-        return { latitude: location.lat, longitude: location.lng };
+      const data = r.data?.result;
+      if (data) {
+        return { latitude: data.latitude, longitude: data.longitude };
       }
     } catch (error) {
-      this.logger.error(`Geocoding failed: ${error.message}`);
+      this.logger.warn(`Postcodes.io geocode failed for ${address}: ${error.message}`);
     }
     return null;
   }
@@ -178,28 +174,65 @@ export class PostcodeService {
   async reverseGeocode(lat: number, lng: number): Promise<AddressResult | null> {
     try {
       const r = await firstValueFrom(
-        this.http.get(`https://maps.googleapis.com/maps/api/geocode/json`, {
-          params: { latlng: `${lat},${lng}`, key: process.env.GOOGLE_MAPS_API_KEY },
-        }),
+        this.http.get(`https://api.postcodes.io/postcodes/${lat},${lng}`),
       );
-
-      const result = r.data?.results?.[0];
-      if (result) {
-        const components = result.address_components;
+      const data = r.data?.result;
+      if (data) {
         return {
-          line1: this.getComponent(components, 'street_number') + ' ' + this.getComponent(components, 'route'),
-          town: this.getComponent(components, 'locality'),
-          county: this.getComponent(components, 'administrative_area_level_1'),
-          postcode: this.getComponent(components, 'postal_code'),
-          country: this.getComponent(components, 'country') === 'United Kingdom' ? 'GB' : 'XX',
-          latitude: lat,
-          longitude: lng,
+          line1: data.admin_district || '',
+          town: data.admin_district || '',
+          county: data.admin_county || '',
+          postcode: data.postcode,
+          country: 'GB',
+          latitude: data.latitude,
+          longitude: data.longitude,
         };
       }
     } catch (error) {
-      this.logger.error(`Reverse geocoding failed: ${error.message}`);
+      this.logger.warn(`Postcodes.io reverse geocode failed: ${error.message}`);
     }
     return null;
+  }
+
+  // ── OSRM Commute Time (free, no API key) ───────────────────
+  async commuteTime(
+    originLat: number,
+    originLng: number,
+    destLat: number,
+    destLng: number,
+    profile: 'driving' | 'walking' | 'cycling' = 'driving',
+  ): Promise<{ durationSec: number; distanceMeters: number; durationText: string } | null> {
+    const cacheKey = `commute:${profile}:${originLat},${originLng}:${destLat},${destLng}`;
+    const cached = await this.redis.get(cacheKey);
+    if (cached) return JSON.parse(cached);
+
+    try {
+      const osrmProfile = profile === 'cycling' ? 'bike' : profile;
+      const url = `https://router.project-osrm.org/route/v1/${osrmProfile}/${originLng},${originLat};${destLng},${destLat}?overview=false`;
+      const r = await firstValueFrom(this.http.get(url));
+      const route = r.data?.routes?.[0];
+      if (!route) return null;
+
+      const result = {
+        durationSec: Math.round(route.duration),
+        distanceMeters: Math.round(route.distance),
+        durationText: this.formatDuration(route.duration),
+      };
+
+      await this.redis.set(cacheKey, JSON.stringify(result), 'EX', 86400);
+      return result;
+    } catch (error) {
+      this.logger.warn(`OSRM commute failed: ${error.message}`);
+      return null;
+    }
+  }
+
+  private formatDuration(seconds: number): string {
+    const mins = Math.round(seconds / 60);
+    if (mins < 60) return `${mins} min`;
+    const hrs = Math.floor(mins / 60);
+    const remainMins = mins % 60;
+    return remainMins > 0 ? `${hrs}h ${remainMins}m` : `${hrs}h`;
   }
 
   // ── International Postcode Lookup ──────────────────────────

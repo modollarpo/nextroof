@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&amp;display=swap');
+      text { font-family: 'DM Sans', sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bgGrad)"/>
+
+  <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+    <path d="M 60 0 L 0 0 0 60" fill="none" stroke="white" stroke-width="0.5" opacity="0.04"/>
+  </pattern>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+
+  <!-- Subtle teal hearts scattered -->
+  <g opacity="0.08">
+    <path d="M 120 120 C 120 110, 108 100, 98 100 C 86 100, 80 110, 80 120 C 80 135, 120 150, 120 150 C 120 150, 160 135, 160 120 C 160 110, 154 100, 142 100 C 132 100, 120 110, 120 120 Z" fill="#2DD4BF"/>
+    <path d="M 940 80 C 940 72, 930 64, 922 64 C 912 64, 908 72, 908 80 C 908 90, 940 102, 940 102 C 940 102, 972 90, 972 80 C 972 72, 968 64, 958 64 C 950 64, 940 72, 940 80 Z" fill="#2DD4BF"/>
+    <path d="M 200 900 C 200 892, 190 884, 182 884 C 172 884, 168 892, 168 900 C 168 910, 200 922, 200 922 C 200 922, 232 910, 232 900 C 232 892, 228 884, 218 884 C 210 884, 200 892, 200 900 Z" fill="#2DD4BF"/>
+    <path d="M 880 850 C 880 843, 872 837, 865 837 C 856 837, 852 843, 852 850 C 852 858, 880 868, 880 868 C 880 868, 908 858, 908 850 C 908 843, 904 837, 895 837 C 888 837, 880 843, 880 850 Z" fill="#2DD4BF"/>
+    <path d="M 160 400 C 160 394, 152 389, 146 389 C 138 389, 134 394, 134 400 C 134 407, 160 416, 160 416 C 160 416, 186 407, 186 400 C 186 394, 182 389, 174 389 C 168 389, 160 394, 160 400 Z" fill="#2DD4BF"/>
+    <path d="M 920 500 C 920 494, 912 489, 906 489 C 898 489, 894 494, 894 500 C 894 507, 920 516, 920 516 C 920 516, 946 507, 946 500 C 946 494, 942 489, 934 489 C 928 489, 920 494, 920 500 Z" fill="#2DD4BF"/>
+  </g>
+
+  <!-- N Mark -->
+  <g transform="translate(460, 100)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.12" transform="scale(0.45)"/>
+  </g>
+
+  <!-- Title -->
+  <text x="540" y="380" fill="white" font-size="56" font-weight="700" text-anchor="middle">Love Your</text>
+  <text x="540" y="450" fill="#2DD4BF" font-size="60" font-weight="800" text-anchor="middle">Landlord</text>
+
+  <!-- Decorative line -->
+  <rect x="420" y="475" width="240" height="3" rx="1.5" fill="#2DD4BF" opacity="0.4"/>
+
+  <!-- Message -->
+  <text x="540" y="540" fill="white" font-size="24" font-weight="400" opacity="0.6" text-anchor="middle">Thank you to landlords who actually care</text>
+
+  <!-- Qualities list -->
+  <g transform="translate(280, 600)">
+    <g transform="translate(0, 0)">
+      <circle cx="16" cy="16" r="16" fill="#2DD4BF" fill-opacity="0.1"/>
+      <path d="M 10 16 L 14 20 L 24 10" stroke="#2DD4BF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="44" y="22" fill="white" font-size="20" font-weight="500" opacity="0.7">Quick to fix maintenance issues</text>
+    </g>
+    <g transform="translate(0, 50)">
+      <circle cx="16" cy="16" r="16" fill="#2DD4BF" fill-opacity="0.1"/>
+      <path d="M 10 16 L 14 20 L 24 10" stroke="#2DD4BF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="44" y="22" fill="white" font-size="20" font-weight="500" opacity="0.7">Fair with rent reviews</text>
+    </g>
+    <g transform="translate(0, 100)">
+      <circle cx="16" cy="16" r="16" fill="#2DD4BF" fill-opacity="0.1"/>
+      <path d="M 10 16 L 14 20 L 24 10" stroke="#2DD4BF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="44" y="22" fill="white" font-size="20" font-weight="500" opacity="0.7">Responsive and communicative</text>
+    </g>
+    <g transform="translate(0, 150)">
+      <circle cx="16" cy="16" r="16" fill="#2DD4BF" fill-opacity="0.1"/>
+      <path d="M 10 16 L 14 20 L 24 10" stroke="#2DD4BF" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="44" y="22" fill="white" font-size="20" font-weight="500" opacity="0.7">Invests in property quality</text>
+    </g>
+  </g>
+
+  <!-- Footer -->
+  <text x="540" y="890" fill="white" font-size="18" font-weight="500" opacity="0.35" text-anchor="middle">Tag a landlord who deserves a shoutout</text>
+
+  <!-- Logo mark -->
+  <g transform="translate(980, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.4"/>
+  </g>
+</svg>

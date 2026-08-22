@@ -8,6 +8,7 @@ import { LocaleProvider } from '@/i18n/context';
 import { CookieConsentProvider } from '@/components/consent/CookieConsentContext';
 import { CookieBanner } from '@/components/consent/CookieBanner';
 import { Toaster }       from '@/components/ui/Toaster';
+import { Toaster as HotToaster } from 'react-hot-toast';
 import { PWAUpdatePrompt } from '@/components/pwa/PWAUpdatePrompt';
 
 import './globals.css';
@@ -220,6 +221,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               {children}
               <CookieBanner />
               <Toaster />
+              <HotToaster position="top-right" toastOptions={{ duration: 4000 }} />
               <PWAUpdatePrompt />
             </CookieConsentProvider>
             </LocaleProvider>

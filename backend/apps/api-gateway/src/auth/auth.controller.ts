@@ -10,6 +10,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { GoogleOAuthGuard } from './google-oauth.guard';
+import { LinkedInOAuthGuard } from './linkedin-oauth.guard';
 import { ConfigService } from '@nestjs/config';
 import { StorageService } from '../common/storage/storage.interface';
 import { RegisterDto, LoginDto } from '../common/dto';
@@ -130,7 +131,7 @@ export class AuthController {
   @Public()
   @UseGuards(GoogleOAuthGuard)
   @ApiOperation({ summary: 'Google OAuth callback' })
-  async googleCallback(@Req() req: any, @Res() res: Response, @Ip() ip: string) {
+  async googleCallback(@Req() req: any, @Res({ passthrough: true }) res: Response, @Ip() ip: string) {
     const tokens = await this.authService.googleLogin(req.user, ip);
     const appUrl  = this.config.get('APP_URL', 'https://app.nextroof.co.uk');
     const params  = new URLSearchParams({
@@ -149,6 +150,40 @@ export class AuthController {
     return this.authService.completeGoogleSignup(userId, role);
   }
 
+  // ── LinkedIn OAuth ────────────────────────────────────────
+  @Get('linkedin')
+  @Public()
+  @UseGuards(LinkedInOAuthGuard)
+  @ApiOperation({ summary: 'Initiate LinkedIn OAuth login' })
+  linkedinAuth() {}
+
+  @Get('linkedin/callback')
+  @Public()
+  @UseGuards(LinkedInOAuthGuard)
+  @ApiOperation({ summary: 'LinkedIn OAuth callback' })
+  async linkedinCallback(@Req() req: any, @Res({ passthrough: true }) res: Response, @Ip() ip: string) {
+    const tokens = await this.authService.linkedinLogin(req.user, ip);
+    const appUrl  = this.config.get('APP_URL', 'https://app.nextroof.co.uk');
+    const params  = new URLSearchParams({
+      accessToken:  tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      method:       'linkedin',
+    });
+    res.redirect(`${appUrl}/auth/callback?${params}`);
+  }
+
+  // ── LinkedIn Posting ──────────────────────────────────────
+  @Post('linkedin/post')
+  @ApiBearerAuth()
+  @HttpCode(201)
+  @ApiOperation({ summary: 'Publish a post to LinkedIn from the authenticated user\'s profile' })
+  async postToLinkedIn(
+    @CurrentUser('sub') userId: string,
+    @Body() body: { text: string; url?: string; imageUrl?: string },
+  ) {
+    return this.authService.postToLinkedIn(userId, body);
+  }
+
   // ── Change password ───────────────────────────────────────
   @Post('change-password')
   @ApiBearerAuth()
@@ -158,6 +193,18 @@ export class AuthController {
     @Body() body: { currentPassword: string; newPassword: string },
   ) {
     return this.authService.changePassword(userId, body.currentPassword, body.newPassword);
+  }
+
+  // ── Set password (for OAuth users) ────────────────────────
+  @Post('set-password')
+  @ApiBearerAuth()
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Set a password for OAuth-created accounts that have none' })
+  setPassword(
+    @CurrentUser('sub') userId: string,
+    @Body() body: { password: string },
+  ) {
+    return this.authService.setPassword(userId, body.password);
   }
 
   // ── Password reset (public) ───────────────────────────────
@@ -227,5 +274,13 @@ export class AuthController {
     @Body() dto: { currency?: string },
   ) {
     return this.authService.updatePreferences(userId, dto);
+  }
+
+  // ── AI Usage Stats ──────────────────────────────────────
+  @Get('ai-usage')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Get current AI usage stats (rate limits and spending)' })
+  async getAiUsage(@CurrentUser('sub') userId: string) {
+    return this.authService.getAiUsageStats(userId);
   }
 }

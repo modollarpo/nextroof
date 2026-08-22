@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <rect x="0" y="0" width="1080" height="8" fill="#D97706" opacity="0.6"/>
+  <circle cx="900" cy="200" r="200" fill="#D97706" opacity="0.04"/>
+  <circle cx="180" cy="880" r="150" fill="#ef4444" opacity="0.04"/>
+  <text x="540" y="100" text-anchor="middle" fill="#D97706" font-family="DM Sans, sans-serif" font-weight="800" font-size="28" letter-spacing="8">COMPLIANCE ALERT</text>
+  <g transform="translate(540, 260)">
+    <polygon points="0,-100 90,-30 57,80 -57,80 -90,-30" fill="none" stroke="#D97706" stroke-width="3" opacity="0.6"/>
+    <text x="0" y="20" text-anchor="middle" fill="#D97706" font-family="DM Sans, sans-serif" font-weight="800" font-size="60">!</text>
+  </g>
+  <text x="540" y="440" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="56">EPC Rating E or Above</text>
+  <text x="540" y="510" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="26" opacity="0.7">Is your portfolio compliant?</text>
+  <rect x="290" y="560" width="500" height="120" rx="16" fill="#7f1d1d" opacity="0.4" stroke="#ef4444" stroke-width="2"/>
+  <text x="540" y="615" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">Fine for non-compliance</text>
+  <text x="540" y="665" text-anchor="middle" fill="#ef4444" font-family="DM Sans, sans-serif" font-weight="800" font-size="52">GBP 30,000</text>
+  <text x="540" y="770" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.5">From April 2025, all rental properties</text>
+  <text x="540" y="805" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.5">must have EPC rating E or above</text>
+  <text x="540" y="910" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="24">Check your portfolio with NextRoof</text>
+  <text x="540" y="950" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="400" font-size="18" opacity="0.6">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

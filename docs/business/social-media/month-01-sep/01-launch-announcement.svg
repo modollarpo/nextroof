@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <linearGradient id="tealGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0E7490" stop-opacity="0.3"/>
+      <stop offset="50%" stop-color="#2DD4BF" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#0E7490" stop-opacity="0.3"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+
+  <!-- Accent geometric shapes -->
+  <circle cx="120" cy="120" r="200" fill="#2DD4BF" opacity="0.04"/>
+  <circle cx="960" cy="960" r="300" fill="#0E7490" opacity="0.05"/>
+  <polygon points="0,800 200,700 100,900" fill="#2DD4BF" opacity="0.03"/>
+  <polygon points="900,0 1080,100 980,200" fill="#14B8A6" opacity="0.04"/>
+
+  <!-- Teal accent line -->
+  <rect x="240" y="380" width="600" height="3" fill="url(#tealGlow)" rx="1.5"/>
+
+  <!-- Large N mark centered -->
+  <g transform="translate(400, 140) scale(0.5)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"
+          fill="#2DD4BF" opacity="0.15"/>
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"
+          fill="none" stroke="#2DD4BF" stroke-width="3"/>
+  </g>
+
+  <!-- NextRoof wordmark -->
+  <text x="540" y="460" text-anchor="middle" fill="white" font-family="'DM Sans', sans-serif" font-weight="700" font-size="72" letter-spacing="4">NextRoof</text>
+
+  <!-- Tagline -->
+  <text x="540" y="530" text-anchor="middle" fill="white" font-family="'DM Sans', sans-serif" font-weight="400" font-size="28" opacity="0.7" letter-spacing="6">THE OPERATING SYSTEM FOR UK PROPERTY MANAGEMENT</text>
+
+  <!-- Feature badges -->
+  <g transform="translate(540, 620)">
+    <rect x="-320" y="-22" width="200" height="44" rx="22" fill="#0E7490" opacity="0.2" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="-220" y="7" text-anchor="middle" fill="#2DD4BF" font-family="'DM Sans', sans-serif" font-weight="600" font-size="18">AI-POWERED</text>
+
+    <rect x="-90" y="-22" width="280" height="44" rx="22" fill="#0E7490" opacity="0.2" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="50" y="7" text-anchor="middle" fill="#2DD4BF" font-family="'DM Sans', sans-serif" font-weight="600" font-size="18">BLOCKCHAIN-VERIFIED</text>
+
+    <rect x="220" y="-22" width="160" height="44" rx="22" fill="#0E7490" opacity="0.2" stroke="#2DD4BF" stroke-width="1.5"/>
+    <text x="300" y="7" text-anchor="middle" fill="#2DD4BF" font-family="'DM Sans', sans-serif" font-weight="600" font-size="18">6 MARKETS</text>
+  </g>
+
+  <!-- Separator line -->
+  <rect x="340" y="700" width="400" height="1" fill="#2DD4BF" opacity="0.2"/>
+
+  <!-- Launch date -->
+  <text x="540" y="760" text-anchor="middle" fill="white" font-family="'DM Sans', sans-serif" font-weight="400" font-size="22" opacity="0.5" letter-spacing="8">LAUNCHING SEPTEMBER 2025</text>
+
+  <!-- Bottom decorative elements -->
+  <rect x="0" y="1060" width="1080" height="20" fill="#2DD4BF" opacity="0.1"/>
+
+  <!-- Small logo mark bottom right -->
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"
+          fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

@@ -11,9 +11,33 @@ export class InsuranceMarketplaceService {
   ) {}
 
   async listProviders() {
-    return this.ds.query(
+    const rows = await this.ds.query(
       `SELECT * FROM kiki.insurance_providers WHERE "isActive" = true ORDER BY name ASC`,
     );
+    if (rows.length === 0) {
+      await this.seedProviders();
+      return this.ds.query(
+        `SELECT * FROM kiki.insurance_providers WHERE "isActive" = true ORDER BY name ASC`,
+      );
+    }
+    return rows;
+  }
+
+  private async seedProviders() {
+    await this.ds.query(`
+      INSERT INTO kiki.insurance_providers (name, website, "supportedTypes", rating, "isActive") VALUES
+      ('Aviva', 'https://www.aviva.co.uk/home-insurance/', '["buildings","contents","landlord"]', 42, true),
+      ('Direct Line', 'https://www.directline.com/home-insurance', '["buildings","contents","landlord"]', 40, true),
+      ('Churchill', 'https://www.churchill.com/home-insurance', '["buildings","contents","landlord"]', 41, true),
+      ('Legal & General', 'https://www.legalandgeneral.com/home-insurance/', '["buildings","contents"]', 43, true),
+      ('AXA', 'https://www.axa.co.uk/home-insurance/', '["buildings","contents","landlord"]', 39, true),
+      ('Zurich', 'https://www.zurich.co.uk/home-insurance', '["buildings","contents"]', 44, true),
+      ('Allianz', 'https://www.allianz.co.uk/home-insurance', '["buildings","contents"]', 40, true),
+      ('Homeprotect', 'https://www.homeprotect.com/', '["landlord","buildings","contents"]', 41, true),
+      ('Simply Business', 'https://www.simplybusiness.co.uk/landlord-insurance/', '["landlord"]', 42, true),
+      ('Policy Expert', 'https://www.policyexpert.co.uk/home-insurance/', '["buildings","contents","landlord"]', 43, true)
+      ON CONFLICT DO NOTHING
+    `).catch(e => this.logger.warn('Insurance provider seed skipped: ' + e.message));
   }
 
   async createPolicy(agencyId: string, dto: {
@@ -43,8 +67,8 @@ export class InsuranceMarketplaceService {
     const { page = 1, limit = 20, status, propertyId } = q;
     const offset = (page - 1) * limit;
     const params: any[] = [agencyId];
-    let where = 'WHERE p.agency_id = $1 AND p.deleted_at IS NULL';
-    if (propertyId) { params.push(propertyId); where += ` AND p.property_id = $${params.length}`; }
+    let where = 'WHERE p."agencyId" = $1 AND p.deleted_at IS NULL';
+    if (propertyId) { params.push(propertyId); where += ` AND p."propertyId" = $${params.length}`; }
     if (status) { params.push(status); where += ` AND p.status = $${params.length}`; }
     params.push(limit, offset);
     const rows = await this.ds.query(
@@ -83,11 +107,11 @@ export class InsuranceMarketplaceService {
     const fields: string[] = [];
     const params: any[] = [];
     const colMap: Record<string, string> = {
-      propertyId: 'property_id', provider: 'provider', policyType: 'policy_type',
-      policyNumber: 'policy_number', premium: 'premium', premiumFrequency: 'premium_frequency',
-      coverageAmount: 'coverage_amount', excessAmount: 'excess_amount', startDate: 'start_date',
-      endDate: 'end_date', renewalDate: 'renewal_date', status: 'status',
-      documentUrl: 'document_url', coverage: 'coverage', notes: 'notes',
+      propertyId: '"propertyId"', provider: 'provider', policyType: '"policyType"',
+      policyNumber: '"policyNumber"', premium: 'premium', premiumFrequency: '"premiumFrequency"',
+      coverageAmount: '"coverageAmount"', excessAmount: '"excessAmount"', startDate: '"startDate"',
+      endDate: '"endDate"', renewalDate: '"renewalDate"', status: 'status',
+      documentUrl: '"documentUrl"', coverage: 'coverage', notes: 'notes',
     };
     if (dto.premium !== undefined && (typeof dto.premium !== 'number' || dto.premium <= 0)) throw new BadRequestException('premium must be a positive number');
     let idx = 1;

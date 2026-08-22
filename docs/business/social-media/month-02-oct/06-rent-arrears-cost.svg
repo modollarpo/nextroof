@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <circle cx="540" cy="540" r="350" fill="#ef4444" opacity="0.03"/>
+  <circle cx="100" cy="100" r="200" fill="#0E7490" opacity="0.04"/>
+  <text x="540" y="100" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.5" letter-spacing="6">THE HIDDEN COST</text>
+  <text x="540" y="220" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="52">The Real Cost of</text>
+  <text x="540" y="290" text-anchor="middle" fill="#ef4444" font-family="DM Sans, sans-serif" font-weight="700" font-size="52">Rent Arrears</text>
+  <text x="540" y="420" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="800" font-size="96">GBP 12,000</text>
+  <text x="540" y="480" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="24" opacity="0.6">Average loss per bad tenant</text>
+  <g transform="translate(200, 550)">
+    <text x="0" y="20" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="16" opacity="0.5">Lost rent</text>
+    <rect x="0" y="35" width="480" height="24" rx="6" fill="#ef4444" opacity="0.4"/>
+    <text x="500" y="54" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="16" opacity="0.6">GBP 6,000</text>
+  </g>
+  <g transform="translate(200, 640)">
+    <text x="0" y="20" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="16" opacity="0.5">Legal fees</text>
+    <rect x="0" y="35" width="240" height="24" rx="6" fill="#D97706" opacity="0.4"/>
+    <text x="260" y="54" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="16" opacity="0.6">GBP 3,000</text>
+  </g>
+  <g transform="translate(200, 730)">
+    <text x="0" y="20" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="16" opacity="0.5">Void period</text>
+    <rect x="0" y="35" width="160" height="24" rx="6" fill="#D97706" opacity="0.3"/>
+    <text x="180" y="54" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="16" opacity="0.6">GBP 2,000</text>
+  </g>
+  <text x="540" y="880" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="24">NextRoof catches arrears early. Act fast.</text>
+  <text x="540" y="940" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="400" font-size="18" opacity="0.6">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

@@ -1,4 +1,4 @@
-﻿import { Controller, Get, Post, Body, Param, UseGuards, Req, BadRequestException } from '@nestjs/common';
+﻿import { Controller, Get, Post, Body, Param, Delete, UseGuards, Req, BadRequestException, NotFoundException } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -78,6 +78,31 @@ export class DiasporaController {
   @Get('rates')
   getLiveRates() {
     return this.svc.getLiveRates();
+  }
+
+  // ── Saved recipients (address book) ──
+  @Get('recipients')
+  @Roles(...DIASPORA_ROLES)
+  listSavedRecipients(@Req() req: any) {
+    return this.svc.getSavedRecipients(req.user?.sub ?? req.user?.id);
+  }
+
+  @Get('recipients/:id')
+  @Roles(...DIASPORA_ROLES)
+  async getSavedRecipient(@Param('id') id: string, @Req() req: any) {
+    return this.svc.getSavedRecipient(req.user?.sub ?? req.user?.id, id);
+  }
+
+  @Post('recipients')
+  @Roles(...DIASPORA_ROLES)
+  createSavedRecipient(@Body() body: any, @Req() req: any) {
+    return this.svc.createSavedRecipient(req.user?.sub ?? req.user?.id, body);
+  }
+
+  @Delete('recipients/:id')
+  @Roles(...DIASPORA_ROLES)
+  async deleteSavedRecipient(@Param('id') id: string, @Req() req: any) {
+    return this.svc.deleteSavedRecipient(req.user?.sub ?? req.user?.id, id);
   }
 
 }

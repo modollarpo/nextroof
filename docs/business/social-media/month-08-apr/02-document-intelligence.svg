@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- Document scan icon -->
+  <g transform="translate(540, 260)">
+    <!-- Document -->
+    <rect x="-60" y="-80" width="120" height="160" rx="6" fill="#0C3B52" stroke="#2DD4BF" stroke-width="2" opacity="0.7"/>
+    <!-- Scan line -->
+    <rect x="-55" y="-5" width="110" height="2" fill="#2DD4BF" opacity="0.6"/>
+    <rect x="-55" y="-10" width="110" height="12" fill="#2DD4BF" opacity="0.1"/>
+    <!-- Content lines -->
+    <line x1="-40" y1="-55" x2="40" y2="-55" stroke="#2DD4BF" stroke-width="1.5" opacity="0.3"/>
+    <line x1="-40" y1="-40" x2="30" y2="-40" stroke="#2DD4BF" stroke-width="1.5" opacity="0.25"/>
+    <line x1="-40" y1="-25" x2="35" y2="-25" stroke="#2DD4BF" stroke-width="1.5" opacity="0.3"/>
+    <!-- Extracted data lines -->
+    <line x1="-40" y1="25" x2="40" y2="25" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+    <line x1="-40" y1="40" x2="25" y2="40" stroke="#2DD4BF" stroke-width="1.5" opacity="0.35"/>
+    <line x1="-40" y1="55" x2="35" y2="55" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+    <!-- Corner scan markers -->
+    <path d="M -60,-80 L -60,-65 M -60,-80 L -45,-80" stroke="#2DD4BF" stroke-width="2" fill="none" opacity="0.6"/>
+    <path d="M 60,-80 L 60,-65 M 60,-80 L 45,-80" stroke="#2DD4BF" stroke-width="2" fill="none" opacity="0.6"/>
+    <path d="M -60,80 L -60,65 M -60,80 L -45,80" stroke="#2DD4BF" stroke-width="2" fill="none" opacity="0.6"/>
+    <path d="M 60,80 L 60,65 M 60,80 L 45,80" stroke="#2DD4BF" stroke-width="2" fill="none" opacity="0.6"/>
+  </g>
+
+  <!-- Flow arrows -->
+  <g transform="translate(350, 350)" opacity="0.4">
+    <line x1="0" y1="0" x2="80" y2="0" stroke="#2DD4BF" stroke-width="1.5" stroke-dasharray="4,3"/>
+    <polygon points="80,-5 92,0 80,5" fill="#2DD4BF"/>
+  </g>
+
+  <!-- Tag -->
+  <rect x="100" y="440" width="240" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="220" y="463" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">DOCUMENT AI</text>
+
+  <!-- Title -->
+  <text x="100" y="530" class="title" font-size="52">Scan &amp; Extract</text>
+
+  <rect x="100" y="550" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Flow diagram -->
+  <g transform="translate(100, 600)">
+    <rect x="0" y="0" width="140" height="50" rx="8" fill="#2DD4BF" opacity="0.12"/>
+    <text x="70" y="32" text-anchor="middle" class="body" font-size="18" fill="#2DD4BF">Upload</text>
+
+    <line x1="150" y1="25" x2="190" y2="25" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+    <polygon points="190,20 202,25 190,30" fill="#2DD4BF" opacity="0.4"/>
+
+    <rect x="210" y="0" width="140" height="50" rx="8" fill="#2DD4BF" opacity="0.12"/>
+    <text x="280" y="32" text-anchor="middle" class="body" font-size="18" fill="#2DD4BF">AI reads</text>
+
+    <line x1="360" y1="25" x2="400" y2="25" stroke="#2DD4BF" stroke-width="1.5" opacity="0.4"/>
+    <polygon points="400,20 412,25 400,30" fill="#2DD4BF" opacity="0.4"/>
+
+    <rect x="420" y="0" width="220" height="50" rx="8" fill="#2DD4BF" opacity="0.12"/>
+    <text x="530" y="32" text-anchor="middle" class="body" font-size="18" fill="#2DD4BF">Structured data</text>
+  </g>
+
+  <!-- Body -->
+  <text x="100" y="700" class="body" font-size="24">Upload any property document and get</text>
+  <text x="100" y="732" class="body" font-size="24">clean, structured data in seconds.</text>
+
+  <!-- Document types -->
+  <g transform="translate(100, 780)">
+    <rect x="0" y="0" width="100" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="50" y="24" text-anchor="middle" class="label" font-size="15">EPC</text>
+
+    <rect x="120" y="0" width="200" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="220" y="24" text-anchor="middle" class="label" font-size="15">Tenancy Agreements</text>
+
+    <rect x="340" y="0" width="120" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="400" y="24" text-anchor="middle" class="label" font-size="15">Invoices</text>
+  </g>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

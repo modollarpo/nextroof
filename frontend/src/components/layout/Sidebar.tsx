@@ -52,9 +52,7 @@ const NAV_AGENT_GROUPS = [
     { label: 'Team',                href: '/dashboard/team',         icon: Users2 },
   ]},
   { label: 'Growth', items: [
-    { label: 'Lead Prospecting',    href: '/dashboard/lead-prospecting', icon: Target },
     { label: 'Lead Flow',           href: '/dashboard/lead-flow',        icon: GitBranch },
-    { label: 'Calendar',            href: '/dashboard/calendar',         icon: Calendar },
     { label: 'Email',               href: '/dashboard/email',            icon: Mail },
     { label: 'Tasks',               href: '/dashboard/tasks',            icon: CheckSquare },
     { label: 'Property Marketing',  href: '/dashboard/marketing',        icon: Megaphone },
@@ -82,29 +80,18 @@ const NAV_AGENT_GROUPS = [
     { label: 'AI Search',           href: '/dashboard/search',      icon: Search },
     { label: 'Vision AI',           href: '/dashboard/vision',      icon: Camera },
     { label: 'Arrears AI',          href: '/dashboard/arrears',     icon: TrendingDown },
-    { label: 'Investor',            href: '/dashboard/investor',    icon: TrendingUp },
-    { label: 'Landlord',            href: '/dashboard/landlord',    icon: Building2 },
-    { label: 'Buyer',               href: '/dashboard/buyer',       icon: Search },
-    { label: 'Mortgage',            href: '/dashboard/mortgage',    icon: Bank },
   ]},
   { label: 'Tools', items: [
     { label: 'Property Valuation',  href: '/dashboard/valuation',   icon: TrendingUp },
-    { label: 'AI Descriptions',     href: '/dashboard/ai-descriptions', icon: Sparkles },
-    { label: 'Virtual Staging',     href: '/dashboard/virtual-staging', icon: Sparkles },
     { label: 'Insurance Marketplace', href: '/dashboard/insurance-marketplace', icon: Shield },
     { label: 'Referral Program',    href: '/dashboard/referral-program', icon: Gift },
-    { label: 'Workflow Builder',    href: '/dashboard/workflow-builder', icon: GitBranch },
     { label: 'Tenant Experience',   href: '/dashboard/tenant-experience', icon: UserPlus },
     { label: 'Kiki Chat',           href: '/dashboard/kiki/chat',       icon: Bot },
     { label: 'Rent Collection',     href: '/dashboard/rent-collection', icon: Banknote },
     { label: 'Right to Rent',       href: '/dashboard/right-to-rent',   icon: Shield },
-    { label: 'Building Safety',     href: '/dashboard/building-safety', icon: Building2 },
-    { label: 'Commercial Prop',     href: '/dashboard/commercial',      icon: Building2 },
-    { label: 'Corporate Ownership',  href: '/dashboard/corporate-ownership', icon: Users },
     { label: 'Portal Import',       href: '/dashboard/portal-import',   icon: Download },
     { label: 'Short Lets',          href: '/dashboard/short-lets',       icon: Home },
     { label: 'Bulk Upload',         href: '/dashboard/bulk-upload', icon: Download },
-    { label: 'Contractors',         href: '/dashboard/contractors/marketplace', icon: Hammer },
     { label: 'Website Widget',      href: '/dashboard/widget',      icon: Globe },
   ]},
   { label: 'Compliance & Tax', items: [
@@ -116,9 +103,6 @@ const NAV_AGENT_GROUPS = [
     { label: 'AI Compliance',       href: '/dashboard/ai-compliance',    icon: Brain },
   ]},
   { label: 'Platform', items: [
-    { label: 'Public API',          href: '/dashboard/public-api',  icon: Key },
-    { label: 'Blockchain',          href: '/dashboard/blockchain',  icon: Link2 },
-    { label: 'IoT Sensors',         href: '/dashboard/iot',         icon: Cpu },
     { label: 'Profile',             href: '/dashboard/profile',     icon: UserCircle },
     { label: 'Settings',            href: '/dashboard/settings',    icon: Settings },
     { label: 'Security',            href: '/dashboard/settings/security', icon: Lock },
@@ -195,6 +179,10 @@ const NAV_LANDLORD_GROUPS = [
     { label: 'Arrears AI',         href: '/dashboard/arrears',       icon: TrendingDown },
     { label: 'Property Alerts',    href: '/dashboard/alerts',        icon: Bell },
   ]},
+  { label: 'Compliance & Tax', items: [
+    { label: 'MTD Compliance',      href: '/dashboard/mtd',              icon: Mtd },
+    { label: 'AI Compliance',       href: '/dashboard/ai-compliance',    icon: Brain },
+  ]},
   { label: 'Account', items: [
     { label: 'Profile',            href: '/dashboard/profile',       icon: UserCircle },
     { label: 'Settings',           href: '/dashboard/settings',      icon: Settings },
@@ -265,31 +253,77 @@ const NAV_CONTRACTOR_GROUPS = [
 ];
 
 const NAV_ADMIN_GROUPS = [
-  { label: 'Core', items: [
-    { label: 'Dashboard',          href: '/dashboard',             icon: LayoutDashboard },
-    { label: 'Properties',         href: '/dashboard/properties',  icon: Home },
-    { label: 'Tenancies',          href: '/dashboard/tenancies',   icon: Building2 },
-    { label: 'Maintenance',        href: '/dashboard/maintenance', icon: Wrench },
-    { label: 'Messages',           href: '/dashboard/messaging',   icon: MessageSquare },
+  { label: 'Workspace', items: [
+    { label: 'Dashboard',          href: '/dashboard',               icon: LayoutDashboard },
+    { label: 'CRM',                href: '/dashboard/crm',           icon: Users },
+    { label: 'Properties',         href: '/dashboard/properties',    icon: Home },
+    { label: 'Tenancies',          href: '/dashboard/tenancies',     icon: Building2 },
+    { label: 'Viewings',           href: '/dashboard/viewings',      icon: Calendar },
+    { label: 'Offers',             href: '/dashboard/offers',        icon: DollarSign },
+    { label: 'Contractors',        href: '/dashboard/contractors',   icon: Hammer },
+    { label: 'Messages',           href: '/dashboard/messaging',     icon: MessageSquare },
     { label: 'Notifications',      href: '/dashboard/notifications', icon: Bell },
   ]},
+  { label: 'Operations', items: [
+    { label: 'Maintenance',        href: '/dashboard/maintenance',    icon: Wrench },
+    { label: 'Inspections',        href: '/dashboard/inspections',    icon: ClipboardCheck },
+    { label: 'Documents',          href: '/dashboard/documents',      icon: FolderOpen },
+    { label: 'Compliance',         href: '/dashboard/compliance',     icon: Shield },
+    { label: 'RRA Compliance',     href: '/dashboard/rra-compliance', icon: ShieldCheck },
+    { label: 'AI Compliance',      href: '/dashboard/ai-compliance',  icon: Brain },
+    { label: 'Deposit Protection', href: '/dashboard/deposit-protection', icon: ShieldCheck },
+    { label: 'Right to Rent',      href: '/dashboard/right-to-rent',  icon: Shield },
+    { label: 'Building Safety',    href: '/dashboard/building-safety', icon: Building2 },
+    { label: 'Team',               href: '/dashboard/team',           icon: Users2 },
+  ]},
+  { label: 'Intelligence', items: [
+    { label: 'Kiki AI',            href: '/dashboard/kiki',           icon: BarChart3 },
+    { label: 'Property Alerts',    href: '/dashboard/alerts',         icon: Bell },
+    { label: 'Analytics',          href: '/dashboard/analytics',      icon: PieChart },
+    { label: 'AI Search',          href: '/dashboard/search',         icon: Search },
+    { label: 'Vision AI',          href: '/dashboard/vision',         icon: Camera },
+    { label: 'Arrears AI',         href: '/dashboard/arrears',        icon: TrendingDown },
+    { label: 'Investor',           href: '/dashboard/investor',       icon: TrendingUp },
+    { label: 'Landlord',           href: '/dashboard/landlord',       icon: Building2 },
+    { label: 'Buyer',              href: '/dashboard/buyer',          icon: Search },
+    { label: 'Mortgage',           href: '/dashboard/mortgage',       icon: Landmark },
+  ]},
   { label: 'Finance', items: [
-    { label: 'Wallet',             href: '/dashboard/wallet',        icon: CreditCard },
-    { label: 'Platform Billing',   href: '/dashboard/admin/billing', icon: Receipt },
+    { label: 'Wallet',             href: '/dashboard/wallet',            icon: CreditCard },
+    { label: 'Receipts',           href: '/dashboard/receipts',          icon: ReceiptIcon },
+    { label: 'Contracts',          href: '/dashboard/contracts',         icon: FileText },
+    { label: 'Reports',            href: '/dashboard/reports',           icon: LineChart },
+    { label: 'Client Accounting',  href: '/dashboard/accounting',        icon: Calculator },
+    { label: 'Commission Tracking',href: '/dashboard/commission',        icon: ReceiptText },
+    { label: 'Fee Management',     href: '/dashboard/fees',              icon: DollarSign },
+    { label: 'Open Banking',       href: '/dashboard/open-banking',      icon: Landmark },
+    { label: 'Rent Collection',    href: '/dashboard/rent-collection',   icon: Banknote },
+  ]},
+  { label: 'Admin Console', items: [
+    { label: 'Admin Dashboard',    href: '/dashboard/admin',              icon: LayoutDashboard },
+    { label: 'Users',              href: '/dashboard/admin/users',       icon: Users },
+    { label: 'Agencies',           href: '/dashboard/admin/agencies',    icon: Building },
+    { label: 'All Properties',     href: '/dashboard/admin/properties',  icon: Home },
+    { label: 'Moderation',         href: '/dashboard/admin/moderation',  icon: Shield },
+    { label: 'Audit Trail',        href: '/dashboard/admin/audit',       icon: FileText },
+    { label: 'System Health',      href: '/dashboard/admin/health',      icon: Activity },
+    { label: 'Security',           href: '/dashboard/admin/security',    icon: Lock },
+    { label: 'Config',             href: '/dashboard/admin/config',      icon: Settings },
+    { label: 'Content',            href: '/dashboard/admin/content',     icon: BookOpen },
+    { label: 'Platform Billing',   href: '/dashboard/admin/billing',     icon: Receipt },
   ]},
   { label: 'Developer Tools', items: [
-    { label: 'Developer Hub',      href: '/dashboard/developer',     icon: Building },
-    { label: 'Boosted Listings',   href: '/dashboard/boosted',       icon: Zap },
+    { label: 'Developer Hub',      href: '/dashboard/developer',       icon: Building },
+    { label: 'Integrations',       href: '/dashboard/integrations',    icon: Plug },
+    { label: 'Boosted Listings',   href: '/dashboard/boosted',         icon: Zap },
+    { label: 'Public API',         href: '/dashboard/public-api',      icon: Key },
+    { label: 'Blockchain',         href: '/dashboard/blockchain',      icon: Link2 },
+    { label: 'IoT Sensors',        href: '/dashboard/iot',             icon: Cpu },
   ]},
-  { label: 'Admin', items: [
-    { label: 'Dashboard', href: '/dashboard/admin', icon: LayoutDashboard },
-    { label: 'Users', href: '/dashboard/admin/users', icon: Users },
-    { label: 'Agencies', href: '/dashboard/admin/agencies', icon: Building },
-    { label: 'Moderation', href: '/dashboard/admin/moderation', icon: Shield },
-    { label: 'Audit Trail', href: '/dashboard/admin/audit', icon: FileText },
-    { label: 'System Health', href: '/dashboard/admin/health', icon: Activity },
-    { label: 'Security', href: '/dashboard/admin/security', icon: Lock },
-    { label: 'Config', href: '/dashboard/admin/config', icon: Settings },
+  { label: 'Account', items: [
+    { label: 'Profile',            href: '/dashboard/profile',         icon: UserCircle },
+    { label: 'Settings',           href: '/dashboard/settings',        icon: Settings },
+    { label: 'Privacy & Data',     href: '/dashboard/gdpr',            icon: ShieldCheck },
   ]},
 ];
 
@@ -396,7 +430,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
           <div key={group.label}>
             <p className="sidebar-section-label">{group.label}</p>
             <div className="space-y-0.5">
-              {group.items.map((item) => {
+              {group.items.filter(i => !(i as any).hidden).map((item) => {
                 const { label, href, icon: Icon } = item;
                 const comingSoon = (item as any).comingSoon;
                 const active = isActive(href);

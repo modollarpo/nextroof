@@ -55,6 +55,12 @@ spec:
               value: "nextroof-redis"
             - name: REDIS_PORT
               value: "6379"
+            - name: STORAGE_PROVIDER
+              value: "local"
+            - name: LOCAL_STORAGE_DIR
+              value: "/tmp/nextroof-uploads"
+            - name: STORAGE_PUBLIC_BASE_URL
+              value: "https://api.nextroof.co.uk/uploads"
           envFrom:
             - secretRef:
                 name: {{ .Values.externalSecrets.targetSecret }}
@@ -78,6 +84,12 @@ spec:
             preStop:
               exec:
                 command: ["/bin/sh", "-c", "sleep 5"]
+          volumeMounts:
+            - name: uploads
+              mountPath: /tmp/nextroof-uploads
+      volumes:
+        - name: uploads
+          emptyDir: {}
       terminationGracePeriodSeconds: 30
 ---
 apiVersion: v1

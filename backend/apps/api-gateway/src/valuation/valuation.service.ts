@@ -34,6 +34,10 @@ export interface ValuationResult {
   leaseAdjusted?: boolean;
   leaseAdjustmentPct?: number;
   remainingLeaseYears?: number;
+  // Enhanced (v2.4)
+  reliabilityRating?: 'high' | 'medium' | 'low' | 'very_low';
+  residualSE?: number;
+  modelVersion?: string;
 }
 
 export interface MarketTrend {
@@ -211,9 +215,18 @@ export class ValuationService {
 
     const confidence  = this.calculateConfidence(adjustedComparables, property, remainingLeaseYears);
 
+    // Residual standard error from actual comparable prices
+    const prices = adjustedComparables.map(c => c.price);
+    const residualSE = prices.length >= 2
+      ? Math.sqrt(prices.reduce((s, p) => s + Math.pow(p - cappedValue, 2), 0) / prices.length)
+      : cappedValue * 0.15;
+
     const bandPct     = (100 - confidence) / 200;
     const lowEstimate  = Math.round(cappedValue * (1 - bandPct * 1.1));
     const highEstimate = Math.round(cappedValue * (1 + bandPct));
+
+    // Reliability rating
+    const reliabilityRating = confidence >= 80 ? 'high' : confidence >= 60 ? 'medium' : confidence >= 40 ? 'low' : 'very_low';
 
     return {
       estimatedValue:    Math.round(cappedValue),
@@ -230,6 +243,9 @@ export class ValuationService {
       leaseAdjusted:     leaseAdjustment !== 0,
       leaseAdjustmentPct: leaseAdjustment !== 0 ? Math.round(leaseAdjustment * 1000) / 10 : undefined,
       remainingLeaseYears,
+      reliabilityRating,
+      residualSE: Math.round(residualSE),
+      modelVersion: '2.4.0',
     };
   }
 

@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid overlay -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- Subtle map-like grid background -->
+  <g opacity="0.06">
+    <!-- West Africa outline approximation -->
+    <path d="M 300,150 Q 400,120 500,140 Q 580,160 620,200 Q 660,240 640,300 Q 600,360 550,380 Q 500,400 450,390 Q 400,380 360,340 Q 320,300 300,250 Z" fill="none" stroke="#2DD4BF" stroke-width="2"/>
+    <path d="M 340,200 Q 380,190 420,200 Q 460,210 440,240 Q 420,270 380,260 Q 340,250 340,220 Z" fill="#2DD4BF" opacity="0.08"/>
+  </g>
+
+  <!-- Nigeria marker -->
+  <g transform="translate(380, 220)">
+    <circle r="30" fill="#0C3B52" stroke="#2DD4BF" stroke-width="2"/>
+    <circle r="12" fill="#2DD4BF" opacity="0.3"/>
+    <circle r="5" fill="#2DD4BF"/>
+    <!-- Pin shadow -->
+    <path d="M -6,18 L 0,30 L 6,18" fill="#2DD4BF" opacity="0.5"/>
+    <!-- Pulse rings -->
+    <circle r="45" fill="none" stroke="#2DD4BF" stroke-width="1" opacity="0.2"/>
+    <circle r="60" fill="none" stroke="#2DD4BF" stroke-width="1" opacity="0.1"/>
+  </g>
+
+  <!-- Ghana marker -->
+  <g transform="translate(300, 290)">
+    <circle r="30" fill="#0C3B52" stroke="#2DD4BF" stroke-width="2"/>
+    <circle r="12" fill="#2DD4BF" opacity="0.3"/>
+    <circle r="5" fill="#2DD4BF"/>
+    <path d="M -6,18 L 0,30 L 6,18" fill="#2DD4BF" opacity="0.5"/>
+    <circle r="45" fill="none" stroke="#2DD4BF" stroke-width="1" opacity="0.2"/>
+    <circle r="60" fill="none" stroke="#2DD4BF" stroke-width="1" opacity="0.1"/>
+  </g>
+
+  <!-- Connection line between markers -->
+  <line x1="380" y1="220" x2="300" y2="290" stroke="#2DD4BF" stroke-width="1.5" opacity="0.2" stroke-dasharray="6,4"/>
+
+  <!-- Nigerian flag accent strip -->
+  <g transform="translate(100, 840)" opacity="0.6">
+    <rect width="40" height="28" rx="4" fill="#008751"/>
+    <rect x="0" y="0" width="13" height="28" rx="4" fill="#008751"/>
+    <rect x="13" y="0" width="14" height="28" fill="#ffffff"/>
+    <rect x="27" y="0" width="13" height="28" rx="4" fill="#008751"/>
+  </g>
+
+  <!-- Ghanaian flag accent strip -->
+  <g transform="translate(160, 840)" opacity="0.6">
+    <rect width="40" height="28" rx="4" fill="#CE1126"/>
+    <rect x="0" y="0" width="40" height="9" rx="4" fill="#CE1126"/>
+    <rect x="0" y="9" width="40" height="10" fill="#FCD116"/>
+    <rect x="0" y="19" width="40" height="9" rx="4" fill="#006B3F"/>
+    <polygon points="20,11 22.5,16 17.5,16" fill="#000000"/>
+    <polygon points="20,18 22.5,13 17.5,13" fill="#000000"/>
+  </g>
+
+  <!-- Tag -->
+  <rect x="100" y="380" width="200" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="200" y="403" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">NEW MARKETS</text>
+
+  <!-- Title -->
+  <text x="100" y="470" class="title" font-size="50">Now Live:</text>
+  <text x="100" y="530" class="title" font-size="50">Lagos &amp; Accra</text>
+
+  <rect x="100" y="550" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Body -->
+  <text x="100" y="600" class="body" font-size="26">Same platform. Local currency.</text>
+  <text x="100" y="635" class="body" font-size="26">Manage properties across Nigeria</text>
+  <text x="100" y="670" class="body" font-size="26">and Ghana from one dashboard.</text>
+
+  <!-- City labels on map -->
+  <text x="410" y="215" class="label" font-size="14" fill="#2DD4BF" opacity="0.7">LAGOS</text>
+  <text x="320" y="285" class="label" font-size="14" fill="#2DD4BF" opacity="0.7">ACCRA</text>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

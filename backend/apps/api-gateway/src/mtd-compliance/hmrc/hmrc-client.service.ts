@@ -66,7 +66,11 @@ export class HmrcClientService {
   buildAuthorizeUrl(scopes: string[], state: string, redirectUri: string, codeChallenge?: string): string {
     if (!this.clientId) {
       this.logger.error('HMRC_CLIENT_ID is empty — check env vars / Key Vault sync');
-      throw new Error('HMRC_CLIENT_ID is not configured');
+      throw new Error('HMRC OAuth is not configured. Please set HMRC_CLIENT_ID and HMRC_CLIENT_SECRET environment variables.');
+    }
+    if (!this.clientSecret) {
+      this.logger.error('HMRC_CLIENT_SECRET is empty — check env vars / Key Vault sync');
+      throw new Error('HMRC OAuth is not configured. Please set HMRC_CLIENT_SECRET environment variable.');
     }
     const params = new URLSearchParams({
       response_type: 'code',

@@ -336,7 +336,10 @@ export class AuthService {
   }
 
   async confirmMfa(userId: string, code: string): Promise<void> {
-    const user = await this.users.findOne({ where: { id: userId } });
+    const user = await this.users.createQueryBuilder('user')
+      .addSelect('user.mfaSecret')
+      .where('user.id = :id', { id: userId })
+      .getOne();
     const secret = this.decrypt(user.mfaSecret);
     const valid = authenticator.verify({ token: code, secret });
     if (!valid) throw new BadRequestException('Invalid MFA code');
@@ -344,7 +347,10 @@ export class AuthService {
   }
 
   async disableMfa(userId: string, code: string): Promise<void> {
-    const user = await this.users.findOne({ where: { id: userId } });
+    const user = await this.users.createQueryBuilder('user')
+      .addSelect('user.mfaSecret')
+      .where('user.id = :id', { id: userId })
+      .getOne();
     if (user.mfaSecret) {
       const valid = authenticator.verify({ token: code, secret: this.decrypt(user.mfaSecret) });
       if (!valid) throw new BadRequestException('Invalid MFA code');
@@ -390,6 +396,13 @@ export class AuthService {
       if (p.endsWith('.*')) return action.startsWith(p.slice(0, -2));
       return p === action;
     });
+  }
+
+  // ── HMRC OAuth helper ───────────────────────────────────
+  async generateTokensForUserId(userId: string): Promise<TokenPair> {
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+    return this.generateTokenPair(user);
   }
 
   // ── Private Helpers ───────────────────────────────────────
@@ -486,6 +499,28 @@ export class AuthService {
     await this.users.update(userId, { passwordHash: newHash } as any);
     await this.redis.lpush(`audit:pw_changes:${userId}`, JSON.stringify({ at: new Date(), ip: 'api' }));
     await this.kafka.emit('auth.password.changed', { userId });
+  }
+
+  // ── Set password (for OAuth users without one) ──────────
+  async setPassword(userId: string, newPassword: string): Promise<{ message: string }> {
+    const user = await this.users.findOne({
+      where: { id: userId } as any,
+      select: ['id', 'passwordHash'] as any,
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    if ((user as any).passwordHash && (user as any).passwordHash.length > 0) {
+      throw new BadRequestException('Account already has a password. Use change-password instead.');
+    }
+
+    if (newPassword.length < 8) throw new BadRequestException('Password must be at least 8 characters');
+
+    const passwordHash = await argon2.hash(newPassword);
+    await this.users.update(userId, { passwordHash } as any);
+    await this.redis.lpush(`audit:pw_changes:${userId}`, JSON.stringify({ at: new Date(), ip: 'api', action: 'set_password' }));
+    await this.kafka.emit('auth.password.set', { userId });
+
+    return { message: 'Password set successfully. You can now login with email and password.' };
   }
 
   // ── Forgot password (request reset link) ─────────────────
@@ -668,6 +703,155 @@ export class AuthService {
     return this.generateTokenPair(user);
   }
 
+  // ── LinkedIn OAuth — find or create user ───────────────────
+  async validateLinkedInUser(linkedinProfile: {
+    linkedinId: string; email: string;
+    firstName?: string; lastName?: string; avatarUrl?: string;
+    accessToken?: string; refreshToken?: string;
+  }): Promise<any> {
+    const { linkedinId, email, firstName, lastName, avatarUrl, accessToken, refreshToken } = linkedinProfile;
+
+    // 1. Check if user with this email exists
+    let user = await this.users.findOne({ where: { email } });
+
+    if (user) {
+      const updates: Record<string, unknown> = {};
+      if (!(user as unknown as Record<string, unknown>).linkedinId) updates.linkedinId = linkedinId;
+      if (accessToken) updates.linkedinAccessToken = accessToken;
+      if (refreshToken) updates.linkedinRefreshToken = refreshToken;
+      if (avatarUrl && !(user as unknown as Record<string, unknown>).avatarUrl) updates.avatarUrl = avatarUrl;
+      if (Object.keys(updates).length) await this.users.update(user.id, updates);
+      return user;
+    }
+
+    // 2. New user — create personal agency + account (same pattern as Google)
+    const agencySlug = `${email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36)}`;
+
+    const agency = await this.agencies.save(
+      this.agencies.create({
+        name:   firstName ? `${firstName}${lastName ? ' ' + lastName : ''}'s Account` : email,
+        slug:   agencySlug,
+        plan:   'starter' as any,
+        status: 'active',
+        settings: { linkedinSignup: true },
+      }),
+    );
+
+    user = await this.users.save(
+      this.users.create({
+        agencyId:              agency.id,
+        email,
+        passwordHash:          '',
+        role:                  'pending',
+        firstName:             firstName ?? '',
+        lastName:              lastName ?? '',
+        avatarUrl:             avatarUrl ?? null,
+        linkedinId,
+        linkedinAccessToken:   accessToken ?? null,
+        linkedinRefreshToken:  refreshToken ?? null,
+        status:                'active',
+      }),
+    );
+
+    await this.kafka.emit('user.registered', {
+      userId: user.id, agencyId: agency.id, email, method: 'linkedin',
+    });
+
+    return user;
+  }
+
+  async linkedinLogin(linkedinUser: {
+    linkedinId: string; email: string; firstName?: string; lastName?: string;
+    avatarUrl?: string; accessToken?: string; refreshToken?: string;
+  }, ipAddress: string): Promise<TokenPair> {
+    const user = await this.validateLinkedInUser({
+      linkedinId:  linkedinUser.linkedinId,
+      email:       linkedinUser.email,
+      firstName:   linkedinUser.firstName,
+      lastName:    linkedinUser.lastName,
+      avatarUrl:   linkedinUser.avatarUrl,
+      accessToken: linkedinUser.accessToken,
+      refreshToken: linkedinUser.refreshToken,
+    });
+
+    // Update last login
+    await this.users.update(user.id, { lastLoginAt: new Date(), lastLoginIp: ipAddress });
+    await this.redis.lpush(`audit:logins:${user.id}`, JSON.stringify({ ip: ipAddress, method: 'linkedin', at: new Date() }));
+    await this.redis.ltrim(`audit:logins:${user.id}`, 0, 49);
+
+    return this.generateTokenPair(user);
+  }
+
+  // ── LinkedIn Posting ───────────────────────────────────────
+  async postToLinkedIn(
+    userId: string,
+    body: { text: string; url?: string; imageUrl?: string },
+  ): Promise<{ id: string; status: string }> {
+    const { default: axios } = await import('axios');
+
+    const user = await this.users.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const accessToken = (user as any).linkedinAccessToken;
+    if (!accessToken) {
+      throw new BadRequestException(
+        'LinkedIn access token not found. Please re-login with LinkedIn to grant posting permissions.',
+      );
+    }
+
+    // 1. Get the user's LinkedIn person URN
+    const profileRes = await axios.get('https://api.linkedin.com/v2/userinfo', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    const personUrn = `urn:li:person:${profileRes.data.sub}`;
+
+    // 2. Build the share payload
+    const shareBody: Record<string, any> = {
+      author: personUrn,
+      lifecycleState: 'PUBLISHED',
+      specificContent: {
+        'com.linkedin.ugc.ShareContent': {
+          shareCommentary: { text: body.text },
+          shareMediaCategory: 'NONE',
+        },
+      },
+      visibility: {
+        'com.linkedin.ugc.MemberNetworkVisibility': 'PUBLIC',
+      },
+    };
+
+    // Attach a URL if provided
+    if (body.url) {
+      shareBody.specificContent['com.linkedin.ugc.ShareContent'].shareMediaCategory = 'ARTICLE';
+      shareBody.specificContent['com.linkedin.ugc.ShareContent'].media = [{
+        status: 'READY',
+        originalUrl: body.url,
+        ...(body.imageUrl ? { thumbnail: body.imageUrl } : {}),
+      }];
+    }
+
+    // 3. Post to LinkedIn
+    const postRes = await axios.post(
+      'https://api.linkedin.com/v2/ugcPosts',
+      shareBody,
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+          'X-Restli-Protocol-Version': '2.0.0',
+        },
+      },
+    );
+
+    await this.kafka.emit('linkedin.posted', {
+      userId,
+      postId: postRes.data.id,
+      textPreview: body.text.substring(0, 100),
+    });
+
+    return { id: postRes.data.id, status: 'published' };
+  }
+
   /** Post-Google-signup onboarding: assign the role the user registered for.
    *  The JWT embeds the role, so we re-issue a fresh token pair so the new
    *  role takes effect immediately. */
@@ -767,6 +951,29 @@ export class AuthService {
     await this.users.update({ id: userId }, updates).catch(() => null);
     const updated = await this.users.findOne({ where: { id: userId } }).catch(() => null);
     return updated ?? { id: userId, ...dto };
+  }
+
+  // ── AI Usage Stats ──────────────────────────────────────
+  async getAiUsageStats(userId: string) {
+    const now = Date.now();
+    const minuteKey = `ai:rate:${userId}:${Math.floor(now / 60000)}`;
+    const dayKey = `ai:spend:${userId}:${new Date().toISOString().slice(0, 10)}`;
+    const monthKey = `ai:spend:${userId}:${new Date().toISOString().slice(0, 7)}`;
+
+    const [rateCount, dailySpend, monthlySpend] = await Promise.all([
+      this.redis.get(minuteKey),
+      this.redis.get(dayKey),
+      this.redis.get(monthKey),
+    ]);
+
+    return {
+      requestsThisMinute: Number(rateCount) || 0,
+      rateLimitPerMinute: 10,
+      dailySpend: Number(dailySpend) || 0,
+      dailySpendCap: 5.00,
+      monthlySpend: Number(monthlySpend) || 0,
+      monthlySpendCap: 50.00,
+    };
   }
 }
 

@@ -35,7 +35,7 @@ export class SubscriptionController {
 
   // ── Self-serve plan change ───────────────────────────────
   @Patch(':agencyId/plan')
-  @Roles('admin', 'super_admin', 'agent')
+  @Roles('admin', 'super_admin', 'agent', 'property_manager', 'landlord')
   changePlan(
     @Param('agencyId') agencyId: string,
     @Body() body: { plan: string; billing?: string; prorationBehavior?: string },

@@ -318,4 +318,19 @@ export const INTEGRATION_CATALOG: Record<string, IntegrationCatalogEntry> = {
       'Enrich every listing with EPC energy efficiency data and estimated running costs.',
     features: ['EPC rating enrichment', 'Estimated energy costs', 'Compliance flagging'],
   },
+
+  // -- Hospitality / Short-Stay --
+  guesty: {
+    tagline: 'Short-term rental & hospitality infrastructure',
+    description:
+      'Connect to Guesty to manage short-let listings, availability, rates and reservations across Airbnb, Booking.com and direct channels — all from NextRoof.',
+    features: [
+      'Sync listings from Guesty into NextRoof',
+      'Two-way calendar and availability management',
+      'Reservation sync with guest details and payments',
+      'Multi-channel distribution (Airbnb, Booking.com, Vrbo, direct)',
+      'Rate plan and pricing management',
+    ],
+    popular: true,
+  },
 };

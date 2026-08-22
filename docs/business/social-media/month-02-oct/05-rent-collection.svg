@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <circle cx="200" cy="200" r="200" fill="#2DD4BF" opacity="0.03"/>
+  <circle cx="880" cy="880" r="250" fill="#0E7490" opacity="0.04"/>
+  <text x="540" y="100" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="22" opacity="0.5" letter-spacing="6">RENT MANAGEMENT</text>
+  <g transform="translate(540, 250)">
+    <text x="0" y="0" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="800" font-size="120">GBP</text>
+  </g>
+  <text x="540" y="370" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="52">Automated Rent Collection</text>
+  <text x="540" y="435" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="26" opacity="0.7">Never chase rent again</text>
+  <g transform="translate(160, 520)">
+    <rect width="760" height="80" rx="12" fill="#0E7490" opacity="0.08" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.15"/>
+    <circle cx="50" cy="40" r="20" fill="#2DD4BF" opacity="0.15"/>
+    <text x="50" y="47" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="20">1</text>
+    <text x="90" y="47" fill="white" font-family="DM Sans, sans-serif" font-weight="600" font-size="22">Auto-Collect</text>
+    <text x="350" y="47" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="18" opacity="0.5">Rent lands in your account on time, every time</text>
+  </g>
+  <g transform="translate(160, 620)">
+    <rect width="760" height="80" rx="12" fill="#0E7490" opacity="0.08" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.15"/>
+    <circle cx="50" cy="40" r="20" fill="#2DD4BF" opacity="0.15"/>
+    <text x="50" y="47" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="20">2</text>
+    <text x="90" y="47" fill="white" font-family="DM Sans, sans-serif" font-weight="600" font-size="22">Smart Reminders</text>
+    <text x="370" y="47" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="18" opacity="0.5">Gentle nudges before due date</text>
+  </g>
+  <g transform="translate(160, 720)">
+    <rect width="760" height="80" rx="12" fill="#0E7490" opacity="0.08" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.15"/>
+    <circle cx="50" cy="40" r="20" fill="#2DD4BF" opacity="0.15"/>
+    <text x="50" y="47" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="20">3</text>
+    <text x="90" y="47" fill="white" font-family="DM Sans, sans-serif" font-weight="600" font-size="22">Arrears Tracking</text>
+    <text x="370" y="47" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="18" opacity="0.5">Real-time dashboard of outstanding payments</text>
+  </g>
+  <text x="540" y="900" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="600" font-size="24">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

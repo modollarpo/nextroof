@@ -37,6 +37,44 @@ export class DepositProtectionService {
       const apiKey = this.config.get(`DEPOSIT_SCHEME_KEY_${scheme.toUpperCase()}`, 'sandbox_key');
       this.clients.set(scheme, createDpsClient(scheme, apiKey, env));
     }
+    this.ensureTable().catch(e => this.logger.warn(`deposit_protections table check: ${e.message}`));
+  }
+
+  private async ensureTable() {
+    try {
+      const [res] = await this.ds.query(
+        `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='compliance' AND table_name='deposit_protections') AS exists`
+      );
+      if (!res?.exists) {
+        this.logger.warn('deposit_protections table missing — creating...');
+        await this.ds.query(`
+          CREATE TABLE IF NOT EXISTS compliance.deposit_protections (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            "agencyId" UUID NOT NULL,
+            "tenancyId" UUID NOT NULL,
+            "tenantId" UUID,
+            "tenantName" TEXT,
+            amount NUMERIC(12,2) NOT NULL,
+            scheme TEXT NOT NULL DEFAULT 'dps',
+            "depositReference" TEXT,
+            "certificateUrl" TEXT,
+            status TEXT NOT NULL DEFAULT 'protected',
+            "protectedAt" TIMESTAMPTZ DEFAULT NOW(),
+            "repaymentStatus" TEXT,
+            "repaymentAmount" NUMERIC(12,2),
+            "repaidAt" TIMESTAMPTZ,
+            "createdAt" TIMESTAMPTZ DEFAULT NOW(),
+            "updatedAt" TIMESTAMPTZ DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS idx_dp_tenancy ON compliance.deposit_protections ("tenancyId");
+          CREATE INDEX IF NOT EXISTS idx_dp_agency ON compliance.deposit_protections ("agencyId");
+          CREATE INDEX IF NOT EXISTS idx_dp_reference ON compliance.deposit_protections ("depositReference");
+        `);
+        this.logger.log('deposit_protections table created');
+      }
+    } catch (e) {
+      this.logger.error(`ensureTable error: ${e.message}`);
+    }
   }
 
   async protectDeposit(agencyId: string, tenancyId: string, scheme = 'dps') {
@@ -57,7 +95,8 @@ export class DepositProtectionService {
       [tenancyId, agencyId],
     );
     if (!tenancy) throw new NotFoundException('Tenancy not found');
-    if (!tenancy.deposit_amount || Number(tenancy.deposit_amount) <= 0) throw new BadRequestException('Tenancy has no deposit amount set');
+    const depositAmt = Number(tenancy.deposit_amount);
+    if (!depositAmt || depositAmt <= 0) throw new BadRequestException('Tenancy has no deposit amount set');
 
     const client = this.clients.get(scheme);
     if (!client) throw new BadRequestException(`Unknown scheme: ${scheme}`);
@@ -69,7 +108,7 @@ export class DepositProtectionService {
     if (existing.length > 0) throw new BadRequestException('Deposit already protected for this tenancy');
 
     const result = await client.protectDeposit({
-      amount: Number(tenancy.depositAmount),
+      amount: depositAmt,
       tenantName: tenancy.tenant_name,
       propertyAddress: `${tenancy.addressLine1}, ${tenancy.city} ${tenancy.postcode}`,
       tenancyRef: tenancyId,
@@ -120,20 +159,27 @@ export class DepositProtectionService {
     let where = 'WHERE d."agencyId" = $1';
     if (status) { params.push(status); where += ` AND d.status = $${params.length}`; }
     params.push(limit, offset);
-    const rows = await this.ds.query(
-      `SELECT d.*, tn."rentAmount", tn."rentFrequency", p."addressLine1", p.city, p.postcode
-       FROM compliance.deposit_protections d
-       LEFT JOIN tenancy.tenancies tn ON tn.id = d."tenancyId"
-       LEFT JOIN crm.properties p ON p.id = tn."propertyId"
-       ${where}
-       ORDER BY d."createdAt" DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
-      params,
-    );
-    const [{ count }] = await this.ds.query(
-      `SELECT COUNT(*) FROM compliance.deposit_protections d ${where}`,
-      params.slice(0, params.length - 2),
-    );
-    return { results: rows, total: parseInt(count), page: +page, limit: +limit };
+    let rows: any[] = [];
+    let total = 0;
+    try {
+      rows = await this.ds.query(
+        `SELECT d.*, tn."rentAmount", tn."rentFrequency", p."addressLine1", p.city, p.postcode
+         FROM compliance.deposit_protections d
+         LEFT JOIN tenancy.tenancies tn ON tn.id = d."tenancyId"
+         LEFT JOIN crm.properties p ON p.id = tn."propertyId"
+         ${where}
+         ORDER BY d."createdAt" DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      );
+      const [{ count }] = await this.ds.query(
+        `SELECT COUNT(*) FROM compliance.deposit_protections d ${where}`,
+        params.slice(0, params.length - 2),
+      );
+      total = parseInt(count);
+    } catch (e) {
+      this.logger.warn(`list query error: ${e.message}`);
+    }
+    return { results: rows, total, page: +page, limit: +limit };
   }
 
   async getOne(id: string, agencyId: string) {
@@ -162,7 +208,7 @@ export class DepositProtectionService {
          COALESCE(SUM("repaymentAmount") FILTER (WHERE status = 'released'), 0)::numeric(10,2) AS total_released_amount
        FROM compliance.deposit_protections WHERE "agencyId" = $1`,
       [agencyId],
-    );
+    ).catch(() => [{ total: 0, protected: 0, released: 0, disputed: 0, total_protected_amount: 0, total_released_amount: 0 }]);
     return stats;
   }
 }

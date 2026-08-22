@@ -97,7 +97,7 @@ export class CalendarSyncService {
   }
 
   async getOAuthRedirectUrl(provider: string, token: string): Promise<string> {
-    if (!token) throw new BadRequestException('Token required for OAuth redirect');
+    if (!token || token === 'null' || token === 'undefined') throw new BadRequestException('Token required for OAuth redirect');
     let userId: string;
     try {
       const decoded = jwt.verify(token, this.config.get<string>('JWT_SECRET')!) as any;

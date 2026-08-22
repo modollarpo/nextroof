@@ -150,6 +150,9 @@ export class User {
   @Column({ nullable: true }) lastName: string;
   @Column({ nullable: true }) phone: string;
   @Column({ nullable: true }) googleId: string;
+  @Column({ nullable: true }) linkedinId: string;
+  @Column({ nullable: true, type: 'text' }) linkedinAccessToken: string;
+  @Column({ nullable: true, type: 'text' }) linkedinRefreshToken: string;
   @Column({ nullable: true }) avatarUrl: string;
   @Column({ default: 'active' }) status: string;
   @Column({ default: true }) isActive: boolean;
@@ -487,6 +490,7 @@ export class Tenancy {
   @Column() agencyId: string;
   @Column() agentId: string;
   @Column() propertyId: string;
+  @ManyToOne(() => Property) @JoinColumn({ name: 'propertyId' }) property: Property;
   @Column({ nullable: true }) landlordId: string;
   @Column({ nullable: true }) contractId: string;
   @Column() tenancyType: string;
@@ -1104,6 +1108,22 @@ export class FxRateCache {
   @Column() provider: string;
   @CreateDateColumn() fetchedAt: Date;
   @Column() expiresAt: Date;
+}
+
+@Entity({ schema: 'diaspora', name: 'saved_recipients' })
+@Index(['userId'])
+export class DiasporaSavedRecipient {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Column() userId: string;
+  @Column() name: string;
+  @Column({ nullable: true }) bankName: string;
+  @Column({ nullable: true }) swift: string;
+  @Column({ nullable: true, select: false }) accountNumberEnc: string;
+  @Column({ nullable: true }) accountMasked: string;
+  @Column({ nullable: true, length: 3 }) currency: string;
+  @Column({ type: 'jsonb', nullable: true }) meta: Record<string, any>;
+  @CreateDateColumn() createdAt: Date;
+  @UpdateDateColumn() updatedAt: Date;
 }
 
 // ════════════════════════════════════════════════════════════════

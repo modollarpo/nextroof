@@ -4,7 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   ArrowRight, Shield,
   CheckCircle, FileText,
-  ChevronRight,
+  ChevronRight, Trash2, Bookmark,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { api } from '@/lib/api/index';
@@ -19,6 +19,58 @@ const CORRIDORS = [
   { from: 'GBP', to: 'AED', flag: '🇦🇪', country: 'UAE',          dest: 'Dubai / Abu Dhabi' },
 ];
 
+// Supported destination banks with their SWIFT/BIC. The "Sort code / SWIFT"
+// field is auto-populated from the selected bank; "Other" allows manual entry.
+const SUPPORTED_BANKS: Record<string, { name: string; swift: string }[]> = {
+  NGN: [
+    { name: 'Access Bank', swift: 'ABNGNGLA' },
+    { name: 'Guaranty Trust Bank (GTBank)', swift: 'GTBINGLA' },
+    { name: 'First Bank of Nigeria', swift: 'FBNINGLA' },
+    { name: 'United Bank for Africa (UBA)', swift: 'UNAFNGLA' },
+    { name: 'Zenith Bank', swift: 'ZEIBNGLA' },
+    { name: 'Fidelity Bank', swift: 'FIDTNGLA' },
+    { name: 'Ecobank Nigeria', swift: 'ECOCNGLA' },
+    { name: 'Union Bank of Nigeria', swift: 'UBNINGLA' },
+    { name: 'Sterling Bank', swift: 'NAMENGLA' },
+    { name: 'Wema Bank', swift: 'WEMANGLA' },
+  ],
+  GHS: [
+    { name: 'GCB Bank', swift: 'GCBKGHA' },
+    { name: 'Ecobank Ghana', swift: 'ECOCGHAC' },
+    { name: 'Absa Bank Ghana', swift: 'ABGNGHAC' },
+    { name: 'Standard Chartered Ghana', swift: 'SCGHGHAC' },
+    { name: 'Fidelity Bank Ghana', swift: 'FBLIGHAC' },
+    { name: 'Zenith Bank Ghana', swift: 'ZENIGHAC' },
+    { name: 'Republic Bank Ghana', swift: 'BUANGHAC' },
+  ],
+  KES: [
+    { name: 'Equity Bank', swift: 'EQBLKENA' },
+    { name: 'KCB Bank', swift: 'KCBLKENA' },
+    { name: 'Co-operative Bank of Kenya', swift: 'CBAFKENX' },
+    { name: 'Standard Chartered Kenya', swift: 'SCBLKENX' },
+    { name: 'Absa Bank Kenya', swift: 'ABSAKENX' },
+    { name: 'NCBA Bank', swift: 'NCBAKENX' },
+    { name: 'Diamond Trust Bank', swift: 'DTKEKENX' },
+  ],
+  ZAR: [
+    { name: 'Standard Bank', swift: 'SBZAZAJJ' },
+    { name: 'First National Bank (FNB)', swift: 'FIRNZAJJ' },
+    { name: 'ABSA Bank', swift: 'ABSAZAJJ' },
+    { name: 'Nedbank', swift: 'NEDSZAJJ' },
+    { name: 'Capitec Bank', swift: 'CABLZAJJ' },
+    { name: 'Investec Bank', swift: 'INVEZAJJ' },
+  ],
+  AED: [
+    { name: 'Emirates NBD', swift: 'EBILAEAD' },
+    { name: 'First Abu Dhabi Bank (FAB)', swift: 'NBADAEAA' },
+    { name: 'Abu Dhabi Commercial Bank (ADCB)', swift: 'ADCBAEAA' },
+    { name: 'Dubai Islamic Bank', swift: 'DUIBAEAD' },
+    { name: 'Mashreq Bank', swift: 'BOMLAEAD' },
+    { name: 'Emirates Islamic', swift: 'MIDLAEAD' },
+    { name: 'RAKBank', swift: 'NRAKAEAK' },
+  ],
+};
+
 type Step = 'corridor' | 'amount' | 'review' | 'compliance' | 'done';
 
 export default function DiasporaPage() {
@@ -27,7 +79,11 @@ export default function DiasporaPage() {
   const [amount, setAmount]   = useState('');
   const [purpose, setPurpose] = useState('rent_payment');
   const [recipient, setRecipient] = useState({ name: '', accountNumber: '', bankName: '', sortCode: '' });
+  const [selectedBank, setSelectedBank] = useState('');
   const [transfer, setTransfer] = useState<any>(null);
+  const [savedRecipients, setSavedRecipients] = useState<any[]>([]);
+  const [selectedSavedId, setSelectedSavedId] = useState('');
+  const [saveRecipient, setSaveRecipient] = useState(false);
 
   const { data: rates } = useQuery({
     queryKey: ['fx-rates'],
@@ -35,6 +91,39 @@ export default function DiasporaPage() {
     refetchInterval: 60_000,
     staleTime: 30_000,
   });
+
+  // Fetch the user's saved recipients (address book) once a corridor is chosen
+  const { isFetching: loadingSaved } = useQuery({
+    queryKey: ['diaspora-recipients'],
+    enabled: !!corridor,
+    queryFn: async () => {
+      const res = await api.get('/diaspora/recipients');
+      setSavedRecipients(res.data ?? []);
+      return res.data;
+    },
+  });
+
+  const loadSavedRecipient = async (id: string) => {
+    if (!id) return;
+    const res = await api.get(`/diaspora/recipients/${id}`);
+    const r = res.data;
+    const bankName: string = r.bankName ?? '';
+    const match = (SUPPORTED_BANKS[corridor?.to ?? ''] ?? []).find(b => b.name === bankName);
+    setRecipient({
+      name: r.name ?? '',
+      accountNumber: r.accountNumber ?? '',
+      bankName,
+      sortCode: r.swift ?? '',
+    });
+    setSelectedBank(match ? bankName : '__other__');
+  };
+
+  const removeSavedRecipient = async (id: string) => {
+    await api.delete(`/diaspora/recipients/${id}`);
+    setSavedRecipients(prev => prev.filter(x => x.id !== id));
+    if (selectedSavedId === id) { setSelectedSavedId(''); }
+    toast.success('Saved recipient removed');
+  };
 
   const initiateTransfer = useMutation({
     mutationFn: () => api.post('/diaspora/transfer/initiate', {
@@ -68,15 +157,43 @@ export default function DiasporaPage() {
   const converted   = selectedRate ? (amountNum * selectedRate.rate).toFixed(2) : '—';
   const fee         = selectedRate ? (amountNum * 0.005).toFixed(2) : '—';
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!amountNum || amountNum < 100) return toast.error('Enter an amount of at least £100');
     if (amountNum > 50000) return toast.error('Maximum £50,000 per transaction');
     if (!recipient.name.trim()) return toast.error('Enter the recipient full name');
-    if (!recipient.bankName.trim()) return toast.error('Enter the bank name');
+    if (!recipient.bankName.trim()) return toast.error('Select or enter the recipient bank');
     if (!recipient.accountNumber.trim()) return toast.error('Enter the recipient account number');
     if (!recipient.sortCode.trim()) return toast.error('Enter the sort code or SWIFT/BIC code');
+
+    if (saveRecipient && recipient.accountNumber.trim()) {
+      try {
+        await api.post('/diaspora/recipients', {
+          name: recipient.name.trim(),
+          accountNumber: recipient.accountNumber.trim(),
+          bankName: recipient.bankName.trim(),
+          swift: recipient.sortCode.trim(),
+          currency: corridor?.to,
+        });
+        toast.success('Recipient saved to your address book');
+      } catch {
+        // Non-fatal — proceed with the transfer regardless
+      }
+    }
     initiateTransfer.mutate();
   };
+
+  const onBankChange = (val: string) => {
+    setSelectedBank(val);
+    if (val === '__other__') {
+      setRecipient(p => ({ ...p, bankName: '', sortCode: '' }));
+    } else {
+      const b = (SUPPORTED_BANKS[corridor?.to ?? ''] ?? []).find(x => x.name === val);
+      if (b) setRecipient(p => ({ ...p, bankName: b.name, sortCode: b.swift }));
+    }
+  };
+
+  const bankOptions = corridor ? (SUPPORTED_BANKS[corridor.to] ?? []) : [];
+  const isKnownBank = selectedBank !== '' && selectedBank !== '__other__';
 
   return (
     <DashboardShell
@@ -117,7 +234,7 @@ export default function DiasporaPage() {
               return (
                 <button
                   key={c.to}
-                  onClick={() => { setCorridor(c); setStep('amount'); }}
+                  onClick={() => { setCorridor(c); setSelectedBank(''); setRecipient(p => ({ ...p, bankName: '', sortCode: '' })); setStep('amount'); }}
                   className="w-full flex items-center gap-4 p-4 card card-hover text-left"
                 >
                   <span className="text-3xl">{c.flag}</span>
@@ -218,25 +335,114 @@ export default function DiasporaPage() {
 
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 mb-3">Recipient details</h3>
+
+                  {savedRecipients.length > 0 && (
+                    <div className="mb-3 p-3 rounded-xl bg-teal-50/60 border border-teal-100 flex items-center gap-2">
+                      <Bookmark className="w-4 h-4 text-teal-600 flex-shrink-0"/>
+                      <div className="flex-1">
+                        <label className="text-xs font-semibold text-teal-700 mb-1 block">Use a saved recipient</label>
+                        <div className="flex gap-2">
+                          <select
+                            value={selectedSavedId}
+                            onChange={e => { setSelectedSavedId(e.target.value); if (e.target.value) loadSavedRecipient(e.target.value); }}
+                            className="select w-full text-sm"
+                          >
+                            <option value="">— Enter new recipient —</option>
+                            {savedRecipients.map(r => (
+                              <option key={r.id} value={r.id}>
+                                {r.name} · {r.bankName ?? r.currency ?? ''} {r.accountMasked ? `(${r.accountMasked})` : ''}
+                              </option>
+                            ))}
+                          </select>
+                          {selectedSavedId && (
+                            <button
+                              type="button"
+                              onClick={() => removeSavedRecipient(selectedSavedId)}
+                              className="btn btn-secondary px-2.5 text-slate-500"
+                              title="Remove saved recipient"
+                            >
+                              <Trash2 className="w-4 h-4"/>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="grid grid-cols-2 gap-3">
-                    {[
-                      { key: 'name', label: 'Full name', placeholder: 'John Doe' },
-                      { key: 'bankName', label: 'Bank name', placeholder: 'First Bank' },
-                      { key: 'accountNumber', label: 'Account number', placeholder: '0123456789' },
-                      { key: 'sortCode', label: 'Sort code / SWIFT', placeholder: 'SWIFT/BIC or sort code' },
-                    ].map(f => (
-                      <div key={f.key}>
-                        <label className="text-xs font-semibold text-slate-600 mb-1 block">{f.label}</label>
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600 mb-1 block">Full name</label>
+                      <input
+                        value={recipient.name}
+                        onChange={e => setRecipient(p => ({ ...p, name: e.target.value }))}
+                        placeholder="John Doe"
+                        className="input w-full text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600 mb-1 block">Bank</label>
+                      {corridor ? (
+                        <select
+                          value={selectedBank}
+                          onChange={e => onBankChange(e.target.value)}
+                          className="select w-full text-sm"
+                        >
+                          <option value="">Select bank…</option>
+                          {bankOptions.map(b => (
+                            <option key={b.swift} value={b.name}>{b.name}</option>
+                          ))}
+                          <option value="__other__">Other (enter manually)</option>
+                        </select>
+                      ) : (
                         <input
-                          value={(recipient as any)[f.key]}
-                          onChange={e => setRecipient(p => ({ ...p, [f.key]: e.target.value }))}
-                          placeholder={f.placeholder}
+                          value={recipient.bankName}
+                          onChange={e => setRecipient(p => ({ ...p, bankName: e.target.value }))}
+                          placeholder="First Bank"
                           className="input w-full text-sm"
                         />
-                      </div>
-                    ))}
+                      )}
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600 mb-1 block">Account number</label>
+                      <input
+                        value={recipient.accountNumber}
+                        onChange={e => setRecipient(p => ({ ...p, accountNumber: e.target.value }))}
+                        placeholder="0123456789"
+                        className="input w-full text-sm"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="text-xs font-semibold text-slate-600 mb-1 block">
+                        {isKnownBank ? 'SWIFT / BIC' : 'Sort code / SWIFT'}
+                      </label>
+                      <input
+                        value={recipient.sortCode}
+                        onChange={e => setRecipient(p => ({ ...p, sortCode: e.target.value }))}
+                        placeholder="SWIFT/BIC or sort code"
+                        readOnly={isKnownBank}
+                        className={`input w-full text-sm font-mono ${isKnownBank ? 'bg-slate-100 text-slate-500' : ''}`}
+                      />
+                    </div>
                   </div>
+                  {isKnownBank && (
+                    <p className="text-xs text-slate-400 mt-1.5">
+                      SWIFT/BIC is pre-filled for {recipient.bankName}.
+                    </p>
+                  )}
                 </div>
+
+                <label className="flex items-center gap-2 text-sm text-slate-600 mt-1 mb-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={saveRecipient}
+                    onChange={e => setSaveRecipient(e.target.checked)}
+                    className="w-4 h-4 accent-teal-600"
+                  />
+                  Save this recipient to my address book for future transfers
+                </label>
 
                 <button
                   onClick={handleContinue}
@@ -318,7 +524,7 @@ export default function DiasporaPage() {
               The recipient will receive funds within 1–2 business days.
             </p>
             <button
-              onClick={() => { setStep('corridor'); setAmount(''); setCorridor(null); setTransfer(null); setRecipient({ name: '', accountNumber: '', bankName: '', sortCode: '' }); setPurpose('rent_payment'); }}
+              onClick={() => { setStep('corridor'); setAmount(''); setCorridor(null); setTransfer(null); setSelectedBank(''); setRecipient({ name: '', accountNumber: '', bankName: '', sortCode: '' }); setPurpose('rent_payment'); }}
               className="btn-teal gap-2"
             >
               Send another transfer

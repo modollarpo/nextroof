@@ -6,6 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import Image from 'next/image';
 import { X, MapPin, Star, Zap, ArrowRight, BarChart3, Search } from 'lucide-react';
 import { compareProperties, searchProperties } from '@/lib/api/index';
+import { formatCurrency } from '@/lib/currency';
 import { Button, Spinner } from '@/components/ui/index';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
@@ -108,7 +109,7 @@ export default function ComparePage() {
                           <div className="min-w-0">
                             <p className="text-sm font-semibold text-slate-900 truncate">{p.title}</p>
                             <p className="text-xs text-slate-500">
-                              {p.currency} {Number(p.price).toLocaleString()} · {p.bedrooms}bed · {p.city}
+                              {formatCurrency(Number(p.price), p.currency)} · {p.bedrooms}bed · {p.city}
                             </p>
                           </div>
                         </div>
@@ -230,12 +231,12 @@ export default function ComparePage() {
                       <div className="space-y-2 text-xs">
                         <div className="flex justify-between">
                           <span className="text-slate-500">Price</span>
-                          <span className="font-semibold text-slate-900">{p.currency} {p.price.toLocaleString()}</span>
+                          <span className="font-semibold text-slate-900">{formatCurrency(Number(p.price), p.currency)}</span>
                         </div>
                         {p.pricePerSqm && (
                           <div className="flex justify-between">
                             <span className="text-slate-500">Price/m²</span>
-                            <span className="font-semibold text-slate-900">{p.currency} {p.pricePerSqm.toLocaleString()}</span>
+                            <span className="font-semibold text-slate-900">{formatCurrency(Number(p.pricePerSqm), p.currency)}</span>
                           </div>
                         )}
                         <div className="flex justify-between">

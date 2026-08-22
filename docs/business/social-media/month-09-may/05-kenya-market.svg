@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <linearGradient id="kenyaAccent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.08"/>
+      <stop offset="33%" stop-color="#BB0000" stop-opacity="0.08"/>
+      <stop offset="66%" stop-color="#006600" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.08"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- Kenya flag accent (subtle top strip) -->
+  <rect x="0" y="0" width="1080" height="6" fill="url(#kenyaAccent)"/>
+
+  <!-- Kenya flag mini -->
+  <g transform="translate(100, 150)" opacity="0.7">
+    <rect width="60" height="40" rx="4" fill="#000000"/>
+    <!-- Black stripe -->
+    <rect y="0" width="60" height="10" rx="4" fill="#000000"/>
+    <!-- Red stripe with white borders -->
+    <rect y="10" width="60" height="3" fill="#ffffff"/>
+    <rect y="13" width="60" height="14" fill="#BB0000"/>
+    <rect y="27" width="60" height="3" fill="#ffffff"/>
+    <!-- Green stripe -->
+    <rect y="30" width="60" height="10" rx="4" fill="#006600"/>
+    <!-- Shield emblem simplified -->
+    <ellipse cx="30" cy="20" rx="8" ry="10" fill="none" stroke="#ffffff" stroke-width="1" opacity="0.6"/>
+  </g>
+
+  <!-- Tag -->
+  <rect x="190" y="162" width="220" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="300" y="185" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">MARKET ANALYSIS</text>
+
+  <!-- Title -->
+  <text x="100" y="260" class="title" font-size="46">Kenya's Property</text>
+  <text x="100" y="318" class="title" font-size="46">Opportunity</text>
+
+  <rect x="100" y="338" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Yield data chart -->
+  <g transform="translate(100, 380)">
+    <!-- Chart area -->
+    <rect x="0" y="0" width="880" height="200" rx="10" fill="#ffffff" opacity="0.03"/>
+
+    <!-- Bar chart -->
+    <g transform="translate(40, 20)">
+      <!-- Nairobi -->
+      <rect x="0" y="100" width="100" height="60" rx="4" fill="#2DD4BF" opacity="0.3"/>
+      <text x="50" y="95" text-anchor="middle" class="stat" font-size="22">9.4%</text>
+      <text x="50" y="180" text-anchor="middle" class="label" font-size="13">Nairobi</text>
+
+      <!-- Mombasa -->
+      <rect x="140" y="80" width="100" height="80" rx="4" fill="#2DD4BF" opacity="0.35"/>
+      <text x="190" y="75" text-anchor="middle" class="stat" font-size="22">10.8%</text>
+      <text x="190" y="180" text-anchor="middle" class="label" font-size="13">Mombasa</text>
+
+      <!-- Kisumu -->
+      <rect x="280" y="60" width="100" height="100" rx="4" fill="#2DD4BF" opacity="0.4"/>
+      <text x="330" y="55" text-anchor="middle" class="stat" font-size="22">12.1%</text>
+      <text x="330" y="180" text-anchor="middle" class="label" font-size="13">Kisumu</text>
+
+      <!-- Eldoret -->
+      <rect x="420" y="40" width="100" height="120" rx="4" fill="#2DD4BF" opacity="0.45"/>
+      <text x="470" y="35" text-anchor="middle" class="stat" font-size="22">13.5%</text>
+      <text x="470" y="180" text-anchor="middle" class="label" font-size="13">Eldoret</text>
+
+      <!-- Naivasha -->
+      <rect x="560" y="50" width="100" height="110" rx="4" fill="#2DD4BF" opacity="0.42"/>
+      <text x="610" y="45" text-anchor="middle" class="stat" font-size="22">12.8%</text>
+      <text x="610" y="180" text-anchor="middle" class="label" font-size="13">Naivasha</text>
+
+      <!-- Average line -->
+      <line x1="-10" y1="75" x2="700" y2="75" stroke="#2DD4BF" stroke-width="1" opacity="0.3" stroke-dasharray="6,4"/>
+      <text x="720" y="79" class="label" font-size="12" fill="#2DD4BF">avg 11.7%</text>
+    </g>
+  </g>
+
+  <!-- Body -->
+  <text x="100" y="640" class="body" font-size="24">The data every diaspora investor needs.</text>
+  <text x="100" y="672" class="body" font-size="24">Kenya's yields outperform most global</text>
+  <text x="100" y="704" class="body" font-size="24">property markets by 3-5x.</text>
+
+  <!-- Key points -->
+  <g transform="translate(100, 750)">
+    <circle cx="8" cy="8" r="4" fill="#2DD4BF" opacity="0.5"/>
+    <text x="24" y="13" class="body" font-size="18">Nairobi tech hub driving rental demand</text>
+
+    <circle cx="8" cy="43" r="4" fill="#2DD4BF" opacity="0.5"/>
+    <text x="24" y="48" class="body" font-size="18">Coastal properties for short-let income</text>
+
+    <circle cx="8" cy="78" r="4" fill="#2DD4BF" opacity="0.5"/>
+    <text x="24" y="83" class="body" font-size="18">New diaspora mortgage options via KCB</text>
+  </g>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

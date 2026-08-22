@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" role="img" aria-label="NextRoof Social Template">
+  <defs>
+    <!-- Brand Gradients -->
+    <linearGradient id="nr-bg" x1="0" y1="0" x2="1080" y2="1080" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <linearGradient id="nr-teal-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0E7490"/>
+    </linearGradient>
+    <linearGradient id="nr-accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14B8A6"/>
+      <stop offset="100%" stop-color="#0E7490"/>
+    </linearGradient>
+
+    <!-- Google Fonts: DM Sans -->
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&amp;display=swap');
+      .nr-title { font-family: 'DM Sans', system-ui, sans-serif; font-weight: 700; fill: #FFFFFF; }
+      .nr-body { font-family: 'DM Sans', system-ui, sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .nr-stat { font-family: 'DM Sans', system-ui, sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .nr-label { font-family: 'DM Sans', system-ui, sans-serif; font-weight: 500; fill: rgba(255,255,255,0.5); }
+      .nr-badge { font-family: 'DM Sans', system-ui, sans-serif; font-weight: 600; fill: rgba(255,255,255,0.6); }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1080" height="1080" fill="url(#nr-bg)"/>
+
+  <!-- Grid Overlay -->
+  <g stroke="rgba(255,255,255,0.04)" stroke-width="1">
+    <line x1="0" y1="180" x2="1080" y2="180"/>
+    <line x1="0" y1="360" x2="1080" y2="360"/>
+    <line x1="0" y1="540" x2="1080" y2="540"/>
+    <line x1="0" y1="720" x2="1080" y2="720"/>
+    <line x1="0" y1="900" x2="1080" y2="900"/>
+    <line x1="180" y1="0" x2="180" y2="1080"/>
+    <line x1="360" y1="0" x2="360" y2="1080"/>
+    <line x1="540" y1="0" x2="540" y2="1080"/>
+    <line x1="720" y1="0" x2="720" y2="1080"/>
+    <line x1="900" y1="0" x2="900" y2="1080"/>
+  </g>
+
+  <!-- Teal Glow Accent -->
+  <ellipse cx="900" cy="120" rx="350" ry="200" fill="rgba(14,116,144,0.12)"/>
+
+  <!-- Content Area (replace this section) -->
+  <text x="540" y="400" text-anchor="middle" class="nr-title" font-size="56">TITLE HERE</text>
+  <text x="540" y="480" text-anchor="middle" class="nr-body" font-size="28">Body text here</text>
+  <text x="540" y="600" text-anchor="middle" class="nr-stat" font-size="96">STAT</text>
+
+  <!-- Bottom Bar -->
+  <rect x="0" y="1020" width="1080" height="60" fill="rgba(0,0,0,0.3)"/>
+
+  <!-- N Logo Mark (bottom-right) -->
+  <g transform="translate(980, 1030) scale(0.065)">
+    <rect x="0" y="0" width="600" height="600" rx="96" fill="#0B1F33"/>
+    <path fill="#2DD4BF" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/>
+  </g>
+
+  <!-- Brand Name (bottom-right) -->
+  <text x="960" y="1058" text-anchor="end" class="nr-label" font-size="18" fill="rgba(255,255,255,0.35)">nextroof</text>
+</svg>

@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleModule } from '@nestjs/schedule';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { AiUsageGuard } from './common/guards/ai-usage.guard';
 import { RedisModule } from '@nestjs-modules/ioredis';
 import { InspectionsModule } from './inspections/inspections.module';
 import { AuthModule } from './auth/auth.module';
@@ -30,6 +31,7 @@ import { DiasporaModule } from './diaspora/diaspora.module';
 import { IoTModule } from './iot/iot.module';
 import { CommonModule } from './common/common.module';
 import { StorageModule } from './common/storage/storage.module';
+import { UploadsModule } from './common/storage/uploads.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { OpenBankingModule } from './open-banking/open-banking.module';
 import { BillingModule } from './billing/billing.module';
@@ -57,6 +59,7 @@ import { FeeManagementModule } from './fee-management/fee-management.module';
 import { MtdComplianceModule } from './mtd-compliance/mtd-compliance.module';
 import { AiComplianceModule } from './ai-compliance/ai-compliance.module';
 import { PostcodeModule } from './postcode/postcode.module';
+import { TradesModule } from './trades/trades.module';
 import { AIContentModule } from './ai-content/ai-content.module';
 import { ValuationModule } from './valuation/valuation.module';
 import { BulkUploadModule } from './bulk-upload/bulk-upload.module';
@@ -86,6 +89,11 @@ import { WorkflowBuilderModule } from './workflow-builder/workflow-builder.modul
 import { ActivityModule } from './activity/activity.module';
 import { ContactModule } from './contact/contact.module';
 import { JobsModule } from './jobs/jobs.module';
+import { ContentModule } from './content/content.module';
+import { GuestyModule } from './integrations/portals/guesty.module';
+import { MewsModule } from './integrations/portals/mews.module';
+import { RootInsuranceModule } from './root-insurance/root-insurance.module';
+import { HousePricesModule } from './house-prices/house-prices.module';
 
 @Module({
   imports: [
@@ -150,6 +158,7 @@ import { JobsModule } from './jobs/jobs.module';
     IoTModule,
     CommonModule,
     StorageModule,
+    UploadsModule,
     AnalyticsModule,
     OpenBankingModule,
     BillingModule,
@@ -177,6 +186,7 @@ import { JobsModule } from './jobs/jobs.module';
     MtdComplianceModule,
     AiComplianceModule,
     PostcodeModule,
+    TradesModule,
     AIContentModule,
     ValuationModule,
     BulkUploadModule,
@@ -206,9 +216,15 @@ import { JobsModule } from './jobs/jobs.module';
     ActivityModule,
     ContactModule,
     JobsModule,
+    ContentModule,
+    GuestyModule,
+    MewsModule,
+    RootInsuranceModule,
+    HousePricesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AiUsageGuard },
   ],
 })
 

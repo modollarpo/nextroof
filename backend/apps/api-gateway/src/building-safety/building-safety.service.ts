@@ -5,8 +5,57 @@ import { DataSource } from 'typeorm';
 @Injectable()
 export class BuildingSafetyService {
   private readonly logger = new Logger(BuildingSafetyService.name);
+  private tableReady = false;
 
-  constructor(@InjectDataSource() private readonly ds: DataSource) {}
+  constructor(@InjectDataSource() private readonly ds: DataSource) {
+    this.ensureTable().catch(e => this.logger.warn(`Building safety table check: ${e.message}`));
+  }
+
+  private async ensureTable() {
+    try {
+      const [res] = await this.ds.query(
+        `SELECT EXISTS (SELECT 1 FROM information_schema.tables WHERE table_schema='compliance' AND table_name='building_safety_registrations') AS exists`
+      );
+      if (res?.exists) {
+        this.tableReady = true;
+      } else {
+        this.logger.warn('building_safety_registrations table missing — creating...');
+        await this.ds.query(`
+          CREATE TABLE IF NOT EXISTS compliance.building_safety_registrations (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            "agencyId" UUID NOT NULL,
+            "propertyId" UUID NOT NULL,
+            "buildingName" TEXT NOT NULL,
+            "buildingAddress" TEXT,
+            "buildingHeight" TEXT,
+            "buildingStories" INT,
+            "buildingUse" TEXT,
+            "registrationNumber" TEXT,
+            "registrationStatus" TEXT DEFAULT 'pending',
+            "registeredAt" TIMESTAMPTZ,
+            "nextAssessmentDate" TIMESTAMPTZ,
+            "safetyAssessments" JSONB DEFAULT '{}',
+            "fireRiskAssessment" JSONB DEFAULT '{}',
+            "complianceDocuments" JSONB DEFAULT '{}',
+            "responsiblePerson" TEXT,
+            "responsiblePersonEmail" TEXT,
+            "accountablePerson" TEXT,
+            "principalContractor" TEXT,
+            "completionCertificate" TEXT,
+            notes TEXT,
+            "createdAt" TIMESTAMPTZ DEFAULT NOW(),
+            "updatedAt" TIMESTAMPTZ DEFAULT NOW()
+          );
+          CREATE INDEX IF NOT EXISTS idx_bsr_agency ON compliance.building_safety_registrations ("agencyId");
+          CREATE INDEX IF NOT EXISTS idx_bsr_property ON compliance.building_safety_registrations ("propertyId");
+        `);
+        this.tableReady = true;
+        this.logger.log('building_safety_registrations table created');
+      }
+    } catch (e) {
+      this.logger.error(`ensureTable error: ${e.message}`);
+    }
+  }
 
   async register(agencyId: string, dto: {
     propertyId: string; buildingName: string; buildingAddress?: string;
@@ -40,19 +89,26 @@ export class BuildingSafetyService {
     let where = 'WHERE b."agencyId" = $1';
     if (status) { params.push(status); where += ` AND b."registrationStatus" = $${params.length}`; }
     params.push(limit, offset);
-    const rows = await this.ds.query(
-      `SELECT b.*, p."addressLine1", p.city, p.postcode, p.price
-       FROM compliance.building_safety_registrations b
-       LEFT JOIN crm.properties p ON p.id = b."propertyId"
-       ${where}
-       ORDER BY b."updatedAt" DESC LIMIT ${params.length - 1} OFFSET ${params.length}`,
-      params,
-    );
-    const [{ count }] = await this.ds.query(
-      `SELECT COUNT(*) FROM compliance.building_safety_registrations b ${where}`,
-      params.slice(0, params.length - 2),
-    );
-    return { results: rows, total: parseInt(count), page: +page, limit: +limit };
+    let rows: any[] = [];
+    let total = 0;
+    try {
+      rows = await this.ds.query(
+        `SELECT b.*, p."addressLine1", p.city, p.postcode, p.price
+         FROM compliance.building_safety_registrations b
+         LEFT JOIN crm.properties p ON p.id = b."propertyId"
+         ${where}
+         ORDER BY b."updatedAt" DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+        params,
+      );
+      const [{ count }] = await this.ds.query(
+        `SELECT COUNT(*) FROM compliance.building_safety_registrations b ${where}`,
+        params.slice(0, params.length - 2),
+      );
+      total = parseInt(count);
+    } catch (e) {
+      this.logger.warn(`list query error: ${e.message}`);
+    }
+    return { results: rows, total, page: +page, limit: +limit };
   }
 
   async getOne(id: string, agencyId: string) {

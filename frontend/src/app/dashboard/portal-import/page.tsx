@@ -1,12 +1,11 @@
-'use client';
+﻿'use client';
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { Search, Download, ExternalLink, Image as ImageIcon, Home, MapPin, Bed, Bath, Check } from 'lucide-react';
+import { Search, Download, ExternalLink, Image as ImageIcon, Home, MapPin, Bed, Bath, Check, Link as LinkIcon, Filter, Loader2, AlertCircle, X, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Button, Input, Badge, Spinner, Alert } from '@/components/ui/index';
-import { searchPortals, importFromPortal } from '@/lib/api/index';
+import { searchPortals, importFromPortal, importFromPortalUrl, bulkImportFromPortals } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
-import { useRouter } from 'next/navigation';
 
 interface PortalListing {
   id: string;
@@ -27,17 +26,35 @@ interface PortalListing {
   dateAdded: string;
   features: string[];
   epc?: string;
+  listingType?: string;
 }
 
+const PORTAL_COLORS: Record<string, string> = {
+  rightmove: 'blue',
+  zoopla: 'green',
+  onthemarket: 'purple',
+};
+
+const formatPrice = (p: number, freq: string) => {
+  const formatted = p.toLocaleString('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
+  if (freq === 'pw') return `${formatted}/wk`;
+  if (freq === 'pm') return `${formatted}/mo`;
+  return formatted;
+};
+
 export default function PortalImportPage() {
-  const router = useRouter();
   const [postcode, setPostcode] = useState('');
   const [listings, setListings] = useState<PortalListing[]>([]);
   const [selectedListing, setSelectedListing] = useState<PortalListing | null>(null);
   const [imported, setImported] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [listingTypeFilter, setListingTypeFilter] = useState<'rent' | 'sale'>('rent');
+  const [page, setPage] = useState(0);
+  const [importUrl, setImportUrl] = useState('');
+  const PER_PAGE = 12;
 
   const searchMut = useMutation({
-    mutationFn: () => searchPortals(postcode),
+    mutationFn: () => searchPortals(postcode, { listingType: listingTypeFilter }),
     onSuccess: (data) => {
       const all: PortalListing[] = [];
       for (const [portal, result] of Object.entries(data as Record<string, any>)) {
@@ -50,11 +67,11 @@ export default function PortalImportPage() {
               title: item.title || '',
               address: item.address || '',
               postcode: item.postcode || postcode,
-              price: item.price || 0,
+              price: Number(item.price) || 0,
               priceFrequency: item.priceFrequency || '',
-              bedrooms: item.bedrooms || 0,
-              bathrooms: item.bathrooms || 0,
-              receptions: item.receptions || 0,
+              bedrooms: Number(item.bedrooms) || 0,
+              bathrooms: Number(item.bathrooms) || 0,
+              receptions: Number(item.receptions) || 0,
               propertyType: item.propertyType || '',
               description: item.description || '',
               images: item.images || [],
@@ -68,6 +85,7 @@ export default function PortalImportPage() {
         }
       }
       setListings(all);
+      setPage(0);
       if (all.length === 0) toast('No listings found for this postcode');
     },
     onError: (err: any) => toast.error(err?.message || 'Search failed'),
@@ -97,28 +115,76 @@ export default function PortalImportPage() {
     onError: (err: any) => toast.error(err?.message || 'Import failed'),
   });
 
-  const portalColors: Record<string, string> = {
-    rightmove: 'blue',
-    zoopla: 'green',
-    onthemarket: 'purple',
+  const urlImportMut = useMutation({
+    mutationFn: (url: string) => importFromPortalUrl(url),
+    onSuccess: (data) => {
+      if (data.success && data.data) {
+        setListings(prev => [data.data, ...prev]);
+        toast.success('Listing fetched — click Import to add to portfolio');
+        setSelectedListing(data.data);
+        setImportUrl('');
+      } else {
+        toast.error(data.error || 'Could not fetch listing');
+      }
+    },
+    onError: (err: any) => toast.error(err?.message || 'URL import failed'),
+  });
+
+  const bulkImportMut = useMutation({
+    mutationFn: (listings: PortalListing[]) => bulkImportFromPortals(
+      listings.map(l => ({
+        portal: l.portal, title: l.title, address: l.address, postcode: l.postcode,
+        price: l.price, priceFrequency: l.priceFrequency, bedrooms: l.bedrooms,
+        bathrooms: l.bathrooms, propertyType: l.propertyType, description: l.description,
+        images: l.images, url: l.url, features: l.features, epc: l.epc,
+      }))
+    ),
+    onSuccess: (data) => {
+      setImported(prev => [...prev, ...data.results.filter((r: any) => r.success).map((r: any) => r.id)]);
+      toast.success(`Bulk import: ${data.imported} imported, ${data.failed} failed`);
+      setSelectedIds([]);
+    },
+    onError: (err: any) => toast.error(err?.message || 'Bulk import failed'),
+  });
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   };
 
-  const formatPrice = (p: number, freq: string) => {
-    const formatted = p.toLocaleString('en-GB', { style: 'currency', currency: 'GBP', maximumFractionDigits: 0 });
-    if (freq === 'pw') return `${formatted}/wk`;
-    if (freq === 'pm') return `${formatted}/mo`;
-    return formatted;
-  };
+  const pagedListings = listings.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
+  const totalPages = Math.ceil(listings.length / PER_PAGE);
 
   return (
     <DashboardShell title="Import from Portal">
       <div className="max-w-6xl mx-auto space-y-6">
-        <Alert variant="info" title="Import from Rightmove, Zoopla or OnTheMarket">
-          Search by postcode to find listings, then import property details and images into your portfolio.
+        <Alert variant="info" title="Import from Property Portals">
+          Search by postcode, paste a listing URL, or bulk-import multiple properties. Supported: Rightmove, Zoopla, OnTheMarket, PrimeLocation, OpenRent.
         </Alert>
 
+        {/* === URL IMPORT BAR === */}
+        <div className="card p-4">
+          <label className="text-xs font-medium text-slate-500 mb-1 block">Import by URL</label>
+          <div className="flex gap-2">
+            <Input
+              value={importUrl}
+              onChange={e => setImportUrl(e.target.value)}
+              placeholder="Paste a Rightmove, Zoopla, OnTheMarket, PrimeLocation or OpenRent listing URL..."
+              className="flex-1"
+            />
+            <Button
+              variant="primary"
+              onClick={() => importUrl.trim() && urlImportMut.mutate(importUrl.trim())}
+              loading={urlImportMut.isPending}
+              disabled={!importUrl.trim()}
+            >
+              <LinkIcon className="w-4 h-4 mr-1" /> Fetch
+            </Button>
+          </div>
+        </div>
+
+        {/* === SEARCH BAR === */}
         <div className="card p-6">
-          <div className="flex gap-3">
+          <div className="flex gap-3 items-end">
             <Input
               label="Postcode"
               value={postcode}
@@ -126,27 +192,61 @@ export default function PortalImportPage() {
               placeholder="e.g. SW1A 1AA"
               className="flex-1"
             />
-            <div className="flex items-end">
-              <Button
-                variant="primary"
-                onClick={() => searchMut.mutate()}
-                loading={searchMut.isPending}
-                disabled={!postcode.trim()}
-              >
-                <Search className="w-4 h-4 mr-1" /> Search Portals
-              </Button>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-slate-500">Type</label>
+              <div className="flex rounded-lg border border-slate-200 overflow-hidden">
+                <button
+                  className={`px-3 py-2 text-xs font-medium transition-colors ${listingTypeFilter === 'rent' ? 'bg-teal-500 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
+                  onClick={() => setListingTypeFilter('rent')}
+                >Rent</button>
+                <button
+                  className={`px-3 py-2 text-xs font-medium transition-colors ${listingTypeFilter === 'sale' ? 'bg-teal-500 text-white' : 'bg-white text-slate-600 hover:bg-slate-50'}`}
+                  onClick={() => setListingTypeFilter('sale')}
+                >Sale</button>
+              </div>
             </div>
+            <Button
+              variant="primary"
+              onClick={() => searchMut.mutate()}
+              loading={searchMut.isPending}
+              disabled={!postcode.trim()}
+            >
+              <Search className="w-4 h-4 mr-1" /> Search Portals
+            </Button>
           </div>
         </div>
 
+        {/* === RESULTS HEADER === */}
         {listings.length > 0 && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-slate-700">{listings.length} listings found</h2>
-              <Button variant="secondary" size="sm" onClick={() => { setListings([]); setSelectedListing(null); }}>Clear</Button>
+              <div className="flex items-center gap-3">
+                <h2 className="text-sm font-semibold text-slate-700">{listings.length} listings found</h2>
+                {selectedIds.length > 0 && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => bulkImportMut.mutate(listings.filter(l => selectedIds.includes(l.id)))}
+                    loading={bulkImportMut.isPending}
+                  >
+                    <Upload className="w-3 h-3 mr-1" /> Import {selectedIds.length} Selected
+                  </Button>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => {
+                  if (selectedIds.length === listings.length) setSelectedIds([]);
+                  else setSelectedIds(listings.map(l => l.id));
+                }}>
+                  {selectedIds.length === listings.length ? 'Deselect All' : 'Select All'}
+                </Button>
+                <Button variant="secondary" size="sm" onClick={() => { setListings([]); setSelectedListing(null); setSelectedIds([]); }}>Clear</Button>
+              </div>
             </div>
+
+            {/* === LISTING GRID === */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {listings.map((l) => (
+              {pagedListings.map((l) => (
                 <div
                   key={l.id}
                   className={`card overflow-hidden cursor-pointer transition-all hover:shadow-lg ${
@@ -168,10 +268,13 @@ export default function PortalImportPage() {
                       </div>
                     )}
                     <div className="absolute top-2 left-2 flex gap-1">
-                      <Badge color={(portalColors[l.portal] || 'slate') as any}>{l.portal}</Badge>
+                      <Badge color={(PORTAL_COLORS[l.portal] || 'slate') as any}>{l.portal}</Badge>
                       {l.images.length > 0 && (
-                        <Badge color="slate">
-                          <ImageIcon className="w-3 h-3 mr-1" />{l.images.length}
+                        <Badge color="slate"><ImageIcon className="w-3 h-3 mr-1" />{l.images.length}</Badge>
+                      )}
+                      {l.priceFrequency && (
+                        <Badge color={l.priceFrequency === 'pw' ? 'orange' : 'blue'}>
+                          {l.priceFrequency === 'pw' ? 'Weekly' : 'Monthly'}
                         </Badge>
                       )}
                     </div>
@@ -180,6 +283,14 @@ export default function PortalImportPage() {
                         <Badge color="green"><Check className="w-3 h-3 mr-1" />Imported</Badge>
                       </div>
                     )}
+                    <button
+                      className={`absolute bottom-2 right-2 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
+                        selectedIds.includes(l.id) ? 'bg-teal-500 border-teal-500 text-white' : 'bg-white border-slate-300 text-slate-400 hover:border-teal-400'
+                      }`}
+                      onClick={(e) => { e.stopPropagation(); toggleSelect(l.id); }}
+                    >
+                      {selectedIds.includes(l.id) && <Check className="w-3 h-3" />}
+                    </button>
                   </div>
                   <div className="p-3 space-y-2">
                     <div className="font-semibold text-sm text-slate-800 truncate">{l.title || l.address}</div>
@@ -202,15 +313,31 @@ export default function PortalImportPage() {
                 </div>
               ))}
             </div>
+
+            {/* === PAGINATION === */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-center gap-2 pt-2">
+                <Button variant="secondary" size="sm" disabled={page === 0} onClick={() => setPage(p => p - 1)}>
+                  <ChevronLeft className="w-4 h-4" /> Prev
+                </Button>
+                <span className="text-xs text-slate-500">Page {page + 1} of {totalPages}</span>
+                <Button variant="secondary" size="sm" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>
+                  Next <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            )}
           </div>
         )}
 
+        {/* === DETAIL PANEL === */}
         {selectedListing && (
           <div className="card p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-semibold text-slate-800">Import {selectedListing.title || selectedListing.address}</h2>
               <div className="flex gap-2">
-                <Button variant="secondary" onClick={() => setSelectedListing(null)}>Cancel</Button>
+                <Button variant="secondary" onClick={() => setSelectedListing(null)}>
+                  <X className="w-4 h-4 mr-1" /> Cancel
+                </Button>
                 <Button
                   variant="primary"
                   onClick={() => importMut.mutate(selectedListing)}
@@ -225,13 +352,13 @@ export default function PortalImportPage() {
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
               <div><span className="text-slate-500 block text-xs">Price</span><span className="font-semibold">{formatPrice(selectedListing.price, selectedListing.priceFrequency)}</span></div>
+              <div><span className="text-slate-500 block text-xs">Type</span><span className="font-semibold">{selectedListing.priceFrequency === 'pw' || selectedListing.priceFrequency === 'pm' ? 'Rental' : 'Sale'}</span></div>
               <div><span className="text-slate-500 block text-xs">Bedrooms</span><span className="font-semibold">{selectedListing.bedrooms}</span></div>
               <div><span className="text-slate-500 block text-xs">Bathrooms</span><span className="font-semibold">{selectedListing.bathrooms}</span></div>
-              <div><span className="text-slate-500 block text-xs">Type</span><span className="font-semibold">{selectedListing.propertyType || 'N/A'}</span></div>
+              <div><span className="text-slate-500 block text-xs">Property Type</span><span className="font-semibold">{selectedListing.propertyType || 'N/A'}</span></div>
               <div><span className="text-slate-500 block text-xs">Postcode</span><span className="font-semibold">{selectedListing.postcode}</span></div>
               <div><span className="text-slate-500 block text-xs">Agent</span><span className="font-semibold">{selectedListing.agentName || 'N/A'}</span></div>
-              <div><span className="text-slate-500 block text-xs">EPC</span><span className="font-semibold">{selectedListing.epc || 'N/A'}</span></div>
-              <div><span className="text-slate-500 block text-xs">Portal</span><Badge color={(portalColors[selectedListing.portal] || 'slate') as any}>{selectedListing.portal}</Badge></div>
+              <div><span className="text-slate-500 block text-xs">Portal</span><Badge color={(PORTAL_COLORS[selectedListing.portal] || 'slate') as any}>{selectedListing.portal}</Badge></div>
             </div>
 
             {selectedListing.description && (
@@ -243,7 +370,7 @@ export default function PortalImportPage() {
 
             {selectedListing.images.length > 0 && (
               <div>
-                <span className="text-xs text-slate-500 block mb-2">{selectedListing.images.length} images will be imported</span>
+                <span className="text-xs text-slate-500 block mb-2">{selectedListing.images.length} images will be imported and saved to your storage</span>
                 <div className="flex gap-2 overflow-x-auto pb-2">
                   {selectedListing.images.map((img, i) => (
                     <img key={i} src={img} alt={`Image ${i + 1}`} className="h-24 w-32 object-cover rounded flex-shrink-0" />
@@ -265,10 +392,11 @@ export default function PortalImportPage() {
           </div>
         )}
 
+        {/* === LOADING === */}
         {searchMut.isPending && (
           <div className="flex items-center justify-center py-12">
             <Spinner size="lg" />
-            <span className="ml-3 text-sm text-slate-500">Scraping Rightmove, Zoopla & OnTheMarket...</span>
+            <span className="ml-3 text-sm text-slate-500">Scraping Rightmove, Zoopla, OnTheMarket, PrimeLocation & OpenRent...</span>
           </div>
         )}
       </div>

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <linearGradient id="tealGlow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.05"/>
+    </linearGradient>
+    <clipPath id="roundedClip"><rect x="0" y="0" width="1080" height="1080" rx="0"/></clipPath>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid overlay -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#ffffff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#ffffff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#ffffff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#ffffff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#ffffff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#ffffff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#ffffff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#ffffff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#ffffff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#ffffff" stroke-width="1"/>
+  </g>
+
+  <!-- Teal accent circle top-left -->
+  <circle cx="120" cy="120" r="200" fill="#2DD4BF" opacity="0.06"/>
+  <circle cx="960" cy="900" r="280" fill="#14B8A6" opacity="0.04"/>
+
+  <!-- Geometric accent shapes -->
+  <polygon points="880,80 960,160 880,160" fill="#2DD4BF" opacity="0.12"/>
+  <rect x="900" y="200" width="60" height="4" fill="#2DD4BF" opacity="0.2" rx="2"/>
+
+  <!-- Leaf motif -->
+  <g transform="translate(760, 140) scale(0.8)" opacity="0.25">
+    <path d="M 0,60 Q 30,0 60,0 Q 90,0 60,60 Q 90,120 60,120 Q 30,120 0,60 Z" fill="#2DD4BF"/>
+    <line x1="30" y1="20" x2="30" y2="100" stroke="#14B8A6" stroke-width="2"/>
+    <line x1="15" y1="45" x2="45" y2="35" stroke="#14B8A6" stroke-width="1.5"/>
+    <line x1="15" y1="75" x2="45" y2="65" stroke="#14B8A6" stroke-width="1.5"/>
+  </g>
+
+  <!-- Small leaf -->
+  <g transform="translate(850, 90) scale(0.4) rotate(-30)" opacity="0.18">
+    <path d="M 0,60 Q 30,0 60,0 Q 90,0 60,60 Q 90,120 60,120 Q 30,120 0,60 Z" fill="#14B8A6"/>
+    <line x1="30" y1="20" x2="30" y2="100" stroke="#2DD4BF" stroke-width="2"/>
+  </g>
+
+  <!-- Tag -->
+  <rect x="100" y="280" width="200" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="200" y="303" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">SPRING 2025</text>
+
+  <!-- Title -->
+  <text x="100" y="400" class="title" font-size="52">"#1 Month for</text>
+  <text x="100" y="460" class="title" font-size="52">New Listings"</text>
+
+  <!-- Divider -->
+  <rect x="100" y="490" width="80" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Body text -->
+  <text x="100" y="540" class="body" font-size="26">March is peak season for</text>
+  <text x="100" y="575" class="body" font-size="26">property listings across all markets.</text>
+
+  <text x="100" y="630" class="body" font-size="24">How to prepare your portfolio</text>
+  <text x="100" y="662" class="body" font-size="24">to capture maximum demand.</text>
+
+  <!-- Stats row -->
+  <rect x="100" y="720" width="220" height="110" rx="12" fill="#ffffff" opacity="0.04"/>
+  <text x="210" y="780" text-anchor="middle" class="stat" font-size="56">3.2x</text>
+  <text x="210" y="810" text-anchor="middle" class="label" font-size="14">More inquiries in March</text>
+
+  <rect x="340" y="720" width="220" height="110" rx="12" fill="#ffffff" opacity="0.04"/>
+  <text x="450" y="780" text-anchor="middle" class="stat" font-size="56">68%</text>
+  <text x="450" y="810" text-anchor="middle" class="label" font-size="14">Listings sell faster</text>
+
+  <!-- Bottom bar -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+
+  <!-- Logo mark bottom-right -->
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+
+  <!-- Brand name -->
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

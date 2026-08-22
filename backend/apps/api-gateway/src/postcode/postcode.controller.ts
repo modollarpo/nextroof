@@ -53,4 +53,26 @@ export class PostcodeController {
   ) {
     return this.postcodeService.reverseGeocode(lat, lng);
   }
+
+  @Get('commute')
+  @Public()
+  @ApiOperation({ summary: 'Get commute time between two points via OSRM (free)' })
+  @ApiQuery({ name: 'originLat', required: true })
+  @ApiQuery({ name: 'originLng', required: true })
+  @ApiQuery({ name: 'destLat', required: true })
+  @ApiQuery({ name: 'destLng', required: true })
+  @ApiQuery({ name: 'profile', required: false, schema: { default: 'driving', enum: ['driving', 'walking', 'cycling'] } })
+  async commute(
+    @Query('originLat') originLat: number,
+    @Query('originLng') originLng: number,
+    @Query('destLat') destLat: number,
+    @Query('destLng') destLng: number,
+    @Query('profile') profile: 'driving' | 'walking' | 'cycling' = 'driving',
+  ) {
+    return this.postcodeService.commuteTime(
+      Number(originLat), Number(originLng),
+      Number(destLat), Number(destLng),
+      profile,
+    );
+  }
 }

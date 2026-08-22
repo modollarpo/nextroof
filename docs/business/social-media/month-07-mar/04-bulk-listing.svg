@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- CSV upload icon -->
+  <g transform="translate(540, 240)">
+    <!-- Document -->
+    <rect x="-50" y="-70" width="100" height="130" rx="8" fill="#0C3B52" stroke="#2DD4BF" stroke-width="2" opacity="0.8"/>
+    <!-- CSV lines -->
+    <line x1="-30" y1="-40" x2="30" y2="-40" stroke="#2DD4BF" stroke-width="2" opacity="0.4"/>
+    <line x1="-30" y1="-20" x2="30" y2="-20" stroke="#2DD4BF" stroke-width="2" opacity="0.3"/>
+    <line x1="-30" y1="0" x2="30" y2="0" stroke="#2DD4BF" stroke-width="2" opacity="0.4"/>
+    <line x1="-30" y1="20" x2="30" y2="20" stroke="#2DD4BF" stroke-width="2" opacity="0.3"/>
+    <line x1="-30" y1="40" x2="20" y2="40" stroke="#2DD4BF" stroke-width="2" opacity="0.3"/>
+    <!-- Arrow up -->
+    <path d="M 0,-110 L 0,-80" stroke="#2DD4BF" stroke-width="3" opacity="0.6"/>
+    <polygon points="-12,-100 0,-115 12,-100" fill="#2DD4BF" opacity="0.6"/>
+    <!-- Speed lines -->
+    <line x1="70" y1="-50" x2="110" y2="-50" stroke="#2DD4BF" stroke-width="2" opacity="0.2"/>
+    <line x1="70" y1="-30" x2="100" y2="-30" stroke="#2DD4BF" stroke-width="2" opacity="0.15"/>
+    <line x1="70" y1="-10" x2="110" y2="-10" stroke="#2DD4BF" stroke-width="2" opacity="0.2"/>
+    <line x1="70" y1="10" x2="95" y2="10" stroke="#2DD4BF" stroke-width="2" opacity="0.15"/>
+  </g>
+
+  <!-- Timer circle -->
+  <g transform="translate(780, 160)" opacity="0.5">
+    <circle r="50" fill="none" stroke="#2DD4BF" stroke-width="2"/>
+    <line x1="0" y1="0" x2="0" y2="-30" stroke="#2DD4BF" stroke-width="2"/>
+    <line x1="0" y1="0" x2="20" y2="10" stroke="#2DD4BF" stroke-width="2"/>
+    <circle r="3" fill="#2DD4BF"/>
+  </g>
+
+  <!-- Geometric accents -->
+  <polygon points="900,100 940,140 900,140" fill="#2DD4BF" opacity="0.12"/>
+
+  <!-- Tag -->
+  <rect x="100" y="420" width="200" height="36" rx="18" fill="#2DD4BF" opacity="0.15"/>
+  <text x="200" y="443" text-anchor="middle" class="label" font-size="16" fill="#2DD4BF">BULK UPLOAD</text>
+
+  <!-- Title -->
+  <text x="100" y="510" class="title" font-size="52">List 50 Properties</text>
+  <text x="100" y="570" class="title" font-size="52">in 5 Minutes</text>
+
+  <rect x="100" y="590" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Body -->
+  <text x="100" y="640" class="body" font-size="26">Bulk upload with smart templates.</text>
+  <text x="100" y="675" class="body" font-size="26">AI auto-fills property details</text>
+  <text x="100" y="710" class="body" font-size="26">from your CSV in seconds.</text>
+
+  <!-- Stats -->
+  <rect x="100" y="770" width="220" height="100" rx="12" fill="#ffffff" opacity="0.04"/>
+  <text x="210" y="825" text-anchor="middle" class="stat" font-size="48">50</text>
+  <text x="210" y="855" text-anchor="middle" class="label" font-size="14">Properties per batch</text>
+
+  <rect x="340" y="770" width="220" height="100" rx="12" fill="#ffffff" opacity="0.04"/>
+  <text x="450" y="825" text-anchor="middle" class="stat" font-size="48">5 min</text>
+  <text x="450" y="855" text-anchor="middle" class="label" font-size="14">Full portfolio upload</text>
+
+  <rect x="580" y="770" width="220" height="100" rx="12" fill="#ffffff" opacity="0.04"/>
+  <text x="690" y="825" text-anchor="middle" class="stat" font-size="48">100%</text>
+  <text x="690" y="855" text-anchor="middle" class="label" font-size="14">Auto field mapping</text>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

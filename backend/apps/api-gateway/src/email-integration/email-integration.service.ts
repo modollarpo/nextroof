@@ -677,7 +677,7 @@ Return JSON: { "category": "...", "summary": "..." }`,
     }
 
     const dayRows = await this.msgRepo.createQueryBuilder('m')
-      .select("TO_CHAR(COALESCE(m.received_at, m.sent_at), 'YYYY-MM-DD')", 'day')
+      .select("TO_CHAR(COALESCE(m.receivedAt, m.sentAt), 'YYYY-MM-DD')", 'day')
       .addSelect('COUNT(*)', 'count')
       .where('m.agencyId = :agencyId', { agencyId })
       .andWhere('m.createdAt BETWEEN :start AND :end', { start, end })

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <pattern id="grid" width="54" height="54" patternUnits="userSpaceOnUse">
+      <path d="M 54 0 L 0 0 0 54" fill="none" stroke="white" stroke-width="0.5" stroke-opacity="0.04"/>
+    </pattern>
+    <linearGradient id="cardGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0E7490" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#grid)"/>
+  <circle cx="900" cy="150" r="250" fill="#2DD4BF" opacity="0.03"/>
+  <circle cx="180" cy="900" r="200" fill="#0E7490" opacity="0.04"/>
+  <text x="540" y="110" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="700" font-size="52">Why Top Agencies</text>
+  <text x="540" y="170" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="52">Are Switching</text>
+  <g transform="translate(100, 250)">
+    <rect width="400" height="280" rx="16" fill="url(#cardGlow)" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.2"/>
+    <rect x="40" y="40" width="60" height="60" rx="12" fill="#0E7490" opacity="0.3"/>
+    <text x="70" y="82" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="28">Smart CRM</text>
+    <text x="40" y="140" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">Pipeline tracking, lead scoring,</text>
+    <text x="40" y="170" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">automated follow-ups</text>
+    <rect x="40" y="200" width="320" height="4" rx="2" fill="#0E7490" opacity="0.3"/>
+    <rect x="40" y="200" width="260" height="4" rx="2" fill="#2DD4BF" opacity="0.6"/>
+  </g>
+  <g transform="translate(580, 250)">
+    <rect width="400" height="280" rx="16" fill="url(#cardGlow)" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.2"/>
+    <rect x="40" y="40" width="60" height="60" rx="12" fill="#0E7490" opacity="0.3"/>
+    <text x="70" y="82" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="28">Tenancy Mgmt</text>
+    <text x="40" y="140" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">Digital contracts, deposits,</text>
+    <text x="40" y="170" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">check-in/check-out</text>
+    <rect x="40" y="200" width="320" height="4" rx="2" fill="#0E7490" opacity="0.3"/>
+    <rect x="40" y="200" width="280" height="4" rx="2" fill="#14B8A6" opacity="0.6"/>
+  </g>
+  <g transform="translate(100, 580)">
+    <rect width="400" height="280" rx="16" fill="url(#cardGlow)" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.2"/>
+    <rect x="40" y="40" width="60" height="60" rx="12" fill="#0E7490" opacity="0.3"/>
+    <text x="70" y="82" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="28">Compliance</text>
+    <text x="40" y="140" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">EPC, gas safety, EICR,</text>
+    <text x="40" y="170" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">deadline alerts</text>
+    <rect x="40" y="200" width="320" height="4" rx="2" fill="#0E7490" opacity="0.3"/>
+    <rect x="40" y="200" width="300" height="4" rx="2" fill="#2DD4BF" opacity="0.6"/>
+  </g>
+  <g transform="translate(580, 580)">
+    <rect width="400" height="280" rx="16" fill="url(#cardGlow)" stroke="#2DD4BF" stroke-width="1" stroke-opacity="0.2"/>
+    <rect x="40" y="40" width="60" height="60" rx="12" fill="#0E7490" opacity="0.3"/>
+    <text x="70" y="82" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="700" font-size="28">AI Valuation</text>
+    <text x="40" y="140" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">Instant property values from</text>
+    <text x="40" y="170" fill="white" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.7">Land Registry data</text>
+    <rect x="40" y="200" width="320" height="4" rx="2" fill="#0E7490" opacity="0.3"/>
+    <rect x="40" y="200" width="240" height="4" rx="2" fill="#14B8A6" opacity="0.6"/>
+  </g>
+  <text x="540" y="940" text-anchor="middle" fill="white" font-family="DM Sans, sans-serif" font-weight="600" font-size="26" opacity="0.8">All built into one platform. No integrations needed.</text>
+  <text x="540" y="980" text-anchor="middle" fill="#2DD4BF" font-family="DM Sans, sans-serif" font-weight="400" font-size="20" opacity="0.6">nextroof.io</text>
+  <g transform="translate(990, 1000) scale(0.07)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+</svg>

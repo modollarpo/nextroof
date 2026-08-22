@@ -1,7 +1,7 @@
 import { IsEmail, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 
 export class SubmitContactDto {
-  @IsIn(['contact', 'help', 'careers', 'support', 'demo', 'new_homes'])
+  @IsIn(['contact', 'help', 'careers', 'support', 'demo', 'new_homes', 'property'])
   source: string = 'contact';
 
   @IsString() @IsNotEmpty() @MaxLength(120)
@@ -21,4 +21,10 @@ export class SubmitContactDto {
 
   @IsOptional() @IsString() @MaxLength(40)
   phone?: string;
+
+  @IsOptional() @IsString() @MaxLength(64)
+  propertyId?: string;
+
+  @IsOptional() @IsString() @MaxLength(64)
+  agentId?: string;
 }

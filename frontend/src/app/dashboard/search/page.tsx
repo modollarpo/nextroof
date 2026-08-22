@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Search, Send, Sparkles, Home, MapPin, BedDouble, ArrowRight, RefreshCw } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { api } from '@/lib/api/index';
+import { formatCurrency } from '@/lib/currency';
 
 interface Message { role: 'user' | 'assistant'; content: string; properties?: any[]; total?: number; filters?: any; suggestions?: string[]; }
 
@@ -81,7 +82,7 @@ export default function ConversationalSearchPage() {
                         </div>
                         <div className="p-3">
                           <p className="font-semibold text-slate-900 text-sm">
-                            {p.currency} {p.price.toLocaleString()}
+                            {formatCurrency(Number(p.price), p.currency)}
                             <span className="text-xs font-normal text-slate-500">{p.listingType === 'rental' ? '/mo' : ''}</span>
                           </p>
                           <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">

@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1080" width="1080" height="1080">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1F33"/>
+      <stop offset="100%" stop-color="#0C3B52"/>
+    </linearGradient>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=DM Sans:wght@400;700;800&amp;display=swap');
+      .title { font-family: 'DM Sans', sans-serif; font-weight: 700; fill: #ffffff; }
+      .body { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.7); }
+      .stat { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #2DD4BF; }
+      .label { font-family: 'DM Sans', sans-serif; font-weight: 400; fill: rgba(255,255,255,0.5); }
+      .badge { font-family: 'DM Sans', sans-serif; font-weight: 800; fill: #ffffff; font-size: 22px; }
+    </style>
+  </defs>
+
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+
+  <!-- Grid -->
+  <g opacity="0.04">
+    <line x1="180" y1="0" x2="180" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="360" y1="0" x2="360" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="540" y1="0" x2="540" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="720" y1="0" x2="720" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="900" y1="0" x2="900" y2="1080" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="180" x2="1080" y2="180" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="360" x2="1080" y2="360" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="540" x2="1080" y2="540" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="720" x2="1080" y2="720" stroke="#fff" stroke-width="1"/>
+    <line x1="0" y1="900" x2="1080" y2="900" stroke="#fff" stroke-width="1"/>
+  </g>
+
+  <!-- Dashboard mockup concept -->
+  <g transform="translate(100, 160)">
+    <!-- Dashboard frame -->
+    <rect x="0" y="0" width="880" height="500" rx="12" fill="#ffffff" opacity="0.03" stroke="#ffffff" stroke-width="1" stroke-opacity="0.08"/>
+    <!-- Top bar -->
+    <rect x="0" y="0" width="880" height="40" rx="12" fill="#ffffff" opacity="0.04"/>
+    <circle cx="24" cy="20" r="6" fill="#ff5f56"/>
+    <circle cx="44" cy="20" r="6" fill="#ffbd2e"/>
+    <circle cx="64" cy="20" r="6" fill="#27c93f"/>
+    <text x="440" y="25" text-anchor="middle" class="label" font-size="14">NextRoof Dashboard</text>
+
+    <!-- 6 country cards in 2 rows of 3 -->
+    <!-- Row 1 -->
+    <rect x="20" y="60" width="260" height="200" rx="8" fill="#ffffff" opacity="0.04"/>
+    <!-- UK flag hint -->
+    <rect x="30" y="70" width="40" height="24" rx="4" fill="#012169" opacity="0.6"/>
+    <line x1="30" y1="70" x2="70" y2="94" stroke="#ffffff" stroke-width="2" opacity="0.4"/>
+    <line x1="70" y1="70" x2="30" y2="94" stroke="#ffffff" stroke-width="2" opacity="0.4"/>
+    <line x1="50" y1="70" x2="50" y2="94" stroke="#ffffff" stroke-width="2" opacity="0.4"/>
+    <line x1="30" y1="82" x2="70" y2="82" stroke="#ffffff" stroke-width="2" opacity="0.4"/>
+
+    <text x="80" y="88" class="badge" font-size="20">UK</text>
+    <text x="30" y="120" class="body" font-size="16">14 properties</text>
+    <text x="30" y="145" class="body" font-size="16">£8,200/mo income</text>
+    <rect x="30" y="170" width="220" height="8" rx="4" fill="#ffffff" opacity="0.06"/>
+    <rect x="30" y="170" width="180" height="8" rx="4" fill="#2DD4BF" opacity="0.4"/>
+    <text x="30" y="200" class="label" font-size="12">82% occupancy</text>
+
+    <!-- NG -->
+    <rect x="300" y="60" width="260" height="200" rx="8" fill="#ffffff" opacity="0.04"/>
+    <rect x="310" y="70" width="40" height="24" rx="4" fill="#008751" opacity="0.6"/>
+    <text x="360" y="88" class="badge" font-size="20">NG</text>
+    <text x="310" y="120" class="body" font-size="16">8 properties</text>
+    <text x="310" y="145" class="body" font-size="16">₦2.4M/mo income</text>
+    <rect x="310" y="170" width="220" height="8" rx="4" fill="#ffffff" opacity="0.06"/>
+    <rect x="310" y="170" width="190" height="8" rx="4" fill="#2DD4BF" opacity="0.4"/>
+    <text x="310" y="200" class="label" font-size="12">91% occupancy</text>
+
+    <!-- GH -->
+    <rect x="580" y="60" width="260" height="200" rx="8" fill="#ffffff" opacity="0.04"/>
+    <rect x="590" y="70" width="40" height="24" rx="4" fill="#CE1126" opacity="0.5"/>
+    <text x="640" y="88" class="badge" font-size="20">GH</text>
+    <text x="590" y="120" class="body" font-size="16">6 properties</text>
+    <text x="590" y="145" class="body" font-size="16">GHS 18k/mo income</text>
+    <rect x="590" y="170" width="220" height="8" rx="4" fill="#ffffff" opacity="0.06"/>
+    <rect x="590" y="170" width="170" height="8" rx="4" fill="#2DD4BF" opacity="0.4"/>
+    <text x="590" y="200" class="label" font-size="12">78% occupancy</text>
+
+    <!-- Row 2 -->
+    <!-- KE -->
+    <rect x="20" y="280" width="260" height="200" rx="8" fill="#ffffff" opacity="0.04"/>
+    <rect x="30" y="290" width="40" height="24" rx="4" fill="#006600" opacity="0.5"/>
+    <text x="80" y="308" class="badge" font-size="20">KE</text>
+    <text x="30" y="340" class="body" font-size="16">5 properties</text>
+    <text x="30" y="365" class="body" font-size="16">KES 650k/mo income</text>
+    <rect x="30" y="390" width="220" height="8" rx="4" fill="#ffffff" opacity="0.06"/>
+    <rect x="30" y="390" width="200" height="8" rx="4" fill="#2DD4BF" opacity="0.4"/>
+    <text x="30" y="420" class="label" font-size="12">88% occupancy</text>
+
+    <!-- ZA -->
+    <rect x="300" y="280" width="260" height="200" rx="8" fill="#ffffff" opacity="0.04"/>
+    <rect x="310" y="290" width="40" height="24" rx="4" fill="#007749" opacity="0.5"/>
+    <text x="360" y="308" class="badge" font-size="20">ZA</text>
+    <text x="310" y="340" class="body" font-size="16">4 properties</text>
+    <text x="310" y="365" class="body" font-size="16">ZAR 95k/mo income</text>
+    <rect x="310" y="390" width="220" height="8" rx="4" fill="#ffffff" opacity="0.06"/>
+    <rect x="310" y="390" width="180" height="8" rx="4" fill="#2DD4BF" opacity="0.4"/>
+    <text x="310" y="420" class="label" font-size="12">83% occupancy</text>
+
+    <!-- AE -->
+    <rect x="580" y="280" width="260" height="200" rx="8" fill="#ffffff" opacity="0.04"/>
+    <rect x="590" y="290" width="40" height="24" rx="4" fill="#00732f" opacity="0.5"/>
+    <text x="640" y="308" class="badge" font-size="20">AE</text>
+    <text x="590" y="340" class="body" font-size="16">3 properties</text>
+    <text x="590" y="365" class="body" font-size="16">AED 42k/mo income</text>
+    <rect x="590" y="390" width="220" height="8" rx="4" fill="#ffffff" opacity="0.06"/>
+    <rect x="590" y="390" width="210" height="8" rx="4" fill="#2DD4BF" opacity="0.4"/>
+    <text x="590" y="420" class="label" font-size="12">95% occupancy</text>
+  </g>
+
+  <!-- Title below dashboard -->
+  <text x="100" y="720" class="title" font-size="48">6 Markets. 1 Dashboard.</text>
+
+  <rect x="100" y="740" width="60" height="4" rx="2" fill="#2DD4BF"/>
+
+  <!-- Body -->
+  <text x="100" y="790" class="body" font-size="24">Global property management, simplified.</text>
+  <text x="100" y="822" class="body" font-size="24">One login. One dashboard. Every market.</text>
+
+  <!-- Country badges row -->
+  <g transform="translate(100, 870)">
+    <rect x="0" y="0" width="60" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="30" y="24" text-anchor="middle" class="badge" font-size="14">UK</text>
+
+    <rect x="72" y="0" width="60" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="102" y="24" text-anchor="middle" class="badge" font-size="14">NG</text>
+
+    <rect x="144" y="0" width="60" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="174" y="24" text-anchor="middle" class="badge" font-size="14">GH</text>
+
+    <rect x="216" y="0" width="60" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="246" y="24" text-anchor="middle" class="badge" font-size="14">KE</text>
+
+    <rect x="288" y="0" width="60" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="318" y="24" text-anchor="middle" class="badge" font-size="14">ZA</text>
+
+    <rect x="360" y="0" width="60" height="36" rx="18" fill="#ffffff" opacity="0.06"/>
+    <text x="390" y="24" text-anchor="middle" class="badge" font-size="14">AE</text>
+  </g>
+
+  <!-- Bottom -->
+  <rect x="0" y="1020" width="1080" height="60" fill="#2DD4BF" opacity="0.08"/>
+  <g transform="translate(960, 1000) scale(0.074)">
+    <path d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z" fill="#2DD4BF" opacity="0.5"/>
+  </g>
+  <text x="100" y="1045" class="label" font-size="18" letter-spacing="2">NEXTROOF</text>
+</svg>

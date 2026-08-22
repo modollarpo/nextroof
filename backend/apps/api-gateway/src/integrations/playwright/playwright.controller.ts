@@ -47,6 +47,13 @@ export class PlaywrightController {
     return this.portalScraper.scrapeZoopla(dto.postcode, dto as any);
   }
 
+  @Post('portal/import-url')
+  @Roles('agent','property_manager','admin','super_admin')
+  @ApiOperation({ summary: 'Import a single listing from a portal URL' })
+  async importFromUrl(@Body() dto: { url: string }) {
+    return this.portalScraper.importFromUrl(dto.url);
+  }
+
   @Post('portal/screenshot')
   @Roles('agent','property_manager','admin','super_admin')
   @ApiOperation({ summary: 'Screenshot a property listing' })

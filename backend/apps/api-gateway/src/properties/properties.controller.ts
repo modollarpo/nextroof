@@ -43,6 +43,11 @@ export class PropertiesController {
     };
   }
 
+  @Post('geocode-bulk') @ApiBearerAuth() @Roles('admin','super_admin')
+  async geocodeBulk() {
+    return this.props.bulkGeocodeProperties();
+  }
+
   @Get('saved') @ApiBearerAuth()
   getSaved(@CurrentUser('sub') uid: string, @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number) {
     return this.props.getSavedProperties(uid, page);
@@ -73,6 +78,11 @@ export class PropertiesController {
     return this.props.listAgencyProperties(uid, { page, limit, keywords });
   }
 
+  @Get('count') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
+  async getCount(@CurrentUser('sub') uid: string) {
+    return this.props.getPropertyCount(uid);
+  }
+
   @Get('my') @ApiBearerAuth()
   getMy(@CurrentUser('sub') uid: string) {
     return this.props.getMyProperties(uid);
@@ -83,15 +93,20 @@ export class PropertiesController {
     return this.props.getProperty(id, uid);
   }
 
+  @Get(':id/dashboard') @ApiBearerAuth() @Roles('agent','property_manager','landlord','admin','super_admin')
+  getOneDashboard(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string) {
+    return this.props.getDashboardProperty(id, uid);
+  }
+
   // ── Neighborhood Intelligence (Azure OpenAI + OpenStreetMap) ──
   @Get(':id/neighborhood') @Public()
-  getNeighborhood(@Param('id', ParseUUIDPipe) id: string) {
+  getNeighborhood(@Param('id') id: string) {
     return this.neighborhood.getNeighborhood(id);
   }
 
   // ── EPC Insights (Azure OpenAI + UK EPC Open Data API) ────────
   @Get(':id/epc-insights') @Public()
-  getEpcInsights(@Param('id', ParseUUIDPipe) id: string) {
+  getEpcInsights(@Param('id') id: string) {
     return this.neighborhood.getEpcInsights(id);
   }
 
@@ -121,19 +136,44 @@ export class PropertiesController {
     return this.props.importFromPortalListing(dto, aid, user);
   }
 
-  @Patch(':id') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePropertyDto, @AgencyId() aid: string) { return this.props.updateProperty(id, dto as any, aid); }
+  @Post('import-from-portal/bulk') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin')
+  @ApiOperation({ summary: 'Bulk import multiple portal listings' })
+  async bulkImportFromPortal(@Body() dto: { listings: Array<{
+    portal: string; title?: string; address: string; postcode: string;
+    price: number; priceFrequency?: string; bedrooms?: number; bathrooms?: number;
+    propertyType?: string; description?: string; images?: string[];
+    url?: string; features?: string[]; epc?: string;
+  }> }, @AgencyId() aid: string, @CurrentUser() user: any) {
+    const results: any[] = [];
+    for (const listing of (dto.listings || [])) {
+      try {
+        const result = await this.props.importFromPortalListing(listing, aid, user);
+        results.push({ success: true, id: result.id, importedImages: result.importedImages });
+      } catch (e: any) {
+        results.push({ success: false, error: e.message, listing: listing.title || listing.address });
+      }
+    }
+    return { total: dto.listings?.length || 0, imported: results.filter(r => r.success).length, failed: results.filter(r => !r.success).length, results };
+  }
 
-  @Post(':id/publish') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin')
+  @Patch(':id') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePropertyDto, @AgencyId() aid: string, @CurrentUser('sub') uid: string) { return this.props.updateProperty(id, dto as any, aid, uid); }
+
+  @Post(':id/publish') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
   publish(
     @Param('id', ParseUUIDPipe) id: string,
     @Body('portalChannels') portalChannels: string[],
     @AgencyId() aid: string,
   ) { return this.props.publishProperty(id, aid, portalChannels); }
 
-  @Post(':id/unpublish') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin')
+  @Post(':id/unpublish') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
   unpublish(@Param('id', ParseUUIDPipe) id: string, @Body('reason') reason: string, @AgencyId() aid: string) {
     return this.props.unpublishProperty(id, reason, aid);
+  }
+
+  @Delete(':id') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord') @HttpCode(204)
+  delete(@Param('id', ParseUUIDPipe) id: string, @AgencyId() aid: string) {
+    return this.props.deleteProperty(id, aid);
   }
 
   @Post(':id/save') @ApiBearerAuth() @HttpCode(204)
@@ -142,13 +182,19 @@ export class PropertiesController {
   @Delete(':id/save') @ApiBearerAuth() @HttpCode(204)
   unsave(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string) { return this.props.unsaveProperty(id, uid); }
 
+  @Post(':id/brochure') @ApiBearerAuth() @HttpCode(200)
+  @ApiOperation({ summary: 'Request a property brochure — agent is notified' })
+  requestBrochure(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string) {
+    return this.props.requestBrochure(id, uid);
+  }
+
   // ── Virtual Tour ──────────────────────────────────────────
   @Get(':id/virtual-tour') @Public()
   getVirtualTour(@Param('id', ParseUUIDPipe) id: string) {
     return this.props.getVirtualTour(id);
   }
 
-  @Post(':id/virtual-tour') @ApiBearerAuth() @Roles('agent','property_manager', 'admin', 'super_admin')
+  @Post(':id/virtual-tour') @ApiBearerAuth() @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord')
   saveVirtualTour(
     @Param('id', ParseUUIDPipe) id:  string,
     @Body()                    dto: SaveVirtualTourDto,
@@ -157,7 +203,7 @@ export class PropertiesController {
     return this.props.saveVirtualTour(id, dto, aid);
   }
 
-  @Delete(':id/virtual-tour') @ApiBearerAuth() @Roles('agent','property_manager', 'admin', 'super_admin') @HttpCode(204)
+  @Delete(':id/virtual-tour') @ApiBearerAuth() @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord') @HttpCode(204)
   deleteVirtualTour(@Param('id', ParseUUIDPipe) id: string, @AgencyId() aid: string) {
     return this.props.deleteVirtualTour(id, aid);
   }
@@ -165,7 +211,7 @@ export class PropertiesController {
   // ── Property images (multi-file upload) ──────────────────────
   @Post(':id/images')
   @ApiBearerAuth()
-  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  @Roles('agent', 'property_manager', 'admin', 'super_admin', 'landlord')
   @UseInterceptors(FilesInterceptor('images', 20, { limits: { fileSize: 10 * 1024 * 1024 } }))
   async uploadImages(
     @Param('id', ParseUUIDPipe) id: string,
@@ -179,17 +225,15 @@ export class PropertiesController {
       }
     }
     const bucket = this.config.get('STORAGE_IMAGES_BUCKET', 'property-images');
-    const base = this.config.get('STORAGE_PUBLIC_BASE_URL', 'https://storage.nextroof.co.uk');
     const results: Array<{ url: string; mediaId: string }> = [];
 
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       const safeName = f.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
       const key = `property-images/${id}/${Date.now()}-${i}-${safeName}`;
-      await this.storage.upload(bucket, key, f.buffer, { contentType: f.mimetype, public: true });
-      const url = `${base.replace(/\/+$/, '')}/${key}`;
-      const media = await this.props.addImage(id, aid, url, f.originalname, f.size, i === 0, i);
-      results.push({ url, mediaId: media.id });
+      const uploaded = await this.storage.upload(bucket, key, f.buffer, { contentType: f.mimetype, public: true });
+      const media = await this.props.addImage(id, aid, uploaded.url, f.originalname, f.size, i === 0, i);
+      results.push({ url: uploaded.url, mediaId: media.id });
     }
 
     // Invalidate property cache
@@ -199,19 +243,20 @@ export class PropertiesController {
 
   @Delete(':id/images/:mediaId')
   @ApiBearerAuth()
-  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  @Roles('agent', 'property_manager', 'admin', 'super_admin', 'landlord')
   @HttpCode(204)
   async deleteImage(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('mediaId', ParseUUIDPipe) mediaId: string,
     @AgencyId() aid: string,
+    @CurrentUser('sub') uid: string,
   ) {
-    await this.props.deleteImage(id, mediaId, aid);
+    await this.props.deleteImage(id, mediaId, aid, uid);
   }
 
   @Patch(':id/images/:mediaId')
   @ApiBearerAuth()
-  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  @Roles('agent', 'property_manager', 'admin', 'super_admin', 'landlord')
   async updateImage(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('mediaId', ParseUUIDPipe) mediaId: string,
@@ -224,7 +269,7 @@ export class PropertiesController {
   // ── Property video (MP4 upload + stream; no transcoding) ──────
   @Post(':id/videos')
   @ApiBearerAuth()
-  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  @Roles('agent', 'property_manager', 'admin', 'super_admin', 'landlord')
   @UseInterceptors(FileInterceptor('video', { limits: { fileSize: 200 * 1024 * 1024 } }))
   async uploadVideo(
     @Param('id', ParseUUIDPipe) id: string,
@@ -240,17 +285,12 @@ export class PropertiesController {
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
     const key = `property-videos/${id}/${Date.now()}-${safeName}`;
 
-    await this.storage.upload(bucket, key, file.buffer, {
+    const uploaded = await this.storage.upload(bucket, key, file.buffer, {
       contentType: file.mimetype,
       public: true,
     });
 
-    // Prefer the public custom domain (mirrors how seeded docs are served),
-    // falling back to the raw blob URL returned by the storage service.
-    const base = this.config.get('STORAGE_PUBLIC_BASE_URL', 'https://storage.nextroof.co.uk');
-    const url = `${base.replace(/\/+$/, '')}/${key}`;
-
-    const videos = await this.props.addVideo(id, url);
-    return { url, videos };
+    const videos = await this.props.addVideo(id, uploaded.url);
+    return { url: uploaded.url, videos };
   }
 }

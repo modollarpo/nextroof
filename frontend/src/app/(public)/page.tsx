@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react';
 import { HeroSection } from '@/components/home/HeroSection';
+import { InstantValuationStrip } from '@/components/home/InstantValuationStrip';
 import { TickerSection } from '@/components/home/TickerSection';
 import { RoleShowcase } from '@/components/home/RoleShowcase';
 import { StatsBar } from '@/components/home/StatsBar';
@@ -70,6 +71,7 @@ export default function LandingPage() {
       <main>
         {/* 1. Hero */}
         <HeroSection />
+        <InstantValuationStrip />
 
         {/* 2. Ticker */}
         <TickerSection />

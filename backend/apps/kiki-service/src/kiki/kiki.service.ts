@@ -27,6 +27,18 @@ export interface PropertyValuationResult {
   marketTrend: 'rising' | 'stable' | 'falling';
   trendPct: number;
   reasoning: string;
+  // Enhanced confidence / reliability (v2.4+)
+  reliabilityRating: 'high' | 'medium' | 'low' | 'very_low';
+  dataQuality: {
+    comparableCount: number;
+    avgSimilarity: number;
+    recencyScore: number;      // 0-1, proportion of comps < 6 months old
+    consistencyScore: number;  // 0-1, inverse coefficient of variation
+    leaseQualityScore: number; // 0-1, lease data availability & length
+    trendStrength: number;     // 0-1, HPI data coverage
+  };
+  modelVersion: string;
+  methodology: string;
   // Leasehold-specific — only present when a registered lease record is found
   leaseAdjusted?: boolean;
   remainingLeaseYears?: number;
@@ -226,18 +238,32 @@ export class KikiService {
       }
     }
 
-    const confidence = Math.min(0.95, 0.6 + (comparables.length / 50) * 0.35);
-    const rangeSpread = adjustedPrice * (1 - confidence) * 0.5;
+    // ── Multi-factor confidence score (v2.4) ──────────────────────────
+    const dataQuality = this.computeDataQuality(comparables, remainingLeaseYears, trend);
+    const confidence = this.computeConfidenceScore(dataQuality);
+
+    // ── Error ranges from actual residuals (not just confidence) ──────
+    const prices = comparables.map(c => c.price);
+    const residualSE = this.computeResidualSE(prices, adjustedPrice);
+    const rangeLow  = Math.round(Math.max(adjustedPrice * 0.3, adjustedPrice - residualSE * 1.645) / 100) * 100;
+    const rangeHigh = Math.round(adjustedPrice + residualSE * 1.645 / 100) * 100;
+
+    // ── Reliability rating ────────────────────────────────────────────
+    const reliabilityRating = confidence >= 0.80 ? 'high' : confidence >= 0.60 ? 'medium' : confidence >= 0.40 ? 'low' : 'very_low';
 
     const result: PropertyValuationResult = {
       estimatedPrice: Math.round(adjustedPrice / 100) * 100,
       confidence,
-      rangeLow:  Math.round((adjustedPrice - rangeSpread * 1.1) / 100) * 100, // 10% wider downside
-      rangeHigh: Math.round((adjustedPrice + rangeSpread) / 100) * 100,
+      rangeLow,
+      rangeHigh,
       comparables: comparables.slice(0, 5),
       marketTrend: trend.direction,
       trendPct: trend.trendPct,
       reasoning: await this.generateValuationReasoning(property, features, trend),
+      reliabilityRating,
+      dataQuality,
+      modelVersion: '2.4.0',
+      methodology: 'hedonic_residual_hpi_adjusted_multifactor',
       ...(remainingLeaseYears !== undefined && {
         leaseAdjusted: true,
         remainingLeaseYears,
@@ -284,6 +310,82 @@ export class KikiService {
     if (remainingYears >= 60)   return -0.05 - ((80 - remainingYears) / 20) * 0.30;
     if (remainingYears >= 40)   return -0.35 - ((60 - remainingYears) / 20) * 0.35;
     return -0.70 - ((40 - Math.max(0, remainingYears)) / 40) * 0.25;
+  }
+
+  // ── Multi-factor data quality assessment (v2.4) ──────────────────────
+  private computeDataQuality(
+    comparables: Comparable[],
+    remainingLeaseYears: number | undefined,
+    trend: { direction: string; trendPct: number },
+  ): PropertyValuationResult['dataQuality'] {
+    const n = comparables.length;
+
+    // Data volume: 0-1 based on how many comparables (saturates at 20)
+    const comparableCount = Math.min(1, n / 20);
+
+    // Average similarity score across all comparables
+    const avgSimilarity = n > 0
+      ? comparables.reduce((s, c) => s + (c.similarity || 0.5), 0) / n
+      : 0;
+
+    // Recency: proportion of comparables sold within 6 months
+    const sixMonthsAgo = Date.now() - 180 * 24 * 60 * 60 * 1000;
+    const recentCount = comparables.filter(c => new Date(c.soldDate).getTime() > sixMonthsAgo).length;
+    const recencyScore = n > 0 ? recentCount / n : 0;
+
+    // Consistency: inverse coefficient of variation (low CV = high consistency)
+    const prices = comparables.map(c => c.price);
+    const mean = prices.length > 0 ? prices.reduce((a, b) => a + b, 0) / prices.length : 0;
+    const variance = prices.length > 1
+      ? prices.reduce((s, p) => s + Math.pow(p - mean, 2), 0) / (prices.length - 1)
+      : 0;
+    const stdDev = Math.sqrt(variance);
+    const cv = mean > 0 ? stdDev / mean : 1;
+    // CV of 0% → 1.0, CV of 50%+ → ~0
+    const consistencyScore = Math.max(0, 1 - cv * 2);
+
+    // Lease quality: 1.0 if >90yr, 0.5 if >20yr, 0.2 if short, 0.3 if unknown
+    let leaseQualityScore = 0.3;
+    if (remainingLeaseYears !== undefined) {
+      if (remainingLeaseYears >= 90)      leaseQualityScore = 1.0;
+      else if (remainingLeaseYears >= 60) leaseQualityScore = 0.7;
+      else if (remainingLeaseYears >= 20) leaseQualityScore = 0.4;
+      else                                leaseQualityScore = 0.1;
+    }
+
+    // Trend strength: 1.0 if we have strong HPI data (trendPct > 0), 0.3 if flat
+    const trendStrength = Math.min(1, 0.3 + (trend.trendPct / 5) * 0.7);
+
+    return {
+      comparableCount: n,
+      avgSimilarity: Math.round(avgSimilarity * 100) / 100,
+      recencyScore: Math.round(recencyScore * 100) / 100,
+      consistencyScore: Math.round(consistencyScore * 100) / 100,
+      leaseQualityScore: Math.round(leaseQualityScore * 100) / 100,
+      trendStrength: Math.round(trendStrength * 100) / 100,
+    };
+  }
+
+  // ── Multi-factor confidence score (v2.4) ─────────────────────────────
+  private computeConfidenceScore(dq: PropertyValuationResult['dataQuality']): number {
+    const weights = { volume: 0.25, recency: 0.20, similarity: 0.20, consistency: 0.20, lease: 0.10, trend: 0.05 };
+    const score =
+      dq.comparableCount * weights.volume +
+      dq.recencyScore * weights.recency +
+      dq.avgSimilarity * weights.similarity +
+      dq.consistencyScore * weights.consistency +
+      dq.leaseQualityScore * weights.lease +
+      dq.trendStrength * weights.trend;
+    return Math.min(0.95, Math.max(0.05, Math.round(score * 100) / 100));
+  }
+
+  // ── Residual standard error from comparable prices ────────────────────
+  private computeResidualSE(prices: number[], predicted: number): number {
+    if (prices.length < 2) return predicted * 0.15; // fallback 15%
+    const n = prices.length;
+    const sse = prices.reduce((s, p) => s + Math.pow(p - predicted, 2), 0);
+    const rmse = Math.sqrt(sse / n);
+    return rmse;
   }
 
 
@@ -1010,14 +1112,14 @@ export class KikiService {
          FROM land_registry_price_paid
          WHERE (postcode = $2 OR postcode LIKE $3)
            AND transfer_date >= NOW() - INTERVAL '36 months'
-           ${propertyTypeCode ? `AND property_type = $5` : ''}
+           ${propertyTypeCode ? `AND property_type = $4` : ''}
            AND price > 0
            AND record_status != 'D'
          ORDER BY transfer_date DESC
          LIMIT 30`,
         propertyTypeCode
-          ? [`${property.city ?? ''} ${property.postcode ?? ''}`, property.postcode, `${district} %`, district, propertyTypeCode]
-          : [`${property.city ?? ''} ${property.postcode ?? ''}`, property.postcode, `${district} %`, district],
+          ? [`${property.city ?? ''} ${property.postcode ?? ''}`, property.postcode, `${district} %`, propertyTypeCode]
+          : [`${property.city ?? ''} ${property.postcode ?? ''}`, property.postcode, `${district} %`],
       ).catch(() => []);
 
       // ── Step 2: HPI forward-adjustment ───────────────────────────────────
@@ -1170,7 +1272,7 @@ export class KikiService {
            date_trunc('month', sold_at) AS month,
            ROUND(AVG(price)) AS "avgPrice",
            COUNT(*)::int AS "volume",
-           ROUND(AVG(EXTRACT(DAY FROM NOW() - listed_at)))::int AS "daysOnMarket"
+            ROUND(AVG(EXTRACT(EPOCH FROM NOW() - listed_at)) / 86400)::int AS "daysOnMarket"
          FROM properties
          WHERE status = 'sold'
            AND postcode LIKE $1 || '%'
@@ -1803,13 +1905,18 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     propertyType: string;
     condition: string;
     furnished: string;
+    sqm?: number;
+    bathrooms?: number;
+    yearBuilt?: number;
+    hasParking?: boolean;
   }): Promise<any> {
-    const { postcode, bedrooms, propertyType, condition, furnished } = dto;
-    const cacheKey = `kiki:avm:v2:${postcode}:${bedrooms}:${propertyType}:${condition}:${furnished}`;
+    const { postcode, bedrooms, propertyType, condition, furnished, sqm, bathrooms, yearBuilt, hasParking } = dto;
+    const cacheKey = `kiki:avm:v3:${postcode}:${bedrooms}:${propertyType}:${condition}:${furnished}:${sqm || 0}:${bathrooms || 0}:${yearBuilt || 0}:${hasParking ? 1 : 0}`;
     const cached = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
-    const postcodePrefix = postcode.slice(0, postcode.length - 2).trim();
+    const spaceIdx = postcode.indexOf(' ');
+    const postcodePrefix = spaceIdx > 0 ? postcode.substring(0, spaceIdx) : postcode.slice(0, postcode.length - 2).trim();
 
     // ── Step 1: Extract comparable properties with full features ──
     const comparables = await this.dataSource.query(
@@ -1859,7 +1966,7 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
 
     // ── Step 4: Fallback if insufficient clean data ─────────
     if (clean.length < 5) {
-      return this.fallbackAvm(postcode, bedrooms, propertyType, condition, furnished);
+      return this.fallbackAvm(dto);
     }
 
     // ── Step 5: Build design matrix & fit hedonic regression ─
@@ -1878,7 +1985,7 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     const { beta, r2, residuals } = this.fitOls(X, y);
 
     // ── Step 6: Predict for subject property ────────────────
-    const subjectRow = this.buildSubjectRow({ bedrooms, propertyType, condition, furnished });
+    const subjectRow = this.buildSubjectRow({ bedrooms, propertyType, condition, furnished, sqm, bathrooms, yearBuilt, hasParking });
     let predictedRent = beta.reduce((sum, b, i) => sum + b * subjectRow[i], 0);
 
     // ── Step 7: Sanity cap (£200–£20,000 pcm for UK) ────────
@@ -1964,55 +2071,167 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     return result;
   }
 
-  // ── Fallback AVM when insufficient data for hedonic regression ──
-  private async fallbackAvm(
-    postcode: string, bedrooms: number,
-    propertyType: string, condition: string, furnished: string,
-  ): Promise<any> {
-    const region = postcode.split(' ')[0];
-    let fallbackBaseRent = 1800;
-    const fallbackRows = await this.dataSource.query(
+  // ── Fallback AVM: 3-tier cascade when insufficient hedonic data ──
+  private async fallbackAvm(dto: {
+    postcode: string;
+    bedrooms: number;
+    propertyType: string;
+    condition: string;
+    furnished: string;
+    sqm?: number;
+    bathrooms?: number;
+    yearBuilt?: number;
+    hasParking?: boolean;
+  }): Promise<any> {
+    const { postcode, bedrooms, propertyType, condition, furnished } = dto;
+    const condMult: Record<string, number> = { excellent: 1.12, good: 1.0, fair: 0.92, poor: 0.82 };
+    const furnMult: Record<string, number> = { furnished: 1.07, part_furnished: 1.03, unfurnished: 1.0 };
+    const typeMult: Record<string, number> = { flat: 1.0, terraced: 0.97, semi: 0.93, detached: 0.9, hmo: 0.75, studio: 0.6 };
+    const applyMultipliers = (base: number) => Math.max(200, Math.min(10000, Math.round(
+      base * (typeMult[propertyType] ?? 1.0) * (condMult[condition] ?? 1.0) * (furnMult[furnished] ?? 1.0)
+    )));
+    const spaceIdx = postcode.indexOf(' ');
+    const outcode = spaceIdx > 0 ? postcode.substring(0, spaceIdx) : postcode.slice(0, postcode.length - 2).trim();
+
+    // ── Tier 1: Local tenancy median (postcode-level) ─────────
+    const tier1Rows = await this.dataSource.query(
       `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t."rentAmount") AS median_rent
        FROM tenancy.tenancies t
        JOIN crm.properties p ON p.id = t."propertyId"
        WHERE p.postcode LIKE $1 || '%'
          AND p.bedrooms = $2
-         AND t."rentAmount" > 0
+         AND t."rentAmount" BETWEEN 200 AND 15000
          AND t."createdAt" > NOW() - INTERVAL '12 months'`,
-      [region, bedrooms],
+      [outcode, bedrooms],
     ).catch(() => []);
-    const rawFallback = Number(fallbackRows[0]?.median_rent) || 0;
-    if (rawFallback > 0) {
-      fallbackBaseRent = rawFallback > 5000 ? Math.round(rawFallback / 12) : rawFallback;
-    } else {
-      const broadRows = await this.dataSource.query(
-        `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t."rentAmount") AS median_rent
-         FROM tenancy.tenancies t
-         JOIN crm.properties p ON p.id = t."propertyId"
-         WHERE p.bedrooms = $1 AND t."rentAmount" > 0`,
-        [bedrooms],
-      ).catch(() => []);
-      const broadMedian = Number(broadRows[0]?.median_rent) || 0;
-      fallbackBaseRent = broadMedian > 5000 ? Math.round(broadMedian / 12) : (broadMedian || 1800);
+    const rawTier1 = Number(tier1Rows[0]?.median_rent) || 0;
+    let tier1Rent = 0;
+    if (rawTier1 > 0) {
+      tier1Rent = rawTier1 > 5000 ? Math.round(rawTier1 / 12) : rawTier1;
     }
-    const condMult: Record<string, number> = { excellent: 1.12, good: 1.0, fair: 0.92, poor: 0.82 };
-    const furnMult: Record<string, number> = { furnished: 1.07, part_furnished: 1.03, unfurnished: 1.0 };
-    const typeMult: Record<string, number> = { flat: 1.0, terraced: 0.97, semi: 0.93, detached: 0.9, hmo: 0.75, studio: 0.6 };
-    const estimatedRent = Math.max(200, Math.min(20000, Math.round(
-      fallbackBaseRent * (typeMult[propertyType] ?? 1.0) * (condMult[condition] ?? 1.0) * (furnMult[furnished] ?? 1.0)
-    )));
-    const spread = Math.round(estimatedRent * 0.15);
+    if (tier1Rent >= 200 && tier1Rent <= 10000) {
+      const estimatedRent = applyMultipliers(tier1Rent);
+      const spread = Math.round(estimatedRent * 0.12);
+      return {
+        postcode, bedrooms, propertyType, condition, furnished,
+        estimatedRent,
+        lowEnd: Math.max(200, estimatedRent - spread),
+        highEnd: Math.min(10000, estimatedRent + spread),
+        confidence: 30,
+        comparablesCount: tier1Rows.length,
+        dataWindowDays: 365,
+        modelMetrics: { r2: 0, residualSE: 0, featureCount: 0, note: 'fallback_tier1_local_tenancy_median' },
+        marketTrend: 'stable' as const, trendPct: 0,
+        comparables: [],
+        methodology: 'local_tenancy_median_fallback',
+        generatedAt: new Date().toISOString(),
+      };
+    }
+
+    // ── Tier 2: HMLR Sale Price → Rental Yield estimation ─────
+    const lrTypeMap: Record<string, string> = { semi: 'S', terraced: 'T', flat: 'F', detached: 'D' };
+    const lrTypeCode = lrTypeMap[propertyType] ?? null;
+    try {
+      const hmlrRows = await this.dataSource.query(
+        `SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY price) AS median_price
+         FROM land_registry_price_paid
+         WHERE postcode LIKE $1 || '%'
+           ${lrTypeCode ? `AND property_type = $2` : ''}
+           AND price > 0
+           AND transfer_date >= NOW() - INTERVAL '36 months'
+           AND record_status != 'D'`,
+        lrTypeCode ? [outcode, lrTypeCode] : [outcode],
+      ).catch(() => []);
+      const medianSalePrice = Number(hmlrRows[0]?.median_price) || 0;
+      if (medianSalePrice > 10000) {
+        const regionInfo = this.getPostcodeRegion(postcode);
+        const yieldRate = regionInfo.yield;
+        const annualRent = medianSalePrice * yieldRate;
+        const monthlyRent = annualRent / 12;
+        const estimatedRent = applyMultipliers(monthlyRent);
+        const spread = Math.round(estimatedRent * 0.15);
+        return {
+          postcode, bedrooms, propertyType, condition, furnished,
+          estimatedRent,
+          lowEnd: Math.max(200, estimatedRent - spread),
+          highEnd: Math.min(10000, estimatedRent + spread),
+          confidence: 20,
+          comparablesCount: hmlrRows.length,
+          dataWindowDays: 1095,
+          modelMetrics: { r2: 0, residualSE: 0, featureCount: 0, note: `fallback_tier2_hmlr_yield_${regionInfo.region.replace(/\s+/g, '_')}` },
+          marketTrend: 'stable' as const, trendPct: 0,
+          comparables: [],
+          methodology: 'hmlr_sale_yield_fallback',
+          generatedAt: new Date().toISOString(),
+        };
+      }
+    } catch (err) {
+      this.logger.warn(`Tier 2 HMLR fallback query failed: ${err}`);
+    }
+
+    // ── Tier 3: Azure OpenAI Rental Intelligence ──────────────
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      const systemMsg = `You are a UK rental market expert. Given property details, estimate the monthly rent in GBP (PCM).
+Reply with valid JSON only: { "rent": number, "confidence": number (0-100), "reasoning": "brief explanation" }`;
+      const userMsg = `Property details for rental estimate:
+- Postcode: ${postcode}
+- Bedrooms: ${bedrooms}
+- Property type: ${propertyType}
+- Condition: ${condition}
+- Furnished: ${furnished}
+- Date: ${today}
+
+Estimate the monthly rent (PCM) for this property. Consider the local market, property size, and current conditions.`;
+      const aiResult = await this.ai.chatCompletionWithMini(
+        [
+          { role: 'system', content: systemMsg },
+          { role: 'user', content: userMsg },
+        ],
+        { temperature: 0.3, maxTokens: 256, responseFormat: { type: 'json_object' } },
+      );
+      if (aiResult.content) {
+        const parsed = JSON.parse(aiResult.content);
+        const aiRent = Number(parsed.rent) || 0;
+        if (aiRent >= 200 && aiRent <= 10000) {
+          const estimatedRent = applyMultipliers(aiRent);
+          const spread = Math.round(estimatedRent * 0.18);
+          return {
+            postcode, bedrooms, propertyType, condition, furnished,
+            estimatedRent,
+            lowEnd: Math.max(200, estimatedRent - spread),
+            highEnd: Math.min(10000, estimatedRent + spread),
+            confidence: 15,
+            comparablesCount: 0,
+            dataWindowDays: 0,
+            modelMetrics: { r2: 0, residualSE: 0, featureCount: 0, note: 'fallback_tier3_ai_estimation' },
+            marketTrend: 'stable' as const, trendPct: 0,
+            comparables: [],
+            methodology: 'ai_rental_intelligence_fallback',
+            generatedAt: new Date().toISOString(),
+          };
+        }
+      }
+    } catch (err) {
+      this.logger.warn(`Tier 3 AI fallback failed: ${err}`);
+    }
+
+    // ── All tiers failed — absolute last resort ───────────────
+    const regionInfo = this.getPostcodeRegion(postcode);
+    const fallbackRent = applyMultipliers(1200);
+    const spread = Math.round(fallbackRent * 0.20);
     return {
-      postcode, estimatedRent,
-      lowEnd: Math.max(200, estimatedRent - spread),
-      highEnd: Math.min(20000, estimatedRent + spread),
-      confidence: 25,
+      postcode, bedrooms, propertyType, condition, furnished,
+      estimatedRent: fallbackRent,
+      lowEnd: Math.max(200, fallbackRent - spread),
+      highEnd: Math.min(10000, fallbackRent + spread),
+      confidence: 5,
       comparablesCount: 0,
       dataWindowDays: 0,
-      modelMetrics: { r2: 0, residualSE: 0, featureCount: 0, note: 'insufficient_data_fallback' },
+      modelMetrics: { r2: 0, residualSE: 0, featureCount: 0, note: 'fallback_all_tiers_failed' },
       marketTrend: 'stable' as const, trendPct: 0,
       comparables: [],
-      methodology: 'regional_median_fallback',
+      methodology: 'hardcoded_floor_fallback',
       generatedAt: new Date().toISOString(),
     };
   }
@@ -2047,24 +2266,27 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
   // ── Subject property feature row (same schema) ─────────────────
   private buildSubjectRow(dto: {
     bedrooms: number; propertyType: string; condition: string; furnished: string;
+    sqm?: number; bathrooms?: number; yearBuilt?: number; hasParking?: boolean;
   }): number[] {
     const typeMap: Record<string, string> = {
       flat: 'flat', terraced: 'terraced', semi: 'semi', detached: 'detached', hmo: 'flat', studio: 'flat',
     };
     const type = typeMap[dto.propertyType] || 'flat';
     const condEpc: Record<string, number> = { excellent: 6, good: 5, fair: 4, poor: 3 };
+    const normalizedSqm = (dto.sqm && dto.sqm > 0) ? dto.sqm / 100 : 0.7;
+    const yearBuiltOffset = (dto.yearBuilt && dto.yearBuilt > 0) ? ((dto.yearBuilt - 1990) / 50) : 0.6;
     return [
       1,
       dto.bedrooms,
-      1,
-      0.7,
-      0.6,
+      dto.bathrooms && dto.bathrooms > 0 ? dto.bathrooms : 1,
+      normalizedSqm,
+      yearBuiltOffset,
       type === 'flat' ? 1 : 0,
       type === 'terraced' ? 1 : 0,
       type === 'semi' ? 1 : 0,
       type === 'detached' ? 1 : 0,
       (condEpc[dto.condition] || 5) / 7,
-      dto.furnished === 'furnished' ? 1 : 0,
+      dto.hasParking ? 1 : 0,
       0,
       dto.furnished === 'furnished' ? 1 : 0,
       0,
@@ -2133,5 +2355,39 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
     const sorted = [...values].sort((a, b) => a - b);
     const mid = Math.floor(sorted.length / 2);
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  // ── Postcode prefix → region + default gross rental yield ─────
+  private getPostcodeRegion(postcode: string): { region: string; yield: number } {
+    const prefix = postcode.split(' ')[0].toUpperCase();
+    // London boroughs
+    const londonPrefixes = [
+      'SW', 'SE', 'W', 'WC', 'N', 'E', 'NW', 'EC',
+      'BR', 'CR', 'DA', 'EN', 'HA', 'IG', 'KT', 'RM', 'SM', 'TW', 'UB', 'WD',
+    ];
+    // North West
+    const northWestPrefixes = ['CW', 'M', 'L', 'BL', 'OL', 'SK', 'WN', 'PR', 'BB'];
+    // Yorkshire & Humber
+    const yorkshirePrefixes = ['BD', 'HX', 'HD', 'WF', 'S', 'DN', 'NG', 'LE', 'CV'];
+    // West Midlands
+    const westMidlandsPrefixes = ['B', 'WS', 'WV', 'DY', 'WR'];
+    // South East
+    const southEastPrefixes = ['SO', 'PO', 'BH', 'DT', 'EX', 'TA', 'BS', 'GL', 'SN', 'RG', 'OX', 'HP', 'SL'];
+    // Wales
+    const walesPrefixes = ['LL', 'SA', 'CF', 'NP'];
+    // Scotland
+    const scotlandPrefixes = ['EH', 'G', 'PA', 'DD', 'AB', 'IV', 'KY', 'FK', 'PH', 'ML'];
+
+    if (londonPrefixes.includes(prefix)) return { region: 'London', yield: 0.035 };
+    if (northWestPrefixes.includes(prefix)) return { region: 'North West', yield: 0.06 };
+    if (yorkshirePrefixes.includes(prefix)) return { region: 'Yorkshire', yield: 0.065 };
+    if (westMidlandsPrefixes.includes(prefix)) return { region: 'West Midlands', yield: 0.055 };
+    if (southEastPrefixes.includes(prefix)) return { region: 'South East', yield: 0.04 };
+    if (walesPrefixes.includes(prefix)) return { region: 'Wales', yield: 0.055 };
+    if (scotlandPrefixes.includes(prefix)) return { region: 'Scotland', yield: 0.055 };
+    // East Midlands covers remaining central England
+    const eastMidlandsPrefixes = ['DE', 'LN', 'PE', 'CB', 'NR', 'IP', 'CO'];
+    if (eastMidlandsPrefixes.includes(prefix)) return { region: 'East Midlands', yield: 0.06 };
+    return { region: 'Other', yield: 0.06 };
   }
 }

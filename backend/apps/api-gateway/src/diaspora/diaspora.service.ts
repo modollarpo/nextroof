@@ -18,7 +18,7 @@ import Redis from 'ioredis';
 import axios from 'axios';
 import { ConfigService } from '@nestjs/config';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
-import { TransferIntent, FxRateCache, User } from '../common/entities/entities';
+import { TransferIntent, FxRateCache, User, DiasporaSavedRecipient } from '../common/entities/entities';
 import { FlutterwaveProvider } from '../payments/providers/flutterwave.provider';
 import { CurrencyService } from '../common/services/currency.service';
 
@@ -97,6 +97,7 @@ export class DiasporaService {
     @InjectRepository(TransferIntent) private intentRepo: Repository<TransferIntent>,
     @InjectRepository(FxRateCache)    private fxCacheRepo: Repository<FxRateCache>,
     @InjectRepository(User)           private userRepo: Repository<User>,
+    @InjectRepository(DiasporaSavedRecipient) private savedRecipientRepo: Repository<DiasporaSavedRecipient>,
     @InjectRedis() private redis: Redis,
     private kafka: KafkaProducerService,
     private config: ConfigService,
@@ -249,6 +250,67 @@ export class DiasporaService {
       destAccountEnc: encrypt(recipient.accountNumber, encKey),
       destRoutingEnc: encrypt(recipient.sortCode ?? '', encKey),
     });
+  }
+
+  // ── Saved recipients (per-user address book) ──
+  private maskAccount(accountNumber: string): string {
+    const digits = (accountNumber || '').replace(/\D/g, '');
+    return digits.length >= 4 ? `****${digits.slice(-4)}` : (accountNumber || '');
+  }
+
+  async getSavedRecipients(userId: string): Promise<any[]> {
+    const rows = await this.savedRecipientRepo.find({
+      where: { userId },
+      order: { createdAt: 'DESC' },
+    });
+    return rows.map(r => ({
+      id: r.id, name: r.name, bankName: r.bankName, swift: r.swift,
+      accountMasked: r.accountMasked, currency: r.currency, createdAt: r.createdAt,
+    }));
+  }
+
+  async getSavedRecipient(userId: string, id: string): Promise<any> {
+    const r = await this.savedRecipientRepo.findOne({ where: { id, userId } });
+    if (!r) throw new NotFoundException('Saved recipient not found');
+    const { decrypt } = await import('../common/utils/crypto.util');
+    const encKey = this.config.getOrThrow('ENCRYPTION_KEY');
+    return {
+      id: r.id, name: r.name, bankName: r.bankName, swift: r.swift,
+      accountNumber: r.accountNumberEnc ? decrypt(r.accountNumberEnc, encKey) : '',
+      currency: r.currency, createdAt: r.createdAt,
+    };
+  }
+
+  async createSavedRecipient(
+    userId: string,
+    dto: { name?: string; bankName?: string; swift?: string; accountNumber?: string; currency?: string },
+  ): Promise<any> {
+    if (!dto?.accountNumber || !dto?.name) {
+      throw new BadRequestException('name and accountNumber are required');
+    }
+    const { encrypt } = await import('../common/utils/crypto.util');
+    const encKey = this.config.getOrThrow('ENCRYPTION_KEY');
+    const entity = this.savedRecipientRepo.create({
+      userId,
+      name: dto.name,
+      bankName: dto.bankName ?? null,
+      swift: dto.swift ?? null,
+      accountNumberEnc: encrypt(dto.accountNumber, encKey),
+      accountMasked: this.maskAccount(dto.accountNumber),
+      currency: dto.currency ?? null,
+      meta: {},
+    });
+    const saved = await this.savedRecipientRepo.save(entity);
+    return {
+      id: saved.id, name: saved.name, bankName: saved.bankName, swift: saved.swift,
+      accountMasked: saved.accountMasked, currency: saved.currency, createdAt: saved.createdAt,
+    };
+  }
+
+  async deleteSavedRecipient(userId: string, id: string): Promise<void> {
+    const r = await this.savedRecipientRepo.findOne({ where: { id, userId } });
+    if (!r) throw new NotFoundException('Saved recipient not found');
+    await this.savedRecipientRepo.remove(r);
   }
 
   // ── Confirm an intent using previously stored recipient details ──

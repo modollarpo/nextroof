@@ -5,7 +5,6 @@ import { Public } from '../common/decorators/public.decorator';
 import { WidgetService } from './widget.service';
 
 @Controller('widget')
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class WidgetController {
   constructor(private readonly widget: WidgetService) {}
 

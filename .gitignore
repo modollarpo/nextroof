@@ -1,8 +1,6 @@
 # ── Secrets (NEVER commit) ────────────────────────────────────
 .env
 .env.*
-!.env.deploy.template
-!.env.example
 *.pem
 *.key
 *.p12

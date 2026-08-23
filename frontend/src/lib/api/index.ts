@@ -6,7 +6,7 @@ import { TOKEN_KEY, setAccessToken, setRefreshToken, getRefreshToken, clearToken
 import { DEFAULT_REGION } from '@/lib/currency';
 import type { Property, PropertySearchResult, PropertyFilters, MaintenanceRequest, SavedProperty } from '@/types/property';
 
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? '/api/v1';
+const BASE = process.env.NEXT_PUBLIC_API_URL || 'https://api.nextroof.co.uk/api/v1';
 
 function createClient(): AxiosInstance {
   const client = axios.create({

@@ -6,6 +6,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { AiUsageGuard } from './common/guards/ai-usage.guard';
+import { EntitlementModule } from './billing/entitlement.module';
 import { RedisModule } from '@nestjs-modules/ioredis';
 import { InspectionsModule } from './inspections/inspections.module';
 import { AuthModule } from './auth/auth.module';
@@ -162,6 +163,7 @@ import { HousePricesModule } from './house-prices/house-prices.module';
     AnalyticsModule,
     OpenBankingModule,
     BillingModule,
+    EntitlementModule,
     MessagingModule,
     DeveloperModule,
     InvestorModule,

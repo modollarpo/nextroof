@@ -8,6 +8,7 @@ import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { Agency, User, Property, Tenancy, MaintenanceRequest } from '../common/entities/entities';
 import { FraudAlert } from '../common/entities/entities';
 import { agencyScopedQuery } from '../common/helpers/agency-scoped.repo';
+import { EntitlementService } from '../billing/entitlement.service';
 
 const PLAN_MONTHLY_PRICES: Record<string, number> = {
   starter: 49,
@@ -27,6 +28,7 @@ export class AdminService {
     private dataSource: DataSource,
     @InjectRedis() private redis: Redis,
     private kafka: KafkaProducerService,
+    private readonly entitlement: EntitlementService,
   ) {}
 
   // ── Dashboard ─────────────────────────────────────────────────
@@ -184,6 +186,11 @@ export class AdminService {
   }
 
   async updateAgency(agencyId: string, dto: Partial<Agency>): Promise<Record<string, unknown>> {
+    // White-label gating: setting a custom domain requires a white-label plan.
+    if ((dto as any).settings?.customDomain) {
+      await this.entitlement.assertFeature(agencyId, 'whiteLabel');
+    }
+
     const updateData: Partial<Agency> = {};
     if (dto.name !== undefined) updateData.name = dto.name;
     if (dto.plan !== undefined) updateData.plan = dto.plan;
@@ -437,6 +444,12 @@ export class AdminService {
   }
 
   async inviteTeamMember(agencyId: string, dto: any) {
+    // Plan gating: enforce the agency's user-seat limit before inviting.
+    const [{ count } = { count: 0 }] = await this.dataSource
+      .query(`SELECT COUNT(*)::int AS count FROM auth.users WHERE "agencyId" = $1`, [agencyId])
+      .catch(() => [{}]);
+    await this.entitlement.assertWithinUserLimit(agencyId, Number(count) || 0);
+
     const { email, role, firstName = '', lastName = '', invitedBy } = dto;
     const user = await this.users.findOne({ where: { email } as any }).catch(() => null);
     if (user) {

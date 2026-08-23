@@ -1,6 +1,7 @@
 import { Controller, Post, Body, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
+import { AiPlanGuard } from '../common/guards/ai-plan.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AiUsage } from '../common/decorators/ai-usage.decorator';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
@@ -8,7 +9,7 @@ import { AIContentService, DescriptionRequest } from './ai-content.service';
 
 @ApiTags('AI Content')
 @Controller('ai-content')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, AiPlanGuard)
 export class AIContentController {
   constructor(private readonly aiContentService: AIContentService) {}
 

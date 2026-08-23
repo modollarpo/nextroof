@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger, Inject, forwardRef } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, HttpException, HttpStatus, Logger, Inject, forwardRef } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -12,6 +12,7 @@ import { ComplianceService } from '../compliance/compliance.service';
 import { PropertyMarketingService } from '../property-marketing/property-marketing.service';
 import { SubscriptionService } from '../billing/subscription.service';
 import { REGIONAL_PLANS, RegionCode } from '../billing/billing.service';
+import { EntitlementService } from '../billing/entitlement.service';
 import { Property, Media, SavedProperty, SavedSearch, PropertyView } from '../common/entities/entities';
 import { PostcodeService } from '../postcode/postcode.service';
 import { StorageService } from '../common/storage/storage.interface';
@@ -106,6 +107,7 @@ export class PropertiesService {
     @Inject(forwardRef(() => ComplianceService)) private complianceService: ComplianceService,
     @Inject(forwardRef(() => PropertyMarketingService)) private marketingService: PropertyMarketingService,
     @Inject(forwardRef(() => SubscriptionService)) private subscriptionService: SubscriptionService,
+    private readonly entitlement: EntitlementService,
     private readonly postcodeService: PostcodeService,
     @Inject(StorageService) private readonly storage: StorageService,
   ) {}
@@ -119,21 +121,24 @@ export class PropertiesService {
     const effectiveAgencyId = agencyId || d.agencyId;
     if (!effectiveAgencyId) throw new BadRequestException('Agency ID is required to create a property');
 
-    // ── PLAN GATING: Enforce listing limits ────────────────────
-    const sub = await this.subscriptionService.getSubscriptionWithPlan(effectiveAgencyId);
-    const planKey = sub?.subscription?.plan ?? 'starter';
-    const regionKey = (sub?.subscription?.regionCode ?? 'GB') as RegionCode;
-    const regionPlans = REGIONAL_PLANS[regionKey];
-    const planDef = regionPlans?.plans?.[planKey as keyof typeof regionPlans.plans];
-    const unitLimit = planDef?.unitLimit ?? 5;
+    // ── PLAN GATING: Enforce subscription state + listing limits ──
+    const ep = await this.entitlement.assertSubscriptionActive(effectiveAgencyId);
+    const unitLimit = ep.unitLimit;
 
-    if (unitLimit > 0) {
+    if (unitLimit !== -1) {
       const propertyCount = await this.properties.count({
         where: { agencyId: effectiveAgencyId, deletedAt: undefined as any },
       });
       if (propertyCount >= unitLimit) {
-        throw new BadRequestException(
-          `Listing limit reached (${propertyCount}/${unitLimit}) for ${planDef?.name ?? planKey} plan. Upgrade to create more listings.`,
+        throw new HttpException(
+          {
+            message: `Listing limit reached (${propertyCount}/${unitLimit}) on the ${ep.planName} plan. Upgrade to create more listings.`,
+            upgrade: true,
+            code: 'LISTING_LIMIT_REACHED',
+            current: propertyCount,
+            limit: unitLimit,
+          },
+          HttpStatus.PAYMENT_REQUIRED,
         );
       }
     }

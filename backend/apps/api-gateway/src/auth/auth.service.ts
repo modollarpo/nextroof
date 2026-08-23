@@ -20,6 +20,7 @@ import * as QRCode from 'qrcode';
 import { AuditService } from '../common/services/audit.service';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { RegionService } from '../region/region.service';
+import { EntitlementService } from '../billing/entitlement.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { Agency, User, RefreshToken } from '../common/entities/entities';
 import { Wallet } from '../payments/payments.entities';
@@ -62,6 +63,7 @@ export class AuthService {
     private region: RegionService,
     private dataSource: DataSource,
     private notifications: NotificationsService,
+    private readonly entitlement: EntitlementService,
   ) {}
 
   // ── Platform flags helper ────────────────────────────────
@@ -158,6 +160,11 @@ export class AuthService {
       }
 
       await queryRunner.commitTransaction();
+
+      // Auto-start a free trial so plan gating works immediately for new agencies.
+      await this.entitlement
+        .startTrial(effectiveAgencyId, regionCode || 'GB')
+        .catch((e) => this.logger.warn(`startTrial failed for ${effectiveAgencyId}: ${(e as Error)?.message}`));
 
       // Emit event
       await this.kafka.emit('auth.user.registered', {
@@ -666,6 +673,8 @@ export class AuthService {
       }),
     );
 
+    await this.entitlement.startTrial(agency.id, 'GB').catch(() => null);
+
     user = await this.users.save(
       this.users.create({
         agencyId:     agency.id,
@@ -736,6 +745,8 @@ export class AuthService {
         settings: { linkedinSignup: true },
       }),
     );
+
+    await this.entitlement.startTrial(agency.id, 'GB').catch(() => null);
 
     user = await this.users.save(
       this.users.create({

@@ -10,6 +10,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
 import { BillingService } from './billing.service';
 import { SubscriptionService } from './subscription.service';
+import { EntitlementService } from './entitlement.service';
 import { QuoteDto, ChangePlanDto, LtvSnapshotDto } from './dto/billing.dto';
 
 @ApiTags('Billing') @ApiBearerAuth()
@@ -18,6 +19,7 @@ export class BillingController {
   constructor(
     private readonly svc: BillingService,
     private readonly subscriptions: SubscriptionService,
+    private readonly entitlement: EntitlementService,
   ) {}
 
   /** All supported regions + starter price (public — shown on pricing page) */
@@ -67,6 +69,17 @@ export class BillingController {
   @Roles('admin', 'super_admin', 'accountant')
   getCurrent(@AgencyId() agencyId: string) {
     return this.svc.getCurrentBilling(agencyId);
+  }
+
+  /** Authenticated user's effective plan + subscription state (used by the UI to show trial/upgrade banners). */
+  @Get('my-plan')
+  async getMyPlan(@AgencyId() agencyId: string) {
+    const ep = await this.entitlement.getEffectivePlan(agencyId);
+    let trialDaysRemaining: number | null = null;
+    if (ep.status === 'trialing' && ep.trialEndsAt) {
+      trialDaysRemaining = Math.max(0, Math.ceil((new Date(ep.trialEndsAt).getTime() - Date.now()) / 86_400_000));
+    }
+    return { ...ep, trialDaysRemaining };
   }
 
   /** LTV snapshot — record a revenue event */

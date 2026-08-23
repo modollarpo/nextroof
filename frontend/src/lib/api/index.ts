@@ -33,6 +33,18 @@ function createClient(): AxiosInstance {
     async (error: AxiosError) => {
       const original = error.config as any;
       const hadAuth = original?.headers?.Authorization || original?.headers?.authorization;
+
+      // 402 Payment Required → plan/usage limit reached → surface an upgrade prompt.
+      const data = error.response?.data as { upgrade?: boolean; message?: string } | undefined;
+      if (error.response?.status === 402 && data?.upgrade) {
+        if (typeof window !== 'undefined') {
+          try {
+            sessionStorage.setItem('nr:upgrade_reason', data?.message || 'Your current plan does not allow this.');
+          } catch { /* ignore */ }
+        }
+        return Promise.reject(error);
+      }
+
       if (error.response?.status === 401 && !original._retry && hadAuth) {
         original._retry = true;
         if (!refreshing) {

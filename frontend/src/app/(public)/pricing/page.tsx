@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Check, X } from 'lucide-react';
 import { useSeo } from '@/lib/use-seo';
 import { SectionHeader } from '@/components/ui/index';
@@ -104,9 +104,25 @@ export default function PricingPage() {
   });
 
   const [annual, setAnnual] = useState(true);
+  const [upgrade, setUpgrade] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setUpgrade(new URLSearchParams(window.location.search).get('upgrade') === '1');
+    }
+  }, []);
 
   return (
     <div className="animate-fade-in">
+      {upgrade && (
+        <div className="sec">
+          <div className="w">
+            <div className="rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 px-5 py-4 text-sm">
+              Your current plan limit was reached. Choose a plan below to unlock the feature you were using.
+            </div>
+          </div>
+        </div>
+      )}
       <SectionHeader preheading="Pricing" title="Simple, transparent pricing" subtitle="Start free. Scale as you grow. No hidden fees.">
         <div className="inline-flex items-center gap-3 bg-slate-100 rounded-2xl p-1 mt-8">
           <button

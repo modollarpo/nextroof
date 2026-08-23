@@ -115,7 +115,7 @@ export class PropertiesController {
     return this.props.createProperty(dto as any, aid, user);
   }
 
-  @Post('import-from-portal') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin')
+  @Post('import-from-portal') @ApiBearerAuth() @Roles('admin','super_admin')
   @ApiOperation({ summary: 'Import a scraped portal listing as a new property with images' })
   async importFromPortal(@Body() dto: {
     portal: string;
@@ -136,7 +136,7 @@ export class PropertiesController {
     return this.props.importFromPortalListing(dto, aid, user);
   }
 
-  @Post('import-from-portal/bulk') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin')
+  @Post('import-from-portal/bulk') @ApiBearerAuth() @Roles('admin','super_admin')
   @ApiOperation({ summary: 'Bulk import multiple portal listings' })
   async bulkImportFromPortal(@Body() dto: { listings: Array<{
     portal: string; title?: string; address: string; postcode: string;

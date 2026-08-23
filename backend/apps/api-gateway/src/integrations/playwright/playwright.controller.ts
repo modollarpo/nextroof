@@ -27,7 +27,7 @@ export class PlaywrightController {
 
   // ── Portal Scraping ────────────────────────────────────────
   @Post('portal/search')
-  @Roles('agent','property_manager','admin','super_admin')
+  @Roles('admin','super_admin')
   @ApiOperation({ summary: 'Search property portals' })
   async searchPortals(@Body() dto: PortalSearchDto) {
     return this.portalScraper.searchAllPortals(dto.postcode, dto);
@@ -48,7 +48,7 @@ export class PlaywrightController {
   }
 
   @Post('portal/import-url')
-  @Roles('agent','property_manager','admin','super_admin')
+  @Roles('admin','super_admin')
   @ApiOperation({ summary: 'Import a single listing from a portal URL' })
   async importFromUrl(@Body() dto: { url: string }) {
     return this.portalScraper.importFromUrl(dto.url);

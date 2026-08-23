@@ -89,7 +89,6 @@ const NAV_AGENT_GROUPS = [
     { label: 'Kiki Chat',           href: '/dashboard/kiki/chat',       icon: Bot },
     { label: 'Rent Collection',     href: '/dashboard/rent-collection', icon: Banknote },
     { label: 'Right to Rent',       href: '/dashboard/right-to-rent',   icon: Shield },
-    { label: 'Portal Import',       href: '/dashboard/portal-import',   icon: Download },
     { label: 'Short Lets',          href: '/dashboard/short-lets',       icon: Home },
     { label: 'Bulk Upload',         href: '/dashboard/bulk-upload', icon: Download },
     { label: 'Website Widget',      href: '/dashboard/widget',      icon: Globe },
@@ -319,6 +318,7 @@ const NAV_ADMIN_GROUPS = [
     { label: 'Public API',         href: '/dashboard/public-api',      icon: Key },
     { label: 'Blockchain',         href: '/dashboard/blockchain',      icon: Link2 },
     { label: 'IoT Sensors',        href: '/dashboard/iot',             icon: Cpu },
+    { label: 'Portal Import',       href: '/dashboard/portal-import',   icon: Download },
   ]},
   { label: 'Account', items: [
     { label: 'Profile',            href: '/dashboard/profile',         icon: UserCircle },

@@ -2,6 +2,7 @@ import { Controller, Get, Post, Body, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { AgencyId } from '../../common/decorators/agency-id.decorator';
 import { ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
 import { PortalScraperAdapter } from './portal-scraper.adapter';
 import { ContractorVerificationScraper } from './contractor-verification.scraper';
@@ -29,8 +30,8 @@ export class PlaywrightController {
   @Post('portal/search')
   @Roles('admin','super_admin')
   @ApiOperation({ summary: 'Search property portals' })
-  async searchPortals(@Body() dto: PortalSearchDto) {
-    return this.portalScraper.searchAllPortals(dto.postcode, dto);
+  async searchPortals(@Body() dto: PortalSearchDto, @AgencyId() aid?: string) {
+    return this.portalScraper.searchAllPortals(dto.postcode, { ...dto, agencyId: aid });
   }
 
   @Post('portal/rightmove')

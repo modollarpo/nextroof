@@ -1354,10 +1354,11 @@ export class ComplianceService {
 
       if (doc) {
         status = doc.status as any;
-        expiryDate = doc.expiryDate;
+        // DATE columns can surface as strings depending on the driver — normalise
+        expiryDate = doc.expiryDate ? new Date(doc.expiryDate as any) : undefined;
 
-        if (doc.expiryDate) {
-          daysUntilExpiry = Math.floor((doc.expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        if (expiryDate && !isNaN(expiryDate.getTime())) {
+          daysUntilExpiry = Math.floor((expiryDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 
           // Check if expired
           if (daysUntilExpiry < 0) {
@@ -1371,6 +1372,8 @@ export class ComplianceService {
               message: `Expires in ${daysUntilExpiry} days — renew before listing or existing tenancy ends`,
             });
           }
+        } else {
+          expiryDate = undefined;
         }
       }
 

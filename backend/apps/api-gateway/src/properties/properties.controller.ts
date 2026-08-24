@@ -71,16 +71,18 @@ export class PropertiesController {
   @Get() @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
   list(
     @CurrentUser('sub') uid: string,
+    @CurrentUser() user: any,
+    @AgencyId() aid: string,
     @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number,
     @Query('limit', new DefaultValuePipe(12), ParseIntPipe) limit: number,
     @Query('keywords') keywords?: string,
   ) {
-    return this.props.listAgencyProperties(uid, { page, limit, keywords });
+    return this.props.listAgencyProperties({ id: uid, role: user?.role }, aid, { page, limit, keywords });
   }
 
   @Get('count') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
-  async getCount(@CurrentUser('sub') uid: string) {
-    return this.props.getPropertyCount(uid);
+  async getCount(@CurrentUser('sub') uid: string, @CurrentUser() user: any, @AgencyId() aid: string) {
+    return this.props.getPropertyCount({ id: uid, role: user?.role }, aid);
   }
 
   @Get('my') @ApiBearerAuth()
@@ -94,8 +96,8 @@ export class PropertiesController {
   }
 
   @Get(':id/dashboard') @ApiBearerAuth() @Roles('agent','property_manager','landlord','admin','super_admin')
-  getOneDashboard(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string) {
-    return this.props.getDashboardProperty(id, uid);
+  getOneDashboard(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string, @CurrentUser() user: any, @AgencyId() aid: string) {
+    return this.props.getDashboardProperty(id, { id: uid, role: user?.role }, aid);
   }
 
   // ── Neighborhood Intelligence (Azure OpenAI + OpenStreetMap) ──
@@ -132,6 +134,12 @@ export class PropertiesController {
     url?: string;
     features?: string[];
     epc?: string;
+    floorPlans?: string[];
+    councilTaxBand?: string;
+    agentName?: string;
+    agentPhone?: string;
+    agentCompany?: string;
+    agentEmail?: string;
   }, @AgencyId() aid: string, @CurrentUser() user: any) {
     return this.props.importFromPortalListing(dto, aid, user);
   }
@@ -143,6 +151,8 @@ export class PropertiesController {
     price: number; priceFrequency?: string; bedrooms?: number; bathrooms?: number;
     propertyType?: string; description?: string; images?: string[];
     url?: string; features?: string[]; epc?: string;
+    floorPlans?: string[]; councilTaxBand?: string;
+    agentName?: string; agentPhone?: string; agentCompany?: string; agentEmail?: string;
   }> }, @AgencyId() aid: string, @CurrentUser() user: any) {
     const results: any[] = [];
     for (const listing of (dto.listings || [])) {

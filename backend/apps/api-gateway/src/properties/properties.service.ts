@@ -16,6 +16,9 @@ import { EntitlementService } from '../billing/entitlement.service';
 import { Property, Media, SavedProperty, SavedSearch, PropertyView } from '../common/entities/entities';
 import { PostcodeService } from '../postcode/postcode.service';
 import { StorageService } from '../common/storage/storage.interface';
+import { PortalScraperAdapter } from '../integrations/playwright/portal-scraper.adapter';
+import * as argon2 from 'argon2';
+import * as crypto from 'crypto';
 
 // ── DTOs ─────────────────────────────────────────────────────
 export interface CreatePropertyDto {
@@ -109,6 +112,7 @@ export class PropertiesService {
     @Inject(forwardRef(() => SubscriptionService)) private subscriptionService: SubscriptionService,
     private readonly entitlement: EntitlementService,
     private readonly postcodeService: PostcodeService,
+    private readonly portalScraper: PortalScraperAdapter,
     @Inject(StorageService) private readonly storage: StorageService,
   ) {}
 
@@ -227,17 +231,62 @@ export class PropertiesService {
     furnished?: string;
     petFriendly?: boolean;
     availabilityDate?: string;
+    agentName?: string;
+    agentPhone?: string;
+    agentCompany?: string;
+    agentEmail?: string;
   }, agencyId: string, user?: any): Promise<any> {
     if (!agencyId) throw new BadRequestException('Agency ID is required');
 
-    // ── DEDUP CHECK: Reject if same portal URL already imported ──
-    if (listing.url) {
+    // ── DEDUP CHECK: Reject if same portal listing already imported (ignore volatile querystrings) ──
+    const portalUrl = listing.url ? listing.url.split('?')[0] : '';
+    if (portalUrl) {
       const existing = await this.dataSource.query(
         `SELECT id FROM crm.properties WHERE "agencyId" = $1 AND metadata->>'portalUrl' = $2 AND "deletedAt" IS NULL LIMIT 1`,
-        [agencyId, listing.url],
+        [agencyId, portalUrl],
       );
       if (existing?.length) {
         throw new BadRequestException(`This listing is already imported (property ${existing[0].id}).`);
+      }
+    }
+
+    // ── AGENCY DETAIL ENRICHMENT: pull full gallery/description/bathrooms from the listing page ──
+    if (listing.url && /reedsrains\.co\.uk|your-move\.co\.uk/i.test(listing.url)) {
+      try {
+        const rich = await this.portalScraper.enrichAgencyListing(listing.url);
+        if (rich?.success && rich.listing) {
+          const src: any = rich.listing;
+          if (src.images?.length > (listing.images?.length || 0)) listing.images = src.images;
+          if (!listing.description && src.description) listing.description = src.description;
+          if (!listing.bathrooms && src.bathrooms) listing.bathrooms = src.bathrooms;
+          if (!listing.receptions && src.receptions) listing.receptions = src.receptions;
+          if (!listing.bedrooms && src.bedrooms) listing.bedrooms = src.bedrooms;
+          if (!listing.propertyType && src.propertyType) listing.propertyType = src.propertyType;
+          if (!listing.councilTaxBand && src.councilTaxBand) listing.councilTaxBand = src.councilTaxBand;
+          if (!listing.epc && (src.epc || src.epcRating)) listing.epc = src.epc || src.epcRating;
+          if (src.floorPlans?.length && !listing.floorPlans?.length) listing.floorPlans = src.floorPlans;
+          for (const k of ['tenure', 'parking', 'furnished', 'availabilityDate'] as const) {
+            const v = (src as any)[k];
+            if (v && !(listing as any)[k]) (listing as any)[k] = v;
+          }
+          for (const k of ['serviceCharge', 'groundRent', 'deposit', 'holdingDeposit'] as const) {
+            const v = Number((src as any)[k]);
+            if (v > 0 && !Number((listing as any)[k])) (listing as any)[k] = v;
+          }
+          if ((listing as any).petFriendly === undefined && (src as any).petFriendly !== undefined) (listing as any).petFriendly = (src as any).petFriendly;
+          if ((listing as any).evCharging === undefined && (src as any).evCharging !== undefined) (listing as any).evCharging = (src as any).evCharging;
+          if ((listing as any).garden === undefined && (src as any).garden !== undefined) (listing as any).garden = (src as any).garden;
+          if (src.features?.length && !(listing.features?.length)) listing.features = src.features;
+          // Description-derived counts only fill gaps
+          for (const k of ['bedrooms', 'bathrooms', 'receptions'] as const) {
+            const v = Number((src as any)[k]) || 0;
+            if (v > 0 && !Number((listing as any)[k])) (listing as any)[k] = v;
+          }
+          if (listing.priceFrequency === undefined && src.priceFrequency) listing.priceFrequency = src.priceFrequency;
+          if (!listing.agentPhone && src.agentPhone) listing.agentPhone = src.agentPhone;
+        }
+      } catch (e: any) {
+        this.logger.warn(`Agency enrichment failed (${listing.url}): ${e.message}`);
       }
     }
 
@@ -247,8 +296,9 @@ export class PropertiesService {
     // ── GEOCODE: Resolve postcode → lat/lon ──
     let lat = 0;
     let lon = 0;
+    let geo: any[] = [];
     try {
-      const geo = await this.postcodeService.lookupUK(listing.postcode);
+      geo = (await this.postcodeService.lookupUK(listing.postcode)) as any[];
       if (geo?.length && geo[0].latitude && geo[0].longitude) {
         lat = geo[0].latitude;
         lon = geo[0].longitude;
@@ -257,6 +307,32 @@ export class PropertiesService {
       this.logger.warn(`Geocoding failed for ${listing.postcode}: ${e.message}`);
     }
 
+    // ── ADDRESS NORMALISATION: proper city (Postcodes.io town), no duplicated outcode ──
+    const geoRow: any = geo?.[0];
+    let city =
+      (listing as any).city ||
+      geoRow?.town ||
+      geoRow?.line3 ||
+      geoRow?.line2 ||
+      geoRow?.county ||
+      '';
+    if (!city && listing.postcode) {
+      try {
+        const pcGeo = await this.portalScraper.geocodePostcode(listing.postcode);
+        city = pcGeo.town || pcGeo.district || '';
+      } catch { /* non-fatal */ }
+    }
+    if (!city && listing.postcode && /^(E|EC|N|NW|SE|SW|W|WC)\d/i.test(listing.postcode)) city = 'London';
+    const stripTails: RegExp[] = [];
+    if (listing.postcode) stripTails.push(new RegExp(`\\s*,?\\s*${listing.postcode}\\s*$`, 'i'));
+    if (city) stripTails.push(new RegExp(`\\s*,?\\s*${city}\\s*$`, 'i'));
+    const cleanAddress = (s?: string) => {
+      if (!s) return s;
+      let out = s;
+      for (const re of stripTails) out = out.replace(re, '').trim();
+      return out || s;
+    };
+
     const dto: any = {
       listingType,
       propertyType: listing.propertyType || 'flat',
@@ -264,8 +340,8 @@ export class PropertiesService {
       bathrooms: listing.bathrooms || 0,
       price: Math.round(listing.price),
       currency: 'GBP',
-      addressLine1: listing.address,
-      city: listing.postcode.split(' ')[0] || '',
+      addressLine1: cleanAddress(listing.address) || listing.address,
+      city: city || (listing.postcode ? listing.postcode.split(' ')[0] : ''),
       postcode: listing.postcode,
       countryCode: 'GB',
       lat,
@@ -280,17 +356,35 @@ export class PropertiesService {
       furnished: listing.furnished || undefined,
       petFriendly: listing.petFriendly || false,
       availabilityDate: listing.availabilityDate || undefined,
+      tenure: (listing as any).tenure || undefined,
+      parking: (listing as any).parking || undefined,
+      serviceCharge: Number((listing as any).serviceCharge) || undefined,
+      groundRent: Number((listing as any).groundRent) || undefined,
+      evCharging: (listing as any).evCharging || false,
+      garden: (listing as any).garden || false,
+      pricePerWeek: listing.priceFrequency === 'pw' ? Math.round(listing.price) : undefined,
     };
 
     const property = await this.createProperty(dto, agencyId, user);
 
+    // ── AGENT PROVISIONING: scraped agent becomes a Nextroof Premier agent we can reach out to ──
+    const agentMeta = {
+      name: listing.agentName || '',
+      company: listing.agentCompany || '',
+      phone: listing.agentPhone || '',
+      email: listing.agentEmail || '',
+    };
+    const linkedAgentId = await this.upsertScrapedAgent(agentMeta, agencyId);
+
     await this.properties.update(property.id, {
+      ...(linkedAgentId ? { agentId: linkedAgentId } : {}),
       metadata: {
         ...property.metadata,
         importedFrom: listing.portal,
-        portalUrl: listing.url,
+        portalUrl,
         portalTitle: listing.title,
         importedAt: new Date().toISOString(),
+        agent: { ...agentMeta, userId: linkedAgentId },
       },
     });
 
@@ -325,7 +419,149 @@ export class PropertiesService {
       }
     }
 
-    return { ...property, importedImages };
+    // ── FLOOR PLANS: download → Azure Blob, stored as mediaType 'floorplan' ──
+    let importedFloorPlans = 0;
+    const floorPlans = listing.floorPlans || [];
+    for (let i = 0; i < floorPlans.length; i++) {
+      const fpUrl = floorPlans[i];
+      if (!fpUrl) continue;
+      let storedUrl = fpUrl;
+      try {
+        const downloaded = await firstValueFrom(
+          this.http.get(fpUrl, { responseType: 'arraybuffer', timeout: 10000 }),
+        );
+        const ext = this.guessImageExt(fpUrl, String(downloaded.headers?.['content-type'] || ''));
+        const blobKey = `property-images/${property.id}/floorplan-${i}${ext}`;
+        await this.storage.upload('property-images', blobKey, Buffer.from(downloaded.data), {
+          contentType: String(downloaded.headers?.['content-type'] || 'image/jpeg'),
+          public: true,
+        });
+        storedUrl = `https://nextroofstagings1storage.blob.core.windows.net/property-images/${blobKey}`;
+      } catch (e: any) {
+        this.logger.warn(`Floor plan download failed (${fpUrl}): ${e.message} — keeping original URL`);
+      }
+      await this.dataSource.query(
+        `INSERT INTO crm.media ("propertyId", "agencyId", "mediaType", url, "sortOrder", "isPrimary", "caption", "createdAt")
+         VALUES ($1, $2, 'floorplan', $3, $4, false, $5, NOW())`,
+        [property.id, agencyId, storedUrl, i, 'Floor plan'],
+      );
+      importedFloorPlans++;
+    }
+
+    // ── COMPLIANCE SEEDING: EPC from scraped rating (+ optional staging waiver) ──
+    // Locked to admin/super_admin actors only — other roles never get seeded
+    // documents even if import endpoints are later opened up.
+    const actorRole = String(user?.role || '').toLowerCase();
+    if (actorRole === 'admin' || actorRole === 'super_admin') {
+      await this.seedImportCompliance(property.id, listing, listingType);
+    } else {
+      this.logger.warn(`Compliance seeding skipped for role '${actorRole}' on property ${property.id}`);
+    }
+
+    return { ...property, importedImages, importedFloorPlans };
+  }
+
+  /**
+   * Imported listings rarely ship certificates. The EPC rating IS scraped from
+   * the portal, so that document can be honestly marked verified. The remaining
+   * legal certificates (EICR, How to Rent, Right to Rent, TDP, Legionella,
+   * Smoke/CO) do not exist yet — they are only seeded when
+   * COMPLIANCE_IMPORT_WAIVER=true (staging testing), clearly labeled as waivers.
+   * Production default keeps the compliance gate fully strict.
+   */
+  private async seedImportCompliance(propertyId: string, listing: any, listingType: string): Promise<void> {
+    try {
+      const docs: Array<{ key: string; label: string; expiryMonths?: number }> = [];
+      if (listing.epc || listing.epcRating) {
+        docs.push({
+          key: 'gb_epc',
+          label: `Energy Performance Certificate (EPC) — rating ${listing.epc || listing.epcRating} imported from source portal`,
+          expiryMonths: 120,
+        });
+      }
+      const waiver = String(this.config.get('COMPLIANCE_IMPORT_WAIVER') || '').toLowerCase() === 'true';
+      if (waiver) {
+        docs.push(
+          { key: 'gb_eicr', label: 'EICR — STAGING WAIVER, replace with real certificate', expiryMonths: 60 },
+          { key: 'gb_how_to_rent', label: 'How to Rent Guide — STAGING WAIVER' },
+          { key: 'gb_right_to_rent', label: 'Right to Rent Check — STAGING WAIVER' },
+          { key: 'gb_deposit_protection', label: 'Tenancy Deposit Protection — STAGING WAIVER' },
+          { key: 'gb_legionella', label: 'Legionella Risk Assessment — STAGING WAIVER', expiryMonths: 24 },
+          { key: 'gb_smoke_co_alarms', label: 'Smoke & CO Alarm Compliance — STAGING WAIVER' },
+        );
+      }
+      for (const d of docs) {
+        const expiry = d.expiryMonths ? new Date(Date.now() + d.expiryMonths * 30.44 * 24 * 3600 * 1000) : null;
+        await this.dataSource.query(
+          `INSERT INTO compliance.property_documents
+             ("propertyId", "documentKey", label, status, "expiryDate", "verifiedAt", "verifiedBy", metadata)
+           VALUES ($1, $2, $3, 'verified', $4, NOW(), 'portal-import', $5::jsonb)
+           ON CONFLICT ("propertyId", "documentKey") DO NOTHING`,
+          [propertyId, d.key, d.label, expiry, JSON.stringify({ source: 'portal-import' })],
+        );
+      }
+      if (docs.length && this.redis?.del) {
+        await this.redis.del(`compliance:status:${propertyId}:${listingType}`).catch(() => {});
+      }
+    } catch (e: any) {
+      this.logger.warn(`Import compliance seeding failed: ${e.message}`);
+    }
+  }
+
+  /**
+   * Find-or-create an agent account (auth.users, role='agent') for a scraped
+   * external agent so the agency can reach out to them about the property.
+   * Matched by phone digits or email; otherwise provisioned with an
+   * uninvitable random password and a placeholder email when none is public.
+   */
+  private async upsertScrapedAgent(
+    agentMeta: { name: string; company: string; phone: string; email: string },
+    agencyId: string,
+  ): Promise<string | null> {
+    const phoneDigits = (agentMeta.phone || '').replace(/\D/g, '');
+    const email = (agentMeta.email || '').trim().toLowerCase();
+    if (!phoneDigits && !email && !agentMeta.name && !agentMeta.company) return null;
+    try {
+      if (phoneDigits || email) {
+        const existing = await this.dataSource.query(
+          `SELECT id FROM auth.users WHERE "deletedAt" IS NULL AND (($1 <> '' AND phone = $1) OR ($2 <> '' AND email = $2)) LIMIT 1`,
+          [phoneDigits, email],
+        );
+        if (existing?.length) return existing[0].id;
+      }
+      const slugBase =
+        (agentMeta.company || agentMeta.name || 'agent')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-+|-+$/g, '') || 'agent';
+      const finalEmail = email || `${slugBase}-${(phoneDigits || crypto.randomBytes(4).toString('hex')).slice(-8)}@imported.nextroof.co.uk`;
+      const dup = await this.dataSource.query(`SELECT id FROM auth.users WHERE email = $1 LIMIT 1`, [finalEmail]);
+      if (dup?.length) return dup[0].id;
+      const nameParts = (agentMeta.name || agentMeta.company || 'Imported Agent').trim().split(/\s+/);
+      const firstName = nameParts[0] || 'Imported';
+      const lastName = nameParts.slice(1).join(' ') || 'Agent';
+      // Uninvitable until an invite/password-reset is sent
+      const passwordHash = await argon2.hash(crypto.randomBytes(24).toString('hex'), { type: argon2.argon2id });
+      const inserted = await this.dataSource.query(
+        `INSERT INTO auth.users ("agencyId", email, "passwordHash", role, "firstName", "lastName", phone, status, "isActive", "regionCode", preferences)
+         VALUES ($1, $2, $3, 'agent', $4, $5, $6, 'active', true, 'GB', $7::jsonb)
+         RETURNING id`,
+        [
+          agencyId,
+          finalEmail,
+          passwordHash,
+          firstName,
+          lastName,
+          phoneDigits,
+          JSON.stringify({ company: agentMeta.company || '', source: 'portal-import' }),
+        ],
+      );
+      this.logger.log(`Provisioned scraped agent ${finalEmail} (${inserted[0]?.id})`);
+      return inserted[0]?.id || null;
+    } catch (e: any) {
+      this.logger.warn(`Scraped agent provisioning failed: ${e.message}`);
+      return null;
+    }
   }
 
   private guessImageExt(url: string, contentType?: string): string {
@@ -1229,12 +1465,16 @@ export class PropertiesService {
   }
 
   // ── Dashboard property detail (reads from crm.properties — any status) ──
-  async getDashboardProperty(propertyId: string, userId: string): Promise<any> {
+  async getDashboardProperty(propertyId: string, actor: { id: string; role?: string }, agencyId?: string): Promise<any> {
     const prop = await this.properties.findOne({ where: { id: propertyId } as any });
     if (!prop) throw new NotFoundException('Property not found');
-    if ((prop as any).agentId !== userId && (prop as any).landlordId !== userId && (prop as any).agencyId !== userId) {
-      throw new ForbiddenException('You do not have access to this property');
-    }
+    // Agency-wide roles can open any property in their agency (including
+    // imports whose agentId belongs to a provisioned external agent).
+    const isWide = ['admin', 'super_admin', 'property_manager'].includes(actor?.role || '');
+    const allowed = isWide
+      ? !!agencyId && prop.agencyId === agencyId
+      : prop.agentId === actor.id || prop.landlordId === actor.id || prop.agencyId === actor.id;
+    if (!allowed) throw new ForbiddenException('You do not have access to this property');
 
     const mediaRows = await this.dataSource.query(
       `SELECT id, url, "isPrimary", "mediaType", "sortOrder", caption
@@ -1523,21 +1763,26 @@ export class PropertiesService {
   // ═══════════════════════════════════════════════════════════
   // PROPERTY COUNT (for plan gating)
   // ═══════════════════════════════════════════════════════════
-  async getPropertyCount(userId: string): Promise<{ count: number; plan: string; limit: number; region: string }> {
-    const count = await this.properties.count({
-      where: [{ agentId: userId, deletedAt: undefined as any }, { landlordId: userId, deletedAt: undefined as any }],
-    });
+  async getPropertyCount(actor: { id: string; role?: string }, agencyId?: string): Promise<{ count: number; plan: string; limit: number; region: string }> {
+    // Agency-wide roles see every property in the agency; agents/landlords only their own
+    const isWide = ['admin', 'super_admin', 'property_manager'].includes(actor?.role || '');
+    const where = isWide && agencyId
+      ? { agencyId, deletedAt: undefined as any }
+      : [{ agentId: actor.id, deletedAt: undefined as any }, { landlordId: actor.id, deletedAt: undefined as any }];
+    const count = await this.properties.count({ where });
 
     // Find the user's agency from their properties
-    const sampleProp = await this.properties.findOne({ where: [{ agentId: userId }, { landlordId: userId }] });
-    const agencyId = sampleProp?.agencyId;
+    const sampleProp = isWide && agencyId
+      ? await this.properties.findOne({ where: { agencyId } })
+      : await this.properties.findOne({ where: [{ agentId: actor.id }, { landlordId: actor.id }] });
+    const resolvedAgencyId = (isWide && agencyId) || sampleProp?.agencyId;
 
     let plan = 'free';
     let limit = 5;
     let region = 'GB';
 
-    if (agencyId) {
-      const sub = await this.subscriptionService.getSubscriptionWithPlan(agencyId);
+    if (resolvedAgencyId) {
+      const sub = await this.subscriptionService.getSubscriptionWithPlan(resolvedAgencyId);
       if (sub?.subscription?.plan) {
         plan = sub.subscription.plan;
         region = sub.subscription.regionCode ?? 'GB';
@@ -1551,15 +1796,22 @@ export class PropertiesService {
   }
 
   async listAgencyProperties(
-    userId: string,
+    actor: { id: string; role?: string },
+    agencyId: string | undefined,
     query: { page?: number; limit?: number; keywords?: string } = {},
   ): Promise<{ results: any[]; total: number }> {
     const page = Math.max(1, query.page ?? 1);
     const limit = Math.min(100, Math.max(1, query.limit ?? 12));
     const offset = (page - 1) * limit;
 
-    const conditions: string[] = ['(p."landlordId" = $1 OR p."agentId" = $1)', 'p."deletedAt" IS NULL'];
-    const params: any[] = [userId];
+    // Agency-wide roles (admin/super_admin/property_manager) see the whole
+    // agency's pipeline — including imports whose agentId is a provisioned
+    // external agent. Agents/landlords keep seeing only their own.
+    const isWide = ['admin', 'super_admin', 'property_manager'].includes(actor?.role || '');
+    const conditions: string[] = isWide && agencyId
+      ? ['p."agencyId" = $1', 'p."deletedAt" IS NULL']
+      : ['(p."landlordId" = $1 OR p."agentId" = $1)', 'p."deletedAt" IS NULL'];
+    const params: any[] = [isWide && agencyId ? agencyId : actor.id];
     let paramIdx = 2;
 
     if (query.keywords) {

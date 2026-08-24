@@ -1,31 +1,38 @@
 # ============================================================
 # NextRoof — Multi-stage Dockerfile
-# backend/Dockerfile
+# backend/Dockerfile  (Playwright base provides headless Chromium
+# for portal scraping — defeats Cloudflare/WAF bot challenges)
 # ============================================================
 ARG SERVICE_NAME=api-gateway
 ARG APP_NAME=${SERVICE_NAME}
 ARG NODE_ENV=production
 ARG BUILD_DATE
 ARG GIT_SHA
+ARG PLAYWRIGHT_TAG=v1.48.0-jammy
 
 # ── Stage 1: Dependencies ─────────────────────────────────────
-FROM node:20-alpine AS deps
-RUN apk add --no-cache python3 make g++
+FROM mcr.microsoft.com/playwright:${PLAYWRIGHT_TAG} AS deps
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --only=production && npm cache clean --force
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+RUN npm install --omit=dev && npm cache clean --force
 
 # ── Stage 2: Build ────────────────────────────────────────────
-FROM node:20-alpine AS builder
+FROM mcr.microsoft.com/playwright:${PLAYWRIGHT_TAG} AS builder
 ARG APP_NAME
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci
+ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+RUN npm install
+ARG CACHE_BUST=0
+RUN echo "build cachebust ${CACHE_BUST}"
 COPY . .
 RUN npm run build:${APP_NAME}
 
 # ── Stage 3: Production ───────────────────────────────────────
-FROM node:20-alpine AS production
+FROM mcr.microsoft.com/playwright:${PLAYWRIGHT_TAG} AS production
 ARG SERVICE_NAME=api-gateway
 ARG APP_NAME=${SERVICE_NAME}
 ARG BUILD_DATE
@@ -33,10 +40,14 @@ ARG GIT_SHA
 ENV NODE_ENV=production
 # Bake the app name into the image at build time so the CMD resolves correctly
 ENV SERVICE_NAME=${APP_NAME}
+# Playwright browsers are installed system-wide in the base image
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+# Avoid interactive prompts (e.g. tzdata) during apt installs
+ENV DEBIAN_FRONTEND=noninteractive
 
 # Security hardening
-RUN addgroup -S nextroof && adduser -S nextroof -G nextroof
-RUN apk add --no-cache curl tzdata dumb-init
+RUN apt-get update && apt-get install -y --no-install-recommends curl tzdata dumb-init && rm -rf /var/lib/apt/lists/*
+RUN groupadd --system nextroof && useradd --system --no-create-home --shell /usr/sbin/nologin -g nextroof nextroof
 WORKDIR /app
 
 # Copy only what we need
@@ -55,7 +66,6 @@ LABEL com.nextroof.service="${APP_NAME}"
 
 USER nextroof
 # Only the API gateway exposes a port; the others are TCP listeners.
-# We'll expose 3000 broadly but docker-compose controls mapping.
 EXPOSE 3000
 
 ENTRYPOINT ["dumb-init", "--"]

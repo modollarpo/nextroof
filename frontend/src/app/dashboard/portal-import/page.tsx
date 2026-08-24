@@ -21,12 +21,15 @@ interface PortalListing {
   propertyType: string;
   description: string;
   images: string[];
+  floorPlans?: string[];
   agentName: string;
   url: string;
   dateAdded: string;
   features: string[];
   epc?: string;
+  councilTaxBand?: string;
   listingType?: string;
+  imported?: boolean;
 }
 
 const PORTAL_COLORS: Record<string, string> = {
@@ -51,6 +54,7 @@ export default function PortalImportPage() {
   const [listingTypeFilter, setListingTypeFilter] = useState<'rent' | 'sale'>('rent');
   const [page, setPage] = useState(0);
   const [importUrl, setImportUrl] = useState('');
+  const [enriching, setEnriching] = useState<string[]>([]);
   const PER_PAGE = 12;
 
   const searchMut = useMutation({
@@ -75,6 +79,9 @@ export default function PortalImportPage() {
               propertyType: item.propertyType || '',
               description: item.description || '',
               images: item.images || [],
+              floorPlans: item.floorPlans || [],
+              imported: Boolean(item.imported),
+              councilTaxBand: item.councilTaxBand || '',
               agentName: item.agentName || '',
               url: item.url || '',
               dateAdded: item.dateAdded || '',
@@ -104,13 +111,15 @@ export default function PortalImportPage() {
       propertyType: listing.propertyType,
       description: listing.description,
       images: listing.images,
+      floorPlans: listing.floorPlans,
+      councilTaxBand: listing.councilTaxBand,
       url: listing.url,
       features: listing.features,
       epc: listing.epc,
     }),
     onSuccess: (data) => {
       setImported(prev => [...prev, data.id]);
-      toast.success(`Imported with ${data.importedImages} images`);
+      toast.success(`Imported with ${data.importedImages} images${data.importedFloorPlans ? ` and ${data.importedFloorPlans} floor plan${data.importedFloorPlans > 1 ? 's' : ''}` : ''}`);
     },
     onError: (err: any) => toast.error(err?.message || 'Import failed'),
   });
@@ -136,7 +145,7 @@ export default function PortalImportPage() {
         portal: l.portal, title: l.title, address: l.address, postcode: l.postcode,
         price: l.price, priceFrequency: l.priceFrequency, bedrooms: l.bedrooms,
         bathrooms: l.bathrooms, propertyType: l.propertyType, description: l.description,
-        images: l.images, url: l.url, features: l.features, epc: l.epc,
+        images: l.images, floorPlans: l.floorPlans, councilTaxBand: l.councilTaxBand, url: l.url, features: l.features, epc: l.epc,
       }))
     ),
     onSuccess: (data) => {
@@ -149,6 +158,25 @@ export default function PortalImportPage() {
 
   const toggleSelect = (id: string) => {
     setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  // Agency search cards only carry a thumbnail — pull the detail page for the
+  // full gallery, floor plans, baths, council tax and EPC when one is selected.
+  const selectListing = (l: PortalListing) => {
+    setSelectedListing(l);
+    const isAgency = /reedsrains\.co\.uk|your-move\.co\.uk/i.test(l.url || '');
+    if (!isAgency || enriching.includes(l.id) || l.images.length > 1) return;
+    setEnriching(prev => [...prev, l.id]);
+    importFromPortalUrl(l.url)
+      .then((data: any) => {
+        if (data?.success && data.data) {
+          const rich = data.data;
+          setListings(prev => prev.map(x => (x.id === l.id ? { ...x, ...rich } : x)));
+          setSelectedListing(cur => (cur?.id === l.id ? { ...cur, ...rich } : cur));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setEnriching(prev => prev.filter(x => x !== l.id)));
   };
 
   const pagedListings = listings.slice(page * PER_PAGE, (page + 1) * PER_PAGE);
@@ -252,7 +280,7 @@ export default function PortalImportPage() {
                   className={`card overflow-hidden cursor-pointer transition-all hover:shadow-lg ${
                     selectedListing?.id === l.id ? 'ring-2 ring-teal-500' : ''
                   } ${imported.includes(l.id) ? 'opacity-60' : ''}`}
-                  onClick={() => setSelectedListing(l)}
+                  onClick={() => selectListing(l)}
                 >
                   <div className="relative h-40 bg-slate-100">
                     {l.images[0] ? (

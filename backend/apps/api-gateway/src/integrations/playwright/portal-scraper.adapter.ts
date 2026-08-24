@@ -169,23 +169,34 @@ export class PortalScraperAdapter {
     if (options?.agencyId && this.dataSource) {
       try {
         const urls: string[] = [];
+        const refs: string[] = [];
         for (const key of Object.keys(results)) {
           const r: any = results[key];
           if (r?.success && Array.isArray(r.data)) {
-            for (const l of r.data) if (l.url) urls.push(String(l.url).split('?')[0]);
+            for (const l of r.data) {
+              if (!l.url) continue;
+              urls.push(String(l.url).split('?')[0]);
+              const ref = (String(l.url).match(/-id-([a-z0-9]+)(?:[/?]|$)/i) || [])[1];
+              if (ref) refs.push(ref);
+            }
           }
         }
         if (urls.length) {
           const rows = await this.dataSource.query(
-            `SELECT DISTINCT metadata->>'portalUrl' AS url FROM crm.properties
-             WHERE "agencyId" = $1 AND "deletedAt" IS NULL AND metadata->>'portalUrl' = ANY($2)`,
-            [options.agencyId, urls],
+            `SELECT DISTINCT metadata->>'portalUrl' AS url, metadata->>'portalRef' AS ref FROM crm.properties
+             WHERE "agencyId" = $1 AND "deletedAt" IS NULL
+               AND ((metadata->>'portalUrl' = ANY($2)) OR (NULLIF(metadata->>'portalRef','') = ANY($3)))`,
+            [options.agencyId, urls, refs],
           );
-          const importedSet = new Set(rows.map((r: any) => String(r.url || '').split('?')[0]));
+          const urlSet = new Set(rows.map((r: any) => String(r.url || '').split('?')[0]));
+          const refSet = new Set(rows.map((r: any) => String(r.ref || '')));
           for (const key of Object.keys(results)) {
             const r: any = results[key];
             if (r?.success && Array.isArray(r.data)) {
-              for (const l of r.data) l.imported = importedSet.has(String(l.url || '').split('?')[0]);
+              for (const l of r.data) {
+                const ref = (String(l.url || '').match(/-id-([a-z0-9]+)(?:[/?]|$)/i) || [])[1] || '';
+                l.imported = refSet.has(ref) || urlSet.has(String(l.url || '').split('?')[0]);
+              }
             }
           }
         }
@@ -1015,8 +1026,8 @@ export class PortalScraperAdapter {
           const telEl = document.querySelector('a[href^="tel:"]') as HTMLAnchorElement | null;
           const bedsM = body.match(/(\d+)\s*bedroom/i);
           const bathM = body.match(/(\d+)\s*bath/i);
-          const councilM = body.match(/council\s*tax[^A-Ga-g0-9]{0,24}([A-G])\b/i);
-          const epcM = body.match(/epc\s*(?:rating)?[^A-Ga-g0-9]{0,24}([A-G])\b/i);
+          const councilM = body.match(/[Cc]ouncil\s*[Tt]ax[^A-G0-9]{0,24}([A-G])\b/);
+          const epcM = body.match(/[Ee][Pp][Cc]\s*(?:[Rr]ating)?[^A-G0-9]{0,24}([A-G])\b/);
           const recvM = body.match(/(\d+)\s*rece(?:ption|iving)/i);
           const moneyNear = (re: RegExp): number => {
             const m = body.match(re);
@@ -1030,13 +1041,20 @@ export class PortalScraperAdapter {
           const parkM = body.match(/\b(no parking|off[- ]?street parking|allocated parking|residents?['’]? parking|underground parking|driveway parking|garage parking|double garage|garage|driveway|parking)\b/i);
           const petsM = body.match(/\bpets\s+(?:are\s+)?(considered|welcome|allowed|accepted)|(?:no\s+pets|pets\s+not\s+(?:permitted|allowed))/i);
           const evM = /ev charg|electric[- ]vehicle charg/i.test(body);
-          const availM = body.match(/available(?:\s*from)?[:\s]+(\d{1,2}\s+[A-Za-z]+\s+\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}\/\d{1,2}\/\d{2,4})/i);
+          // "Available Furnished, from 03/10/2026" — allow words between Available and the date
+          const availM = body.match(/available[^0-9\n]{0,80}?(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2}|\d{1,2}\s+[A-Za-z]+\s+\d{2,4})/i);
           let availabilityDate = '';
           if (availM) {
-            const d = new Date(availM[1].replace(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/, '$2/$1/$3'));
+            const raw = availM[1].replace(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/, '$2/$1/$3');
+            const d = new Date(raw);
             availabilityDate = isNaN(d.getTime()) ? availM[1] : d.toISOString().slice(0, 10);
           }
           const tenureRaw = tenureM ? tenureM[1].toLowerCase() : '';
+          // Sales facts live in a structured list (Property ref / Tenure / Council Tax / Local authority)
+          const aiList = Array.from(document.querySelectorAll('ul.additional-information__list li, ul[class*="additional-information"] li'));
+          const aiText = aiList.map((li: any) => (li.textContent || '').replace(/\s+/g, ' ').trim()).join(' | ');
+          const tenureSrc = (aiText || body);
+          const tenureFromList = tenureSrc.match(/\btenure\b[:\s]*((share[\s-]of[\s-]freehold)|freehold|leasehold|feudal|commonhold)/i);
           const typeM = body.match(/\b(semi[\s-]detached|end[\s-]terrace|terraced(?:\s+house)?|detached(?:\s+house)?|bungalow|maisonette|studio(?:\s+flat)?|apartment|flat)\b/i);
           // ── Key features bullets ──
           const FEATURE_VOCAB = /garden|parking|furnish|kitchen|bathroom|bedroom|shower|appliance|heating|glazing|deposit|available|pets?|balcony|terrace|dishwasher|washing machine|oven|lounge|reception|alarm|bike|storage|lift|concierge/i;
@@ -1099,7 +1117,7 @@ export class PortalScraperAdapter {
             epc: epcM ? epcM[1].toUpperCase() : '',
             receptions: recvM ? +recvM[1] : 0,
             pageType: typeM ? typeM[1].toLowerCase().replace(/\s+/g, ' ') : '',
-            tenure: tenureRaw,
+            tenure: (tenureFromList ? tenureFromList[1].toLowerCase().replace(/[\s-]+/g, ' ') : tenureRaw) || undefined,
             parking: parkM ? parkM[1].toLowerCase() : '',
             furnished: furnM ? furnM[1].toLowerCase().replace(/[\s-]+/g, ' ') : '',
             serviceCharge: moneyNear(/service\s*charge[^£\d]{0,48}£\s?([\d,]+)/i),

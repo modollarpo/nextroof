@@ -238,12 +238,18 @@ export class PropertiesService {
   }, agencyId: string, user?: any): Promise<any> {
     if (!agencyId) throw new BadRequestException('Agency ID is required');
 
-    // ── DEDUP CHECK: Reject if same portal listing already imported (ignore volatile querystrings) ──
+    // ── DEDUP CHECK: portal listing identity = stable "-id-<ref>" token (Evo slugs
+    // mutate between sessions, so URL equality alone misses re-imports) ──
     const portalUrl = listing.url ? listing.url.split('?')[0] : '';
-    if (portalUrl) {
+    const portalRef = (listing.url.match(/-id-([a-z0-9]+)(?:[/?]|$)/i) || [])[1] || '';
+    if (portalRef || portalUrl) {
       const existing = await this.dataSource.query(
-        `SELECT id FROM crm.properties WHERE "agencyId" = $1 AND metadata->>'portalUrl' = $2 AND "deletedAt" IS NULL LIMIT 1`,
-        [agencyId, portalUrl],
+        `SELECT id FROM crm.properties
+         WHERE "agencyId" = $1 AND "deletedAt" IS NULL
+           AND ((NULLIF($2,'') IS NOT NULL AND metadata->>'portalRef' = $2)
+             OR (NULLIF($3,'') IS NOT NULL AND metadata->>'portalUrl' = $3))
+         LIMIT 1`,
+        [agencyId, portalRef, portalUrl],
       );
       if (existing?.length) {
         throw new BadRequestException(`This listing is already imported (property ${existing[0].id}).`);
@@ -354,14 +360,14 @@ export class PropertiesService {
       holdingDeposit: listing.holdingDeposit || undefined,
       councilTaxBand: listing.councilTaxBand || undefined,
       furnished: listing.furnished || undefined,
-      petFriendly: listing.petFriendly || false,
+      petFriendly: listing.petFriendly,
       availabilityDate: listing.availabilityDate || undefined,
       tenure: (listing as any).tenure || undefined,
       parking: (listing as any).parking || undefined,
       serviceCharge: Number((listing as any).serviceCharge) || undefined,
       groundRent: Number((listing as any).groundRent) || undefined,
-      evCharging: (listing as any).evCharging || false,
-      garden: (listing as any).garden || false,
+      evCharging: (listing as any).evCharging === undefined ? undefined : (listing as any).evCharging,
+      garden: (listing as any).garden === undefined ? undefined : (listing as any).garden,
       pricePerWeek: listing.priceFrequency === 'pw' ? Math.round(listing.price) : undefined,
     };
 
@@ -382,6 +388,7 @@ export class PropertiesService {
         ...property.metadata,
         importedFrom: listing.portal,
         portalUrl,
+        portalRef,
         portalTitle: listing.title,
         importedAt: new Date().toISOString(),
         agent: { ...agentMeta, userId: linkedAgentId },

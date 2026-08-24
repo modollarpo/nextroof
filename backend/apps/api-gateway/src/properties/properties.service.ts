@@ -236,6 +236,29 @@ export class PropertiesService {
     agentCompany?: string;
     agentEmail?: string;
   }, agencyId: string, user?: any): Promise<any> {
+
+    // ── ADDRESS PARSER: UK portal display addresses look like
+    //    "Flat 5, Dingle Lane, Solihull, B91" (or with a full "B91 2AB").
+    //    Last comma segment is the postcode (full or outcode); the segment
+    //    before it is the town/city. Everything earlier is the street. ──
+    const parseDisplayAddress = (full: string, knownPostcode?: string): { street: string; city: string; postcode: string } => {
+      const parts = (full || '').split(',').map((s) => s.trim()).filter(Boolean);
+      if (!parts.length) return { street: full || '', city: '', postcode: (knownPostcode || '').replace(/\s+/g, '').toUpperCase() };
+      const fullPc = /^([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})$/i;
+      const outPc = /^([A-Z]{1,2}\d[A-Z\d]?)$/i;
+      let postcode = (knownPostcode || '').replace(/\s+/g, '').toUpperCase();
+      const last = parts[parts.length - 1];
+      if (fullPc.test(last) || outPc.test(last)) {
+        const m = last.match(/[A-Z]{1,2}\d[A-Z\d]?/i);
+        const fromAddr = (m ? m[0] : last).replace(/\s+/g, '').toUpperCase();
+        postcode = postcode || fromAddr;
+        parts.pop();
+      }
+      const city = parts.length ? parts[parts.length - 1] : '';
+      const street = parts.slice(0, -1).join(', ') || parts[0] || '';
+      return { street, city, postcode };
+    };
+
     if (!agencyId) throw new BadRequestException('Agency ID is required');
 
     // ── DEDUP CHECK: portal listing identity = stable "-id-<ref>" token (Evo slugs
@@ -290,6 +313,9 @@ export class PropertiesService {
           }
           if (listing.priceFrequency === undefined && src.priceFrequency) listing.priceFrequency = src.priceFrequency;
           if (!listing.agentPhone && src.agentPhone) listing.agentPhone = src.agentPhone;
+          if (!listing.agentName && (src as any).agentName) listing.agentName = (src as any).agentName;
+          if (!listing.agentCompany && (src as any).agentCompany) listing.agentCompany = (src as any).agentCompany;
+          if (!listing.agentEmail && (src as any).agentEmail) listing.agentEmail = (src as any).agentEmail;
         }
       } catch (e: any) {
         this.logger.warn(`Agency enrichment failed (${listing.url}): ${e.message}`);
@@ -313,25 +339,30 @@ export class PropertiesService {
       this.logger.warn(`Geocoding failed for ${listing.postcode}: ${e.message}`);
     }
 
-    // ── ADDRESS NORMALISATION: proper city (Postcodes.io town), no duplicated outcode ──
+    // ── ADDRESS NORMALISATION: split "Street, Town, POSTCODE" so the outcode
+    //    never lands in the city field ──
+    const parsed = parseDisplayAddress(listing.address, listing.postcode);
     const geoRow: any = geo?.[0];
     let city =
+      parsed.city ||
       (listing as any).city ||
       geoRow?.town ||
       geoRow?.line3 ||
       geoRow?.line2 ||
       geoRow?.county ||
       '';
-    if (!city && listing.postcode) {
+    if (!city && listing.postcode && !/^[A-Z]{1,2}\d/.test(listing.postcode)) {
       try {
         const pcGeo = await this.portalScraper.geocodePostcode(listing.postcode);
         city = pcGeo.town || pcGeo.district || '';
       } catch { /* non-fatal */ }
     }
-    if (!city && listing.postcode && /^(E|EC|N|NW|SE|SW|W|WC)\d/i.test(listing.postcode)) city = 'London';
+    if (!city && parsed.postcode && /^(E|EC|N|NW|SE|SW|W|WC)\d/i.test(parsed.postcode)) city = 'London';
+    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const stripTails: RegExp[] = [];
-    if (listing.postcode) stripTails.push(new RegExp(`\\s*,?\\s*${listing.postcode}\\s*$`, 'i'));
-    if (city) stripTails.push(new RegExp(`\\s*,?\\s*${city}\\s*$`, 'i'));
+    if (listing.postcode) stripTails.push(new RegExp(`\\s*,?\\s*${esc(listing.postcode)}\\s*$`, 'i'));
+    if (parsed.postcode && parsed.postcode !== listing.postcode) stripTails.push(new RegExp(`\\s*,?\\s*${esc(parsed.postcode)}\\s*$`, 'i'));
+    if (city) stripTails.push(new RegExp(`\\s*,?\\s*${esc(city)}\\s*$`, 'i'));
     const cleanAddress = (s?: string) => {
       if (!s) return s;
       let out = s;
@@ -347,8 +378,8 @@ export class PropertiesService {
       price: Math.round(listing.price),
       currency: 'GBP',
       addressLine1: cleanAddress(listing.address) || listing.address,
-      city: city || (listing.postcode ? listing.postcode.split(' ')[0] : ''),
-      postcode: listing.postcode,
+      city: city || '',
+      postcode: listing.postcode || parsed.postcode,
       countryCode: 'GB',
       lat,
       lon,
@@ -374,9 +405,14 @@ export class PropertiesService {
     const property = await this.createProperty(dto, agencyId, user);
 
     // ── AGENT PROVISIONING: scraped agent becomes a Nextroof Premier agent we can reach out to ──
+    const brand =
+      listing.portal === 'reedsrains' ? 'Reeds Rains'
+        : listing.portal === 'yourmove' ? 'Your Move'
+          : listing.portal === 'savills' ? 'Savills'
+            : '';
     const agentMeta = {
       name: listing.agentName || '',
-      company: listing.agentCompany || '',
+      company: listing.agentCompany || brand || '',
       phone: listing.agentPhone || '',
       email: listing.agentEmail || '',
     };
@@ -534,7 +570,23 @@ export class PropertiesService {
           `SELECT id FROM auth.users WHERE "deletedAt" IS NULL AND (($1 <> '' AND phone = $1) OR ($2 <> '' AND email = $2)) LIMIT 1`,
           [phoneDigits, email],
         );
-        if (existing?.length) return existing[0].id;
+        if (existing?.length) {
+          // Refresh the matched agent's profile so a previously-stub "Imported Agent"
+          // user is upgraded to the real branch name/company on next import.
+          const nameParts = (agentMeta.name || agentMeta.company || 'Imported Agent').trim().split(/\s+/);
+          const firstName = nameParts[0] || 'Imported';
+          const lastName = nameParts.slice(1).join(' ') || 'Agent';
+          await this.dataSource.query(
+            `UPDATE auth.users
+               SET "firstName" = $1, "lastName" = $2,
+                   email = COALESCE(NULLIF($3, ''), email),
+                   phone = COALESCE(NULLIF($4, ''), phone),
+                    preferences = jsonb_set(COALESCE(preferences, '{}'::jsonb), '{company}', to_jsonb($5::text))
+             WHERE id = $6`,
+            [firstName, lastName, email, phoneDigits, agentMeta.company || '', existing[0].id],
+          );
+          return existing[0].id;
+        }
       }
       const slugBase =
         (agentMeta.company || agentMeta.name || 'agent')

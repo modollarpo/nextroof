@@ -1024,6 +1024,21 @@ export class PortalScraperAdapter {
             }
           }
           const telEl = document.querySelector('a[href^="tel:"]') as HTMLAnchorElement | null;
+          // ── REAL BRANCH / AGENT NAME: prefer structured JSON-LD, then DOM ──
+          const ldNodes: any[] = [];
+          for (const s of Array.from(document.querySelectorAll('script[type="application/ld+json"]'))) {
+            try { ldNodes.push(JSON.parse((s as any).textContent || '')); } catch { /* ignore */ }
+          }
+          let ldAgent = '';
+          for (const n of ldNodes) {
+            const rea = n?.realEstateAgent;
+            if (rea?.name) { ldAgent = String(rea.name).trim(); break; }
+          }
+          let domAgent = '';
+          const assocEl = document.querySelector('.property-associate__branch, .property-widget__contact__name, .property-branch-details');
+          if (assocEl) domAgent = (assocEl.textContent || '').replace(/letting agents?/i, '').replace(/\bowner\b/i, '').replace(/\s+/g, ' ').trim();
+          const mailEl = document.querySelector('a[href^="mailto:"]') as HTMLAnchorElement | null;
+          const mail = mailEl ? (mailEl.getAttribute('href') || '').replace(/^mailto:/, '').trim().toLowerCase() : '';
           const bedsM = body.match(/(\d+)\s*bedroom/i);
           const bathM = body.match(/(\d+)\s*bath/i);
           const councilM = body.match(/[Cc]ouncil\s*[Tt]ax[^A-G0-9]{0,24}([A-G])\b/);
@@ -1130,10 +1145,16 @@ export class PortalScraperAdapter {
             features,
             bedW, bathW, recvW,
             garden,
+            agentLdName: ldAgent,
+            agentDomName: domAgent,
+            agentEmail: mail,
           };
         }), false,
       );
       const company = portal === 'reedsrains' ? 'Reeds Rains' : 'Your Move';
+      // Real local branch (e.g. "Your Move Shirley") from JSON-LD / DOM — never the
+      // generic brand alone, and never an empty string that collapses to "Imported Agent".
+      const branchName = (data as any).agentLdName || (data as any).agentDomName || company;
       // Upgrade thumbnails (s.jpg ≈ 34KB) to the large variant (l.jpg ≈ 120KB) when it exists
       const upgradedImages = await Promise.all(
         ((data.images || []) as string[]).map(async (u) => {
@@ -1166,10 +1187,10 @@ export class PortalScraperAdapter {
         description: data.description || '',
         images: upgradedImages,
         floorPlans: (data.floorPlans || []) as string[],
-        agentName: company,
+        agentName: branchName,
         agentPhone: data.agentPhone || '',
         agentCompany: company,
-        agentEmail: '',
+        agentEmail: (data as any).agentEmail || '',
         url,
         dateAdded: '',
         councilTaxBand: (data as any).councilTaxBand || '',

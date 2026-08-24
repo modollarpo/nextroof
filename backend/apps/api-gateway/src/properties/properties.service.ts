@@ -418,11 +418,23 @@ export class PropertiesService {
     };
     const linkedAgentId = await this.upsertScrapedAgent(agentMeta, agencyId);
 
-    // Mint a shareable invite link so the agency can bring the branch agent on
-    // board (stored in metadata.agent.inviteUrl; validated by /auth/reset-password).
+    // Mint a shareable invite link ONCE per agent (persisted in the user's
+    // preferences) so we never spam the branch with a new invite on every
+    // listing import. Reuse the stored link on subsequent imports of their
+    // listings. Validated by the existing /auth/reset-password flow.
     if (linkedAgentId) {
       try {
-        (agentMeta as any).inviteUrl = await this.generateInviteToken(linkedAgentId);
+        const existing = await this.dataSource.query(`SELECT preferences FROM auth.users WHERE id = $1`, [linkedAgentId]);
+        const prefs = (existing[0] && existing[0].preferences) || {};
+        let inviteUrl = prefs.inviteUrl;
+        if (!inviteUrl) {
+          inviteUrl = await this.generateInviteToken(linkedAgentId);
+          await this.dataSource.query(
+            `UPDATE auth.users SET preferences = jsonb_set(COALESCE(preferences, '{}'::jsonb), '{inviteUrl}', to_jsonb($1::text)) WHERE id = $2`,
+            [inviteUrl, linkedAgentId],
+          );
+        }
+        (agentMeta as any).inviteUrl = inviteUrl;
       } catch (e: any) {
         this.logger.warn(`Invite token generation failed: ${e.message}`);
       }
@@ -582,7 +594,7 @@ export class PropertiesService {
   private async generateInviteToken(userId: string): Promise<string> {
     const token = crypto.randomBytes(32).toString('hex');
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    await this.redis.setex(`auth:reset:${tokenHash}`, 7 * 86400, userId);
+    await this.redis.setex(`auth:reset:${tokenHash}`, 30 * 86400, userId);
     const appUrl = this.config.get('APP_URL', 'https://app.nextroof.co.uk');
     return `${appUrl.replace(/\/+$/, '')}/reset-password?token=${token}`;
   }

@@ -418,6 +418,16 @@ export class PropertiesService {
     };
     const linkedAgentId = await this.upsertScrapedAgent(agentMeta, agencyId);
 
+    // Mint a shareable invite link so the agency can bring the branch agent on
+    // board (stored in metadata.agent.inviteUrl; validated by /auth/reset-password).
+    if (linkedAgentId) {
+      try {
+        (agentMeta as any).inviteUrl = await this.generateInviteToken(linkedAgentId);
+      } catch (e: any) {
+        this.logger.warn(`Invite token generation failed: ${e.message}`);
+      }
+    }
+
     await this.properties.update(property.id, {
       ...(linkedAgentId ? { agentId: linkedAgentId } : {}),
       metadata: {
@@ -501,7 +511,14 @@ export class PropertiesService {
       this.logger.warn(`Compliance seeding skipped for role '${actorRole}' on property ${property.id}`);
     }
 
-    return { ...property, importedImages, importedFloorPlans };
+    return {
+      ...property,
+      importedImages,
+      importedFloorPlans,
+      importedAgent: linkedAgentId
+        ? { id: linkedAgentId, name: agentMeta.name, company: agentMeta.company, inviteUrl: (agentMeta as any).inviteUrl }
+        : null,
+    };
   }
 
   /**
@@ -557,6 +574,19 @@ export class PropertiesService {
    * Matched by phone digits or email; otherwise provisioned with an
    * uninvitable random password and a placeholder email when none is public.
    */
+  // ── INVITE TOKEN: an imported branch agent can't self-onboard (no email
+  // infra), so we mint a password-reset token in the SAME Redis key the
+  // existing /auth/reset-password flow consumes. The admin copies the link and
+  // forwards it to the agent via any channel; the agent sets a password and logs
+  // in. Reuses the live reset flow — no new endpoint or SMTP required. ──
+  private async generateInviteToken(userId: string): Promise<string> {
+    const token = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    await this.redis.setex(`auth:reset:${tokenHash}`, 7 * 86400, userId);
+    const appUrl = this.config.get('APP_URL', 'https://app.nextroof.co.uk');
+    return `${appUrl.replace(/\/+$/, '')}/reset-password?token=${token}`;
+  }
+
   private async upsertScrapedAgent(
     agentMeta: { name: string; company: string; phone: string; email: string },
     agencyId: string,

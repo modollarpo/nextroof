@@ -158,7 +158,7 @@ export class PropertiesController {
     for (const listing of (dto.listings || [])) {
       try {
         const result = await this.props.importFromPortalListing(listing, aid, user);
-        results.push({ success: true, id: result.id, importedImages: result.importedImages });
+        results.push({ success: true, id: result.id, importedImages: result.importedImages, importedFloorPlans: result.importedFloorPlans, importedAgent: result.importedAgent });
       } catch (e: any) {
         results.push({ success: false, error: e.message, listing: listing.title || listing.address });
       }

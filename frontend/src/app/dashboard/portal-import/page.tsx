@@ -36,6 +36,10 @@ const PORTAL_COLORS: Record<string, string> = {
   rightmove: 'blue',
   zoopla: 'green',
   onthemarket: 'purple',
+  primelocation: 'indigo',
+  openrent: 'teal',
+  reedsrains: 'red',
+  yourmove: 'cyan',
 };
 
 const formatPrice = (p: number, freq: string) => {
@@ -186,7 +190,7 @@ export default function PortalImportPage() {
     <DashboardShell title="Import from Portal">
       <div className="max-w-6xl mx-auto space-y-6">
         <Alert variant="info" title="Import from Property Portals">
-          Search by postcode, paste a listing URL, or bulk-import multiple properties. Supported: Rightmove, Zoopla, OnTheMarket, PrimeLocation, OpenRent.
+          Search by postcode, paste a listing URL, or bulk-import multiple properties. Supported: Rightmove, Zoopla, OnTheMarket, PrimeLocation, OpenRent, Reeds Rains, Your Move.
         </Alert>
 
         {/* === URL IMPORT BAR === */}

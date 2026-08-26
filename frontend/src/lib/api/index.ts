@@ -197,9 +197,11 @@ export async function importFromPortal(data: {
   propertyType?: string;
   description?: string;
   images?: string[];
+  floorPlans?: string[];
   url?: string;
   features?: string[];
   epc?: string;
+  councilTaxBand?: string;
 }) {
   const r = await api.post('/properties/import-from-portal', data);
   return r.data;

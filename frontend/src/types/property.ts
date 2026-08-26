@@ -102,6 +102,8 @@ export interface Property {
   description?: string;
   aiDescription?: string;
   status: 'draft' | 'published' | 'unpublished' | 'archived';
+  featured?: boolean;
+  sponsored?: boolean;
   publishedAt?: string;
   viewCount: number;
   savedCount?: number;

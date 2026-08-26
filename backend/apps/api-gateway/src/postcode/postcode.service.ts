@@ -100,18 +100,32 @@ export class PostcodeService {
   }
 
   private async lookupPostcodesIO(postcode: string): Promise<AddressResult[]> {
-    const r = await firstValueFrom(
-      this.http.get(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`),
-    );
+    const fetchKind = async (kind: 'postcodes' | 'outcodes') => {
+      const r = await firstValueFrom(
+        this.http.get(`https://api.postcodes.io/${kind}/${encodeURIComponent(postcode)}`),
+      );
+      return r.data?.result ?? null;
+    };
 
-    const data = r.data?.result;
+    // Full postcodes resolve via /postcodes; bare outcodes (e.g. "SE1") only
+    // resolve via /outcodes — fall back so district-level imports still geocode.
+    let data: any = null;
+    try {
+      data = await fetchKind('postcodes');
+    } catch {
+      try {
+        data = await fetchKind('outcodes');
+      } catch {
+        return [];
+      }
+    }
     if (!data) return [];
 
     return [{
       line1: '',
       town: data.admin_district || '',
       county: data.admin_county,
-      postcode: data.postcode,
+      postcode: data.postcode || postcode,
       country: 'GB',
       latitude: data.latitude,
       longitude: data.longitude,

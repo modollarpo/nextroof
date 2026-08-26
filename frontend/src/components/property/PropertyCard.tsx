@@ -25,7 +25,6 @@ interface PropertyCardProps {
 
 const STATUS_BADGE: Record<string, { color: 'green' | 'blue' | 'amber' | 'red' | 'slate' | 'purple' | 'orange'; label: string }> = {
   available:   { color: 'green',  label: 'Available' },
-  published:   { color: 'green',  label: 'Published' },
   under_offer: { color: 'amber',  label: 'Under Offer' },
   sold:        { color: 'slate',  label: 'Sold' },
   let:         { color: 'purple', label: 'Let' },
@@ -38,7 +37,13 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
   const [saving, setSaving] = useState(false);
   const user = useAuthStore(s => s.user);
   const router = useRouter();
-  const badge = STATUS_BADGE[p.status] ?? STATUS_BADGE.available;
+  // A live "published" listing is implied by its presence — only surface a badge
+  // for meaningful lifecycle states, or for promoted (Featured/Sponsored) stock.
+  const badge = p.featured
+    ? { color: 'purple' as const, label: 'Featured' }
+    : p.sponsored
+      ? { color: 'orange' as const, label: 'Sponsored' }
+      : STATUS_BADGE[p.status];
   const photos = p.media?.filter(isImageMedia) ?? [];
   const primaryPhoto = photos.find((m) => m.isPrimary) ?? photos[0];
   const [photoIdx, setPhotoIdx] = useState(0);
@@ -152,7 +157,7 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
           
           {/* Badges overlay */}
           <div className="absolute top-3 left-3 flex gap-1.5">
-            <Badge color={badge.color}>{badge.label}</Badge>
+            {badge && <Badge color={badge.color}>{badge.label}</Badge>}
             {p.listingType === 'rental' && <Badge color="blue">To Let</Badge>}
           </div>
           {/* Save button */}

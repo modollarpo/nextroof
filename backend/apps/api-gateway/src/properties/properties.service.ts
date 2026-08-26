@@ -242,20 +242,30 @@ export class PropertiesService {
     //    Last comma segment is the postcode (full or outcode); the segment
     //    before it is the town/city. Everything earlier is the street. ──
     const parseDisplayAddress = (full: string, knownPostcode?: string): { street: string; city: string; postcode: string } => {
-      const parts = (full || '').split(',').map((s) => s.trim()).filter(Boolean);
-      if (!parts.length) return { street: full || '', city: '', postcode: (knownPostcode || '').replace(/\s+/g, '').toUpperCase() };
-      const fullPc = /^([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})$/i;
-      const outPc = /^([A-Z]{1,2}\d[A-Z\d]?)$/i;
-      let postcode = (knownPostcode || '').replace(/\s+/g, '').toUpperCase();
-      const last = parts[parts.length - 1];
-      if (fullPc.test(last) || outPc.test(last)) {
-        const m = last.match(/[A-Z]{1,2}\d[A-Z\d]?/i);
-        const fromAddr = (m ? m[0] : last).replace(/\s+/g, '').toUpperCase();
-        postcode = postcode || fromAddr;
-        parts.pop();
+      const pcRe = /\b([A-Z]{1,2}\d[A-Z\d]?)(?:\s*(\d[A-Z]{2}))?\b/i;
+      let postcode = '';
+      const kp = (knownPostcode || '').match(pcRe);
+      if (kp) postcode = (kp[1] + (kp[2] || '')).replace(/\s+/g, '').toUpperCase();
+      let s = (full || '').trim();
+      const inStr = s.match(pcRe);
+      if (inStr) {
+        const found = (inStr[1] + (inStr[2] || '')).replace(/\s+/g, '').toUpperCase();
+        postcode = postcode || found;
+        s = s.replace(inStr[0], ' ').replace(/\s{2,}/g, ' ').trim();
       }
-      const city = parts.length ? parts[parts.length - 1] : '';
-      const street = parts.slice(0, -1).join(', ') || parts[0] || '';
+      const isLondon = /^(E|EC|N|NW|NE|SE|SW|W|WC)\d/i.test(postcode) || /\blondon\b/i.test(s);
+      let city = isLondon ? 'London' : '';
+      let street = s;
+      if (/\blondon\b/i.test(street)) {
+        street = street.replace(/,?\s*\blondon\b\s*/gi, ', ').replace(/,\s*,/g, ',').replace(/^\s*,/, '').replace(/,\s*$/, '').trim();
+        if (!city) city = 'London';
+      }
+      const parts = street.split(',').map((x) => x.trim()).filter(Boolean);
+      if (!city && parts.length > 1) {
+        city = parts[parts.length - 1];
+        street = parts.slice(0, -1).join(', ');
+      }
+      street = street.replace(/^\s*,/, '').replace(/,\s*$/, '').trim();
       return { street, city, postcode };
     };
 
@@ -325,12 +335,15 @@ export class PropertiesService {
     const listingType = listing.priceFrequency === 'pw' || listing.priceFrequency === 'pm'
       ? 'rental' : 'sale';
 
+    // ── Parse address early so geocoding uses the NORMALISED postcode ──
+    const parsed = parseDisplayAddress(listing.address, listing.postcode);
+
     // ── GEOCODE: Resolve postcode → lat/lon ──
     let lat = 0;
     let lon = 0;
     let geo: any[] = [];
     try {
-      geo = (await this.postcodeService.lookupUK(listing.postcode)) as any[];
+      geo = (await this.postcodeService.lookupUK(parsed.postcode || listing.postcode)) as any[];
       if (geo?.length && geo[0].latitude && geo[0].longitude) {
         lat = geo[0].latitude;
         lon = geo[0].longitude;
@@ -339,9 +352,7 @@ export class PropertiesService {
       this.logger.warn(`Geocoding failed for ${listing.postcode}: ${e.message}`);
     }
 
-    // ── ADDRESS NORMALISATION: split "Street, Town, POSTCODE" so the outcode
-    //    never lands in the city field ──
-    const parsed = parseDisplayAddress(listing.address, listing.postcode);
+    // ── ADDRESS NORMALISATION: `parsed` (street/city/postcode) is computed above ──
     const geoRow: any = geo?.[0];
     let city =
       parsed.city ||
@@ -377,9 +388,9 @@ export class PropertiesService {
       bathrooms: listing.bathrooms || 0,
       price: Math.round(listing.price),
       currency: 'GBP',
-      addressLine1: cleanAddress(listing.address) || listing.address,
+      addressLine1: parsed.street || cleanAddress(listing.address) || listing.address,
       city: city || '',
-      postcode: listing.postcode || parsed.postcode,
+      postcode: parsed.postcode || listing.postcode,
       countryCode: 'GB',
       lat,
       lon,
@@ -1044,6 +1055,8 @@ export class PropertiesService {
           documents JSONB DEFAULT '[]'::jsonb,
           "virtualTourUrl" TEXT,
           "publishedAt" TIMESTAMPTZ,
+          "featured" BOOLEAN DEFAULT false,
+          "sponsored" BOOLEAN DEFAULT false,
           "viewCount" INT DEFAULT 0,
           "createdAt" TIMESTAMPTZ DEFAULT NOW(),
           "updatedAt" TIMESTAMPTZ DEFAULT NOW()
@@ -1066,6 +1079,8 @@ export class PropertiesService {
       await addCol('"petFriendly"', 'BOOLEAN DEFAULT false');
       await addCol('"evCharging"', 'BOOLEAN DEFAULT false');
       await addCol('"availabilityDate"', 'DATE');
+      await addCol('"featured"', 'BOOLEAN DEFAULT false');
+      await addCol('"sponsored"', 'BOOLEAN DEFAULT false');
     }
   }
 
@@ -1078,9 +1093,12 @@ export class PropertiesService {
     if (cached) {
       try { return JSON.parse(cached); } catch { /* ignore */ }
     }
+    // Bare outcodes (e.g. "SE1") only resolve on the /outcodes endpoint.
+    const isOutcode = /^[A-Z]{1,2}\d[\dA-Z]?$/.test(normalized);
+    const kind = isOutcode ? 'outcodes' : 'postcodes';
     try {
       const r = await firstValueFrom(
-        this.http.get(`https://api.postcodes.io/postcodes/${encodeURIComponent(normalized)}`),
+        this.http.get(`https://api.postcodes.io/${kind}/${encodeURIComponent(normalized)}`),
       );
       const data = r.data?.result;
       if (data?.latitude && data?.longitude) {
@@ -1106,6 +1124,19 @@ export class PropertiesService {
   // ═══════════════════════════════════════════════════════════
   // SEARCH (PostgreSQL FTS + PostGIS — replaces Elasticsearch)
   // ═══════════════════════════════════════════════════════════
+
+  // Portal imports use a richer listing-type taxonomy (rental, lettings,
+  // new_build, …) than the public search facets (rent, sale). Treat them as
+  // synonyms so a `rent` search still matches `rental`/`lettings`, etc.
+  private expandListingType(lt: string): string[] {
+    const groups: string[][] = [
+      ['rent', 'rental', 'lettings'],
+      ['sale', 'new_build'],
+      ['commercial'],
+    ];
+    for (const g of groups) if (g.includes(lt)) return g;
+    return [lt];
+  }
 
   async search(dto: SearchPropertiesDto): Promise<{
     results: any[];
@@ -1140,7 +1171,8 @@ export class PropertiesService {
       params.push(excludeId);
     }
     if (postcodeArea) {
-      conditions.push(`UPPER(LEFT(p.postcode, POSITION(' ' IN p.postcode) - 1)) = UPPER($${paramIdx++})`);
+      // SPLIT_PART returns the outcode (first token), or the whole string when there is no space
+      conditions.push(`UPPER(SPLIT_PART(p.postcode, ' ', 1)) = UPPER($${paramIdx++})`);
       params.push(postcodeArea);
     }
     if (regionCode) {
@@ -1149,8 +1181,10 @@ export class PropertiesService {
     }
 
     if (listingType) {
-      conditions.push(`p."listingType" = $${paramIdx++}`);
-      params.push(listingType);
+      const lts = this.expandListingType(listingType);
+      const ph = lts.map(() => `$${paramIdx++}`).join(', ');
+      conditions.push(`p."listingType" IN (${ph})`);
+      lts.forEach((v) => params.push(v));
     }
     if (propertyTypes.length) {
       conditions.push(`p."propertyType" = ANY($${paramIdx++})`);
@@ -1247,7 +1281,7 @@ export class PropertiesService {
              p."councilTaxBand", p.tenure, p."serviceCharge", p."groundRent",
              p.deposit, p."holdingDeposit", p.furnished, p.parking,
              p."petFriendly", p."evCharging", p."availabilityDate",
-             p.status, p."publishedAt", p."agencyId",
+              p.status, p.featured, p.sponsored, p."publishedAt", p."agencyId",
              p.title, p."addressLine1", p."addressLine2",
              p."completionDate", p."completionYear", p."unitsAvailable",
              p.lat, p.lng,
@@ -1277,6 +1311,8 @@ export class PropertiesService {
       addressLine2: r.addressLine2,
       listingType: r.listingType,
       propertyType: r.propertyType,
+      featured: r.featured ?? false,
+      sponsored: r.sponsored ?? false,
       bedrooms: r.bedrooms,
       bathrooms: r.bathrooms,
       receptions: r.receptions || 0,
@@ -1416,7 +1452,7 @@ export class PropertiesService {
     // search endpoint reads), not the CRM staging entity.
     const rows = await this.dataSource.query(
       `SELECT p.id, p.title, p.description, p."addressLine1", p."addressLine2", p.city, p.postcode,
-              p.country, p."regionCode", p."listingType", p."propertyType", p.status,
+              p.country, p."regionCode", p."listingType", p."propertyType", p.status, p.featured, p.sponsored,
               p.bedrooms, p.bathrooms, p.receptions, p."floorAreaSqm", p.price, p.currency,
               p."pricePerWeek", p."epcRating", p."councilTaxBand", p.tenure, p."serviceCharge", p."groundRent",
               p.deposit, p."holdingDeposit", p.furnished, p.parking,
@@ -1501,6 +1537,8 @@ export class PropertiesService {
       listingType: r.listingType,
       propertyType: r.propertyType,
       status: r.status,
+      featured: r.featured ?? false,
+      sponsored: r.sponsored ?? false,
       bedrooms: Number(r.bedrooms),
       bathrooms: Number(r.bathrooms),
       receptions: Number(r.receptions) || 0,
@@ -1546,8 +1584,8 @@ export class PropertiesService {
       roomAnalysis,
     };
 
-    // ── Geocoding fallback: if lat/lng is missing, try postcodes.io ──
-    if ((property.latitude == null || property.longitude == null) && r.postcode) {
+    // ── Geocoding fallback: if lat/lng is missing OR invalid (0,0), try postcodes.io ──
+    if ((!property.latitude || !property.longitude) && r.postcode) {
       const coords = await this.geocodeAndFillProperty(propertyId, r.postcode);
       if (coords) {
         property.latitude = coords.lat;

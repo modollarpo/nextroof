@@ -271,12 +271,14 @@ function KikiAvmPanel({ property }: { property: Property }) {
     retry: 1,
   });
 
-  // Fallback estimate derived from price if real AVM is unavailable
-  const avmLow  = valuation?.lowEstimate ?? valuation?.estimatedValueLow  ?? valuation?.low  ?? Math.round(price * 0.94);
-  const avmHigh = valuation?.highEstimate ?? valuation?.estimatedValueHigh ?? valuation?.high ?? Math.round(price * 1.06);
-  const avmMid  = valuation?.estimatedValue     ?? valuation?.mid  ?? Math.round((avmLow + avmHigh) / 2);
+  // Fallback estimate derived from price if real AVM is unavailable / empty
+  const avmLow  = Number(valuation?.lowEstimate ?? valuation?.estimatedValueLow  ?? valuation?.low  ?? 0) || Math.round(price * 0.94);
+  const avmHigh = Number(valuation?.highEstimate ?? valuation?.estimatedValueHigh ?? valuation?.high ?? 0) || Math.round(price * 1.06);
+  const avmMid  = Number(valuation?.estimatedValue     ?? valuation?.mid  ?? 0) || Math.round((avmLow + avmHigh) / 2);
   const confidence = valuation?.confidence ?? valuation?.confidenceScore ?? 87;
-  const isDataReal  = !!valuation && !avmError;
+  const isDataReal  = !!valuation && !avmError &&
+    valuation.methodology != null && valuation.methodology !== 'no_data' &&
+    Number(valuation.estimatedValue) > 0;
 
   // Gauge colour based on mid vs. asking
   const diff = avmMid - price;

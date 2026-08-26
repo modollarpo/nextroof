@@ -216,26 +216,38 @@ export class PricePaidService {
     months?: number;
     limit?: number;
   }): Promise<PricePaidRecord[]> {
-    const normalized = this.normalizePostcode(params.postcode);
-    if (!normalized) return [];
-    const outcode = normalized.split(' ')[0];
+    const raw = (params.postcode || '').replace(/\s+/g, '').toUpperCase();
+    const normalized = this.normalizePostcode(params.postcode); // full postcode or ''
+    const isOutcode = /^[A-Z]{1,2}\d[A-Z\d]?$/.test(raw);
+    const outcode = normalized ? normalized.split(' ')[0] : isOutcode ? raw : '';
+    if (!outcode) return [];
+
     const months = params.months ?? 12;
     const limit = Math.min(params.limit ?? 100, 250);
     const propertyType = params.propertyType ? this.mapPropertyType(params.propertyType) : null;
+
+    // Build the postcode predicate so a bare outcode (e.g. "SE1") still matches
+    // every property in that district via `postcode LIKE 'SE1 %'`.
+    let idx = 0;
+    const conds: string[] = [];
+    const args: (string | number)[] = [];
+    if (normalized) { idx++; conds.push(`postcode = $${idx}`); args.push(normalized); }
+    if (outcode) { idx++; conds.push(`postcode LIKE $${idx}`); args.push(`${outcode} %`); }
+    idx++; const monthsIdx = idx; args.push(months);
+    let propIdx = 0;
+    if (propertyType) { idx++; propIdx = idx; args.push(propertyType); }
+    idx++; const limitIdx = idx; args.push(limit);
 
     const query = `
       SELECT price, transfer_date, property_type, tenure, paon, saon, street, locality,
              town, district, county, postcode
       FROM land_registry_price_paid
-      WHERE (postcode = $1 OR postcode LIKE $2)
-        AND transfer_date >= (CURRENT_DATE - INTERVAL '1 month' * $3)
-        ${propertyType ? `AND property_type = $4` : ''}
+      WHERE (${conds.join(' OR ')})
+        AND transfer_date >= (CURRENT_DATE - INTERVAL '1 month' * $${monthsIdx})
+        ${propertyType ? `AND property_type = $${propIdx}` : ''}
       ORDER BY transfer_date DESC
-      LIMIT $${propertyType ? 5 : 4}
+      LIMIT $${limitIdx}
     `;
-    const args: (string | number)[] = propertyType
-      ? [normalized, `${outcode} %`, months, propertyType, limit]
-      : [normalized, `${outcode} %`, months, limit];
     return this.ds.query(query, args);
   }
 

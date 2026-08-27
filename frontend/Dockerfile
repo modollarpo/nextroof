@@ -24,6 +24,8 @@ ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 ENV CI=true
 ENV NPM_CONFIG_loglevel=error
 COPY --from=deps /app/node_modules ./node_modules
+ARG CACHE_BUST=0
+RUN echo "frontend build cachebust ${CACHE_BUST} at $(date +%s)"
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1

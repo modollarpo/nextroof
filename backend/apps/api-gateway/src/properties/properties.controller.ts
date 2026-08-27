@@ -16,12 +16,13 @@ import { CreateSavedSearchDto, CreatePropertyDto, UpdatePropertyDto, SaveVirtual
 @ApiTags('Properties')
 @Controller('properties') @UseGuards(JwtAuthGuard, RolesGuard)
 export class PropertiesController {
+  private readonly logger = new Logger(PropertiesController.name);
+
   constructor(
     private readonly props: PropertiesService,
     private readonly neighborhood: NeighborhoodService,
     private readonly storage: StorageService,
     private readonly config: ConfigService,
-    private readonly logger: Logger = new Logger(PropertiesController.name),
   ) {}
 
   @Get('search') @Public()

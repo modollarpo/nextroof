@@ -27,7 +27,9 @@ COPY package*.json ./
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 RUN npm install
 ARG CACHE_BUST=0
-RUN echo "build cachebust ${CACHE_BUST}"
+RUN echo "build cachebust ${CACHE_BUST} at $(date +%s)"
+# Force rebuild on every deploy
+RUN echo "deploy $(date +%s)" > /tmp/.rebuild
 COPY . .
 RUN npm run build:${APP_NAME}
 

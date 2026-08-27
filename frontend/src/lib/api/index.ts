@@ -202,6 +202,7 @@ export async function importFromPortal(data: {
   features?: string[];
   epc?: string;
   councilTaxBand?: string;
+  agencyId?: string;
 }) {
   const r = await api.post('/properties/import-from-portal', data);
   return r.data;
@@ -2203,8 +2204,8 @@ export async function importFromPortalUrl(url: string) {
   return r.data;
 }
 
-export async function bulkImportFromPortals(listings: any[]) {
-  const r = await api.post('/properties/import-from-portal/bulk', { listings });
+export async function bulkImportFromPortals(listings: any[], agencyId?: string) {
+  const r = await api.post('/properties/import-from-portal/bulk', agencyId ? { listings, agencyId } : { listings });
   return r.data;
 }
 
@@ -2575,6 +2576,10 @@ export async function listCommercialLeases(params?: any) {
 }
 export async function getCommercialLease(id: string) {
   const r = await api.get(`/commercial/leases/${id}`); return r.data;
+}
+
+export async function listCommercialPropertiesPublic(params?: any) {
+  const r = await api.get('/commercial/public', { params }); return r.data;
 }
 
 // ── Short Let / Holiday Rental ─────────────────────────────

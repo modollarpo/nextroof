@@ -1,10 +1,11 @@
 ﻿'use client';
-import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { Search, Download, ExternalLink, Image as ImageIcon, Home, MapPin, Bed, Bath, Check, Link as LinkIcon, Filter, Loader2, AlertCircle, X, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Button, Input, Badge, Spinner, Alert } from '@/components/ui/index';
-import { searchPortals, importFromPortal, importFromPortalUrl, bulkImportFromPortals } from '@/lib/api/index';
+import { searchPortals, importFromPortal, importFromPortalUrl, bulkImportFromPortals, getAdminAgencies } from '@/lib/api/index';
+import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'react-hot-toast';
 
 interface PortalListing {
@@ -61,6 +62,21 @@ export default function PortalImportPage() {
   const [enriching, setEnriching] = useState<string[]>([]);
   const PER_PAGE = 12;
 
+  const user = useAuthStore(s => s.user);
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin';
+  const { data: agenciesData } = useQuery({
+    queryKey: ['admin-agencies-import'],
+    queryFn: () => getAdminAgencies({ limit: 200 }),
+    enabled: isAdmin,
+  });
+  const agencies: any[] = Array.isArray(agenciesData)
+    ? agenciesData
+    : (agenciesData?.agencies || agenciesData?.data || []);
+  const [selectedAgencyId, setSelectedAgencyId] = useState<string>('');
+  useEffect(() => {
+    if (!selectedAgencyId && agencies.length) setSelectedAgencyId(agencies[0].id);
+  }, [agencies, selectedAgencyId]);
+
   const searchMut = useMutation({
     mutationFn: () => searchPortals(postcode, { listingType: listingTypeFilter }),
     onSuccess: (data) => {
@@ -114,13 +130,14 @@ export default function PortalImportPage() {
       bathrooms: listing.bathrooms,
       propertyType: listing.propertyType,
       description: listing.description,
-      images: listing.images,
-      floorPlans: listing.floorPlans,
-      councilTaxBand: listing.councilTaxBand,
-      url: listing.url,
-      features: listing.features,
-      epc: listing.epc,
-    }),
+        images: listing.images,
+        floorPlans: listing.floorPlans,
+        councilTaxBand: listing.councilTaxBand,
+        url: listing.url,
+        features: listing.features,
+        epc: listing.epc,
+        agencyId: selectedAgencyId || undefined,
+      }),
     onSuccess: (data) => {
       setImported(prev => [...prev, data.id]);
       toast.success(`Imported with ${data.importedImages} images${data.importedFloorPlans ? ` and ${data.importedFloorPlans} floor plan${data.importedFloorPlans > 1 ? 's' : ''}` : ''}`);
@@ -150,11 +167,17 @@ export default function PortalImportPage() {
         price: l.price, priceFrequency: l.priceFrequency, bedrooms: l.bedrooms,
         bathrooms: l.bathrooms, propertyType: l.propertyType, description: l.description,
         images: l.images, floorPlans: l.floorPlans, councilTaxBand: l.councilTaxBand, url: l.url, features: l.features, epc: l.epc,
-      }))
+      })),
+      selectedAgencyId || undefined,
     ),
     onSuccess: (data) => {
       setImported(prev => [...prev, ...data.results.filter((r: any) => r.success).map((r: any) => r.id)]);
-      toast.success(`Bulk import: ${data.imported} imported, ${data.failed} failed`);
+      if (data.failed > 0) {
+        const reason = data.results?.find((r: any) => !r.success)?.error;
+        toast.error(`Bulk import: ${data.imported} imported, ${data.failed} failed${reason ? ` — ${reason}` : ''}`);
+      } else {
+        toast.success(`Bulk import: ${data.imported} imported, ${data.failed} failed`);
+      }
       setSelectedIds([]);
     },
     onError: (err: any) => toast.error(err?.message || 'Bulk import failed'),
@@ -237,6 +260,20 @@ export default function PortalImportPage() {
                 >Sale</button>
               </div>
             </div>
+            {isAdmin && agencies.length > 0 && (
+              <div className="flex flex-col gap-1">
+                <label className="text-xs font-medium text-slate-500">Import into agency</label>
+                <select
+                  className="rounded-lg border border-slate-200 px-2 py-2 text-sm"
+                  value={selectedAgencyId}
+                  onChange={(e) => setSelectedAgencyId(e.target.value)}
+                >
+                  {agencies.map((a: any) => (
+                    <option key={a.id} value={a.id}>{a.name || a.tradingName || a.id}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <Button
               variant="primary"
               onClick={() => searchMut.mutate()}

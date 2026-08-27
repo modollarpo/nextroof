@@ -54,7 +54,7 @@ export default function MapSearchPage() {
   const num = (v: string) => (v === '' ? undefined : Number(v));
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col">
+    <div className="flex h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b bg-white px-4 py-3">
         <Link href="/" className="text-lg font-bold text-teal-700">NextRoof</Link>
         <span className="text-slate-400">/</span>

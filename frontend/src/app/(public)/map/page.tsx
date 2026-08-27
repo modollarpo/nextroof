@@ -126,8 +126,17 @@ export default function MapSearchPage() {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => mapRef.current?.invalidateSize?.(), 200);
-    return () => clearTimeout(t);
+    const timers = [
+      setTimeout(() => mapRef.current?.invalidateSize?.(), 200),
+      setTimeout(() => mapRef.current?.invalidateSize?.(), 600),
+      setTimeout(() => mapRef.current?.invalidateSize?.(), 1200),
+    ];
+    const onResize = () => mapRef.current?.invalidateSize?.();
+    window.addEventListener('resize', onResize);
+    return () => {
+      timers.forEach(clearTimeout);
+      window.removeEventListener('resize', onResize);
+    };
   }, []);
 
   // Build search params
@@ -247,7 +256,7 @@ export default function MapSearchPage() {
   }
 
   return (
-    <div className="h-screen pt-16 flex flex-col w-full">
+    <div className="h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex flex-col w-full">
       <style dangerouslySetInnerHTML={{ __html: 'main{min-height:auto !important}' }} />
       {/* Search bar */}
       <div className="bg-white border-b border-slate-200 p-3 sm:p-4 z-20">
@@ -361,7 +370,7 @@ export default function MapSearchPage() {
             zoom={mapZoom}
             className="h-full w-full"
             zoomControl={true}
-            whenReady={() => setMapReady(true)}
+            whenReady={() => { mapRef.current?.invalidateSize?.(); setMapReady(true); }}
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

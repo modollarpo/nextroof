@@ -196,14 +196,16 @@ export class PropertiesService {
     const property = this.properties.create({ ...restDto, ...overrides, ...(Object.keys(metadata).length ? { metadata } : {}) });
     await this.properties.save(property);
 
-    await this.syncToPortalTable(property.id);
-
-    await this.kafka.emit('property.created', {
-      propertyId: property.id, agencyId: effectiveAgencyId,
-      listingType: dto.listingType,
-    });
-
-    this.emitter.emit('kiki.property.valuation_requested', { propertyId: property.id });
+    try {
+      await this.syncToPortalTable(property.id);
+      await this.kafka.emit('property.created', {
+        propertyId: property.id, agencyId: effectiveAgencyId,
+        listingType: dto.listingType,
+      });
+      this.emitter.emit('kiki.property.valuation_requested', { propertyId: property.id });
+    } catch (e: any) {
+      this.logger.warn(`Post-create side effects failed for ${property.id}: ${e.message}`);
+    }
 
     return property;
   }
@@ -274,7 +276,7 @@ export class PropertiesService {
     // ── DEDUP CHECK: portal listing identity = stable "-id-<ref>" token (Evo slugs
     // mutate between sessions, so URL equality alone misses re-imports) ──
     const portalUrl = listing.url ? listing.url.split('?')[0] : '';
-    const portalRef = (listing.url.match(/-id-([a-z0-9]+)(?:[/?]|$)/i) || [])[1] || '';
+    const portalRef = (listing.url && listing.url.match(/-id-([a-z0-9]+)(?:[/?]|$)/i) || [])[1] || '';
     if (portalRef || portalUrl) {
       const existing = await this.dataSource.query(
         `SELECT id FROM crm.properties
@@ -427,7 +429,12 @@ export class PropertiesService {
       phone: listing.agentPhone || '',
       email: listing.agentEmail || '',
     };
-    const linkedAgentId = await this.upsertScrapedAgent(agentMeta, agencyId);
+    let linkedAgentId: string | null = null;
+    try {
+      linkedAgentId = await this.upsertScrapedAgent(agentMeta, agencyId);
+    } catch (e: any) {
+      this.logger.warn(`Agent provisioning failed for import: ${e.message}`);
+    }
 
     // Mint a shareable invite link ONCE per agent (persisted in the user's
     // preferences) so we never spam the branch with a new invite on every
@@ -451,18 +458,22 @@ export class PropertiesService {
       }
     }
 
-    await this.properties.update(property.id, {
-      ...(linkedAgentId ? { agentId: linkedAgentId } : {}),
-      metadata: {
-        ...property.metadata,
-        importedFrom: listing.portal,
-        portalUrl,
-        portalRef,
-        portalTitle: listing.title,
-        importedAt: new Date().toISOString(),
-        agent: { ...agentMeta, userId: linkedAgentId },
-      },
-    });
+    try {
+      await this.properties.update(property.id, {
+        ...(linkedAgentId ? { agentId: linkedAgentId } : {}),
+        metadata: {
+          ...(property.metadata || {}),
+          importedFrom: listing.portal,
+          portalUrl,
+          portalRef,
+          portalTitle: listing.title,
+          importedAt: new Date().toISOString(),
+          agent: { ...agentMeta, userId: linkedAgentId },
+        },
+      });
+    } catch (e: any) {
+      this.logger.warn(`Metadata/agent update failed for ${property.id}: ${e.message}`);
+    }
 
     // ── IMAGE RE-HOSTING: Download portal images → Azure Blob ──
     let importedImages = 0;
@@ -486,11 +497,15 @@ export class PropertiesService {
         } catch (e: any) {
           this.logger.warn(`Image download failed (${imageUrl}): ${e.message} — keeping original URL`);
         }
-        await this.dataSource.query(
-          `INSERT INTO crm.media ("propertyId", "agencyId", "mediaType", url, "sortOrder", "isPrimary", "caption", "createdAt")
-           VALUES ($1, $2, 'image', $3, $4, $5, $6, NOW())`,
-          [property.id, agencyId, storedUrl, i, i === 0, listing.title || null],
-        );
+        try {
+          await this.dataSource.query(
+            `INSERT INTO crm.media ("propertyId", "agencyId", "mediaType", url, "sortOrder", "isPrimary", "caption", "createdAt")
+             VALUES ($1, $2, 'image', $3, $4, $5, $6, NOW())`,
+            [property.id, agencyId, storedUrl, i, i === 0, listing.title || null],
+          );
+        } catch (e: any) {
+          this.logger.warn(`Media insert failed for ${property.id}: ${e.message}`);
+        }
         importedImages++;
       }
     }
@@ -516,11 +531,15 @@ export class PropertiesService {
       } catch (e: any) {
         this.logger.warn(`Floor plan download failed (${fpUrl}): ${e.message} — keeping original URL`);
       }
-      await this.dataSource.query(
-        `INSERT INTO crm.media ("propertyId", "agencyId", "mediaType", url, "sortOrder", "isPrimary", "caption", "createdAt")
-         VALUES ($1, $2, 'floorplan', $3, $4, false, $5, NOW())`,
-        [property.id, agencyId, storedUrl, i, 'Floor plan'],
-      );
+      try {
+        await this.dataSource.query(
+          `INSERT INTO crm.media ("propertyId", "agencyId", "mediaType", url, "sortOrder", "isPrimary", "caption", "createdAt")
+           VALUES ($1, $2, 'floorplan', $3, $4, false, $5, NOW())`,
+          [property.id, agencyId, storedUrl, i, 'Floor plan'],
+        );
+      } catch (e: any) {
+        this.logger.warn(`Floor plan media insert failed for ${property.id}: ${e.message}`);
+      }
       importedFloorPlans++;
     }
 

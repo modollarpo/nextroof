@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, DefaultValuePipe, ParseIntPipe, UploadedFile, UploadedFiles, UseInterceptors, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards, ParseUUIDPipe, HttpCode, DefaultValuePipe, ParseIntPipe, UploadedFile, UploadedFiles, UseInterceptors, BadRequestException, Logger } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { PropertiesService } from './properties.service';
@@ -21,6 +21,7 @@ export class PropertiesController {
     private readonly neighborhood: NeighborhoodService,
     private readonly storage: StorageService,
     private readonly config: ConfigService,
+    private readonly logger: Logger = new Logger(PropertiesController.name),
   ) {}
 
   @Get('search') @Public()
@@ -140,8 +141,19 @@ export class PropertiesController {
     agentPhone?: string;
     agentCompany?: string;
     agentEmail?: string;
+    agencyId?: string;
   }, @AgencyId() aid: string, @CurrentUser() user: any) {
-    return this.props.importFromPortalListing(dto, aid, user);
+    const agencyId = this.resolveImportAgency((dto as any).agencyId, aid, user);
+    return this.props.importFromPortalListing(dto, agencyId, user);
+  }
+
+  /** Admins/super_admins may not carry an agencyId on their JWT, so allow an
+   *  explicit target agency from the request body; otherwise fall back to the
+   *  decorator-resolved agencyId. */
+  private resolveImportAgency(bodyAgencyId: string | undefined, aid: string, user: any): string {
+    const role = String(user?.role || '').toLowerCase();
+    if ((role === 'admin' || role === 'super_admin') && bodyAgencyId) return bodyAgencyId;
+    return aid;
   }
 
   @Post('import-from-portal/bulk') @ApiBearerAuth() @Roles('admin','super_admin')
@@ -153,13 +165,15 @@ export class PropertiesController {
     url?: string; features?: string[]; epc?: string;
     floorPlans?: string[]; councilTaxBand?: string;
     agentName?: string; agentPhone?: string; agentCompany?: string; agentEmail?: string;
-  }> }, @AgencyId() aid: string, @CurrentUser() user: any) {
+  }>, agencyId?: string }, @AgencyId() aid: string, @CurrentUser() user: any) {
+    const resolvedAgencyId = this.resolveImportAgency((dto as any).agencyId, aid, user);
     const results: any[] = [];
     for (const listing of (dto.listings || [])) {
       try {
-        const result = await this.props.importFromPortalListing(listing, aid, user);
+        const result = await this.props.importFromPortalListing(listing, resolvedAgencyId, user);
         results.push({ success: true, id: result.id, importedImages: result.importedImages, importedFloorPlans: result.importedFloorPlans, importedAgent: result.importedAgent });
       } catch (e: any) {
+        this.logger.error(`Portal bulk import failed for "${listing.title || listing.address}": ${e?.message || e}`, e?.stack);
         results.push({ success: false, error: e.message, listing: listing.title || listing.address });
       }
     }

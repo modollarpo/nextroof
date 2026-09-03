@@ -118,55 +118,6 @@ export default function AdminContentEditPage() {
     onError: (e: any) => toast.error(e?.message || 'Failed to schedule'),
   });
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) {
-    return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
-  }
-
-  if (!isNew && loadingExisting) {
-    return <DashboardShell title="Edit Post"><div className="flex justify-center py-20"><Spinner /></div></DashboardShell>;
-  }
-
-  const handleSave = () => {
-    if (!form.title.trim()) return toast.error('Title is required');
-    if (!form.body.trim()) return toast.error('Body is required');
-    const payload = { ...form, slug: form.slug || slugify(form.title) };
-    if (isNew) {
-      createMut.mutate(payload);
-    } else {
-      updateMut.mutate(payload);
-    }
-  };
-
-  const handlePublish = () => {
-    if (!postId) return toast.error('Save the post first');
-    publishMut.mutate();
-  };
-
-  const handleSchedule = () => {
-    if (!postId) return toast.error('Save the post first');
-    if (!scheduleDate) return toast.error('Pick a date and time');
-    scheduleMut.mutate();
-  };
-
-  const addTag = (type: 'tags' | 'seoKeywords', input: string, setInput: (v: string) => void) => {
-    if (!input.trim()) return;
-    const val = input.trim();
-    setForm(f => ({ ...f, [type]: [...f[type], val] }));
-    setInput('');
-  };
-
-  const removeTag = (type: 'tags' | 'seoKeywords', idx: number) => {
-    setForm(f => ({ ...f, [type]: f[type].filter((_: any, i: number) => i !== idx) }));
-  };
-
-  const handleTitleChange = (val: string) => {
-    setForm(f => ({
-      ...f,
-      title: val,
-      slug: slugify(val),
-    }));
-  };
-
   const insertAtCursor = useCallback((text: string) => {
     const el = bodyRef.current;
     if (!el) {
@@ -224,6 +175,55 @@ export default function AdminContentEditPage() {
     const type = file.type.startsWith('video/') ? 'video' : 'image';
     await handleMediaUpload(file, type);
   }, []);
+
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) {
+    return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  }
+
+  if (!isNew && loadingExisting) {
+    return <DashboardShell title="Edit Post"><div className="flex justify-center py-20"><Spinner /></div></DashboardShell>;
+  }
+
+  const handleSave = () => {
+    if (!form.title.trim()) return toast.error('Title is required');
+    if (!form.body.trim()) return toast.error('Body is required');
+    const payload = { ...form, slug: form.slug || slugify(form.title) };
+    if (isNew) {
+      createMut.mutate(payload);
+    } else {
+      updateMut.mutate(payload);
+    }
+  };
+
+  const handlePublish = () => {
+    if (!postId) return toast.error('Save the post first');
+    publishMut.mutate();
+  };
+
+  const handleSchedule = () => {
+    if (!postId) return toast.error('Save the post first');
+    if (!scheduleDate) return toast.error('Pick a date and time');
+    scheduleMut.mutate();
+  };
+
+  const addTag = (type: 'tags' | 'seoKeywords', input: string, setInput: (v: string) => void) => {
+    if (!input.trim()) return;
+    const val = input.trim();
+    setForm(f => ({ ...f, [type]: [...f[type], val] }));
+    setInput('');
+  };
+
+  const removeTag = (type: 'tags' | 'seoKeywords', idx: number) => {
+    setForm(f => ({ ...f, [type]: f[type].filter((_: any, i: number) => i !== idx) }));
+  };
+
+  const handleTitleChange = (val: string) => {
+    setForm(f => ({
+      ...f,
+      title: val,
+      slug: slugify(val),
+    }));
+  };
 
   return (
     <DashboardShell title={isNew ? 'New Post' : 'Edit Post'} subtitle={isNew ? 'Create a new blog post' : `Editing: ${form.title}`}>

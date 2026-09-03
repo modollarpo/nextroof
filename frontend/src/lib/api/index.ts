@@ -769,6 +769,41 @@ export async function updateContentPost(id: string, data: any) {
   return r.data;
 }
 
+export async function uploadContentImage(file: File): Promise<{ url: string; key: string; size: number }> {
+  const fd = new FormData();
+  fd.append('file', file);
+  const r = await api.post('/admin/content/upload', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return r.data;
+}
+
+export function uploadContentImageWithProgress(
+  file: File,
+  onProgress: (pct: number) => void,
+): Promise<{ url: string; key: string; size: number }> {
+  return new Promise((resolve, reject) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BASE}/admin/content/upload`);
+    const token = typeof window !== 'undefined' ? sessionStorage.getItem(TOKEN_KEY) : null;
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(JSON.parse(xhr.responseText));
+      } else {
+        reject(new Error(xhr.statusText || 'Upload failed'));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Upload failed'));
+    xhr.send(fd);
+  });
+}
+
 export async function publishContentPost(id: string) {
   const r = await api.post(`/admin/content/${id}/publish`);
   return r.data;
@@ -1928,6 +1963,16 @@ export async function submitContactMessage(data: {
   return r.data;
 }
 
+// ── Newsletter subscription ───────────────────────────────────
+export async function subscribeToNewsletter(data: {
+  email: string;
+  firstName?: string;
+  source?: string;
+}) {
+  const r = await api.post('/newsletter/subscribe', data);
+  return r.data as { id: string; status: 'subscribed' | 'already_subscribed' };
+}
+
 // ── Postcode Lookup ──────────────────────────────────────────
 export async function lookupPostcode(postcode: string, country = 'GB') {
   const r = await api.get(`/postcode/lookup?postcode=${encodeURIComponent(postcode)}&country=${country}`);
@@ -2206,6 +2251,16 @@ export async function importFromPortalUrl(url: string) {
 
 export async function bulkImportFromPortals(listings: any[], agencyId?: string) {
   const r = await api.post('/properties/import-from-portal/bulk', agencyId ? { listings, agencyId } : { listings });
+  return r.data;
+}
+
+export async function getImportableAgencies() {
+  const r = await api.get('/properties/agency-import/agencies');
+  return r.data;
+}
+
+export async function agencyImport(data: { portals?: string[]; postcode: string; listingType?: 'rent' | 'sale'; agencyId?: string; limit?: number }) {
+  const r = await api.post('/properties/agency-import', data);
   return r.data;
 }
 

@@ -1,19 +1,49 @@
 import {
   Controller, Get, Post, Patch, Delete, Body, Param, Query,
-  UseGuards, ParseUUIDPipe, HttpCode,
+  UseGuards, UseInterceptors, UploadedFile, ParseUUIDPipe, HttpCode,
+  BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiTags, ApiBearerAuth, ApiOperation, ApiConsumes, ApiBody } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import { ContentService } from './content.service';
 import { CreatePostDto, UpdatePostDto } from './dto/content.dto';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { StorageService } from '../common/storage/storage.interface';
 
 @ApiTags('Content') @ApiBearerAuth()
 @Controller('admin/content') @UseGuards(JwtAuthGuard, RolesGuard)
 export class ContentController {
-  constructor(private readonly content: ContentService) {}
+  constructor(
+    private readonly content: ContentService,
+    private readonly storage: StorageService,
+    private readonly config: ConfigService,
+  ) {}
+
+  // ── File upload (must come before :id routes) ────────────────────
+  @Post('upload')
+  @Roles('admin', 'super_admin')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024 } }))
+  @ApiOperation({ summary: 'Upload an image for a blog post (cover or inline)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({ schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } } })
+  async uploadFile(@UploadedFile() file: Express.Multer.File) {
+    if (!file) throw new BadRequestException('No file provided');
+    if (!file.mimetype.startsWith('image/') && !file.mimetype.startsWith('video/')) {
+      throw new BadRequestException('Only image and video files are allowed');
+    }
+    const bucket = this.config.get('STORAGE_CONTENT_BUCKET', 'content-images');
+    const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const key = `content/${Date.now()}-${safeName}`;
+    const uploaded = await this.storage.upload(bucket, key, file.buffer, {
+      contentType: file.mimetype,
+      public: true,
+    });
+    return { url: uploaded.url, key: uploaded.key, size: file.size };
+  }
 
   @Get()
   @Roles('admin', 'super_admin')

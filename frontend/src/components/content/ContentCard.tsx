@@ -16,6 +16,7 @@ interface ContentCardProps {
     featured: boolean;
     publishedAt: string;
     viewCount: number;
+    readingTime?: number;
   };
   className?: string;
   showShare?: boolean;
@@ -29,7 +30,7 @@ export function ContentCard({ post, className = '', showShare = false }: Content
     <Link href={`/blog/${post.slug}`}>
       <article className={`card-hover group h-full flex flex-col ${className}`}>
         {/* Image / SVG cover */}
-        <div className="relative aspect-video overflow-hidden rounded-t-xl bg-slate-100">
+        <div className="relative aspect-video overflow-hidden rounded-t-xl bg-surface-subtle">
           {post.svgContent ? (
             <div
               className="w-full h-full flex items-center justify-center p-4"
@@ -62,20 +63,25 @@ export function ContentCard({ post, className = '', showShare = false }: Content
           <span className="text-xs font-semibold text-[#0E7490] bg-teal-50 px-2.5 py-0.5 rounded-full w-fit mb-3">
             {post.category}
           </span>
-          <h2 className="font-bold text-slate-900 group-hover:text-[#0E7490] transition-colors leading-snug mb-2 line-clamp-2">
+          <h2 className="font-bold text-txt group-hover:text-[#0E7490] transition-colors leading-snug mb-2 line-clamp-2">
             {post.title}
           </h2>
           {post.excerpt && (
-            <p className="text-sm text-slate-500 leading-relaxed line-clamp-2 mb-4">
+            <p className="text-sm text-txt-muted leading-relaxed line-clamp-2 mb-4">
               {post.excerpt}
             </p>
           )}
 
           {/* Meta */}
-          <div className="flex items-center gap-3 text-xs text-slate-400 mt-auto pt-3 border-t border-slate-50">
+          <div className="flex items-center gap-3 text-xs text-txt-faint mt-auto pt-3 border-t border-surface-muted">
             {dateStr && (
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" /> {dateStr}
+              </span>
+            )}
+            {post.readingTime && (
+              <span className="flex items-center gap-1">
+                <Clock className="w-3 h-3" /> {post.readingTime} min read
               </span>
             )}
             {post.viewCount > 0 && (

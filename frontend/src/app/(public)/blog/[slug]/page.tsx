@@ -53,8 +53,92 @@ function renderBody(body: string) {
         </ol>
       );
     }
-    return <p key={i} className="my-4 text-slate-700 leading-relaxed">{para}</p>;
+    // Inline CTA: [CTA:type=X-label=Y=url=Z]
+    const ctaMatch = para.match(/^\[CTA:type=(\w+)-label=([^=]+)=url=([^\]]+)\]$/);
+    if (ctaMatch) {
+      const [, type, label, url] = ctaMatch;
+      const styles: Record<string, string> = {
+        try: 'bg-[#0E7490] hover:bg-[#0C3B52] text-white',
+        start: 'bg-[#0E7490] hover:bg-[#0C3B52] text-white',
+        download: 'border-2 border-[#0E7490] text-[#0E7490] hover:bg-[#0E7490] hover:text-white',
+        book: 'bg-[#0B1F33] hover:bg-[#0F2942] text-white',
+        watch: 'border-2 border-slate-300 text-slate-700 hover:border-[#0E7490] hover:text-[#0E7490]',
+      };
+      const style = styles[type] || styles.try;
+      return (
+        <div key={i} className="my-8 flex justify-center">
+          <Link href={url} className={`inline-flex items-center gap-2 px-8 py-4 rounded-xl font-bold text-base transition-all ${style}`}>
+            {label} <span aria-hidden="true">&rarr;</span>
+          </Link>
+        </div>
+      );
+    }
+    // Inline image: ![alt](url)
+    const imgMatch = para.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (imgMatch) {
+      const [, alt, src] = imgMatch;
+      return (
+        <figure key={i} className="my-6">
+          <img src={src} alt={alt} className="w-full h-auto rounded-xl" loading="lazy" />
+          {alt && <figcaption className="text-sm text-slate-400 mt-2 text-center">{alt}</figcaption>}
+        </figure>
+      );
+    }
+    // Inline video: [video](url)
+    const vidMatch = para.match(/^\[video\]\(([^)]+)\)$/);
+    if (vidMatch) {
+      return (
+        <div key={i} className="my-6 rounded-xl overflow-hidden bg-slate-100">
+          <video src={vidMatch[1]} controls className="w-full" preload="metadata" />
+        </div>
+      );
+    }
+    // Bold text: **text**
+    const rendered = para.split(/(\*\*[^*]+\*\*)/g).map((part, j) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={j} className="font-semibold text-slate-900">{part.slice(2, -2)}</strong>;
+      }
+      return part;
+    });
+    return <p key={i} className="my-4 text-slate-700 leading-relaxed">{rendered}</p>;
   });
+}
+
+function SocialProofStrip() {
+  return (
+    <div className="bg-gradient-to-r from-[#0B1F33] to-[#0C3B52] text-white py-3 px-6 rounded-xl mb-8 flex flex-wrap items-center justify-center gap-6 text-sm">
+      <span className="font-semibold">Join <span className="text-[#2DD4BF]">1,200+</span> property professionals</span>
+      <span className="hidden sm:inline text-white/20">|</span>
+      <span>Managing <span className="text-[#2DD4BF]">8,400+</span> properties</span>
+      <span className="hidden sm:inline text-white/20">|</span>
+      <span>Across <span className="text-[#2DD4BF]">8</span> markets</span>
+    </div>
+  );
+}
+
+function RelatedPosts({ posts }: { posts: any[] }) {
+  if (!posts?.length) return null;
+  return (
+    <section className="mt-16 pt-8 border-t border-slate-200">
+      <h2 className="text-2xl font-extrabold text-slate-900 mb-6">Continue Reading</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {posts.map((r) => (
+          <Link key={r.id} href={`/blog/${r.slug}`} className="group block rounded-xl border border-slate-200 overflow-hidden hover:shadow-lg transition-shadow">
+            {r.coverImageUrl && (
+              <div className="aspect-video bg-slate-100 overflow-hidden">
+                <img src={r.coverImageUrl} alt={r.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform" loading="lazy" />
+              </div>
+            )}
+            <div className="p-4">
+              <span className="text-xs font-semibold text-[#0E7490] bg-teal-50 px-2 py-0.5 rounded-full">{r.category}</span>
+              <h3 className="mt-2 text-sm font-bold text-slate-900 leading-snug group-hover:text-[#0E7490] transition-colors">{r.title}</h3>
+              {r.readingTime && <p className="mt-1 text-xs text-slate-400">{r.readingTime} min read</p>}
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 export default async function BlogPostPage({ params }: { params: { slug: string } }) {
@@ -66,15 +150,20 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
 
   return (
     <article className="max-w-3xl mx-auto px-6 py-16">
-      <Link href="/blog" className="text-teal-600 hover:text-teal-700 text-sm font-semibold mb-6 inline-block">
+      <Link href="/blog" className="text-[#0E7490] hover:text-[#0C3B52] text-sm font-semibold mb-6 inline-block">
         &larr; Back to blog
       </Link>
 
+      <SocialProofStrip />
+
       <header className="mb-8">
         <div className="flex items-center gap-3 mb-4">
-          <span className="text-xs font-semibold text-teal-600 bg-teal-50 px-3 py-1 rounded-full">{post.category}</span>
+          <span className="text-xs font-semibold text-[#0E7490] bg-teal-50 px-3 py-1 rounded-full">{post.category}</span>
           {post.featured && (
             <span className="text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Featured</span>
+          )}
+          {post.readingTime && (
+            <span className="text-xs text-slate-400">{post.readingTime} min read</span>
           )}
         </div>
         <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 leading-tight mb-4">{post.title}</h1>
@@ -108,9 +197,20 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
         </footer>
       )}
 
-      <div className="mt-12 pt-8 border-t border-slate-200 text-sm text-slate-500">
-        <p>Media enquiries: <a href="mailto:press@nextroof.co.uk" className="text-teal-600 font-semibold">press@nextroof.co.uk</a></p>
+      <div className="mt-12 bg-gradient-to-br from-[#0B1F33] to-[#0C3B52] rounded-2xl p-8 text-center">
+        <h3 className="text-xl font-extrabold text-white mb-3">Ready to transform your property management?</h3>
+        <p className="text-slate-300 mb-6">Start your free trial today. No credit card required.</p>
+        <div className="flex flex-wrap gap-4 justify-center">
+          <Link href="/signup" className="inline-flex items-center gap-2 bg-[#0E7490] hover:bg-[#0C3B52] text-white font-bold px-8 py-4 rounded-xl transition-all">
+            Start Free Trial <span aria-hidden="true">&rarr;</span>
+          </Link>
+          <Link href="/demo" className="inline-flex items-center gap-2 border-2 border-white/30 text-white hover:border-[#2DD4BF] hover:text-[#2DD4BF] font-bold px-8 py-4 rounded-xl transition-all">
+            Book a Demo
+          </Link>
+        </div>
       </div>
+
+      <RelatedPosts posts={post.related || []} />
     </article>
   );
 }

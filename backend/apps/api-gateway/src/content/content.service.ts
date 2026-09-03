@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException, BadRequestException, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, LessThanOrEqual } from 'typeorm';
+import { Cron, CronExpression } from '@nestjs/schedule';
 import { ContentPost } from './entities/content-post.entity';
 import { CreatePostDto, UpdatePostDto } from './dto/content.dto';
 
@@ -57,7 +58,12 @@ export class ContentService {
       .take(limit)
       .getManyAndCount();
 
-    return { results, total, page, limit, pages: Math.ceil(total / limit) };
+    const enriched = results.map(r => ({
+      ...r,
+      readingTime: r.body ? Math.max(1, Math.ceil(r.body.split(/\s+/).length / 200)) : 1,
+    }));
+
+    return { results: enriched, total, page, limit, pages: Math.ceil(total / limit) };
   }
 
   async getStats() {
@@ -186,21 +192,58 @@ export class ContentService {
     await this.posts.increment({ id }, 'viewCount', 1);
   }
 
+  async trending(limit: number) {
+    return this.posts.find({
+      where: { status: 'published' },
+      order: { viewCount: 'DESC' },
+      take: limit,
+    });
+  }
+
+  async related(id: string, category: string, tags: string[], limit: number) {
+    const qb = this.posts.createQueryBuilder('p')
+      .where('p.status = :status', { status: 'published' })
+      .andWhere('p.id != :id', { id })
+      .orderBy('p.publishedAt', 'DESC')
+      .take(limit * 2);
+
+    if (category) {
+      qb.orWhere('p.category = :category', { category });
+    }
+
+    const candidates = await qb.getMany();
+
+    const scored = candidates.map(c => {
+      let score = 0;
+      if (c.category === category) score += 3;
+      if (c.tags && tags) {
+        const overlap = c.tags.filter((t: string) => tags.includes(t)).length;
+        score += overlap;
+      }
+      return { post: c, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, limit).map(s => s.post);
+  }
+
+  @Cron(CronExpression.EVERY_MINUTE)
   async publishScheduled() {
     const now = new Date();
     const scheduled = await this.posts.find({
-      where: { status: 'scheduled' },
+      where: { status: 'scheduled', scheduledFor: LessThanOrEqual(now) },
     });
 
     let count = 0;
     for (const post of scheduled) {
-      if (post.scheduledFor && post.scheduledFor <= now) {
-        post.status = 'published';
-        post.publishedAt = new Date();
-        post.scheduledFor = null;
-        await this.posts.save(post);
-        count++;
-      }
+      post.status = 'published';
+      post.publishedAt = new Date();
+      post.scheduledFor = null;
+      await this.posts.save(post);
+      count++;
+    }
+    if (count > 0) {
+      this.logger.log(`Auto-published ${count} scheduled post(s)`);
     }
     return { published: count };
   }

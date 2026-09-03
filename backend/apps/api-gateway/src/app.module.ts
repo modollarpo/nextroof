@@ -89,6 +89,7 @@ import { TenantExperienceModule } from './tenant-experience/tenant-experience.mo
 import { WorkflowBuilderModule } from './workflow-builder/workflow-builder.module';
 import { ActivityModule } from './activity/activity.module';
 import { ContactModule } from './contact/contact.module';
+import { NewsletterModule } from './newsletter/newsletter.module';
 import { JobsModule } from './jobs/jobs.module';
 import { ContentModule } from './content/content.module';
 import { GuestyModule } from './integrations/portals/guesty.module';
@@ -217,6 +218,7 @@ import { HousePricesModule } from './house-prices/house-prices.module';
     WorkflowBuilderModule,
     ActivityModule,
     ContactModule,
+    NewsletterModule,
     JobsModule,
     ContentModule,
     GuestyModule,

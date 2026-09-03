@@ -1,16 +1,18 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, useParams } from 'next/navigation';
 import {
-  ArrowLeft, Save, Send, Clock, Eye, Image, Tag, Search as SearchIcon,
+  ArrowLeft, Save, Send, Clock, Image, Tag,
+  Video, Upload,
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Spinner } from '@/components/ui/index';
 import { toast } from 'react-hot-toast';
 import {
   getContentPost, createContentPost, updateContentPost,
-  publishContentPost, scheduleContentPost,
+  publishContentPost, scheduleContentPost, uploadContentImage,
+  uploadContentImageWithProgress,
 } from '@/lib/api/index';
 import { useAuthStore } from '@/stores/auth.store';
 
@@ -41,6 +43,11 @@ export default function AdminContentEditPage() {
   const [seoKeyInput, setSeoKeyInput] = useState('');
   const [scheduleDate, setScheduleDate] = useState('');
   const [showSchedule, setShowSchedule] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [mediaUploading, setMediaUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
 
   const { data: existing, isLoading: loadingExisting } = useQuery({
     queryKey: ['content-post', postId],
@@ -160,6 +167,64 @@ export default function AdminContentEditPage() {
     }));
   };
 
+  const insertAtCursor = useCallback((text: string) => {
+    const el = bodyRef.current;
+    if (!el) {
+      setForm(f => ({ ...f, body: f.body + '\n\n' + text }));
+      return;
+    }
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const before = form.body.slice(0, start);
+    const after = form.body.slice(end);
+    const needsNewline = before.length > 0 && !before.endsWith('\n\n') ? (before.endsWith('\n') ? '\n' : '\n\n') : '';
+    const newBody = before + needsNewline + text + '\n\n' + after;
+    setForm(f => ({ ...f, body: newBody }));
+    setTimeout(() => {
+      el.focus();
+      const pos = start + needsNewline.length + text.length + 2;
+      el.setSelectionRange(pos, pos);
+    }, 0);
+  }, [form.body]);
+
+  const validateFile = (file: File): boolean => {
+    if (file.size > 20 * 1024 * 1024) {
+      toast.error('File too large — max 20 MB');
+      return false;
+    }
+    if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+      toast.error('Only images and videos are allowed');
+      return false;
+    }
+    return true;
+  };
+
+  const handleMediaUpload = async (file: File, type: 'image' | 'video') => {
+    if (!validateFile(file)) return;
+    setMediaUploading(true);
+    setUploadProgress(0);
+    try {
+      const { url } = await uploadContentImageWithProgress(file, setUploadProgress);
+      const markdown = type === 'image' ? `![${file.name}](${url})` : `[video](${url})`;
+      insertAtCursor(markdown);
+      toast.success(`${type === 'image' ? 'Image' : 'Video'} inserted`);
+    } catch {
+      toast.error('Upload failed');
+    } finally {
+      setMediaUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const handleBodyDrop = useCallback(async (e: React.DragEvent) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    const type = file.type.startsWith('video/') ? 'video' : 'image';
+    await handleMediaUpload(file, type);
+  }, []);
+
   return (
     <DashboardShell title={isNew ? 'New Post' : 'Edit Post'} subtitle={isNew ? 'Create a new blog post' : `Editing: ${form.title}`}>
       <div className="px-4 lg:px-6 py-6 max-w-[1200px] mx-auto space-y-5">
@@ -237,11 +302,54 @@ export default function AdminContentEditPage() {
             {/* Body */}
             <div className="card p-5">
               <label className="block text-sm font-medium text-slate-700 mb-2">Body Content</label>
-              <textarea value={form.body} onChange={e => setForm(f => ({ ...f, body: e.target.value }))}
-                placeholder="Write your post content here. Markdown is supported..."
-                rows={20}
-                className="input resize-y min-h-[400px] font-mono text-sm leading-relaxed" />
-              <p className="text-xs text-slate-400 mt-2">Supports markdown formatting. Use blank lines for paragraphs.</p>
+              
+              {/* Media Toolbar */}
+              <div className="flex items-center gap-2 mb-3 p-2 bg-slate-50 rounded-lg border border-slate-200">
+                <span className="text-xs text-slate-500 font-medium mr-1">Insert:</span>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 cursor-pointer transition-colors">
+                  <Image className="w-3.5 h-3.5 text-teal-600" />
+                  Image
+                  <input type="file" accept="image/*" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) handleMediaUpload(f, 'image'); e.target.value = ''; }} />
+                </label>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 cursor-pointer transition-colors">
+                  <Video className="w-3.5 h-3.5 text-teal-600" />
+                  Video
+                  <input type="file" accept="video/*" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) handleMediaUpload(f, 'video'); e.target.value = ''; }} />
+                </label>
+                {mediaUploading && (
+                  <div className="flex items-center gap-2 ml-2">
+                    <div className="w-24 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-teal-500 rounded-full transition-all duration-300"
+                        style={{ width: `${uploadProgress}%` }} />
+                    </div>
+                    <span className="text-xs text-slate-500">{uploadProgress}%</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Body Textarea with Drag-and-Drop */}
+              <div className="relative"
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={handleBodyDrop}>
+                {dragOver && (
+                  <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg border-2 border-dashed border-teal-400 bg-teal-50/90 pointer-events-none">
+                    <div className="text-center">
+                      <Upload className="w-8 h-8 text-teal-500 mx-auto mb-2" />
+                      <p className="text-sm font-medium text-teal-700">Drop image or video to insert</p>
+                    </div>
+                  </div>
+                )}
+                <textarea ref={bodyRef} value={form.body} onChange={e => setForm(f => ({ ...f, body: e.target.value }))}
+                  placeholder="Write your post content here... Drag & drop images or videos anywhere."
+                  rows={20}
+                  className="input resize-y min-h-[400px] font-mono text-sm leading-relaxed" />
+              </div>
+              <p className="text-xs text-slate-400 mt-2">
+                Use blank lines for paragraphs. Embed images with <code>![alt text](image-url)</code> and videos with <code>[video](video-url)</code>. Or use the buttons above to upload directly.
+              </p>
             </div>
           </div>
 
@@ -270,17 +378,56 @@ export default function AdminContentEditPage() {
             {/* Cover Image */}
             <div className="card p-5">
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                {/* eslint-disable-next-line jsx-a11y/alt-text */}
                 <Image className="w-4 h-4 inline mr-1" />
-                Cover Image URL
+                Cover Image
               </label>
-              <input type="url" value={form.coverImageUrl} onChange={e => setForm(f => ({ ...f, coverImageUrl: e.target.value }))}
-                placeholder="https://..."
-                className="input text-sm" />
-              {form.coverImageUrl && (
-                <div className="mt-3 aspect-video rounded-lg overflow-hidden bg-slate-100">
-                  <img src={form.coverImageUrl} alt="" className="w-full h-full object-cover" />
+              {form.coverImageUrl ? (
+                <div className="relative">
+                  <div className="aspect-video rounded-lg overflow-hidden bg-slate-100">
+                    <img src={form.coverImageUrl} alt="" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="flex gap-2 mt-2">
+                    <button onClick={() => setForm(f => ({ ...f, coverImageUrl: '' }))}
+                      className="text-xs text-red-500 hover:text-red-700 font-medium">Remove</button>
+                    <label className="text-xs text-teal-600 hover:text-teal-700 font-medium cursor-pointer">
+                      Replace
+                      <input type="file" accept="image/*,video/*" className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setUploading(true);
+                          try {
+                            const { url } = await uploadContentImage(file);
+                            setForm(f => ({ ...f, coverImageUrl: url }));
+                          } catch { toast.error('Upload failed'); }
+                          finally { setUploading(false); }
+                        }} />
+                    </label>
+                  </div>
                 </div>
+              ) : (
+                <label className="flex flex-col items-center justify-center w-full aspect-video rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 hover:border-teal-400 hover:bg-teal-50/30 transition-colors cursor-pointer">
+                  <input type="file" accept="image/*,video/*" className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploading(true);
+                      try {
+                        const { url } = await uploadContentImage(file);
+                        setForm(f => ({ ...f, coverImageUrl: url }));
+                      } catch { toast.error('Upload failed'); }
+                      finally { setUploading(false); }
+                    }} />
+                  {uploading ? (
+                    <span className="text-sm text-slate-400">Uploading...</span>
+                  ) : (
+                    <>
+                      <Image className="w-8 h-8 text-slate-300 mb-2" />
+                      <span className="text-sm text-slate-500 font-medium">Click to upload cover image</span>
+                      <span className="text-xs text-slate-400 mt-1">JPG, PNG, WebP or MP4 — max 20 MB</span>
+                    </>
+                  )}
+                </label>
               )}
             </div>
 

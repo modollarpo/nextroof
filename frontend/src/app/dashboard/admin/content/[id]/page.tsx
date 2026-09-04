@@ -159,8 +159,8 @@ export default function AdminContentEditPage() {
       const markdown = type === 'image' ? `![${file.name}](${url})` : `[video](${url})`;
       insertAtCursor(markdown);
       toast.success(`${type === 'image' ? 'Image' : 'Video'} inserted`);
-    } catch {
-      toast.error('Upload failed');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || err?.message || 'Upload failed');
     } finally {
       setMediaUploading(false);
       setUploadProgress(0);

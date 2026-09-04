@@ -778,30 +778,21 @@ export async function uploadContentImage(file: File): Promise<{ url: string; key
   return r.data;
 }
 
-export function uploadContentImageWithProgress(
+export async function uploadContentImageWithProgress(
   file: File,
   onProgress: (pct: number) => void,
 ): Promise<{ url: string; key: string; size: number }> {
-  return new Promise((resolve, reject) => {
-    const fd = new FormData();
-    fd.append('file', file);
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${BASE}/admin/content/upload`);
-    const token = typeof window !== 'undefined' ? sessionStorage.getItem(TOKEN_KEY) : null;
-    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100));
-    };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(JSON.parse(xhr.responseText));
-      } else {
-        reject(new Error(xhr.statusText || 'Upload failed'));
-      }
-    };
-    xhr.onerror = () => reject(new Error('Upload failed'));
-    xhr.send(fd);
+  const fd = new FormData();
+  fd.append('file', file);
+  const r = await api.post('/admin/content/upload', fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    maxBodyLength: 25 * 1024 * 1024,
+    timeout: 120_000,
+    onUploadProgress: (e) => {
+      if (e.total) onProgress(Math.round((e.loaded / e.total) * 100));
+    },
   });
+  return r.data;
 }
 
 export async function publishContentPost(id: string) {

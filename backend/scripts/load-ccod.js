@@ -253,8 +253,16 @@ async function main() {
     const date = (i) => {
       const s = clean(i);
       if (!s) return null;
-      const d = new Date(s);
-      return Number.isNaN(d.getTime()) ? null : d.toISOString().split('T')[0];
+      // CCOD dates are DD/MM/YYYY; also accept ISO YYYY-MM-DD.
+      let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+      let y, mo, d;
+      if (m) { y = +m[3]; mo = +m[2]; d = +m[1]; }
+      else { m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; } }
+      if (!m) return null;
+      // Guard against malformed/extreme years (JS Date can expand to e.g. year 65679).
+      if (!(y >= 1500 && y <= 2100) || mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      return dt.toISOString().split('T')[0];
     };
     batch.push({
       titleNumber: clean(0), tenure: clean(1), propertyAddress: clean(2), district: clean(3), county: clean(4),

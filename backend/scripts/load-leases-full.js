@@ -130,7 +130,11 @@ function parseDate(raw) {
 function sanitize(d) {
   if (!d || isNaN(d.getTime())) return null;
   const iso = d.toISOString().split('T')[0];
-  return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso : null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const yr = parseInt(iso.substring(0, 4), 10);
+  // Guard against malformed/extreme years (JS Date can expand to e.g. year 65679).
+  if (!(yr >= 1500 && yr <= 2100)) return null;
+  return iso;
 }
 
 function parseTerm(term) {

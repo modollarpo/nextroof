@@ -18,12 +18,12 @@ const ULPD_BASE = (process.env.LAND_REGISTRY_ULPD_BASE_URL || 'https://use-land-
 const API_KEY = process.env.LAND_REGISTRY_API_KEY || '';
 const HARDCODED_URL = 'https://use-land-property-data.service.gov.uk/datasets/ccod/download/CCOD_FULL_2026_09.zip';
 
-function httpGet(url, headers = {}) {
+function httpGet(url, headers = {}, timeoutMs = 120000) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, { headers }, (r) => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
         r.resume();
-        resolve(httpGet(r.headers.location, headers));
+        resolve(httpGet(r.headers.location, headers, timeoutMs));
         return;
       }
       if (r.statusCode !== 200) {
@@ -33,7 +33,7 @@ function httpGet(url, headers = {}) {
       }
       resolve(r);
     });
-    req.setTimeout(120000, () => req.destroy(new Error('timeout')));
+    req.setTimeout(timeoutMs, () => req.destroy(new Error('timeout')));
     req.on('error', reject);
   });
 }
@@ -48,7 +48,7 @@ async function httpGetJson(url) {
 
 function downloadFile(url, dest) {
   return new Promise((resolve, reject) => {
-    httpGet(url)
+    httpGet(url, {}, 1800000) // 30 min for the multi-GB Full file
       .then((res) => {
         const ws = fs.createWriteStream(dest);
         res.pipe(ws);

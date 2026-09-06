@@ -13,12 +13,12 @@ const CSV_PATH = process.env.CSV_PATH || '/tmp/leases_full.csv';
 const ULPD_BASE = (process.env.LAND_REGISTRY_ULPD_BASE_URL || 'https://use-land-property-data.service.gov.uk/api/v1/').replace(/\/+$/, '');
 const API_KEY = process.env.LAND_REGISTRY_API_KEY || '';
 
-function httpGet(url, headers = {}) {
+function httpGet(url, headers = {}, timeoutMs = 120000) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, { headers }, (r) => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
         r.resume();
-        resolve(httpGet(r.headers.location, headers));
+        resolve(httpGet(r.headers.location, headers, timeoutMs));
         return;
       }
       if (r.statusCode !== 200) {
@@ -28,7 +28,9 @@ function httpGet(url, headers = {}) {
       }
       resolve(r);
     });
-    req.setTimeout(120000, () => req.destroy(new Error('timeout')));
+    // Large Full-file downloads over a potentially slow link need a generous
+    // socket timeout; a default 120s can trip mid-stream on a multi-GB file.
+    req.setTimeout(timeoutMs, () => req.destroy(new Error('timeout')));
     req.on('error', reject);
   });
 }
@@ -43,7 +45,7 @@ async function httpGetJson(url) {
 
 function downloadFile(url, dest) {
   return new Promise((resolve, reject) => {
-    httpGet(url)
+    httpGet(url, {}, 1800000) // 30 min for the multi-GB Full file
       .then((res) => {
         const ws = fs.createWriteStream(dest);
         res.pipe(ws);

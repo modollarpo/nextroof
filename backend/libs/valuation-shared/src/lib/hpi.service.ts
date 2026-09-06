@@ -161,13 +161,12 @@ export class HpiService {
         .where('hpi.region = :region', { region })
         .andWhere('hpi.property_type = :type', { type })
         .orderBy('hpi.date', 'DESC')
-        .take(1)
-        .getRawOne();
+        .getOne();
 
       if (!row) return null;
 
       return {
-        date: row.date,
+        date: row.date instanceof Date ? row.date.toISOString().substring(0, 10) : String(row.date),
         averagePrice: row.average_price ? Number(row.average_price) : null,
         indexValue: row.index_value ? Number(row.index_value) : null,
         percentageChangeYear: row.percentage_change_year ? Number(row.percentage_change_year) : null,

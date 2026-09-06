@@ -148,7 +148,8 @@ async function ingest(rows) {
       buffer = buffer.slice(nl + 1);
       if (!line) continue;
       const cols = parseCsvLine(line);
-      if (cols.length < 4) continue;
+      // Skip the header row (its first column is "Date", not a YYYY-MM-DD).
+      if (cols.length < 4 || !/^\d{4}-\d{2}/.test((cols[0] || '').trim())) continue;
       rowParser(cols).forEach((r) => batch.push(r));
       if (batch.length >= FLUSH_LIMIT) await flush();
     }

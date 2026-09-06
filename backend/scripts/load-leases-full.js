@@ -226,6 +226,11 @@ async function main() {
     CREATE INDEX IF NOT EXISTS idx_lrl_postcode ON land_registry_leases (register_property_description);
     CREATE INDEX IF NOT EXISTS idx_lrl_lease_end ON land_registry_leases (lease_end);
     CREATE INDEX IF NOT EXISTS idx_lrl_region ON land_registry_leases (region);
+    CREATE TABLE IF NOT EXISTS land_registry_ingest_meta (
+      name TEXT PRIMARY KEY,
+      value TEXT,
+      updated_at TIMESTAMPTZ DEFAULT now()
+    );
   `);
 
   console.log('loading leases FULL from', CSV_PATH);
@@ -327,6 +332,11 @@ async function main() {
   console.log(`DONE processed=${ingested}`);
   const stats = await pool.query(`SELECT count(*) FROM land_registry_leases`);
   console.log(`total rows: ${stats.rows[0].count}`);
+  await pool.query(
+    `INSERT INTO land_registry_ingest_meta (name, value) VALUES ('leases_last_run', $1)
+     ON CONFLICT (name) DO UPDATE SET value = $1, updated_at = now()`,
+    [new Date().toISOString()],
+  );
   await pool.end();
 }
 

@@ -245,6 +245,8 @@ async function main() {
     if (!line.trim()) continue;
     const cols = parseCsvLine(line);
     if (cols.length < 34) continue;
+    // Skip the header/column-name row.
+    if (/title\s*number/i.test((cols[0] || '').trim())) continue;
     const clean = (i) => (cols[i] ? cols[i].replace(/['"]/g, '').trim() : '');
     const date = (i) => {
       const s = clean(i);

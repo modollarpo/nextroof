@@ -113,7 +113,9 @@ function parseCsvLine(line) {
 
 // 38 ingestable columns per row (title_number ... additional_proprietor_indicator)
 const NCOLS = 38;
-const FLUSH_LIMIT = 3000;
+// PostgreSQL allows at most 65535 bound parameters per statement; keep well
+// under that: 1500 rows x 38 params = 57000 placeholders.
+const FLUSH_LIMIT = 1500;
 
 async function main() {
   await pool.query(`

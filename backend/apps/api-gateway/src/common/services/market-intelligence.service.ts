@@ -217,6 +217,10 @@ export class MarketIntelligenceService {
         headers: { Accept: 'application/json' },
         timeout: 8000,
       });
+      // ONS exposes the latest version as { links: { latest_version: { id } } }
+      // on the dataset resource; the editions list only exists on older routes.
+      const linkVersion = Number(data?.links?.latest_version?.id);
+      if (Number.isFinite(linkVersion) && linkVersion > 0) return linkVersion;
       const editions = data?.result?.editions ?? [];
       let latest: number | null = null;
       for (const e of editions) {
@@ -285,41 +289,70 @@ export class MarketIntelligenceService {
   }
 
   /**
-   * CPIH (UK) — computed YoY % from the ONS overall index. Covers newer
-   * periods as ONS publishes (version resolved at runtime).
+   * CPIH (UK) — YoY % from the ONS overall index. Newer dataset versions use
+   * the aggregate code `CP00` (Overall Index); older ones used `cpih1dim1A0`,
+   * so both are tried in order. Recent months are requested explicitly: the
+   * `time=*` wildcard on current versions returns a stale, capped series.
    */
   private async fetchInflation(): Promise<InflationData | null> {
     const version = (await this.resolveLatestVersion(this.CPIH_DATASET)) ?? this.CPIH_VERSION;
-    const { data } = await axios.get(
-      `${this.baseUrl}/datasets/${this.CPIH_DATASET}/editions/time-series/versions/${version}/observations`,
-      {
-        params: {
-          aggregate: 'cpih1dim1A0',
-          geography: 'K02000001',
-          time: '*',
-        },
+    const base = `${this.baseUrl}/datasets/${this.CPIH_DATASET}/editions/time-series/versions/${version}`;
+    try {
+      const { data } = await axios.get(`${base}/dimensions/time/options`, {
         headers: { Accept: 'application/json' },
         timeout: 10000,
-      },
-    );
+      });
+      const months = (data?.items ?? [])
+        .map((o) => o?.id ?? o?.option ?? o?.label)
+        .filter((m): m is string => typeof m === 'string' && /^[a-z]{3}-\d{2}$/i.test(m));
 
-    const obs = this.normalizeObs(data, 'Time');
-    if (obs.length === 0) return null;
-    const latest = obs[obs.length - 1];
-    const latestPeriod = this.parsePeriod(latest.id);
-    const cpih = latestPeriod
-      ? (() => {
-          const prev = obs.find(
-            (o) => this.parsePeriod(o.id)?.m === latestPeriod.m
-              && this.parsePeriod(o.id)?.y === latestPeriod.y - 1,
-          );
-          return prev && prev.value > 0
-            ? this.round1(((latest.value - prev.value) / prev.value) * 100)
-            : null;
-        })()
-      : null;
+      for (const aggregate of ['CP00', 'cpih1dim1A0']) {
+        for (const periodId of months) {
+          const obs = await this.fetchCpiObs(base, aggregate, periodId);
+          const latest = obs[0];
+          if (!latest) continue;
+          const prevId = this.periodPriorYear(periodId);
+          let cpih: number | null = null;
+          if (prevId) {
+            const prev = (await this.fetchCpiObs(base, aggregate, prevId))[0];
+            if (prev && prev.value > 0) {
+              cpih = this.round1(((latest.value - prev.value) / prev.value) * 100);
+            }
+          }
+          if (cpih !== null) return { periodLabel: periodId, cpi: null, cpih };
+        }
+      }
+      this.logger.warn(`CPIH: no usable observations for version ${version}`);
+      return null;
+    } catch (err) {
+      this.logger.warn(`CPIH inflation fetch failed: ${err.message}`);
+      return null;
+    }
+  }
 
-    return { periodLabel: latest.id, cpi: null, cpih };
+  private async fetchCpiObs(base: string, aggregate: string, time: string): Promise<NormalizedObs[]> {
+    const { data } = await axios.get(`${base}/observations`, {
+      params: { aggregate, geography: 'K02000001', time },
+      headers: { Accept: 'application/json' },
+      timeout: 10000,
+    });
+    // Single-time responses omit the dimensions object, so the requested
+    // period is the only sensible id for each observation value.
+    const raw = Array.isArray(data?.observations) ? data.observations : [];
+    const out: NormalizedObs[] = [];
+    for (const o of raw) {
+      const v = Number(o?.observation);
+      if (Number.isFinite(v)) out.push({ id: o?.dimensions?.Time?.id ?? time, value: v });
+    }
+    return out;
+  }
+
+  private periodPriorYear(id: string): string | null {
+    const m = /^([a-z]{3})-(\d{2})$/i.exec(id.trim());
+    if (!m) return null;
+    const yy = parseInt(m[2], 10);
+    const full = yy <= 40 ? 2000 + yy : 1900 + yy;
+    return `${m[1]}-${String((full - 1) % 100).padStart(2, '0')}`;
   }
 
   /**

@@ -13,7 +13,7 @@ const CSV_PATH = process.env.CSV_PATH || '/tmp/leases_full.csv';
 const ULPD_BASE = (process.env.LAND_REGISTRY_ULPD_BASE_URL || 'https://use-land-property-data.service.gov.uk/api/v1/').replace(/\/+$/, '');
 const API_KEY = process.env.LAND_REGISTRY_API_KEY || '';
 
-function httpGet(url, headers = {}, timeoutMs = 120000) {
+function httpGet(url, headers = {}, timeoutMs = 600000) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, { headers }, (r) => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
@@ -98,6 +98,7 @@ async function resolveFullFileUrl() {
 async function ensureCsv() {
   if (fs.existsSync(CSV_PATH)) return;
   if (!API_KEY) throw new Error(`CSV not found at ${CSV_PATH} and no LAND_REGISTRY_API_KEY configured`);
+  console.log('resolving leases Full File via ULPD API...');
   const r = await resolveFullFileUrl();
   const zipPath = path.join(os.tmpdir(), `lr-leases-${Date.now()}.zip`);
   console.log(`downloading ${r.fileName} ...`);

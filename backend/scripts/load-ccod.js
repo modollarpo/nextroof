@@ -18,7 +18,7 @@ const ULPD_BASE = (process.env.LAND_REGISTRY_ULPD_BASE_URL || 'https://use-land-
 const API_KEY = process.env.LAND_REGISTRY_API_KEY || '';
 const HARDCODED_URL = 'https://use-land-property-data.service.gov.uk/datasets/ccod/download/CCOD_FULL_2026_09.zip';
 
-function httpGet(url, headers = {}, timeoutMs = 120000) {
+function httpGet(url, headers = {}, timeoutMs = 600000) {
   return new Promise((resolve, reject) => {
     const req = https.get(url, { headers }, (r) => {
       if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {

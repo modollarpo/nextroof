@@ -98,20 +98,28 @@ async function ensureSchema() {
   `);
 }
 
+// Each row has the 9 bindable insert columns.
+const FLUSH_LIMIT = 2000;
+
 async function ingest(rows) {
   const batch = [];
   let ingested = 0;
+  let rowParser = rows.parser;
+  const url = rows.url;
+
   const flush = async () => {
     if (batch.length === 0) return;
     const params = [];
     const values = [];
     batch.forEach((r, i) => {
-      const b = i * 8;
+      const b = i * 9;
       params.push(
-        `${r.date}::date`, `$${b + 2}::text`, `$${b + 3}::text`, `$${b + 4}::integer`,
-        `$${b + 5}::decimal`, `$${b + 6}::decimal`, `$${b + 7}::decimal`, `$${b + 8}::text`,
+        r.date, r.region, r.area_code, r.average_price, r.index_value,
+        r.percentage_change_month, r.percentage_change_year, r.sales_count, r.property_type,
       );
-      values.push(`($${b + 1}::date,$${b + 2}::text,$${b + 3}::text,$${b + 4}::integer,$${b + 5}::decimal,$${b + 6}::decimal,$${b + 7}::decimal,${b + 1}::integer,$${b + 8}::text, now())`);
+      values.push(
+        `($${b + 1}::date,$${b + 2}::text,$${b + 3}::text,$${b + 4}::integer,$${b + 5}::decimal,$${b + 6}::decimal,$${b + 7}::decimal,$${b + 8}::integer,$${b + 9}::text, now())`,
+      );
     });
     await pool.query(
       `INSERT INTO hpi (date, region, area_code, average_price, index_value, percentage_change_month, percentage_change_year, sales_count, property_type, updated_at)
@@ -129,7 +137,7 @@ async function ingest(rows) {
     batch.length = 0;
   };
 
-  const stream = await httpGet(rows.url);
+  const stream = await httpGet(url);
   stream.setEncoding('utf8');
   let buffer = '';
   for await (const chunk of stream) {
@@ -142,7 +150,7 @@ async function ingest(rows) {
       const cols = parseCsvLine(line);
       if (cols.length < 4) continue;
       rowParser(cols).forEach((r) => batch.push(r));
-      if (batch.length >= 2500) await flush();
+      if (batch.length >= FLUSH_LIMIT) await flush();
     }
   }
   await flush();
@@ -165,8 +173,9 @@ const typeRow = (cols) => {
       property_type: t.label,
       average_price: toInt(cols[b]),
       index_value: toDec(cols[b + 1]),
-      pct_month: toDec(cols[b + 2]),
-      pct_year: toDec(cols[b + 3]),
+      percentage_change_month: toDec(cols[b + 2]),
+      percentage_change_year: toDec(cols[b + 3]),
+      sales_count: null,
     };
   });
 };
@@ -184,8 +193,9 @@ const allRow = (cols) => {
     property_type: 'All',
     average_price: toInt(cols[3]),
     index_value: null,
-    pct_month: toDec(cols[4]),
-    pct_year: toDec(cols[5]),
+    percentage_change_month: toDec(cols[4]),
+    percentage_change_year: toDec(cols[5]),
+    sales_count: null,
   }];
 };
 
@@ -218,20 +228,18 @@ async function main() {
     process.exit(1);
   }
 
-  let parsedRows = 0;
-  let rowParser = typeRow;
-  const count = await ingest({ url: run.typeUrl });
-  parsedRows += count;
+  // Ingest per-property-type full series.
+  const count = await ingest({ url: run.typeUrl, parser: typeRow });
 
-  // Also ingest the overall (all-properties) series when available.
+  // Ingest the overall (all-properties) series when available.
+  let countAll = 0;
   try {
     await httpGet(run.allUrl).then((s) => { s.resume(); });
-    rowParser = allRow;
-    const countAll = await ingest({ url: run.allUrl });
-    parsedRows += countAll;
+    countAll = await ingest({ url: run.allUrl, parser: allRow });
   } catch (e) {
     console.log(`Overall average file not available (${e.statusCode || e.message}); skipping 'All' rows`);
   }
+  const parsedRows = count + countAll;
 
   await pool.query(
     `INSERT INTO land_registry_ingest_meta (name, value) VALUES ('hpi_last_run', $1)

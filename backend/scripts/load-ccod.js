@@ -111,6 +111,10 @@ function parseCsvLine(line) {
   return out;
 }
 
+// 38 ingestable columns per row (title_number ... additional_proprietor_indicator)
+const NCOLS = 38;
+const FLUSH_LIMIT = 3000;
+
 async function main() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS land_registry_ccod (
@@ -193,22 +197,23 @@ async function main() {
 
   let batch = [];
   let ingested = 0;
-  const batchSize = 5000;
 
   const flush = async () => {
     if (batch.length === 0) return;
     const params = [];
     const values = [];
     batch.forEach((r, i) => {
-      const b = i * 32;
+      const b = i * NCOLS;
       params.push(
         r.titleNumber, r.tenure, r.propertyAddress, r.district, r.county, r.region, r.postcode, r.multipleAddressIndicator, r.pricePaid,
         r.pname1, r.crn1, r.pcat1, r.addr1_1, r.addr1_2, r.addr1_3, r.pdate1,
         r.pname2, r.crn2, r.pcat2, r.addr2_1, r.addr2_2, r.addr2_3, r.pdate2,
         r.pname3, r.crn3, r.pcat3, r.addr3_1, r.addr3_2, r.addr3_3, r.pdate3,
-        r.pname4, r.crn4, r.pcat4, r.addPropIndicator,
+        r.pname4, r.crn4, r.pcat4, r.addr4_1, r.addr4_2, r.addr4_3, r.pdate4, r.addPropIndicator,
       );
-      values.push(`($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6},$${b + 7},$${b + 8},$${b + 9},$${b + 10},$${b + 11},$${b + 12},$${b + 13},$${b + 14},$${b + 15},$${b + 16},$${b + 17},$${b + 18},$${b + 19},$${b + 20},$${b + 21},$${b + 22},$${b + 23},$${b + 24},$${b + 25},$${b + 26},$${b + 27},$${b + 28},$${b + 29},$${b + 30},$${b + 31},$${b + 32},$${b + 33}, now())`);
+      const ph = [];
+      for (let k = 1; k <= NCOLS; k++) ph.push(`$${b + k}`);
+      values.push(`(${ph.join(',')}, now())`);
     });
     await pool.query(
       `INSERT INTO land_registry_ccod
@@ -239,7 +244,7 @@ async function main() {
   for await (const line of rl) {
     if (!line.trim()) continue;
     const cols = parseCsvLine(line);
-    if (cols.length < 32) continue;
+    if (cols.length < 34) continue;
     const clean = (i) => (cols[i] ? cols[i].replace(/['"]/g, '').trim() : '');
     const date = (i) => {
       const s = clean(i);
@@ -253,9 +258,10 @@ async function main() {
       pname1: clean(9), crn1: clean(10), pcat1: clean(11), addr1_1: clean(12), addr1_2: clean(13), addr1_3: clean(14), pdate1: date(15),
       pname2: clean(16), crn2: clean(17), pcat2: clean(18), addr2_1: clean(19), addr2_2: clean(20), addr2_3: clean(21), pdate2: date(22),
       pname3: clean(23), crn3: clean(24), pcat3: clean(25), addr3_1: clean(26), addr3_2: clean(27), addr3_3: clean(28), pdate3: date(29),
-      pname4: clean(30), crn4: clean(31), pcat4: clean(32), addPropIndicator: clean(33),
+      pname4: clean(30), crn4: clean(31), pcat4: clean(32), addr4_1: clean(33), addr4_2: clean(34), addr4_3: clean(35), pdate4: date(36),
+      addPropIndicator: clean(37),
     });
-    if (batch.length >= batchSize) await flush();
+    if (batch.length >= FLUSH_LIMIT) await flush();
     ingested++;
     if (ingested % 50000 === 0) console.log('processed', ingested);
   }

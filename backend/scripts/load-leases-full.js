@@ -93,19 +93,35 @@ async function resolveFullFileUrl() {
   return { fileName: name || resource.file_name, url };
 }
 
+async function withRetry(fn, label, attempts = 3) {
+  let lastErr;
+  for (let i = 1; i <= attempts; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      lastErr = e;
+      console.error(`${label} attempt ${i} failed: ${e.message}`);
+      if (i < attempts) await new Promise((r) => setTimeout(r, 15000 * i));
+    }
+  }
+  throw lastErr;
+}
+
 // Downloads the latest Full File zip via the ULPD API and extracts the CSV so
 // the existing file-based ingestion below can run unchanged.
 async function ensureCsv() {
   if (fs.existsSync(CSV_PATH)) return;
   if (!API_KEY) throw new Error(`CSV not found at ${CSV_PATH} and no LAND_REGISTRY_API_KEY configured`);
-  console.log('resolving leases Full File via ULPD API...');
-  const r = await resolveFullFileUrl();
-  const zipPath = path.join(os.tmpdir(), `lr-leases-${Date.now()}.zip`);
-  console.log(`downloading ${r.fileName} ...`);
-  await downloadFile(r.url, zipPath);
-  console.log('extracting CSV...');
-  await unzipFirstCsv(zipPath, CSV_PATH);
-  fs.unlinkSync(zipPath);
+  await withRetry(async () => {
+    console.log('resolving leases Full File via ULPD API...');
+    const r = await resolveFullFileUrl();
+    const zipPath = path.join(os.tmpdir(), `lr-leases-${Date.now()}.zip`);
+    console.log(`downloading ${r.fileName} ...`);
+    await downloadFile(r.url, zipPath);
+    console.log('extracting CSV...');
+    await unzipFirstCsv(zipPath, CSV_PATH);
+    fs.unlinkSync(zipPath);
+  }, 'leases Full File fetch', 3);
 }
 
 function parseDate(raw) {

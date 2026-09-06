@@ -6,7 +6,7 @@ const readline = require('readline');
 const yauzl = require('yauzl');
 const { Pool } = require('pg');
 
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 
 const CSV_PATH = process.env.CSV_PATH || '/tmp/leases_full.csv';
 

@@ -106,6 +106,7 @@ import { HousePricesModule } from './house-prices/house-prices.module';
       useFactory: (cfg: ConfigService) => ({
         type: 'postgres',
         url: cfg.getOrThrow('DATABASE_URL'),
+        autoLoadEntities: true,
         entities: [
           __dirname + '/**/*.entities{.ts,.js}',
           __dirname + '/**/entities{.ts,.js}',

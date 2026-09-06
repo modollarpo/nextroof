@@ -13,6 +13,7 @@ import { KikiModule } from './kiki/kiki.module';
       useFactory: (cfg: ConfigService) => ({
         type: 'postgres',
         url: cfg.getOrThrow('DATABASE_URL'),
+        autoLoadEntities: true,
         entities: [__dirname + '/**/*.entities{.ts,.js}', __dirname + '/**/entities{.ts,.js}'],
         ssl: cfg.get('NODE_ENV') === 'production' ? { rejectUnauthorized: false } : false,
         extra: { max: 10, idleTimeoutMillis: 30000 },

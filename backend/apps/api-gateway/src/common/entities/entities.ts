@@ -1818,5 +1818,5 @@ export class CorporateOwnership {
   @Column({ name: 'date_proprietor_added_3', type: 'text', nullable: true }) dateProprietorAdded3: string;
   @Column({ name: 'date_proprietor_added_4', type: 'text', nullable: true }) dateProprietorAdded4: string;
   @Column({ name: 'additional_proprietor_indicator', nullable: true }) additionalProprietorIndicator: string;
-  @UpdateDateColumn() updatedAt: Date;
+  @UpdateDateColumn({ name: 'updated_at' }) updatedAt: Date;
 }

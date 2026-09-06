@@ -1,17 +1,98 @@
-const http = require('http');
+const fs = require('fs');
 const https = require('https');
+const path = require('path');
+const os = require('os');
+const readline = require('readline');
+const yauzl = require('yauzl');
 const { Pool } = require('pg');
 
-const CCOD_URL = 'https://use-land-property-data.service.gov.uk/datasets/ccod/download/CCOD_FULL_2026_08.zip';
+// Commercial and Corporate Ownership Data (CCOD) — full backfill.
+// Resolves the latest published Full File through the Use Land and Property
+// Data API (pre-signed, ~seconds validity), downloads the zip, extracts the
+// CSV and ingests it in batches (upserting on title_number for re-runs).
+// Falls back to the hardcoded static URL when the API key is not configured.
+
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
 
-function httpGet(url) {
+const ULPD_BASE = (process.env.LAND_REGISTRY_ULPD_BASE_URL || 'https://use-land-property-data.service.gov.uk/api/v1/').replace(/\/+$/, '');
+const API_KEY = process.env.LAND_REGISTRY_API_KEY || '';
+const HARDCODED_URL = 'https://use-land-property-data.service.gov.uk/datasets/ccod/download/CCOD_FULL_2026_09.zip';
+
+function httpGet(url, headers = {}) {
   return new Promise((resolve, reject) => {
-    const mod = url.startsWith('https:') ? https : http;
-    mod.get(url, (r) => {
+    const req = https.get(url, { headers }, (r) => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
+        r.resume();
+        resolve(httpGet(r.headers.location, headers));
+        return;
+      }
+      if (r.statusCode !== 200) {
+        r.resume();
+        reject(Object.assign(new Error(`HTTP ${r.statusCode} for ${url}`), { statusCode: r.statusCode }));
+        return;
+      }
       resolve(r);
-    }).on('error', reject);
+    });
+    req.setTimeout(120000, () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
   });
+}
+
+async function httpGetJson(url) {
+  const res = await httpGet(url, { Authorization: API_KEY, Accept: 'application/json' });
+  res.setEncoding('utf8');
+  let body = '';
+  for await (const chunk of res) body += chunk;
+  return JSON.parse(body);
+}
+
+function downloadFile(url, dest) {
+  return new Promise((resolve, reject) => {
+    httpGet(url)
+      .then((res) => {
+        const ws = fs.createWriteStream(dest);
+        res.pipe(ws);
+        ws.on('finish', () => ws.close(() => resolve()));
+        ws.on('error', reject);
+        res.on('error', reject);
+      })
+      .catch(reject);
+  });
+}
+
+function unzipFirstCsv(zipPath, dest) {
+  return new Promise((resolve, reject) => {
+    yauzl.open(zipPath, { lazyEntries: true }, (err, zipfile) => {
+      if (err || !zipfile) return reject(err ?? new Error('Failed to open zip'));
+      zipfile.on('entry', (entry) => {
+        if (!/\.csv$/i.test(entry.fileName)) { zipfile.readEntry(); return; }
+        zipfile.openReadStream(entry, (se, readStream) => {
+          if (se || !readStream) { zipfile.close(); return reject(se ?? new Error('Failed to open zip entry')); }
+          const ws = fs.createWriteStream(dest);
+          readStream.pipe(ws);
+          ws.on('finish', () => { zipfile.close(); ws.close(() => resolve()); });
+          ws.on('error', reject);
+          readStream.on('error', reject);
+        });
+      });
+      zipfile.on('end', () => reject(new Error('No CSV entry found in archive')));
+      zipfile.on('error', reject);
+      zipfile.readEntry();
+    });
+  });
+}
+
+async function resolveFullFileUrl() {
+  const meta = await httpGetJson(`${ULPD_BASE}/datasets/ccod`);
+  const resource = (meta.result?.resources ?? []).find(
+    (r) => (typeof r.name === 'string' && /full/i.test(r.name)) ||
+      (typeof r.file_name === 'string' && /_FULL_/i.test(r.file_name)),
+  );
+  if (!resource) throw new Error('No Full File resource found for ccod dataset');
+  const dl = await httpGetJson(`${ULPD_BASE}/datasets/ccod/${encodeURIComponent(resource.file_name)}`);
+  const url = dl.result?.download_url;
+  if (!url) throw new Error(`No download URL for ${resource.file_name}`);
+  return { fileName: resource.file_name, url };
 }
 
 function parseCsvLine(line) {
@@ -22,11 +103,9 @@ function parseCsvLine(line) {
     if (inQ) {
       if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
       else cur += c;
-    } else {
-      if (c === '"') inQ = true;
-      else if (c === ',') { out.push(cur); cur = ''; }
-      else cur += c;
-    }
+    } else if (c === '"') inQ = true;
+    else if (c === ',') { out.push(cur); cur = ''; }
+    else cur += c;
   }
   out.push(cur);
   return out;
@@ -76,21 +155,42 @@ async function main() {
       additional_proprietor_indicator TEXT,
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
+    CREATE UNIQUE INDEX IF NOT EXISTS uq_ccod_title ON land_registry_ccod (title_number);
     CREATE INDEX IF NOT EXISTS idx_ccod_postcode ON land_registry_ccod (postcode);
     CREATE INDEX IF NOT EXISTS idx_ccod_title ON land_registry_ccod (title_number);
     CREATE INDEX IF NOT EXISTS idx_ccod_company ON land_registry_ccod (company_registration_no_1);
+    CREATE TABLE IF NOT EXISTS land_registry_ingest_meta (
+      name TEXT PRIMARY KEY,
+      value TEXT,
+      updated_at TIMESTAMPTZ DEFAULT now()
+    );
   `);
 
-  console.log('downloading CCOD data...');
-  let res;
-  try {
-    res = await httpGet(CCOD_URL);
-  } catch (e) {
-    console.error('STREAM ERR', e);
-    process.exit(1);
+  let fileName;
+  let url;
+  if (API_KEY) {
+    console.log('resolving latest CCOD Full File via ULPD API...');
+    const r = await resolveFullFileUrl();
+    fileName = r.fileName;
+    url = r.url;
+    console.log(`resolved ${fileName}`);
+  } else {
+    fileName = url.split('/').pop();
+    url = HARDCODED_URL;
+    console.log('no LAND_REGISTRY_API_KEY; using hardcoded URL');
   }
 
-  let buffer = '';
+  const zipPath = path.join(os.tmpdir(), `lr-ccod-${Date.now()}.zip`);
+  const csvPath = path.join(os.tmpdir(), `lr-ccod-${Date.now()}.csv`);
+  console.log('downloading CCOD data...');
+  await downloadFile(url, zipPath);
+  console.log('extracting...');
+  await unzipFirstCsv(zipPath, csvPath);
+  fs.unlinkSync(zipPath);
+
+  console.log('ingesting', fileName);
+  const rl = readline.createInterface({ input: fs.createReadStream(csvPath), crlfDelay: Infinity });
+
   let batch = [];
   let ingested = 0;
   const batchSize = 5000;
@@ -102,99 +202,75 @@ async function main() {
     batch.forEach((r, i) => {
       const b = i * 32;
       params.push(
-        `$${b + 1}::text`, `$${b + 2}::text`, `$${b + 3}::text`, `$${b + 4}::text`, `$${b + 5}::text`,
-        `$${b + 6}::text`, `$${b + 7}::text`, `$${b + 8}::text`, `$${b + 9}::text`, `$${b + 10}::text`,
-        `$${b + 11}::text`, `$${b + 12}::text`, `$${b + 13}::text`, `$${b + 14}::text`, `$${b + 15}::text`,
-        `$${b + 16}::text`, `$${b + 17}::text`, `$${b + 18}::text`, `$${b + 19}::text`, `$${b + 20}::text`,
-        `$${b + 21}::text`, `$${b + 22}::text`, `$${b + 23}::text`, `$${b + 24}::text`, `$${b + 25}::text`,
-        `$${b + 26}::text`, `$${b + 27}::text`, `$${b + 28}::date`, `$${b + 29}::text`, `$${b + 30}::text`, `$${b + 31}::text`,
-        `$${b + 32}::text`
+        r.titleNumber, r.tenure, r.propertyAddress, r.district, r.county, r.region, r.postcode, r.multipleAddressIndicator, r.pricePaid,
+        r.pname1, r.crn1, r.pcat1, r.addr1_1, r.addr1_2, r.addr1_3, r.pdate1,
+        r.pname2, r.crn2, r.pcat2, r.addr2_1, r.addr2_2, r.addr2_3, r.pdate2,
+        r.pname3, r.crn3, r.pcat3, r.addr3_1, r.addr3_2, r.addr3_3, r.pdate3,
+        r.pname4, r.crn4, r.pcat4, r.addPropIndicator,
       );
-      values.push(`(${b + 1}::text,${b + 2}::text,${b + 3}::text,${b + 4}::text,${b + 5}::text,${b + 6}::text,${b + 7}::text,${b + 8}::text,${b + 9}::text,${b + 10}::text,${b + 11}::text,${b + 12}::text,${b + 13}::text,${b + 14}::text,${b + 15}::text,${b + 16}::text,${b + 17}::text,${b + 18}::text,${b + 19}::text,${b + 20}::text,${b + 21}::text,${b + 22}::text,${b + 23}::text,${b + 24}::text,${b + 25}::text,${b + 26}::text,${b + 27}::text,${b + 28}::date,${b + 29}::text,${b + 30}::text,${b + 31}::text,${b + 32}::text)`);
+      values.push(`($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6},$${b + 7},$${b + 8},$${b + 9},$${b + 10},$${b + 11},$${b + 12},$${b + 13},$${b + 14},$${b + 15},$${b + 16},$${b + 17},$${b + 18},$${b + 19},$${b + 20},$${b + 21},$${b + 22},$${b + 23},$${b + 24},$${b + 25},$${b + 26},$${b + 27},$${b + 28},$${b + 29},$${b + 30},$${b + 31},$${b + 32},$${b + 33}, now())`);
     });
     await pool.query(
-      `INSERT INTO land_registry_ccod 
-       (title_number, tenure, property_address, district, county, region, postcode, multiple_address_indicator, price_paid,
-        proprietor_name_1, company_registration_no_1, proprietorship_category_1, proprietor_address_line_1_1, proprietor_address_line_2_1, proprietor_address_line_3_1, date_proprietor_added_1,
-        proprietor_name_2, company_registration_no_2, proprietorship_category_2, proprietor_address_line_1_2, proprietor_address_line_2_2, proprietor_address_line_3_2, date_proprietor_added_2,
-        proprietor_name_3, company_registration_no_3, proprietorship_category_3, proprietor_address_line_1_3, proprietor_address_line_2_3, proprietor_address_line_3_3, date_proprietor_added_3,
-        proprietor_name_4, company_registration_no_4, proprietorship_category_4, proprietor_address_line_1_4, proprietor_address_line_2_4, proprietor_address_line_3_4, date_proprietor_added_4,
-        additional_proprietor_indicator) VALUES ${values.join(',')} ON CONFLICT (title_number) DO UPDATE SET 
-        tenure = EXCLUDED.tenure, property_address = EXCLUDED.property_address, district = EXCLUDED.district, county = EXCLUDED.county, 
-        region = EXCLUDED.region, postcode = EXCLUDED.postcode, multiple_address_indicator = EXCLUDED.multiple_address_indicator, price_paid = EXCLUDED.price_paid,
-        proprietor_name_1 = EXCLUDED.proprietor_name_1, company_registration_no_1 = EXCLUDED.company_registration_no_1, proprietorship_category_1 = EXCLUDED.proprietorship_category_1,
-        proprietor_address_line_1_1 = EXCLUDED.proprietor_address_line_1_1, proprietor_address_line_2_1 = EXCLUDED.proprietor_address_line_2_1, proprietor_address_line_3_1 = EXCLUDED.proprietor_address_line_3_1, date_proprietor_added_1 = EXCLUDED.date_proprietor_added_1,
-        proprietor_name_2 = EXCLUDED.proprietor_name_2, company_registration_no_2 = EXCLUDED.company_registration_no_2, proprietorship_category_2 = EXCLUDED.proprietorship_category_2,
-        proprietor_address_line_1_2 = EXCLUDED.proprietor_address_line_1_2, proprietor_address_line_2_2 = EXCLUDED.proprietor_address_line_2_2, proprietor_address_line_3_2 = EXCLUDED.proprietor_address_line_3_2, date_proprietor_added_2 = EXCLUDED.date_proprietor_added_2,
-        proprietor_name_3 = EXCLUDED.proprietor_name_3, company_registration_no_3 = EXCLUDED.company_registration_no_3, proprietorship_category_3 = EXCLUDED.proprietorship_category_3,
-        proprietor_address_line_1_3 = EXCLUDED.proprietor_address_line_1_3, proprietor_address_line_2_3 = EXCLUDED.proprietor_address_line_2_3, proprietor_address_line_3_3 = EXCLUDED.proprietor_address_line_3_3, date_proprietor_added_3 = EXCLUDED.date_proprietor_added_3,
-        proprietor_name_4 = EXCLUDED.proprietor_name_4, company_registration_no_4 = EXCLUDED.company_registration_no_4, proprietorship_category_4 = EXCLUDED.proprietorship_category_4,
-        proprietor_address_line_1_4 = EXCLUDED.proprietor_address_line_1_4, proprietor_address_line_2_4 = EXCLUDED.proprietor_address_line_2_4, proprietor_address_line_3_4 = EXCLUDED.proprietor_address_line_3_4, date_proprietor_added_4 = EXCLUDED.date_proprietor_added_4,
-        additional_proprietor_indicator = EXCLUDED.additional_proprietor_indicator, updated_at = NOW()`,
+      `INSERT INTO land_registry_ccod
+         (title_number, tenure, property_address, district, county, region, postcode, multiple_address_indicator, price_paid,
+          proprietor_name_1, company_registration_no_1, proprietorship_category_1, proprietor_address_line_1_1, proprietor_address_line_2_1, proprietor_address_line_3_1, date_proprietor_added_1,
+          proprietor_name_2, company_registration_no_2, proprietorship_category_2, proprietor_address_line_1_2, proprietor_address_line_2_2, proprietor_address_line_3_2, date_proprietor_added_2,
+          proprietor_name_3, company_registration_no_3, proprietorship_category_3, proprietor_address_line_1_3, proprietor_address_line_2_3, proprietor_address_line_3_3, date_proprietor_added_3,
+          proprietor_name_4, company_registration_no_4, proprietorship_category_4, proprietor_address_line_1_4, proprietor_address_line_2_4, proprietor_address_line_3_4, date_proprietor_added_4,
+          additional_proprietor_indicator, updated_at)
+       VALUES ${values.join(',')}
+       ON CONFLICT (title_number) DO UPDATE SET
+         tenure = EXCLUDED.tenure, property_address = EXCLUDED.property_address, district = EXCLUDED.district, county = EXCLUDED.county,
+         region = EXCLUDED.region, postcode = EXCLUDED.postcode, multiple_address_indicator = EXCLUDED.multiple_address_indicator, price_paid = EXCLUDED.price_paid,
+         proprietor_name_1 = EXCLUDED.proprietor_name_1, company_registration_no_1 = EXCLUDED.company_registration_no_1, proprietorship_category_1 = EXCLUDED.proprietorship_category_1,
+         proprietor_address_line_1_1 = EXCLUDED.proprietor_address_line_1_1, proprietor_address_line_2_1 = EXCLUDED.proprietor_address_line_2_1, proprietor_address_line_3_1 = EXCLUDED.proprietor_address_line_3_1, date_proprietor_added_1 = EXCLUDED.date_proprietor_added_1,
+         proprietor_name_2 = EXCLUDED.proprietor_name_2, company_registration_no_2 = EXCLUDED.company_registration_no_2, proprietorship_category_2 = EXCLUDED.proprietorship_category_2,
+         proprietor_address_line_1_2 = EXCLUDED.proprietor_address_line_1_2, proprietor_address_line_2_2 = EXCLUDED.proprietor_address_line_2_2, proprietor_address_line_3_2 = EXCLUDED.proprietor_address_line_3_2, date_proprietor_added_2 = EXCLUDED.date_proprietor_added_2,
+         proprietor_name_3 = EXCLUDED.proprietor_name_3, company_registration_no_3 = EXCLUDED.company_registration_no_3, proprietorship_category_3 = EXCLUDED.proprietorship_category_3,
+         proprietor_address_line_1_3 = EXCLUDED.proprietor_address_line_1_3, proprietor_address_line_2_3 = EXCLUDED.proprietor_address_line_2_3, proprietor_address_line_3_3 = EXCLUDED.proprietor_address_line_3_3, date_proprietor_added_3 = EXCLUDED.date_proprietor_added_3,
+         proprietor_name_4 = EXCLUDED.proprietor_name_4, company_registration_no_4 = EXCLUDED.company_registration_no_4, proprietorship_category_4 = EXCLUDED.proprietorship_category_4,
+         proprietor_address_line_1_4 = EXCLUDED.proprietor_address_line_1_4, proprietor_address_line_2_4 = EXCLUDED.proprietor_address_line_2_4, proprietor_address_line_3_4 = EXCLUDED.proprietor_address_line_3_4, date_proprietor_added_4 = EXCLUDED.date_proprietor_added_4,
+         additional_proprietor_indicator = EXCLUDED.additional_proprietor_indicator, updated_at = NOW()`,
       params,
     );
     batch = [];
   };
 
-  res.setEncoding('utf8');
-  res.on('data', async (chunk) => {
-    res.pause();
-    buffer += chunk;
-    let nl;
-    while ((nl = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, nl);
-      buffer = buffer.slice(nl + 1);
-      if (!line.trim()) continue;
-      const cols = parseCsvLine(line);
-      if (cols.length < 32) continue;
-      const titleNumber = cols[0].replace(/['"]/g, '').trim();
-      const tenure = cols[1].replace(/['"]/g, '').trim();
-      const propertyAddress = cols[2].replace(/['"]/g, '').trim();
-      const district = cols[3].replace(/['"]/g, '').trim();
-      const county = cols[4].replace(/['"]/g, '').trim();
-      const region = cols[5].replace(/['"]/g, '').trim();
-      const postcode = cols[6].replace(/['"]/g, '').trim();
-      const multipleAddressIndicator = cols[7].replace(/['"]/g, '').trim();
-      const pricePaid = cols[8].replace(/['"]/g, '').trim();
-      const pname1 = cols[9].replace(/['"]/g, '').trim();
-      const crn1 = cols[10].replace(/['"]/g, '').trim();
-      const pcat1 = cols[11].replace(/['"]/g, '').trim();
-      const addr1_1 = cols[12].replace(/['"]/g, '').trim();
-      const addr1_2 = cols[13].replace(/['"]/g, '').trim();
-      const addr1_3 = cols[14].replace(/['"]/g, '').trim();
-      const pdate1 = cols[15] ? new Date(cols[15].replace(/['"]/g, '').trim()).toISOString().split('T')[0] : null;
-      const pname2 = cols[16].replace(/['"]/g, '').trim();
-      const crn2 = cols[17].replace(/['"]/g, '').trim();
-      const pcat2 = cols[18].replace(/['"]/g, '').trim();
-      const addr2_1 = cols[19].replace(/['"]/g, '').trim();
-      const addr2_2 = cols[20].replace(/['"]/g, '').trim();
-      const addr2_3 = cols[21].replace(/['"]/g, '').trim();
-      const pdate2 = cols[22] ? new Date(cols[22].replace(/['"]/g, '').trim()).toISOString().split('T')[0] : null;
-      const pname3 = cols[23].replace(/['"]/g, '').trim();
-      const crn3 = cols[24].replace(/['"]/g, '').trim();
-      const pcat3 = cols[25].replace(/['"]/g, '').trim();
-      const addr3_1 = cols[26].replace(/['"]/g, '').trim();
-      const addr3_2 = cols[27].replace(/['"]/g, '').trim();
-      const addr3_3 = cols[28].replace(/['"]/g, '').trim();
-      const pdate3 = cols[29] ? new Date(cols[29].replace(/['"]/g, '').trim()).toISOString().split('T')[0] : null;
-      const pname4 = cols[30].replace(/['"]/g, '').trim();
-      const crn4 = cols[31].replace(/['"]/g, '').trim();
-      const pcat4 = cols[32] ? cols[32].replace(/['"]/g, '').trim() : '';
-      const addPropIndicator = cols[33] ? cols[33].replace(/['"]/g, '').trim() : '';
-      batch.push({ titleNumber, tenure, propertyAddress, district, county, region, postcode, multipleAddressIndicator, pricePaid, pname1, crn1, pcat1, addr1_1, addr1_2, addr1_3, pdate1, pname2, crn2, pcat2, addr2_1, addr2_2, addr2_3, pdate2, pname3, crn3, pcat3, addr3_1, addr3_2, addr3_3, pdate3, pname4, crn4, pcat4, addPropIndicator });
-      if (batch.length >= batchSize) await flush();
-      ingested++;
-      if (ingested % 50000 === 0) console.log('processed', ingested);
-    }
-    res.resume();
-  });
-  res.on('end', async () => {
-    await flush();
-    const stats = await pool.query(`SELECT count(*) FROM land_registry_ccod`);
-    console.log('DONE processed=' + ingested + ' rows=' + stats.rows[0].count);
-    await pool.end();
-  });
-  res.on('error', (e) => { console.error('STREAM ERR', e); process.exit(1); });
+  for await (const line of rl) {
+    if (!line.trim()) continue;
+    const cols = parseCsvLine(line);
+    if (cols.length < 32) continue;
+    const clean = (i) => (cols[i] ? cols[i].replace(/['"]/g, '').trim() : '');
+    const date = (i) => {
+      const s = clean(i);
+      if (!s) return null;
+      const d = new Date(s);
+      return Number.isNaN(d.getTime()) ? null : d.toISOString().split('T')[0];
+    };
+    batch.push({
+      titleNumber: clean(0), tenure: clean(1), propertyAddress: clean(2), district: clean(3), county: clean(4),
+      region: clean(5), postcode: clean(6), multipleAddressIndicator: clean(7), pricePaid: clean(8),
+      pname1: clean(9), crn1: clean(10), pcat1: clean(11), addr1_1: clean(12), addr1_2: clean(13), addr1_3: clean(14), pdate1: date(15),
+      pname2: clean(16), crn2: clean(17), pcat2: clean(18), addr2_1: clean(19), addr2_2: clean(20), addr2_3: clean(21), pdate2: date(22),
+      pname3: clean(23), crn3: clean(24), pcat3: clean(25), addr3_1: clean(26), addr3_2: clean(27), addr3_3: clean(28), pdate3: date(29),
+      pname4: clean(30), crn4: clean(31), pcat4: clean(32), addPropIndicator: clean(33),
+    });
+    if (batch.length >= batchSize) await flush();
+    ingested++;
+    if (ingested % 50000 === 0) console.log('processed', ingested);
+  }
+  await flush();
+  fs.unlinkSync(csvPath);
+
+  await pool.query(
+    `INSERT INTO land_registry_ingest_meta (name, value) VALUES ('ccod_last_run', $1)
+     ON CONFLICT (name) DO UPDATE SET value = $1, updated_at = now()`,
+    [new Date().toISOString()],
+  );
+
+  const stats = await pool.query(`SELECT count(*)::int AS total FROM land_registry_ccod`);
+  console.log('DONE processed=' + ingested + ' rows=' + stats.rows[0].total);
+  await pool.end();
 }
 
-main().catch((e) => { console.error('FATAL', e); process.exit(1); });
+main().catch((e) => { console.error('FATAL', e.message); process.exit(1); });

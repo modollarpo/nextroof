@@ -1,10 +1,109 @@
 const fs = require('fs');
+const https = require('https');
+const path = require('path');
+const os = require('os');
 const readline = require('readline');
+const yauzl = require('yauzl');
 const { Pool } = require('pg');
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } });
 
 const CSV_PATH = process.env.CSV_PATH || '/tmp/leases_full.csv';
+
+const ULPD_BASE = (process.env.LAND_REGISTRY_ULPD_BASE_URL || 'https://use-land-property-data.service.gov.uk/api/v1/').replace(/\/+$/, '');
+const API_KEY = process.env.LAND_REGISTRY_API_KEY || '';
+
+function httpGet(url, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(url, { headers }, (r) => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location) {
+        r.resume();
+        resolve(httpGet(r.headers.location, headers));
+        return;
+      }
+      if (r.statusCode !== 200) {
+        r.resume();
+        reject(Object.assign(new Error(`HTTP ${r.statusCode} for ${url}`), { statusCode: r.statusCode }));
+        return;
+      }
+      resolve(r);
+    });
+    req.setTimeout(120000, () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+  });
+}
+
+async function httpGetJson(url) {
+  const res = await httpGet(url, { Authorization: API_KEY, Accept: 'application/json' });
+  res.setEncoding('utf8');
+  let body = '';
+  for await (const chunk of res) body += chunk;
+  return JSON.parse(body);
+}
+
+function downloadFile(url, dest) {
+  return new Promise((resolve, reject) => {
+    httpGet(url)
+      .then((res) => {
+        const ws = fs.createWriteStream(dest);
+        res.pipe(ws);
+        ws.on('finish', () => ws.close(() => resolve()));
+        ws.on('error', reject);
+        res.on('error', reject);
+      })
+      .catch(reject);
+  });
+}
+
+function unzipFirstCsv(zipPath, dest) {
+  return new Promise((resolve, reject) => {
+    yauzl.open(zipPath, { lazyEntries: true }, (err, zipfile) => {
+      if (err || !zipfile) return reject(err ?? new Error('Failed to open zip'));
+      zipfile.on('entry', (entry) => {
+        if (!/\.csv$/i.test(entry.fileName)) { zipfile.readEntry(); return; }
+        zipfile.openReadStream(entry, (se, readStream) => {
+          if (se || !readStream) { zipfile.close(); return reject(se ?? new Error('Failed to open zip entry')); }
+          const ws = fs.createWriteStream(dest);
+          readStream.pipe(ws);
+          ws.on('finish', () => { zipfile.close(); ws.close(() => resolve()); });
+          ws.on('error', reject);
+          readStream.on('error', reject);
+        });
+      });
+      zipfile.on('end', () => reject(new Error('No CSV entry found in archive')));
+      zipfile.on('error', reject);
+      zipfile.readEntry();
+    });
+  });
+}
+
+async function resolveFullFileUrl() {
+  const meta = await httpGetJson(`${ULPD_BASE}/datasets/leases`);
+  const resource = (meta.result?.resources ?? []).find(
+    (r) => (typeof r.name === 'string' && r.name === 'Full File') ||
+      (typeof r.file_name === 'string' && /_FULL_/i.test(r.file_name)),
+  );
+  const name = resource?.name === 'Full File' ? 'Full File' : resource?.file_name;
+  if (!resource) throw new Error('Full File resource not found for leases dataset');
+  const dl = await httpGetJson(`${ULPD_BASE}/datasets/leases/${encodeURIComponent(resource.file_name)}`);
+  const url = dl.result?.download_url;
+  if (!url) throw new Error(`No download URL for ${resource.file_name}`);
+  return { fileName: name || resource.file_name, url };
+}
+
+// Downloads the latest Full File zip via the ULPD API and extracts the CSV so
+// the existing file-based ingestion below can run unchanged.
+async function ensureCsv() {
+  if (fs.existsSync(CSV_PATH)) return;
+  if (!API_KEY) throw new Error(`CSV not found at ${CSV_PATH} and no LAND_REGISTRY_API_KEY configured`);
+  const r = await resolveFullFileUrl();
+  const zipPath = path.join(os.tmpdir(), `lr-leases-${Date.now()}.zip`);
+  console.log(`downloading ${r.fileName} ...`);
+  await downloadFile(r.url, zipPath);
+  console.log('extracting CSV...');
+  await unzipFirstCsv(zipPath, CSV_PATH);
+  fs.unlinkSync(zipPath);
+}
 
 function parseDate(raw) {
   const s = String(raw || '').trim();
@@ -54,6 +153,8 @@ function parseTerm(term) {
 }
 
 async function main() {
+  await ensureCsv();
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS land_registry_leases (
       unique_identifier TEXT PRIMARY KEY,

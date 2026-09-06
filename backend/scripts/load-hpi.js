@@ -1,136 +1,250 @@
-const http = require('http');
 const https = require('https');
 const { Pool } = require('pg');
 
-const HPI_URL = 'https://landregistry.data.gov.uk/app/statistics';
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// HMLR UK House Price Index (UKHPI) — monthly national statistic,
+// jointly produced with ONS. Published ~18-22nd each month on
+// publicdata.landregistry.gov.uk. One file per publication/data month
+// containing the FULL back series (England & Wales from 1995), so a single
+// download refreshes the whole HPI history.
+const HPI_BASE = 'https://publicdata.landregistry.gov.uk/market-trend-data/house-price-index-data';
+
+// Wide per-property-type file: Date,Region_Name,Area_Code,
+//   Detached_Average_Price,Detached_Index,Detached_Monthly_Change,Detached_Annual_Change,
+//   Semi_Detached_..., Terraced_..., Flat_...
+const TYPE_FILE = (m) => `${HPI_BASE}/Average-prices-Property-Type-${m}.csv`;
+// Overall average file: Date,Region_Name,Area_Code,Average_Price,Monthly_Change,Annual_Change,Average_Price_SA
+const ALL_FILE = (m) => `${HPI_BASE}/Average-prices-${m}.csv`;
+
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false } });
+
+const PROPERTY_TYPES = [
+  { key: 'detached', label: 'Detached' },
+  { key: 'semi', label: 'Semi-Detached' },
+  { key: 'terraced', label: 'Terraced' },
+  { key: 'flat', label: 'Flat' },
+];
 
 function httpGet(url) {
   return new Promise((resolve, reject) => {
-    const mod = url.startsWith('https:') ? https : http;
-    mod.get(url, (r) => {
-      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && redirects < 3) {
-        resolve(httpGet(r.headers.location, redirects + 1));
-      } else {
-        resolve(r);
+    const req = https.get(url, (r) => {
+      if (r.statusCode >= 300 && r.statusCode < 400 && r.headers.location && r.statusCode !== 304) {
+        r.resume();
+        resolve(httpGet(r.headers.location));
+        return;
       }
-    }).on('error', reject);
+      if (r.statusCode !== 200) {
+        r.resume();
+        reject(Object.assign(new Error(`HTTP ${r.statusCode} for ${url}`), { statusCode: r.statusCode }));
+        return;
+      }
+      resolve(r);
+    });
+    req.setTimeout(120000, () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
   });
 }
 
-// HM Land Registry HPI CSV columns (based on known format):
-// Date, Region, Area Code, Average Price, Index Value,
-// Percentage Change (Month), Percentage Change (Quarter),
-// Percentage Change (Year), Sales Count, Property Type
 function parseCsvLine(line) {
   const out = [];
-  let cur = '', inQ = false;
+  let cur = '';
+  let inQ = false;
   for (let i = 0; i < line.length; i++) {
     const c = line[i];
     if (inQ) {
       if (c === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
       else cur += c;
-    } else {
-      if (c === '"') inQ = true;
-      else if (c === ',') { out.push(cur); cur = ''; }
-      else cur += c;
-    }
+    } else if (c === '"') inQ = true;
+    else if (c === ',') { out.push(cur); cur = ''; }
+    else cur += c;
   }
   out.push(cur);
   return out;
 }
 
-async function main() {
+const toInt = (v) => {
+  const n = parseInt(String(v || '').replace(/,/g, ''), 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+};
+const toDec = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+async function ensureSchema() {
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS land_registry_hpi (
+    CREATE TABLE IF NOT EXISTS hpi (
       id SERIAL PRIMARY KEY,
       date DATE NOT NULL,
-      region TEXT NOT NULL,
-      area_code TEXT,
+      region VARCHAR(100) NOT NULL,
+      area_code VARCHAR(20),
       average_price INTEGER,
       index_value DECIMAL(10,2),
       percentage_change_month DECIMAL(5,2),
       percentage_change_quarter DECIMAL(5,2),
       percentage_change_year DECIMAL(5,2),
       sales_count INTEGER,
-      property_type TEXT,
+      property_type VARCHAR(20),
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
-    CREATE INDEX IF NOT EXISTS idx_hpi_date ON land_registry_hpi (date);
-    CREATE INDEX IF NOT EXISTS idx_hpi_region ON land_registry_hpi (region);
-    CREATE INDEX IF NOT EXISTS idx_hpi_property_type ON land_registry_hpi (property_type);
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_hpi_date_region_type ON land_registry_hpi (date, region, property_type);
+    CREATE INDEX IF NOT EXISTS idx_hpi_date ON hpi (date);
+    CREATE INDEX IF NOT EXISTS idx_hpi_region ON hpi (region);
+    CREATE INDEX IF NOT EXISTS idx_hpi_property_type ON hpi (property_type);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_hpi_date_region_type ON hpi (date, region, property_type);
+    CREATE TABLE IF NOT EXISTS land_registry_ingest_meta (
+      name TEXT PRIMARY KEY,
+      value TEXT,
+      updated_at TIMESTAMPTZ DEFAULT now()
+    );
   `);
+}
 
-  console.log('downloading HPI data...');
-  let res;
-  try {
-    res = await httpGet(HPI_URL);
-  } catch (e) {
-    console.error('STREAM ERR', e);
-    process.exit(1);
-  }
-
-  let buffer = '';
-  let batch = [];
+async function ingest(rows) {
+  const batch = [];
   let ingested = 0;
-  const batchSize = 5000;
-
   const flush = async () => {
     if (batch.length === 0) return;
     const params = [];
     const values = [];
     batch.forEach((r, i) => {
-      const b = i * 10;
+      const b = i * 8;
       params.push(
-        `$${b + 1}::date`, `$${b + 2}::text`, `$${b + 3}::text`,
-        `$${b + 4}::integer`, `$${b + 5}::decimal`, `$${b + 6}::decimal`,
-        `$${b + 7}::decimal`, `$${b + 8}::decimal`, `$${b + 9}::integer`, `$${b + 10}::text`
+        `${r.date}::date`, `$${b + 2}::text`, `$${b + 3}::text`, `$${b + 4}::integer`,
+        `$${b + 5}::decimal`, `$${b + 6}::decimal`, `$${b + 7}::decimal`, `$${b + 8}::text`,
       );
-      values.push(`(${b + 1}::date,${b + 2}::text,${b + 3}::text,${b + 4}::integer,${b + 5}::decimal,${b + 6}::decimal,${b + 7}::decimal,${b + 8}::decimal,${b + 9}::integer,${b + 10}::text)`);
+      values.push(`($${b + 1}::date,$${b + 2}::text,$${b + 3}::text,$${b + 4}::integer,$${b + 5}::decimal,$${b + 6}::decimal,$${b + 7}::decimal,${b + 1}::integer,$${b + 8}::text, now())`);
     });
     await pool.query(
-      `INSERT INTO land_registry_hpi (date, region, area_code, average_price, index_value, percentage_change_month, percentage_change_quarter, percentage_change_year, sales_count, property_type) VALUES ${values.join(',')} ON CONFLICT (date, region, property_type) DO UPDATE SET average_price = EXCLUDED.average_price, index_value = EXCLUDED.index_value, percentage_change_month = EXCLUDED.percentage_change_month, percentage_change_quarter = EXCLUDED.percentage_change_quarter, percentage_change_year = EXCLUDED.percentage_change_year, sales_count = EXCLUDED.sales_count, property_type = EXCLUDED.property_type, updated_at = NOW()`,
+      `INSERT INTO hpi (date, region, area_code, average_price, index_value, percentage_change_month, percentage_change_year, sales_count, property_type, updated_at)
+       VALUES ${values.join(',')}
+       ON CONFLICT (date, region, property_type) DO UPDATE SET
+         area_code = EXCLUDED.area_code,
+         average_price = EXCLUDED.average_price,
+         index_value = EXCLUDED.index_value,
+         percentage_change_month = EXCLUDED.percentage_change_month,
+         percentage_change_year = EXCLUDED.percentage_change_year,
+         updated_at = NOW()`,
       params,
     );
-    batch = [];
+    ingested += batch.length;
+    batch.length = 0;
   };
 
-  res.setEncoding('utf8');
-  res.on('data', async (chunk) => {
-    res.pause();
+  const stream = await httpGet(rows.url);
+  stream.setEncoding('utf8');
+  let buffer = '';
+  for await (const chunk of stream) {
     buffer += chunk;
     let nl;
     while ((nl = buffer.indexOf('\n')) >= 0) {
-      const line = buffer.slice(0, nl);
+      const line = buffer.slice(0, nl).trimEnd('\r');
       buffer = buffer.slice(nl + 1);
-      if (!line.trim()) continue;
+      if (!line) continue;
       const cols = parseCsvLine(line);
-      if (cols.length < 10) continue;
-      const date = new Date(cols[0]).toISOString().split('T')[0];
-      const region = cols[1].trim();
-      const areaCode = cols[2] ? cols[2].trim() : null;
-      const avgPrice = cols[3] ? parseInt(cols[3].replace(/,/g, ''), 10) : null;
-      const indexValue = cols[4] ? parseFloat(cols[4]) : null;
-      const pctMonth = cols[5] ? parseFloat(cols[5]) : null;
-      const pctQuarter = cols[6] ? parseFloat(cols[6]) : null;
-      const pctYear = cols[7] ? parseFloat(cols[7]) : null;
-      const sales = cols[8] ? parseInt(cols[8], 10) : null;
-      const propType = cols[9] ? cols[9].trim() : null;
-      batch.push({ date, region, areaCode, avgPrice, indexValue, pctMonth, pctQuarter, pctYear, sales, propType });
-      if (batch.length >= batchSize) await flush();
-      ingested++;
-      if (ingested % 50000 === 0) console.log('processed', ingested);
+      if (cols.length < 4) continue;
+      rowParser(cols).forEach((r) => batch.push(r));
+      if (batch.length >= 2500) await flush();
     }
-    res.resume();
-  });
-  res.on('end', async () => {
-    await flush();
-    const stats = await pool.query(`SELECT count(*) FROM land_registry_hpi`);
-    console.log('DONE processed=' + ingested + ' rows=' + stats.rows[0].count);
-    await pool.end();
-  });
-  res.on('error', (e) => { console.error('STREAM ERR', e); process.exit(1); });
+  }
+  await flush();
+  return ingested;
 }
 
-main().catch((e) => { console.error('FATAL', e); process.exit(1); });
+// Row producers ────────────────────────────────────────────────
+const typeRow = (cols) => {
+  const date = cols[0] ? `${cols[0].substring(0, 10)}` : null;
+  if (!date) return [];
+  const region = (cols[1] || '').trim();
+  const areaCode = (cols[2] || '').trim();
+  if (!region || !areaCode) return [];
+  return PROPERTY_TYPES.map((t, i) => {
+    const b = 3 + i * 4;
+    return {
+      date,
+      region,
+      area_code: areaCode,
+      property_type: t.label,
+      average_price: toInt(cols[b]),
+      index_value: toDec(cols[b + 1]),
+      pct_month: toDec(cols[b + 2]),
+      pct_year: toDec(cols[b + 3]),
+    };
+  });
+};
+
+const allRow = (cols) => {
+  const date = cols[0] ? `${cols[0].substring(0, 10)}` : null;
+  if (!date) return [];
+  const region = (cols[1] || '').trim();
+  const areaCode = (cols[2] || '').trim();
+  if (!region || !areaCode) return [];
+  return [{
+    date,
+    region,
+    area_code: areaCode,
+    property_type: 'All',
+    average_price: toInt(cols[3]),
+    index_value: null,
+    pct_month: toDec(cols[4]),
+    pct_year: toDec(cols[5]),
+  }];
+};
+
+async function main() {
+  await ensureSchema();
+
+  // UKHPI publishes ~18-22nd; find the most recent published month available.
+  const months = [];
+  const now = new Date();
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+  }
+
+  let run = null;
+  for (const m of months) {
+    try {
+      const url = TYPE_FILE(m);
+      const stream = await httpGet(url);
+      stream.resume();
+      run = { month: m, typeUrl: url, allUrl: ALL_FILE(m) };
+      console.log(`Found published HPI data for ${m}`);
+      break;
+    } catch (e) {
+      console.log(`No HPI file yet for ${m} (${e.statusCode || e.message})`);
+    }
+  }
+  if (!run) {
+    console.error('FATAL: no published UKHPI file found in the last 8 months');
+    process.exit(1);
+  }
+
+  let parsedRows = 0;
+  let rowParser = typeRow;
+  const count = await ingest({ url: run.typeUrl });
+  parsedRows += count;
+
+  // Also ingest the overall (all-properties) series when available.
+  try {
+    await httpGet(run.allUrl).then((s) => { s.resume(); });
+    rowParser = allRow;
+    const countAll = await ingest({ url: run.allUrl });
+    parsedRows += countAll;
+  } catch (e) {
+    console.log(`Overall average file not available (${e.statusCode || e.message}); skipping 'All' rows`);
+  }
+
+  await pool.query(
+    `INSERT INTO land_registry_ingest_meta (name, value) VALUES ('hpi_last_run', $1)
+     ON CONFLICT (name) DO UPDATE SET value = $1, updated_at = now()`,
+    [new Date().toISOString()],
+  );
+
+  const stats = await pool.query(
+    `SELECT COUNT(*)::int AS total, MIN(date)::text AS earliest, MAX(date)::text AS latest
+     FROM hpi`,
+  );
+  console.log(`DONE parsed=${parsedRows} rows=${stats.rows[0].total} range=${stats.rows[0].earliest}..${stats.rows[0].latest}`);
+  await pool.end();
+}
+
+main().catch((e) => { console.error('FATAL', e.message); process.exit(1); });

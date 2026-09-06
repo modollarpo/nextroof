@@ -466,6 +466,153 @@ YAML
 }
 
 # ─────────────────────────────────────────────────────────────
+# HPI — HM Land Registry UK House Price Index backfill
+# Creates/populates the `hpi` table from HMLR UKHPI CSVs.
+# ─────────────────────────────────────────────────────────────
+cmd_hpi() {
+  header "nextroof HPI Backfill ($ENV, $TAG)"
+  az_auth; get_creds
+  run "kubectl get namespace '$NAMESPACE' &>/dev/null || kubectl create namespace '$NAMESPACE'"
+  local JOB="nextroof-hpi-${TAG//[^a-z0-9]/-}"
+  step "Creating HPI backfill job: $JOB..."
+  kubectl apply -f - << YAML
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB}
+  namespace: ${NAMESPACE}
+spec:
+  ttlSecondsAfterFinished: 86400
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: nextroof-backend-sa
+      containers:
+      - name: hpi
+        image: ${API_GATEWAY_IMAGE}
+        command: ["sh","-c","node --max-old-space-size=1536 scripts/load-hpi.js"]
+        envFrom:
+        - secretRef:
+            name: nextroof-backend-secrets
+        resources:
+          requests: {cpu: 500m, memory: 1Gi}
+          limits: {cpu: 1, memory: 2Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1001
+YAML
+  log "Waiting for HPI job (may take ~20-30 min — monitoring in background)..."
+  kubectl wait job/"$JOB" --for=condition=complete --timeout=3600s -n "$NAMESPACE" 2>&1 || true
+  local STATUS=$(kubectl get job "$JOB" -n "$NAMESPACE" -o jsonpath='{.status.conditions[0].type}' 2>/dev/null)
+  run "kubectl logs job/'$JOB' -n '$NAMESPACE' --tail=200"
+  if [[ "$STATUS" == "Complete" ]]; then
+    success "HPI backfill complete"
+  else
+    error "HPI backfill finished with status: $STATUS"
+  fi
+}
+
+# ─────────────────────────────────────────────────────────────
+# CC0D — Commercial & Corporate Ownership Data backfill
+# Resolves + downloads the latest CCOD FULL zip via the ULPD API.
+# ─────────────────────────────────────────────────────────────
+cmd_ccod() {
+  header "nextroof CCOD Backfill ($ENV, $TAG)"
+  az_auth; get_creds
+  run "kubectl get namespace '$NAMESPACE' &>/dev/null || kubectl create namespace '$NAMESPACE'"
+  local JOB="nextroof-ccod-${TAG//[^a-z0-9]/-}"
+  step "Creating CCOD backfill job: $JOB..."
+  kubectl apply -f - << YAML
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB}
+  namespace: ${NAMESPACE}
+spec:
+  ttlSecondsAfterFinished: 86400
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: nextroof-backend-sa
+      containers:
+      - name: ccod
+        image: ${API_GATEWAY_IMAGE}
+        command: ["sh","-c","node --max-old-space-size=1536 scripts/load-ccod.js"]
+        envFrom:
+        - secretRef:
+            name: nextroof-backend-secrets
+        resources:
+          requests: {cpu: 500m, memory: 1Gi}
+          limits: {cpu: 1, memory: 2Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1001
+YAML
+  log "Waiting for CCOD job (may take ~30-45 min — monitoring in background)..."
+  kubectl wait job/"$JOB" --for=condition=complete --timeout=3600s -n "$NAMESPACE" 2>&1 || true
+  local STATUS=$(kubectl get job "$JOB" -n "$NAMESPACE" -o jsonpath='{.status.conditions[0].type}' 2>/dev/null)
+  run "kubectl logs job/'$JOB' -n '$NAMESPACE' --tail=200"
+  if [[ "$STATUS" == "Complete" ]]; then
+    success "CCOD backfill complete"
+  else
+    error "CCOD backfill finished with status: $STATUS"
+  fi
+}
+
+# ─────────────────────────────────────────────────────────────
+# LEASES — Registered Leases full backfill
+# Resolves + downloads the latest LEASES_FULL zip via the ULPD API.
+# ─────────────────────────────────────────────────────────────
+cmd_leases() {
+  header "nextroof Registered Leases Backfill ($ENV, $TAG)"
+  az_auth; get_creds
+  run "kubectl get namespace '$NAMESPACE' &>/dev/null || kubectl create namespace '$NAMESPACE'"
+  local JOB="nextroof-leases-${TAG//[^a-z0-9]/-}"
+  step "Creating Registered Leases backfill job: $JOB..."
+  kubectl apply -f - << YAML
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: ${JOB}
+  namespace: ${NAMESPACE}
+spec:
+  ttlSecondsAfterFinished: 86400
+  backoffLimit: 2
+  template:
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: nextroof-backend-sa
+      containers:
+      - name: leases
+        image: ${API_GATEWAY_IMAGE}
+        command: ["sh","-c","node --max-old-space-size=1536 scripts/load-leases-full.js"]
+        envFrom:
+        - secretRef:
+            name: nextroof-backend-secrets
+        resources:
+          requests: {cpu: 500m, memory: 1Gi}
+          limits: {cpu: 1, memory: 2Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1001
+YAML
+  log "Waiting for Registered Leases job (may take ~30-45 min — monitoring in background)..."
+  kubectl wait job/"$JOB" --for=condition=complete --timeout=3600s -n "$NAMESPACE" 2>&1 || true
+  local STATUS=$(kubectl get job "$JOB" -n "$NAMESPACE" -o jsonpath='{.status.conditions[0].type}' 2>/dev/null)
+  run "kubectl logs job/'$JOB' -n '$NAMESPACE' --tail=200"
+  if [[ "$STATUS" == "Complete" ]]; then
+    success "Registered Leases backfill complete"
+  else
+    error "Registered Leases backfill finished with status: $STATUS"
+  fi
+}
+
+# ─────────────────────────────────────────────────────────────
 # DEPLOY — Helm deploy backend to AKS
 # ─────────────────────────────────────────────────────────────
 cmd_deploy() {
@@ -818,6 +965,9 @@ ${BOLD}COMMANDS${RESET}
   ${CYAN}migrate${RESET}      Run database migrations in AKS job
   ${CYAN}pricepaid${RESET}    One-time full HM Land Registry Price Paid backfill (~25M rows, AKS job)
   ${CYAN}verify-pricepaid${RESET} Sanity-check the Price Paid table (row count + sample)
+  ${CYAN}hpi${RESET}          HM Land Registry UK House Price Index backfill into the hpi table (AKS job)
+  ${CYAN}ccod${RESET}         Commercial & Corporate Ownership Data full backfill via ULPD API (AKS job)
+  ${CYAN}leases${RESET}       Registered Leases full backfill via ULPD API (AKS job)
   ${CYAN}deploy${RESET}       Deploy backend to AKS via Helm
   ${CYAN}frontend${RESET}     Build & deploy Next.js to AKS (container)
   ${CYAN}cache${RESET}        Purge Cloudflare CDN cache (auto-runs after 'frontend')
@@ -902,6 +1052,9 @@ case "$COMMAND" in
   migrate)    cmd_migrate   ;;
   pricepaid)  cmd_pricepaid ;;
   verify-pricepaid) cmd_verify_pricepaid ;;
+  hpi)        cmd_hpi ;;
+  ccod)       cmd_ccod ;;
+  leases)     cmd_leases ;;
   deploy)     cmd_deploy    ;;
   frontend)   cmd_frontend  ;;
   cache)      cmd_cache     ;;

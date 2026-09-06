@@ -1,7 +1,26 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Like } from 'typeorm';
+import { Repository } from 'typeorm';
 import { Hpi } from './hpi.entity';
+
+// Canonical HMLR UKHPI property types (values stored in hpi.property_type).
+// Callers pass loose types (e.g. 'flat', 'house', 'semi-detached') — normalise
+// them before querying so the monthly HPI data is actually used.
+const CANONICAL_TYPES: Record<string, string> = {
+  all: 'All',
+  flat: 'Flat',
+  apartment: 'Flat',
+  maisonette: 'Flat',
+  f: 'Flat',
+  'semi-detached': 'Semi-Detached',
+  semi: 'Semi-Detached',
+  s: 'Semi-Detached',
+  detached: 'Detached',
+  d: 'Detached',
+  terraced: 'Terraced',
+  house: 'Terraced',
+  t: 'Terraced',
+};
 
 @Injectable()
 export class HpiService {
@@ -11,6 +30,36 @@ export class HpiService {
     @InjectRepository(Hpi) private readonly hpiRepository: Repository<Hpi>,
   ) {}
 
+  private normalizeType(propertyType?: string): string | null {
+    if (!propertyType) return null;
+    return CANONICAL_TYPES[String(propertyType).toLowerCase().trim()] ?? null;
+  }
+
+  // UKHPI is published at country/region/local-authority level — never at
+  // postcode level. Query the requested area first, then fall back to the
+  // England national series so AVM/kiki always get a real trend.
+  private async resolveRows(
+    postcode: string,
+    propertyType?: string,
+    order: 'ASC' | 'DESC' = 'DESC',
+    take = 12,
+  ): Promise<Hpi[]> {
+    const type = this.normalizeType(propertyType);
+    const build = (regionConds: (qb: import('typeorm').SelectQueryBuilder<Hpi>) => void) => {
+      const qb = this.hpiRepository.createQueryBuilder('hpi');
+      if (type) qb.andWhere('hpi.property_type = :propType', { propType: type });
+      regionConds(qb);
+      return qb.orderBy('hpi.date', order).take(take).getMany();
+    };
+
+    if (postcode) {
+      const rows = await build((qb) => qb.andWhere('hpi.region LIKE :pc', { pc: `%${postcode}%` }));
+      if (rows.length > 0) return rows;
+    }
+
+    return build((qb) => qb.andWhere('hpi.region = :nation', { nation: 'England' }));
+  }
+
   async getTrendByPostcode(postcode: string, propertyType?: string): Promise<{
     averagePrice: number;
     monthlyChange: number;
@@ -19,18 +68,9 @@ export class HpiService {
     percentageChangeYear: number;
   } | null> {
     try {
-      const query = this.hpiRepository
-        .createQueryBuilder('hpi')
-        .where('hpi.region LIKE :postcode', { postcode: `%${postcode}%` })
-        .andWhere('hpi.property_type = :propertyType', { propertyType })
-        .orderBy('hpi.date', 'DESC')
-        .take(12);
-
-      const rows = await query.getMany();
-
+      const rows = await this.resolveRows(postcode, propertyType, 'DESC', 12);
       if (rows.length < 3) return null;
 
-      // Calculate trends from the last 12 months
       const prices = rows.map(r => r.average_price).filter((p: number) => p > 0);
       if (prices.length < 3) return null;
 
@@ -42,7 +82,6 @@ export class HpiService {
       const monthlyChange = ((latestAvg - prevAvg) / prevAvg) * 100;
       const annualChange = ((latestAvg - yearAgoAvg) / yearAgoAvg) * 100;
 
-      // Get the most recent index value
       const latestIndex = rows[0]?.index_value;
       const latestPctChange = rows[0]?.percentage_change_year;
 
@@ -66,17 +105,7 @@ export class HpiService {
     percentageChangeYear: number;
   }[]> {
     try {
-      const query = this.hpiRepository
-        .createQueryBuilder('hpi')
-        .where('hpi.region LIKE :postcode', { postcode: `%${postcode}%` })
-        .orderBy('hpi.date', 'ASC')
-        .take(60);
-
-      if (propertyType) {
-        query.andWhere('hpi.property_type = :propertyType', { propertyType });
-      }
-
-      const rows = await query.getMany();
+      const rows = await this.resolveRows(postcode, propertyType, 'ASC', 60);
       return rows.map(r => ({
         date: r.date instanceof Date ? r.date.toISOString().substring(0, 10) : String(r.date),
         averagePrice: r.average_price ?? 0,
@@ -94,12 +123,43 @@ export class HpiService {
     averagePrice: number;
     indexValue: number;
     percentageChangeYear: number;
+    monthlyChange: number;
+    region: string;
   } | null> {
     try {
+      const rows = await this.resolveRows(postcode, propertyType, 'DESC', 1);
+      const row = rows[0];
+      if (!row) return null;
+
+      return {
+        date: row.date instanceof Date ? row.date.toISOString().substring(0, 10) : String(row.date),
+        averagePrice: row.average_price ? Number(row.average_price) : null,
+        indexValue: row.index_value ? Number(row.index_value) : null,
+        percentageChangeYear: row.percentage_change_year ? Number(row.percentage_change_year) : null,
+        monthlyChange: row.percentage_change_month ? Number(row.percentage_change_month) : null,
+        region: row.region,
+      };
+    } catch (error) {
+      this.logger.error(`HPI current index failed for postcode ${postcode}: ${error.message}`);
+      return null;
+    }
+  }
+
+  // Explicit region/type lookup (used by market intelligence panel where we
+  // want the England national snapshot regardless of the requested postcode).
+  async getAreaIndex(region: string, propertyType: string): Promise<{
+    date: string;
+    averagePrice: number;
+    indexValue: number;
+    percentageChangeYear: number;
+    monthlyChange: number;
+  } | null> {
+    try {
+      const type = this.normalizeType(propertyType) ?? propertyType;
       const row = await this.hpiRepository
         .createQueryBuilder('hpi')
-        .where('hpi.region LIKE :postcode', { postcode: `%${postcode}%` })
-        .andWhere('hpi.property_type = :propertyType', { propertyType })
+        .where('hpi.region = :region', { region })
+        .andWhere('hpi.property_type = :type', { type })
         .orderBy('hpi.date', 'DESC')
         .take(1)
         .getRawOne();
@@ -111,9 +171,10 @@ export class HpiService {
         averagePrice: row.average_price ? Number(row.average_price) : null,
         indexValue: row.index_value ? Number(row.index_value) : null,
         percentageChangeYear: row.percentage_change_year ? Number(row.percentage_change_year) : null,
+        monthlyChange: row.percentage_change_month ? Number(row.percentage_change_month) : null,
       };
     } catch (error) {
-      this.logger.error(`HPI current index failed for postcode ${postcode}: ${error.message}`);
+      this.logger.error(`HPI area index failed for ${region}/${propertyType}: ${error.message}`);
       return null;
     }
   }

@@ -239,10 +239,14 @@ async function main() {
 
   const flush = async () => {
     if (batch.length === 0) return;
-    // Upsert all rows (FULL file - no dedup needed, just INSERT ON CONFLICT)
+    // FULL file can contain multiple rows per unique_identifier (change history);
+    // Postgres rejects duplicate keys within a single INSERT, so keep the LAST
+    // occurrence per key before upserting against the table.
+    const deduped = [...new Map(batch.map((r) => [r.uniqueIdentifier, r])).values()];
+    batch = [];
     const params = [];
     const values = [];
-    batch.forEach((r, i) => {
+    deduped.forEach((r, i) => {
       const b = i * 17;
       params.push(
         r.uniqueIdentifier, r.tenure, r.registerPropertyDescription, r.county, r.region,
@@ -279,7 +283,6 @@ async function main() {
          updated_at = now()`,
       params,
     );
-    batch = [];
   };
 
   for await (const line of rl) {

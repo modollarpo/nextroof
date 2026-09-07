@@ -1,0 +1,128 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nextroof-hpi-load
+  namespace: ${NAMESPACE}
+  labels:
+    app: nextroof
+    component: data-loaders
+spec:
+  schedule: "0 3 1 * *"
+  concurrencyPolicy: Replace
+  startingDeadlineSeconds: 7200
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        component: data-loaders
+    spec:
+      ttlSecondsAfterFinished: 604800
+      backoffLimit: 3
+      template:
+        metadata:
+          labels:
+            component: data-loaders
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: nextroof-backend-sa
+          containers:
+          - name: hpi
+            image: ${API_GATEWAY_IMAGE}
+            command: ["sh","-c","node --max-old-space-size=1536 scripts/load-hpi.js"]
+            envFrom:
+            - secretRef:
+                name: nextroof-backend-secrets
+            resources:
+              requests: {cpu: 500m, memory: 1Gi}
+              limits: {cpu: 1, memory: 2Gi}
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 1001
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nextroof-ccod-load
+  namespace: ${NAMESPACE}
+  labels:
+    app: nextroof
+    component: data-loaders
+spec:
+  schedule: "0 3 1 1,4,7,10 *"
+  concurrencyPolicy: Replace
+  startingDeadlineSeconds: 7200
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        component: data-loaders
+    spec:
+      ttlSecondsAfterFinished: 604800
+      backoffLimit: 3
+      template:
+        metadata:
+          labels:
+            component: data-loaders
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: nextroof-backend-sa
+          containers:
+          - name: ccod
+            image: ${API_GATEWAY_IMAGE}
+            command: ["sh","-c","node --max-old-space-size=1536 scripts/load-ccod.js"]
+            envFrom:
+            - secretRef:
+                name: nextroof-backend-secrets
+            resources:
+              requests: {cpu: 500m, memory: 1Gi}
+              limits: {cpu: 1, memory: 2Gi}
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 1001
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nextroof-leases-load
+  namespace: ${NAMESPACE}
+  labels:
+    app: nextroof
+    component: data-loaders
+spec:
+  schedule: "0 5 1 1,4,7,10 *"
+  concurrencyPolicy: Replace
+  startingDeadlineSeconds: 7200
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        component: data-loaders
+    spec:
+      ttlSecondsAfterFinished: 604800
+      backoffLimit: 3
+      template:
+        metadata:
+          labels:
+            component: data-loaders
+        spec:
+          restartPolicy: OnFailure
+          serviceAccountName: nextroof-backend-sa
+          containers:
+          - name: leases
+            image: ${API_GATEWAY_IMAGE}
+            command: ["sh","-c","node --max-old-space-size=1536 scripts/load-leases-full.js"]
+            envFrom:
+            - secretRef:
+                name: nextroof-backend-secrets
+            resources:
+              requests: {cpu: 500m, memory: 1Gi}
+              limits: {cpu: 1, memory: 2Gi}
+            securityContext:
+              allowPrivilegeEscalation: false
+              runAsNonRoot: true
+              runAsUser: 1001

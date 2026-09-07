@@ -613,6 +613,24 @@ YAML
 }
 
 # ─────────────────────────────────────────────────────────────
+# SCHEDULE — Install/update the periodic market-data CronJobs
+# (UKHPI monthly; CCOD + Registered Leases quarterly). Each runs
+# the idempotent loader from the api-gateway image inside the
+# same namespace/secret conventions as the one-shot backfills.
+# ─────────────────────────────────────────────────────────────
+cmd_schedule() {
+  header "nextroof Data CronJobs ($ENV, $TAG)"
+  az_auth; get_creds
+  run "kubectl get namespace '$NAMESPACE' &>/dev/null || kubectl create namespace '$NAMESPACE'"
+  export NAMESPACE API_GATEWAY_IMAGE
+  step "Applying data-loader CronJobs from infra/k8s/azure/cronjobs.yaml..."
+  envsubst < "$ROOT_DIR/infra/k8s/azure/cronjobs.yaml" | run "kubectl apply -f -"
+  run "kubectl get cronjobs -n '$NAMESPACE' -o wide"
+  success "Scheduled loads installed (HPI monthly, CCOD + Leases quarterly)"
+  log "Run manually any time with, e.g.: kubectl -n '$NAMESPACE' create job --from=cronjob/nextroof-hpi-load nextroof-hpi-load-manual"
+}
+
+# ─────────────────────────────────────────────────────────────
 # DEPLOY — Helm deploy backend to AKS
 # ─────────────────────────────────────────────────────────────
 cmd_deploy() {
@@ -968,6 +986,7 @@ ${BOLD}COMMANDS${RESET}
   ${CYAN}hpi${RESET}          HM Land Registry UK House Price Index backfill into the hpi table (AKS job)
   ${CYAN}ccod${RESET}         Commercial & Corporate Ownership Data full backfill via ULPD API (AKS job)
   ${CYAN}leases${RESET}       Registered Leases full backfill via ULPD API (AKS job)
+  ${CYAN}schedule${RESET}     Install/update data-loading CronJobs (HPI monthly, CCOD+Leases quarterly)
   ${CYAN}deploy${RESET}       Deploy backend to AKS via Helm
   ${CYAN}frontend${RESET}     Build & deploy Next.js to AKS (container)
   ${CYAN}cache${RESET}        Purge Cloudflare CDN cache (auto-runs after 'frontend')
@@ -1055,6 +1074,7 @@ case "$COMMAND" in
   hpi)        cmd_hpi ;;
   ccod)       cmd_ccod ;;
   leases)     cmd_leases ;;
+  schedule)   cmd_schedule ;;
   deploy)     cmd_deploy    ;;
   frontend)   cmd_frontend  ;;
   cache)      cmd_cache     ;;

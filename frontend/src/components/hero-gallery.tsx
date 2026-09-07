@@ -49,10 +49,8 @@ export function HeroGallery({ photos, videos, floorPlans, title, subtitle, badge
 
   return (
     <>
-      {/* ── Contained hero gallery ── */}
-      {/* Bounded aspect-video box. The navy info strip (rendered by the page)
-          joins flush below, so only the top corners are rounded. */}
-      <div className="relative w-full aspect-video rounded-t-2xl sm:rounded-t-3xl bg-navy-dark overflow-hidden shadow-xl">
+      {/* ── Full-bleed hero ── */}
+      <div className="relative w-full h-[48vh] sm:h-[58vh] lg:h-[68vh] max-h-[720px] min-h-[340px] bg-slate-900 overflow-hidden">
         {/* Sliding track */}
         <div
           className="absolute inset-0 flex transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)]"
@@ -79,13 +77,13 @@ export function HeroGallery({ photos, videos, floorPlans, title, subtitle, badge
                   <img
                     src={s.url}
                     alt={s.title ? `${title} — ${s.title}` : `${title} floor plan`}
-                    className="w-full h-full object-contain bg-navy-mid cursor-pointer"
+                    className="w-full h-full object-contain bg-slate-800 cursor-pointer"
                     onClick={() => { setLbIdx(i); setLightboxOpen(true); }}
                     onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK; }}
                   />
                 )
               ) : (
-                <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-navy-mid to-navy-dark">
+                <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-800 to-slate-900">
                   <svg className="w-16 h-16 text-teal-400/40 mb-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                     <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
                     <polyline points="9 22 9 12 15 12 15 22" />
@@ -141,60 +139,45 @@ export function HeroGallery({ photos, videos, floorPlans, title, subtitle, badge
         )}
       </div>
 
-      {/* ── Lightbox / image viewer ── */}
-      {lightboxOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Media viewer"
-          onClick={() => setLightboxOpen(false)}
-        >
-          <button
-            onClick={() => setLightboxOpen(false)}
-            aria-label="Close viewer"
-            className="absolute top-4 right-4 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-colors"
-          >
-            <X className="w-6 h-6" />
-          </button>
-
-          {count > 1 && (
-            <>
+      {/* ── Thumbnail strip — constrained to max-w-7xl, matching navy block ── */}
+      {count > 1 && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex gap-2 overflow-x-auto py-3 scrollbar-none -mt-10 relative z-10" style={{ scrollbarWidth: 'none' }}>
+            {slides.map((s, i) => (
               <button
-                onClick={(e) => { e.stopPropagation(); goLb(-1); }}
-                aria-label="Previous media"
-                className="absolute left-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-colors"
+                key={i}
+                onClick={() => setIdx(i)}
+                aria-label={`Go to ${s.type === 'floorplan' ? 'floor plan' : s.type} ${i + 1}`}
+                className={`relative flex-shrink-0 w-16 h-12 sm:w-20 sm:h-14 rounded-xl overflow-hidden border-2 transition-all duration-200 ${
+                  i === idx
+                    ? 'border-teal-400 ring-2 ring-teal-400/30 scale-105'
+                    : 'border-white/20 opacity-70 hover:opacity-100 hover:border-white/50'
+                }`}
               >
-                <ChevronLeft className="w-7 h-7" />
+                {s.type === 'image' ? (
+                  <Image src={s.url} alt="" fill className="object-cover" sizes="80px"
+                    onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK; }} />
+                ) : s.type === 'video' ? (
+                  <div className="w-full h-full bg-slate-800 flex items-center justify-center">
+                    <svg className="w-5 h-5 text-white/70" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  </div>
+                ) : (
+                  <div className="w-full h-full bg-slate-700 flex items-center justify-center">
+                    <svg className="w-4 h-4 text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/>
+                    </svg>
+                  </div>
+                )}
+                {/* Type indicator dot */}
+                {s.type === 'video' && (
+                  <span className="absolute bottom-0.5 right-0.5 w-2 h-2 rounded-full bg-red-400" />
+                )}
+                {s.type === 'floorplan' && (
+                  <span className="absolute bottom-0.5 right-0.5 w-2 h-2 rounded-full bg-teal-400" />
+                )}
               </button>
-              <button
-                onClick={(e) => { e.stopPropagation(); goLb(1); }}
-                aria-label="Next media"
-                className="absolute right-4 top-1/2 -translate-y-1/2 p-3 rounded-full bg-white/10 hover:bg-white/20 text-white backdrop-blur-md transition-colors"
-              >
-                <ChevronRight className="w-7 h-7" />
-              </button>
-            </>
-          )}
-
-          <div className="max-w-6xl max-h-[90vh] px-4" onClick={(e) => e.stopPropagation()}>
-            {slides[lbIdx]?.type === 'video' ? (
-              <video src={slides[lbIdx]?.url} controls className="max-h-[90vh] mx-auto rounded-lg" />
-            ) : (
-              <img
-                src={slides[lbIdx]?.url || FALLBACK}
-                alt={`${title} — media ${lbIdx + 1}`}
-                className="max-h-[90vh] mx-auto object-contain rounded-lg"
-                onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK; }}
-              />
-            )}
+            ))}
           </div>
-
-          {count > 1 && (
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-xs font-semibold text-white/80 bg-white/10 rounded-full px-3 py-1.5 tabular-nums backdrop-blur-md">
-              {lbIdx + 1} / {count}
-            </div>
-          )}
         </div>
       )}
     </>

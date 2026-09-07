@@ -80,7 +80,7 @@ TF_STATE_SA="nextroofsatfstate"
 if [[ "$ENV" == "production" ]]; then
   API_DOMAIN="api.nextroof.co.uk"; WEB_DOMAIN="nextroof.co.uk"
 else
-  API_DOMAIN="api-${ENV}.nextroof.co.uk"; WEB_DOMAIN="${ENV}.nextroof.co.uk"
+  API_DOMAIN="api.${ENV}.nextroof.co.uk"; WEB_DOMAIN="${ENV}.nextroof.co.uk"
 fi
 
 API_GATEWAY_IMAGE="${ACR_NAME}.azurecr.io/nextroof-api-gateway:${TAG}"

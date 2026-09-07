@@ -224,7 +224,7 @@ function SearchPageInner() {
             </div>
             {total > 12 && !isLoading && (
               <Pagination page={filters.page} total={total} limit={12}
-                onPageChange={page => { upd({ page }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
+                onPageChange={page => { setFilters(p => ({ ...p, page })); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
             )}
           </main>
         </div>

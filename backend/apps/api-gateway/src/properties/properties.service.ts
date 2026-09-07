@@ -291,6 +291,30 @@ export class PropertiesService {
       }
     }
 
+    // ── DEDUP FALLBACK: portals mutate slugs/IDs between runs, so same-home
+    // re-imports can slip past the URL check. Treat a published (non-deleted)
+    // listing with the same agency + postcode + normalised street as the same home.
+    if (listing.postcode && listing.address) {
+      const normPostcode = String(listing.postcode).replace(/\s+/g, '').toUpperCase();
+      const normOutcode = (normPostcode.match(/^[A-Z]{1,2}\d{1,2}[A-Z]?/) || [])[0] || normPostcode;
+      const parsedForDedup = parseDisplayAddress(listing.address, listing.postcode);
+      const normAddress = (parsedForDedup.street || '').replace(/[^A-Z0-9]/g, '').toUpperCase();
+      if (normOutcode && normAddress) {
+        const matched = await this.dataSource.query(
+          `SELECT id FROM crm.properties
+           WHERE "agencyId" = $1 AND "deletedAt" IS NULL
+             AND (REPLACE(UPPER("postcode"),' ','') = $2
+               OR substring(REPLACE(UPPER("postcode"),' ','') from '^[A-Z]{1,2}[0-9]{1,2}[A-Z]?') = $3)
+             AND REPLACE(UPPER(COALESCE("addressLine1",'')),' ','') = $4
+           LIMIT 1`,
+          [agencyId, normPostcode, normOutcode, normAddress],
+        );
+        if (matched?.length) {
+          throw new BadRequestException(`This listing is already imported (property ${matched[0].id}).`);
+        }
+      }
+    }
+
     // ── AGENCY DETAIL ENRICHMENT: pull full gallery/description/bathrooms from the listing page ──
     if (listing.url && /reedsrains\.co\.uk|your-move\.co\.uk/i.test(listing.url)) {
       try {
@@ -1181,7 +1205,10 @@ export class PropertiesService {
       }
     }
 
-    const conditions: string[] = ["p.status = 'published'"];
+    const conditions: string[] = [
+      "p.status = 'published'",
+      `NOT EXISTS (SELECT 1 FROM crm.properties crm WHERE crm.id = p.id AND (crm."deletedAt" IS NOT NULL OR crm.status = 'archived'))`,
+    ];
     const params: any[] = [];
     let paramIdx = 1;
 
@@ -1486,7 +1513,8 @@ export class PropertiesService {
        FROM properties.properties p
        LEFT JOIN auth.agencies a ON a.id = p."agencyId"
        LEFT JOIN auth.users u ON u.id = p."agentId"
-       WHERE p.id = $1 AND p.status = 'published'`,
+       WHERE p.id = $1 AND p.status = 'published'
+         AND NOT EXISTS (SELECT 1 FROM crm.properties crm WHERE crm.id = p.id AND (crm."deletedAt" IS NOT NULL OR crm.status = 'archived'))`,
       [propertyId],
     );
 

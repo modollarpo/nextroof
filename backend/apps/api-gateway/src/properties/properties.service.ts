@@ -1378,9 +1378,9 @@ export class PropertiesService {
     // Simple aggregations from the matching results
     const aggsQuery = `
       SELECT
-        jsonb_object_agg("propertyType", cnt) as by_type,
-        jsonb_object_agg(bedrooms::text, cnt) as by_beds,
-        jsonb_object_agg("epcRating", cnt) as by_epc,
+        jsonb_object_agg("propertyType", cnt) FILTER (WHERE "propertyType" IS NOT NULL) as by_type,
+        jsonb_object_agg(bedrooms::text, cnt) FILTER (WHERE bedrooms IS NOT NULL) as by_beds,
+        jsonb_object_agg("epcRating", cnt) FILTER (WHERE "epcRating" IS NOT NULL) as by_epc,
         MIN(price) as min_price, MAX(price) as max_price,
         AVG(price) as avg_price
       FROM (

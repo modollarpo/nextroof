@@ -90,7 +90,7 @@ export class KikiController {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.computeInvestorAnalytics' }, { ...dto, agencyId }));
   }
 
-  @Post('avm') @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor') @AiUsage({ rateLimitPerMinute: 10, dailySpendCap: 5.00 })
+  @Post('avm') @Public() @AiUsage({ rateLimitPerMinute: 10, dailySpendCap: 5.00 })
   postcodeAvm(@Body() dto: PostcodeAvmDto) {
     return firstValueFrom(this.kikiClient.send({ cmd: 'kiki.postcodeAvm' }, dto));
   }

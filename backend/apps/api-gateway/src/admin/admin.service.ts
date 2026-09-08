@@ -4,11 +4,15 @@ import { Repository, DataSource } from 'typeorm';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import * as argon2 from 'argon2';
+import * as crypto from 'crypto';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
-import { Agency, User, Property, Tenancy, MaintenanceRequest } from '../common/entities/entities';
+import { Agency, User, Property, Tenancy, MaintenanceRequest, Wallet } from '../common/entities/entities';
 import { FraudAlert } from '../common/entities/entities';
 import { agencyScopedQuery } from '../common/helpers/agency-scoped.repo';
 import { EntitlementService } from '../billing/entitlement.service';
+import { RegionService } from '../region/region.service';
+import { AuditService } from '../common/services/audit.service';
+import { RegisterDto } from '../common/dto/index';
 
 const PLAN_MONTHLY_PRICES: Record<string, number> = {
   starter: 49,
@@ -29,7 +33,42 @@ export class AdminService {
     @InjectRedis() private redis: Redis,
     private kafka: KafkaProducerService,
     private readonly entitlement: EntitlementService,
+    private readonly region: RegionService,
+    private readonly audit: AuditService,
   ) {}
+
+  // ── Bulk Agent Creation ──────────────────────────────────
+  async bulkCreateAgents(agents: Array<{ name: string; email: string; region: string; website: string; firstName?: string; lastName?: string }>, invitedBy: string) {
+    const created: Array<{ email: string; userId: string; agencyId: string }> = [];
+    const failed: Array<{ email: string; reason: string }> = [];
+    for (const agent of agents) {
+      try {
+        const email = agent.email.toLowerCase().trim();
+        const existing = await this.users.findOne({ where: { email } });
+        if (existing) { failed.push({ email, reason: 'Email already registered' }); continue; }
+        const profile = await this.region.getProfile('GB');
+        const randomPassword = crypto.randomBytes(8).toString('hex');
+        const passwordHash = await argon2.hash(randomPassword, { type: argon2.argon2id, memoryCost: 65536, timeCost: 3, parallelism: 4 });
+        const queryRunner = this.dataSource.createQueryRunner();
+        await queryRunner.connect();
+        await queryRunner.startTransaction();
+        try {
+          const agencySlug = `${email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36)}`;
+          const personalAgency = await queryRunner.manager.save(queryRunner.manager.create(Agency, { name: agent.name, slug: agencySlug, plan: 'starter', status: 'active', settings: { autoCreated: true } }));
+          const user = await queryRunner.manager.save(User, { email, passwordHash, role: 'agent', agencyId: personalAgency.id, regionCode: 'GB', locale: profile.locale, preferredCurrency: profile.currency, firstName: agent.firstName || agent.name.split(' ')[0], lastName: agent.lastName || '', phone: null });
+          const wallet = await queryRunner.manager.save(Wallet, { ownerId: user.id, ownerType: 'agency', ownerEmail: user.email, agencyId: personalAgency.id, currency: profile.currency, regionCode: 'GB', ledgerRef: crypto.randomUUID() });
+          if (wallet.id) { user.walletId = wallet.id; await queryRunner.manager.save(User, user); }
+          await queryRunner.commitTransaction();
+          await queryRunner.release();
+          await this.entitlement.startTrial(personalAgency.id, 'GB').catch(() => {});
+          await this.kafka.emit('auth.user.registered', { userId: user.id, email: user.email, role: user.role, regionCode: user.regionCode });
+          await this.audit.log({ userId: user.id, ipAddress: 'admin-bulk', action: 'USER_REGISTERED', resource: 'user', resourceId: user.id, region: 'GB' });
+          created.push({ email: user.email, userId: user.id, agencyId: personalAgency.id });
+        } catch (err) { await queryRunner.rollbackTransaction(); await queryRunner.release(); throw err; }
+      } catch (err) { failed.push({ email: agent.email, reason: (err as Error)?.message || 'Unknown error' }); }
+    }
+    return { created, failed, total: created.length + failed.length };
+  }
 
   // ── Dashboard ─────────────────────────────────────────────────
   async getDashboard() {
@@ -595,7 +634,14 @@ export class AdminService {
   }
 
   async deleteAdminProperty(propertyId: string) {
-    await this.properties.update(propertyId, { deletedAt: new Date() } as any);
+    await this.properties.update(propertyId, { deletedAt: new Date(), status: 'archived' } as any);
+    // Keep the public search/map table in sync so deleted properties stop
+    // appearing on the frontend (it only exposes status='published' rows).
+    await this.dataSource.query(
+      `UPDATE properties.properties SET status = 'archived' WHERE id = $1`,
+      [propertyId],
+    ).catch(() => {});
+    await this.redis.del(`property:${propertyId}`).catch(() => {});
     return { id: propertyId, deleted: true };
   }
 

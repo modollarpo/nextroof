@@ -10,7 +10,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
-import { CreateAgencyDto, UpdateAgencyDto, InviteTeamMemberDto } from './dto/admin.dto';
+import { CreateAgencyDto, UpdateAgencyDto, InviteTeamMemberDto, BulkCreateAgentsDto } from './dto/admin.dto';
 
 @ApiTags('Admin') @ApiBearerAuth()
 @Controller('admin') @UseGuards(JwtAuthGuard, RolesGuard)
@@ -193,5 +193,12 @@ export class AdminController {
   @HttpCode(204)
   async removeTeamMember(@AgencyId() agencyId: string, @Param('id') memberId: string) {
     return this.admin.removeTeamMember(agencyId, memberId);
+  }
+
+  // ── Bulk Agent Creation ─────────────────────────────
+  @Post('agents/bulk-create')
+  @Roles('admin', 'super_admin')
+  async bulkCreateAgents(@Body() dto: { agents: BulkCreateAgentsDto[] }, @CurrentUser('sub') invitedBy: string) {
+    return this.admin.bulkCreateAgents(dto.agents.map(a => ({ name: a.name, email: a.email, region: a.region, website: a.website, firstName: a.firstName, lastName: a.lastName })), invitedBy);
   }
 }

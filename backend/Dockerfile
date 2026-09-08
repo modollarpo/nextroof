@@ -59,6 +59,12 @@ COPY --chown=nextroof:nextroof package*.json ./
 # Ops scripts (Price Paid backfill, verification, etc.) run as AKS Jobs
 COPY --chown=nextroof:nextroof scripts/ ./scripts/
 
+# The base image ships a Chromium built for its own Playwright version, but the
+# installed `playwright` package (pinned to 1.62.1) needs its matching browser
+# revision. PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 in earlier stages skipped the
+# download, so install it explicitly here (runs as root, before USER nextroof).
+RUN PLAYWRIGHT_BROWSERS_PATH=/ms-playwright node node_modules/playwright/cli.js install --with-deps chromium
+
 # Labels for container registry
 LABEL org.opencontainers.image.created="${BUILD_DATE}"
 LABEL org.opencontainers.image.revision="${GIT_SHA}"

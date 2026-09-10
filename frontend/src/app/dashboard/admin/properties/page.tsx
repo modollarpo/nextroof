@@ -5,14 +5,15 @@ import Link from 'next/link';
 import Image from 'next/image';
 import {
   Search, Plus, Trash2, Eye, Globe, Home, ChevronDown,
-  MoreVertical, Pencil, Ban, ArrowUpDown, ExternalLink
+  MoreVertical, Pencil, Ban, ArrowUpDown, ExternalLink,
+  CheckSquare, Square
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Spinner, Badge } from '@/components/ui/index';
 import { toast } from 'react-hot-toast';
 import {
   getAdminProperties, deleteAdminProperty, publishAdminProperty,
-  unpublishAdminProperty
+  unpublishAdminProperty, bulkPublishProperties, bulkUnpublishProperties, bulkDeleteProperties
 } from '@/lib/api/index';
 import { useAuthStore } from '@/stores/auth.store';
 import { formatDate } from '@/lib/utils';
@@ -40,6 +41,8 @@ export default function AdminPropertiesPage() {
     search: '', status: '', listingType: '', propertyType: '', page: '1', limit: '25',
   });
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<string>('');
 
   const params: any = {};
   if (filters.search) params.search = filters.search;
@@ -71,6 +74,45 @@ export default function AdminPropertiesPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-properties'] }); toast.success('Property deleted'); },
     onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Failed'),
   });
+
+  const bulkPublishMut = useMutation({
+    mutationFn: (ids: string[]) => bulkPublishProperties(ids),
+    onSuccess: (data) => { qc.invalidateQueries({ queryKey: ['admin-properties'] }); setSelected(new Set()); toast.success(`${data.published} properties published`); },
+    onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Failed'),
+  });
+
+  const bulkUnpublishMut = useMutation({
+    mutationFn: (ids: string[]) => bulkUnpublishProperties(ids),
+    onSuccess: (data) => { qc.invalidateQueries({ queryKey: ['admin-properties'] }); setSelected(new Set()); toast.success(`${data.unpublished} properties unpublished`); },
+    onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Failed'),
+  });
+
+  const bulkDeleteMut = useMutation({
+    mutationFn: (ids: string[]) => bulkDeleteProperties(ids),
+    onSuccess: (data) => { qc.invalidateQueries({ queryKey: ['admin-properties'] }); setSelected(new Set()); toast.success(`${data.deleted} properties deleted`); },
+    onError: (e: any) => toast.error(e?.response?.data?.message ?? 'Failed'),
+  });
+
+  const toggleSelect = (id: string) => setSelected(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
+  const toggleSelectAll = () => {
+    if (selected.size === results.length) { setSelected(new Set()); } else { setSelected(new Set(results.map((p: any) => p.id))); }
+  };
+
+  const executeBulkAction = () => {
+    const ids = Array.from(selected);
+    if (ids.length === 0) { toast.error('No properties selected'); return; }
+    if (bulkAction === 'publish') bulkPublishMut.mutate(ids);
+    else if (bulkAction === 'unpublish') bulkUnpublishMut.mutate(ids);
+    else if (bulkAction === 'delete') {
+      if (confirm(`Delete ${ids.length} properties permanently?`)) bulkDeleteMut.mutate(ids);
+    }
+    setBulkAction('');
+  };
 
   if (!['admin', 'super_admin'].includes(user?.role ?? '')) {
     return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
@@ -139,6 +181,31 @@ export default function AdminPropertiesPage() {
           <span className="text-xs text-slate-400 ml-auto">{total} properties</span>
         </div>
 
+        {/* Bulk Action Bar */}
+        {selected.size > 0 && (
+          <div className="bg-teal-50 border border-teal-200 rounded-xl p-3 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-teal-800">{selected.size} selected</span>
+            <select
+              className="px-3 py-1.5 rounded-lg border border-teal-200 text-sm bg-white focus:outline-none"
+              value={bulkAction}
+              onChange={e => setBulkAction(e.target.value)}
+            >
+              <option value="">Choose action…</option>
+              <option value="publish">Publish</option>
+              <option value="unpublish">Unpublish</option>
+              <option value="delete">Delete</option>
+            </select>
+            <button
+              className="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 disabled:opacity-50"
+              disabled={!bulkAction || bulkPublishMut.isPending || bulkUnpublishMut.isPending || bulkDeleteMut.isPending}
+              onClick={executeBulkAction}
+            >
+              {bulkPublishMut.isPending || bulkUnpublishMut.isPending || bulkDeleteMut.isPending ? 'Processing…' : 'Apply'}
+            </button>
+            <button className="px-3 py-1.5 rounded-lg text-sm text-slate-500 hover:bg-white" onClick={() => setSelected(new Set())}>Clear</button>
+          </div>
+        )}
+
         {/* Table */}
         {isLoading ? (
           <div className="flex justify-center py-20"><Spinner size="lg" /></div>
@@ -151,7 +218,12 @@ export default function AdminPropertiesPage() {
         ) : (
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             {/* Table header */}
-            <div className="hidden lg:grid grid-cols-[80px_1fr_100px_120px_100px_120px_100px_90px] gap-3 items-center px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <div className="hidden lg:grid grid-cols-[40px_80px_1fr_100px_120px_100px_120px_100px_90px] gap-3 items-center px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <div className="flex items-center justify-center">
+                <button onClick={toggleSelectAll} className="text-slate-400 hover:text-teal-600">
+                  {selected.size === results.length && results.length > 0 ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                </button>
+              </div>
               <div>Photo</div>
               <div>Property</div>
               <div>Status</div>
@@ -172,8 +244,15 @@ export default function AdminPropertiesPage() {
               return (
                 <div
                   key={p.id}
-                  className="group grid grid-cols-1 lg:grid-cols-[80px_1fr_100px_120px_100px_120px_100px_90px] gap-3 items-center px-4 py-3 border-b border-slate-100 hover:bg-slate-50/80 transition-colors"
+                  className="group grid grid-cols-1 lg:grid-cols-[40px_80px_1fr_100px_120px_100px_120px_100px_90px] gap-3 items-center px-4 py-3 border-b border-slate-100 hover:bg-slate-50/80 transition-colors"
                 >
+                  {/* Checkbox */}
+                  <div className="flex items-center justify-center">
+                    <button onClick={() => toggleSelect(p.id)} className="text-slate-400 hover:text-teal-600">
+                      {selected.has(p.id) ? <CheckSquare className="w-4 h-4 text-teal-600" /> : <Square className="w-4 h-4" />}
+                    </button>
+                  </div>
+
                   {/* Thumbnail */}
                   <div className="hidden lg:block relative w-16 h-12 rounded-lg overflow-hidden bg-slate-100">
                     {primaryPhoto ? (

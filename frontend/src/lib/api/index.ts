@@ -711,6 +711,53 @@ export async function unpublishAdminProperty(id: string) {
   return r.data;
 }
 
+// ── Bulk Admin Operations ──────────────────────────────────────────
+
+export async function bulkChangeUserRoles(ids: string[], role: string) {
+  const r = await api.post('/admin/bulk/users/role', { ids, role });
+  return r.data;
+}
+
+export async function bulkChangeUserStatus(ids: string[], status: string) {
+  const r = await api.post('/admin/bulk/users/status', { ids, status });
+  return r.data;
+}
+
+export async function bulkDeleteUsers(ids: string[]) {
+  const r = await api.post('/admin/bulk/users/delete', { ids });
+  return r.data;
+}
+
+export async function bulkPublishProperties(ids: string[]) {
+  const r = await api.post('/admin/bulk/properties/publish', { ids });
+  return r.data;
+}
+
+export async function bulkUnpublishProperties(ids: string[]) {
+  const r = await api.post('/admin/bulk/properties/unpublish', { ids });
+  return r.data;
+}
+
+export async function bulkDeleteProperties(ids: string[]) {
+  const r = await api.post('/admin/bulk/properties/delete', { ids });
+  return r.data;
+}
+
+export async function bulkModerateProperties(ids: string[], action: string, reason?: string) {
+  const r = await api.post('/admin/bulk/properties/moderate', { ids, action, reason });
+  return r.data;
+}
+
+export async function bulkSuspendAgencies(ids: string[], reason: string) {
+  const r = await api.post('/admin/bulk/agencies/suspend', { ids, reason });
+  return r.data;
+}
+
+export async function bulkUnsuspendAgencies(ids: string[]) {
+  const r = await api.post('/admin/bulk/agencies/unsuspend', { ids });
+  return r.data;
+}
+
 export async function getAdminHealth() {
   const r = await api.get('/admin/health');
   return r.data;

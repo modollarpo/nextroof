@@ -510,6 +510,171 @@ export class AdminService {
   }
 
   // ═══════════════════════════════════════════════════════════════
+  // BULK OPERATIONS
+  // ═══════════════════════════════════════════════════════════════
+
+  async bulkChangeRoles(ids: string[], role: string, adminId: string) {
+    const VALID_ROLES = ['tenant', 'landlord', 'buyer', 'agent', 'contractor', 'investor', 'developer', 'admin'];
+    if (!VALID_ROLES.includes(role)) throw new BadRequestException(`Invalid role: ${role}`);
+    const results: { id: string; role: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        const user = await this.users.findOne({ where: { id } });
+        if (!user) { results.push({ id, role, success: false, error: 'User not found' }); continue; }
+        await this.users.update(id, { role } as any);
+        await this.kafka.emit('admin.user.role_changed', { userId: id, newRole: role, adminId });
+        results.push({ id, role, success: true });
+      } catch (err) {
+        results.push({ id, role, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const updated = results.filter(r => r.success).length;
+    const failed = results.filter(r => !r.success);
+    this.logger.log(`Bulk role change: ${updated}/${ids.length} users updated to ${role} by ${adminId}`);
+    return { updated, failed, total: ids.length };
+  }
+
+  async bulkChangeStatus(ids: string[], status: string, adminId: string) {
+    if (!['active', 'suspended', 'disabled'].includes(status)) throw new BadRequestException('Invalid status');
+    const results: { id: string; status: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        const user = await this.users.findOne({ where: { id } });
+        if (!user) { results.push({ id, status, success: false, error: 'User not found' }); continue; }
+        await this.users.update(id, { status, isActive: status === 'active' } as any);
+        await this.kafka.emit('admin.user.status_changed', { userId: id, newStatus: status, adminId });
+        results.push({ id, status, success: true });
+      } catch (err) {
+        results.push({ id, status, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const updated = results.filter(r => r.success).length;
+    const failed = results.filter(r => !r.success);
+    this.logger.log(`Bulk status change: ${updated}/${ids.length} users set to ${status} by ${adminId}`);
+    return { updated, failed, total: ids.length };
+  }
+
+  async bulkDeleteUsers(ids: string[], adminId: string) {
+    const results: { id: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        const user = await this.users.findOne({ where: { id } });
+        if (!user) { results.push({ id, success: false, error: 'User not found' }); continue; }
+        if (user.role === 'super_admin') { results.push({ id, success: false, error: 'Cannot delete super admin' }); continue; }
+        await this.users.update(id, { isActive: false, status: 'disabled' } as any);
+        await this.kafka.emit('admin.user.deleted', { userId: id, email: user.email, adminId });
+        results.push({ id, success: true });
+      } catch (err) {
+        results.push({ id, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const deleted = results.filter(r => r.success).length;
+    const failed = results.filter(r => !r.success);
+    this.logger.log(`Bulk delete: ${deleted}/${ids.length} users deleted by ${adminId}`);
+    return { deleted, failed, total: ids.length };
+  }
+
+  async bulkPublishProperties(ids: string[], adminId: string) {
+    const results: { id: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        await this.properties.update(id, { status: 'published', publishedAt: new Date() } as any);
+        results.push({ id, success: true });
+      } catch (err) {
+        results.push({ id, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const published = results.filter(r => r.success).length;
+    this.logger.log(`Bulk publish: ${published}/${ids.length} properties by ${adminId}`);
+    return { published, failed: results.filter(r => !r.success), total: ids.length };
+  }
+
+  async bulkUnpublishProperties(ids: string[], adminId: string) {
+    const results: { id: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        await this.properties.update(id, { status: 'draft' } as any);
+        results.push({ id, success: true });
+      } catch (err) {
+        results.push({ id, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const unpublished = results.filter(r => r.success).length;
+    this.logger.log(`Bulk unpublish: ${unpublished}/${ids.length} properties by ${adminId}`);
+    return { unpublished, failed: results.filter(r => !r.success), total: ids.length };
+  }
+
+  async bulkDeleteProperties(ids: string[], adminId: string) {
+    const results: { id: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        await this.properties.update(id, { deletedAt: new Date(), status: 'archived' } as any);
+        await this.dataSource.query(`UPDATE properties.properties SET status = 'archived' WHERE id = $1`, [id]).catch(() => {});
+        await this.redis.del(`property:${id}`).catch(() => {});
+        results.push({ id, success: true });
+      } catch (err) {
+        results.push({ id, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const deleted = results.filter(r => r.success).length;
+    this.logger.log(`Bulk delete: ${deleted}/${ids.length} properties by ${adminId}`);
+    return { deleted, failed: results.filter(r => !r.success), total: ids.length };
+  }
+
+  async bulkModerateProperties(ids: string[], action: string, reason: string | undefined, adminId: string) {
+    const statusMap: Record<string, string> = { approve: 'published', reject: 'rejected', flag: 'flagged', archive: 'archived' };
+    const newStatus = statusMap[action];
+    if (!newStatus) throw new BadRequestException(`Invalid action: ${action}`);
+    const results: { id: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        const updates: any = { status: newStatus };
+        if (action === 'approve') updates.publishedAt = new Date();
+        await this.properties.update(id, updates);
+        await this.kafka.emit('admin.property.moderated', { propertyId: id, action, reason, adminId });
+        results.push({ id, success: true });
+      } catch (err) {
+        results.push({ id, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const moderated = results.filter(r => r.success).length;
+    this.logger.log(`Bulk moderate (${action}): ${moderated}/${ids.length} properties by ${adminId}`);
+    return { moderated, failed: results.filter(r => !r.success), total: ids.length };
+  }
+
+  async bulkSuspendAgencies(ids: string[], reason: string, adminId: string) {
+    const results: { id: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        await this.agencies.update(id, { status: 'suspended', suspendedAt: new Date(), suspendedBy: adminId, suspendReason: reason } as any);
+        await this.kafka.emit('admin.agency.suspended', { agencyId: id, reason, adminId });
+        results.push({ id, success: true });
+      } catch (err) {
+        results.push({ id, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const suspended = results.filter(r => r.success).length;
+    this.logger.log(`Bulk suspend: ${suspended}/${ids.length} agencies by ${adminId}`);
+    return { suspended, failed: results.filter(r => !r.success), total: ids.length };
+  }
+
+  async bulkUnsuspendAgencies(ids: string[], adminId: string) {
+    const results: { id: string; success: boolean; error?: string }[] = [];
+    for (const id of ids) {
+      try {
+        await this.agencies.update(id, { status: 'active', suspendedAt: null, suspendedBy: null, suspendReason: null } as any);
+        await this.kafka.emit('admin.agency.unsuspended', { agencyId: id, adminId });
+        results.push({ id, success: true });
+      } catch (err) {
+        results.push({ id, success: false, error: (err as Error)?.message || 'Unknown error' });
+      }
+    }
+    const unsuspended = results.filter(r => r.success).length;
+    this.logger.log(`Bulk unsuspend: ${unsuspended}/${ids.length} agencies by ${adminId}`);
+    return { unsuspended, failed: results.filter(r => !r.success), total: ids.length };
+  }
+
+  // ═══════════════════════════════════════════════════════════════
   // ADMIN PROPERTY MANAGEMENT
   // ═══════════════════════════════════════════════════════════════
 

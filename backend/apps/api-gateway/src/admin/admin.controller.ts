@@ -10,7 +10,7 @@ import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AgencyId } from '../common/decorators/agency-id.decorator';
-import { CreateAgencyDto, UpdateAgencyDto, InviteTeamMemberDto, BulkCreateAgentsDto } from './dto/admin.dto';
+import { CreateAgencyDto, UpdateAgencyDto, InviteTeamMemberDto, BulkCreateAgentsDto, BulkRoleChangeDto, BulkStatusChangeDto, BulkDeleteDto, BulkPublishDto, BulkModerateDto, BulkSuspendDto } from './dto/admin.dto';
 
 @ApiTags('Admin') @ApiBearerAuth()
 @Controller('admin') @UseGuards(JwtAuthGuard, RolesGuard)
@@ -200,5 +200,62 @@ export class AdminController {
   @Roles('admin', 'super_admin')
   async bulkCreateAgents(@Body() dto: { agents: BulkCreateAgentsDto[] }, @CurrentUser('sub') invitedBy: string) {
     return this.admin.bulkCreateAgents(dto.agents.map(a => ({ name: a.name, email: a.email, region: a.region, website: a.website, firstName: a.firstName, lastName: a.lastName })), invitedBy);
+  }
+
+  // ── Bulk Operations ────────────────────────────────
+  @Post('bulk/users/role')
+  @Roles('super_admin')
+  bulkChangeRoles(@Body() dto: BulkRoleChangeDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkChangeRoles(dto.ids, dto.role, adminId);
+  }
+
+  @Post('bulk/users/status')
+  @Roles('admin', 'super_admin')
+  bulkChangeStatus(@Body() dto: BulkStatusChangeDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkChangeStatus(dto.ids, dto.status, adminId);
+  }
+
+  @Post('bulk/users/delete')
+  @Roles('super_admin')
+  @HttpCode(200)
+  bulkDeleteUsers(@Body() dto: BulkDeleteDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkDeleteUsers(dto.ids, adminId);
+  }
+
+  @Post('bulk/properties/publish')
+  @Roles('admin', 'super_admin')
+  bulkPublishProperties(@Body() dto: BulkPublishDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkPublishProperties(dto.ids, adminId);
+  }
+
+  @Post('bulk/properties/unpublish')
+  @Roles('admin', 'super_admin')
+  bulkUnpublishProperties(@Body() dto: BulkPublishDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkUnpublishProperties(dto.ids, adminId);
+  }
+
+  @Post('bulk/properties/delete')
+  @Roles('super_admin')
+  @HttpCode(200)
+  bulkDeleteProperties(@Body() dto: BulkDeleteDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkDeleteProperties(dto.ids, adminId);
+  }
+
+  @Post('bulk/properties/moderate')
+  @Roles('admin', 'super_admin')
+  bulkModerateProperties(@Body() dto: BulkModerateDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkModerateProperties(dto.ids, dto.action, dto.reason, adminId);
+  }
+
+  @Post('bulk/agencies/suspend')
+  @Roles('admin', 'super_admin')
+  bulkSuspendAgencies(@Body() dto: BulkSuspendDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkSuspendAgencies(dto.ids, dto.reason, adminId);
+  }
+
+  @Post('bulk/agencies/unsuspend')
+  @Roles('admin', 'super_admin')
+  bulkUnsuspendAgencies(@Body() dto: BulkDeleteDto, @CurrentUser('sub') adminId: string) {
+    return this.admin.bulkUnsuspendAgencies(dto.ids, adminId);
   }
 }

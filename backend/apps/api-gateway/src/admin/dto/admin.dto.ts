@@ -72,3 +72,55 @@ export class InviteTeamMemberDto {
   @IsOptional() @IsString()
   lastName?: string;
 }
+
+// ── Bulk Operations DTOs ──────────────────────────────────────────
+
+export class BulkRoleChangeDto {
+  @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  ids: string[];
+
+  @ApiProperty({ example: 'agent' })
+  @IsString() @IsNotEmpty()
+  role: string;
+}
+
+export class BulkStatusChangeDto {
+  @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  ids: string[];
+
+  @ApiProperty({ example: 'active', enum: ['active', 'suspended', 'disabled'] })
+  @IsString() @IsNotEmpty()
+  status: string;
+}
+
+export class BulkDeleteDto {
+  @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  ids: string[];
+}
+
+export class BulkPublishDto {
+  @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  ids: string[];
+}
+
+export class BulkModerateDto {
+  @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  ids: string[];
+
+  @ApiProperty({ example: 'approve', enum: ['approve', 'reject', 'flag', 'archive'] })
+  @IsString() @IsNotEmpty()
+  action: string;
+
+  @ApiPropertyOptional({ example: 'Admin bulk moderation' })
+  @IsOptional() @IsString()
+  reason?: string;
+}
+
+export class BulkSuspendDto {
+  @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  ids: string[];
+
+  @ApiProperty({ example: 'Admin bulk action' })
+  @IsString() @IsNotEmpty()
+  reason: string;
+}

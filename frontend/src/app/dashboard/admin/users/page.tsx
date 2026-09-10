@@ -3,13 +3,16 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Search, Shield, Trash2, RotateCcw, UserCheck, XCircle,
-  Users, UserCircle, ChevronDown
+  Users, UserCircle, ChevronDown, CheckSquare, Square, EyeOff
 } from 'lucide-react';
 import Image from 'next/image';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Spinner } from '@/components/ui/index';
 import { toast } from 'react-hot-toast';
-import { getAdminUsers, updateAdminUserRole, updateAdminUserStatus, resetAdminUserPassword, deleteAdminUser } from '@/lib/api/index';
+import {
+  getAdminUsers, updateAdminUserRole, updateAdminUserStatus, resetAdminUserPassword, deleteAdminUser,
+  bulkChangeUserRoles, bulkChangeUserStatus, bulkDeleteUsers
+} from '@/lib/api/index';
 import { useAuthStore } from '@/stores/auth.store';
 import { formatDate } from '@/lib/utils';
 
@@ -31,6 +34,8 @@ export default function AdminUsersPage() {
   const qc = useQueryClient();
   const [filters, setFilters] = useState({ search: '', role: '', status: '', page: '1', limit: '50' });
   const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkAction, setBulkAction] = useState<string>('');
 
   const params: any = {};
   if (filters.search) params.search = filters.search;
@@ -64,6 +69,49 @@ export default function AdminUsersPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); toast.success('User deleted'); },
     onError: (e: any) => toast.error(e?.message || 'Failed'),
   });
+
+  const bulkRoleMut = useMutation({
+    mutationFn: ({ ids, role }: { ids: string[]; role: string }) => bulkChangeUserRoles(ids, role),
+    onSuccess: (data) => { qc.invalidateQueries({ queryKey: ['admin-users'] }); setSelected(new Set()); toast.success(`${data.updated} users updated`); },
+    onError: (e: any) => toast.error(e?.message || 'Failed'),
+  });
+
+  const bulkStatusMut = useMutation({
+    mutationFn: ({ ids, status }: { ids: string[]; status: string }) => bulkChangeUserStatus(ids, status),
+    onSuccess: (data) => { qc.invalidateQueries({ queryKey: ['admin-users'] }); setSelected(new Set()); toast.success(`${data.updated} users updated`); },
+    onError: (e: any) => toast.error(e?.message || 'Failed'),
+  });
+
+  const bulkDeleteMut = useMutation({
+    mutationFn: (ids: string[]) => bulkDeleteUsers(ids),
+    onSuccess: (data) => { qc.invalidateQueries({ queryKey: ['admin-users'] }); setSelected(new Set()); toast.success(`${data.deleted} users deleted`); },
+    onError: (e: any) => toast.error(e?.message || 'Failed'),
+  });
+
+  const toggleSelect = (id: string) => setSelected(prev => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
+
+  const toggleSelectAll = () => {
+    if (selected.size === results.length) { setSelected(new Set()); } else { setSelected(new Set(results.map((u: any) => u.id))); }
+  };
+
+  const executeBulkAction = () => {
+    const ids = Array.from(selected);
+    if (ids.length === 0) { toast.error('No users selected'); return; }
+    if (bulkAction === 'suspend') bulkStatusMut.mutate({ ids, status: 'suspended' });
+    else if (bulkAction === 'activate') bulkStatusMut.mutate({ ids, status: 'active' });
+    else if (bulkAction === 'disable') bulkStatusMut.mutate({ ids, status: 'disabled' });
+    else if (bulkAction.startsWith('role:')) {
+      const role = bulkAction.replace('role:', '');
+      if (isSuperAdmin) bulkRoleMut.mutate({ ids, role });
+    } else if (bulkAction === 'delete') {
+      if (confirm(`Delete ${ids.length} users permanently?`)) bulkDeleteMut.mutate(ids);
+    }
+    setBulkAction('');
+  };
 
   if (!['admin', 'super_admin'].includes(user?.role ?? '')) {
     return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
@@ -126,6 +174,35 @@ export default function AdminUsersPage() {
           <span className="text-xs text-slate-400 ml-auto">{total} users</span>
         </div>
 
+        {/* Bulk Action Bar */}
+        {selected.size > 0 && (
+          <div className="bg-teal-50 border border-teal-200 rounded-xl p-3 flex flex-wrap items-center gap-2">
+            <span className="text-sm font-semibold text-teal-800">{selected.size} selected</span>
+            <select
+              className="px-3 py-1.5 rounded-lg border border-teal-200 text-sm bg-white focus:outline-none"
+              value={bulkAction}
+              onChange={e => setBulkAction(e.target.value)}
+            >
+              <option value="">Choose action…</option>
+              <option value="activate">Activate</option>
+              <option value="suspend">Suspend</option>
+              <option value="disable">Disable</option>
+              {isSuperAdmin && <option value="delete">Delete</option>}
+              {isSuperAdmin && <optgroup label="Change Role">
+                {ROLES.filter(r => r !== 'super_admin').map(r => <option key={r} value={`role:${r}`}>Set {r}</option>)}
+              </optgroup>}
+            </select>
+            <button
+              className="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 disabled:opacity-50"
+              disabled={!bulkAction || bulkRoleMut.isPending || bulkStatusMut.isPending || bulkDeleteMut.isPending}
+              onClick={executeBulkAction}
+            >
+              {bulkRoleMut.isPending || bulkStatusMut.isPending || bulkDeleteMut.isPending ? 'Processing…' : 'Apply'}
+            </button>
+            <button className="px-3 py-1.5 rounded-lg text-sm text-slate-500 hover:bg-white" onClick={() => setSelected(new Set())}>Clear</button>
+          </div>
+        )}
+
         {/* Table */}
         {isLoading ? (
           <div className="flex justify-center py-20"><Spinner size="lg" /></div>
@@ -138,7 +215,12 @@ export default function AdminUsersPage() {
         ) : (
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             {/* Table header */}
-            <div className="hidden lg:grid grid-cols-[2fr_2fr_100px_90px_120px_100px_120px] gap-3 items-center px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+            <div className="hidden lg:grid grid-cols-[40px_2fr_2fr_100px_90px_120px_100px_120px] gap-3 items-center px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <div className="flex items-center justify-center">
+                <button onClick={toggleSelectAll} className="text-slate-400 hover:text-teal-600">
+                  {selected.size === results.length && results.length > 0 ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
+                </button>
+              </div>
               <div>User</div>
               <div>Email</div>
               <div>Role</div>
@@ -152,7 +234,14 @@ export default function AdminUsersPage() {
             {results.map((u: any) => {
               const roleColor = ROLE_COLORS[u.role] ?? { bg: 'bg-slate-50', text: 'text-slate-600' };
               return (
-                <div key={u.id} className="group grid grid-cols-1 lg:grid-cols-[2fr_2fr_100px_90px_120px_100px_120px] gap-3 items-center px-4 py-3 border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
+                <div key={u.id} className="group grid grid-cols-1 lg:grid-cols-[40px_2fr_2fr_100px_90px_120px_100px_120px] gap-3 items-center px-4 py-3 border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
+                  {/* Checkbox */}
+                  <div className="flex items-center justify-center">
+                    <button onClick={() => toggleSelect(u.id)} className="text-slate-400 hover:text-teal-600">
+                      {selected.has(u.id) ? <CheckSquare className="w-4 h-4 text-teal-600" /> : <Square className="w-4 h-4" />}
+                    </button>
+                  </div>
+
                   {/* User */}
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-full bg-gradient-to-br from-teal-500 to-blue-500 text-white text-xs font-bold flex items-center justify-center shrink-0">

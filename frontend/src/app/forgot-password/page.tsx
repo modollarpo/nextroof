@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
         <ForgotPasswordForm />
 
         <div className="flex justify-center mt-6">
-          <Link href="/login" className="flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800 transition-colors">
+          <Link href="/login" className="flex items-center gap-1.5 text-sm text-txt-muted hover:text-txt transition-colors">
             <ArrowLeft className="w-4 h-4" />
             Back to sign in
           </Link>
@@ -33,8 +33,8 @@ export default function ForgotPasswordPage() {
 
       {/* Footer */}
       <div className="mt-auto pt-8 pb-4">
-        <p className="text-center text-xs text-slate-400">
-          © {new Date().getFullYear()} NextRoof Ltd · <Link href="/privacy" className="hover:text-slate-600 transition-colors">Privacy</Link> · <Link href="/terms" className="hover:text-slate-600 transition-colors">Terms</Link>
+        <p className="text-center text-xs text-txt-faint">
+          © {new Date().getFullYear()} NextRoof Ltd · <Link href="/privacy" className="hover:text-txt-muted transition-colors">Privacy</Link> · <Link href="/terms" className="hover:text-txt-muted transition-colors">Terms</Link>
         </p>
       </div>
     </div>

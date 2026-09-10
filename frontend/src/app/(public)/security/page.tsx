@@ -50,12 +50,12 @@ export default function SecurityPage() {
       <div className="space-y-8">
         {SECTIONS.map(s => (
           <section key={s.title}>
-            <h2 className="text-lg font-bold text-slate-900 mb-3">{s.title}</h2>
-            <div className="text-sm text-slate-600 leading-relaxed whitespace-pre-line">{s.body}</div>
+            <h2 className="text-lg font-bold text-txt mb-3">{s.title}</h2>
+            <div className="text-sm text-txt-muted leading-relaxed whitespace-pre-line">{s.body}</div>
           </section>
         ))}
       </div>
-      <div className="mt-12 pt-8 border-t border-slate-200 text-sm text-slate-500">
+      <div className="mt-12 pt-8 border-t border-border text-sm text-txt-muted">
         <p>Security concerns? <a href="mailto:security@nextroof.co.uk" className="text-teal-600 font-semibold">security@nextroof.co.uk</a></p>
       </div>
     </div>

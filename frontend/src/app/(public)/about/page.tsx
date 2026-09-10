@@ -9,12 +9,12 @@ export const metadata: Metadata = {
 };
 
 const TEAM = [
-  { name: 'Adebayo Okonkwo', role: 'Chief Executive Officer', region: 'NG', initials: 'AO' },
-  { name: 'Sarah Whitfield',  role: 'Chief Technology Officer', region: 'GB', initials: 'SW' },
-  { name: 'Kwame Asante',     role: 'Head of Africa Markets',   region: 'GH', initials: 'KA' },
-  { name: 'Priya Nair',       role: 'Chief Product Officer',    region: 'US', initials: 'PN' },
-  { name: 'James Mwangi',     role: 'Head of East Africa',      region: 'KE', initials: 'JM' },
-  { name: 'Liesl van der Berg', role: 'Head of Southern Africa', region: 'ZA', initials: 'LV' },
+  { name: 'Dolapo Ariyo', role: 'Chief Executive Officer', region: 'NG', initials: 'DA', linkedin: 'https://linkedin.com/in/dolapoariyo' },
+  { name: 'Open', role: 'Chief Technology Officer', region: 'GB', initials: '+' },
+  { name: 'Open', role: 'Head of Africa Markets',   region: 'GH', initials: '+' },
+  { name: 'Open', role: 'Chief Product Officer',    region: 'US', initials: '+' },
+  { name: 'Open', role: 'Head of East Africa',      region: 'KE', initials: '+' },
+  { name: 'Open', role: 'Head of Southern Africa',  region: 'ZA', initials: '+' },
 ];
 
 const REGIONS = [
@@ -87,8 +87,9 @@ export default function AboutPage() {
           <h2 className="text-2xl font-bold text-slate-900 mb-2">Leadership team</h2>
           <p className="text-slate-500 mb-10">Built by people who understand both property and technology — across every market we serve.</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-5">
-            {TEAM.map(({ name, role, region, initials }) => (
-              <div key={name} className="card p-5 text-center">
+            {TEAM.map(({ name, role, region, initials, linkedin }) => (
+              <a key={role} href={linkedin} target={linkedin ? '_blank' : undefined} rel={linkedin ? 'noopener noreferrer' : undefined}
+                className="card p-5 text-center block">
                 <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-xl font-bold mx-auto mb-3"
                   style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)))' }}>
                   {initials}
@@ -96,7 +97,7 @@ export default function AboutPage() {
                 <p className="text-sm font-semibold text-slate-900">{name}</p>
                 <p className="text-xs text-slate-500 mt-0.5">{role}</p>
                 <span className="badge badge-slate mt-2">{region}</span>
-              </div>
+              </a>
             ))}
           </div>
         </div>

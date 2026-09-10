@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>NextRoof — Business Plan &middot; Go-To-Market &amp; Operations</title>
+<style>
+  :root{--navy:#0B1F33;--mid:#0F2942;--accent:#0C3B52;--teal:#0E7490;--teal-x:#14B8A6;--cyan:#2DD4BF;--ink:#10222D;--muted:#5B7280;--line:#DBE7EC;--soft:#F4F8FB;--page:#FFFFFF;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#E9F1F5;}
+  body{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .page{width:210mm;min-height:297mm;margin:0 auto 0 auto;background:var(--page);padding:16mm 16mm 14mm 16mm;position:relative;}
+  .cover{background:linear-gradient(150deg,var(--navy) 0%,var(--mid) 48%,var(--accent) 100%);color:#fff;min-height:297mm;padding:16mm 18mm 12mm 18mm;display:flex;flex-direction:column;}
+  .cover .brand-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:14px;margin-bottom:20px;}
+  .cover .brand-name{font-size:15pt;font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:10px;}
+  .cover .brand-tag{font-size:8pt;color:#B9D2DE;letter-spacing:.14em;text-transform:uppercase;}
+  .cover-inner{flex:1;display:flex;flex-direction:column;justify-content:space-between;}
+  .eyebrow{display:inline-block;font-size:8pt;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(45,212,191,.45);padding:5px 12px;border-radius:4px;width:fit-content;}
+  .cover h1{font-size:25pt;line-height:1.12;margin:16px 0 14px;font-weight:800;max-width:166mm;}
+  .cover h1 .hl{color:var(--cyan);}
+  .cover .sub{font-size:10.5pt;color:#D7E4EB;line-height:1.55;max-width:150mm;}
+  .cover .who{margin-top:22px;}
+  .cover .who p{font-size:11pt;font-weight:700;margin-bottom:2px;}
+  .cover .who .lbl{color:#8FB0BF;font-weight:600;font-size:9pt;letter-spacing:.04em;}
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:16px;}
+  .meta-grid .m{border-top:1px solid rgba(255,255,255,.18);padding-top:8px;font-size:9pt;color:#D7E4EB;}
+  .meta-grid .m b{display:block;color:#fff;font-size:9.5pt;font-weight:700;margin-bottom:2px;}
+  .shields{display:flex;gap:10px;margin-top:18px;}
+  .shield{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);padding:10px 14px;border-radius:6px;text-align:center;min-width:64px;}
+  .shield b{display:block;font-size:14pt;color:var(--cyan);}
+  .shield span{font-size:7pt;color:#B9D2DE;text-transform:uppercase;letter-spacing:.08em;}
+  .cover .foot{font-size:7.5pt;color:#8FB0BF;display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.18);padding-top:10px;margin-top:18px;}
+  .h1{font-size:17pt;font-weight:800;color:var(--navy);margin:0 0 4px;padding-top:4px;}
+  .lead{font-size:10pt;color:var(--muted);line-height:1.5;margin-bottom:10px;}
+  .section-head{background:linear-gradient(90deg,var(--navy),var(--accent));color:#fff;border-radius:7px;padding:12px 16px;margin:26px 0 12px;display:flex;align-items:center;gap:14px;break-inside:avoid;}
+  .section-head .num{background:var(--teal);color:#fff;min-width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12pt;}
+  .section-head h2{font-size:13.5pt;font-weight:800;line-height:1.2;}
+  .section-head .tag{margin-left:auto;font-size:7pt;letter-spacing:.16em;text-transform:uppercase;color:#B9D2DE;white-space:nowrap;}
+  h3{font-size:11.5pt;color:var(--accent);font-weight:800;margin:16px 0 6px;}
+  h4{font-size:10.5pt;color:var(--navy);font-weight:800;margin:12px 0 5px;}
+  p{font-size:9.5pt;line-height:1.55;margin-bottom:8px;}
+  ul,ol{font-size:9.5pt;line-height:1.5;margin:6px 0 9px;padding-left:18px;}
+  li{margin-bottom:4px;}
+  .small{font-size:8pt;}
+  .grid{display:grid;gap:10px;}
+  .g2{grid-template-columns:1fr 1fr;}
+  .g3{grid-template-columns:1fr 1fr 1fr;}
+  .g4{grid-template-columns:1fr 1fr 1fr 1fr;}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:11px 13px;break-inside:avoid;}
+  .card h4{margin-top:0;}
+  .card p{font-size:8.5pt;margin-bottom:4px;}
+  .num{font-size:15pt;font-weight:800;color:var(--teal);display:block;}
+  .num small{font-size:8pt;color:var(--muted);font-weight:600;}
+  table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:6px 0 10px;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:6px 8px;font-size:8pt;letter-spacing:.03em;}
+  td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;}
+  tr:nth-child(even) td{background:#FBFDFE;}
+  .tab-none td{border:none;background:none!important;}
+  .todo{background:#FDF6EC;border:1px solid #F2DCBB;border-left:4px solid #E8A33D;border-radius:6px;padding:9px 12px;font-size:8.5pt;line-height:1.5;margin:10px 0;}
+  .todo b{color:#9A6A18;}
+  .callout{background:#EEF7FB;border:1px solid #CFE6F0;border-left:4px solid var(--teal);border-radius:6px;padding:10px 13px;font-size:9pt;line-height:1.55;margin:10px 0;}
+  .callout b{color:var(--accent);}
+  .callout.hot{border-left-color:#E8A33D;background:#FDF6EC;border-color:#F2DCBB;}
+  .kv{width:100%;}
+  .kv td{border:1px solid var(--line);padding:5px 8px;font-size:9pt;}
+  .kv td:first-child{background:var(--soft);font-weight:700;width:38mm;color:var(--accent);}
+  .chartframe{border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px;margin:8px 0 4px;break-inside:avoid;}
+  .chartframe .cap{font-size:8pt;color:var(--muted);margin-top:6px;line-height:1.45;}
+  svg text{font-family:'Segoe UI',Roboto,Arial,sans-serif;}
+  .pill{display:inline-block;background:var(--soft);border:1px solid var(--line);color:var(--accent);border-radius:20px;padding:2px 10px;font-size:7.5pt;font-weight:700;margin-right:4px;margin-bottom:4px;}
+  .steps{counter-reset:st;list-style:none;padding-left:0;}
+  .steps li{counter-increment:st;position:relative;padding-left:30px;margin-bottom:10px;}
+  .steps li::before{content:counter(st,decimal-leading-zero);position:absolute;left:0;top:1px;background:var(--teal);color:#fff;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:9pt;}
+  .cover-spacer{height:14mm;}
+  .toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin-top:6px;}
+  .toc-grid a{display:flex;gap:10px;text-decoration:none;color:var(--ink);font-size:9pt;padding:5px 0;border-bottom:1px dotted var(--line);align-items:baseline;}
+  .toc-grid a .n{font-weight:800;color:var(--teal);min-width:26px;}
+  .toc-grid a:hover{background:var(--soft);}
+  .tag-danger{background:#FFE9E9;color:#B3261E;border:1px solid #F3C2C2;border-radius:6px;padding:8px 12px;font-size:8.5pt;margin:10px 0;}
+</style></head><body>
+
+<!--PART1-->
+<div class="page cover">
+  <div class="brand-row"><span class="brand-name"><svg width="26" height="26" viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs><path d="M8 46V30h14v16H8zm17 0V16h14v30H25zm17 0V24h14v22H42z" fill="url(#g1)"/></svg>&nbsp;nextroof</span><span class="brand-tag">Confidential &middot; Pre-submission draft</span></div>
+  <div class="cover-inner">
+    <div>
+      <span class="eyebrow">Business Plan &middot; Go-To-Market &amp; Operations</span>
+      <h1>The operating plan to scale <span class="hl">NextRoof</span> from a UK base into a six-market, AI-native property operating system.</h1>
+      <p class="sub">A comprehensive, evidence-grounded business plan covering market analysis, products &amp; service lines, revenue model, go-to-market, operations, technology roadmap, management, risk and five-year financials &mdash; consistent with the endorser&rsquo;s innovation, viability and scalability tests. Read alongside the endorsement application (Innovator-Founder-Application-NextRoof.pdf).</p>
+      <div class="who">
+        <p>Dolapo Ariyo &mdash; Founder &amp; CEO</p>
+        <p><span class="lbl">Nationality&nbsp;&nbsp;</span>Nigerian &nbsp;&bull;&nbsp; <span class="lbl">DOB&nbsp;&nbsp;</span>18 June 1983 &nbsp;&bull;&nbsp; <span class="lbl">Current location&nbsp;&nbsp;</span>Nigeria (applying from overseas)</p>
+      </div>
+    </div>
+    <div>
+      <div class="meta-grid">
+        <div class="m"><b>Business</b>NextRoof &mdash; AI-native property operating system (rentals, maintenance, compliance)</div>
+        <div class="m"><b>Prepared for</b>UK Endorsing Services (UKES) &mdash; Innovator Founder endorsement</div>
+        <div class="m"><b>Founder venture</b>Storegrill Inc Ltd &mdash; Company No. 14581073, England &amp; Wales</div>
+        <div class="m"><b>Version / Status</b>v2.0 &mdash; base-case financials reconciled to the Financial-Analysis model; trailing market-sizing/citation flags in Section 16</div>
+      </div>
+      <div class="shields">
+        <div class="shield"><b>6</b><span>markets</span></div>
+        <div class="shield"><b>86+</b><span>modules shipped</span></div>
+        <div class="shield"><b>5+</b><span>payments rails</span></div>
+        <div class="shield"><b>5-sa</b><span>year plan</span></div>
+      </div>
+      <div class="foot"><span>NextRoof &middot; Studio Dock, Coventry &mdash; nextroof.co.uk</span><span>19 March 2026 revision 3 &middot; prepared by the applicant</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="h1">Contents &amp; Document Control</div>
+  <p class="lead">This document is the comprehensive business plan that supports the Innovator Founder endorsement application. Each section maps to the endorser&rsquo;s innovation, viability and scalability tests and to the UK job-creation and key-person requirements of the route.</p>
+  <div class="toc-grid">
+    <a href="#s01"><span class="n">01</span> Business summary &amp; purpose of this plan</a>
+    <a href="#s02"><span class="n">02</span> Company overview &amp; ownership</a>
+    <a href="#s03"><span class="n">03</span> Market analysis &amp; opportunity sizing</a>
+    <a href="#s04"><span class="n">04</span> Products &amp; service lines</a>
+    <a href="#s05"><span class="n">05</span> Business &amp; revenue model</a>
+    <a href="#s06"><span class="n">06</span> Go-to-market &amp; sales plan</a>
+    <a href="#s07"><span class="n">07</span> Operations plan</a>
+    <a href="#s08"><span class="n">08</span> Technology &amp; product roadmap</a>
+    <a href="#s09"><span class="n">09</span> Management, team &amp; organisation</a>
+    <a href="#s10"><span class="n">10</span> Risk analysis &amp; mitigations</a>
+    <a href="#s11"><span class="n">11</span> Financial plan &amp; projections</a>
+    <a href="#s12"><span class="n">12</span> Funding &amp; use of funds</a>
+    <a href="#s13"><span class="n">13</span> Five-year growth &amp; scalability plan</a>
+    <a href="#s14"><span class="n">14</span> Job creation &amp; UK contribution</a>
+    <a href="#s15"><span class="n">15</span> Governance, compliance &amp; key person</a>
+    <a href="#s16"><span class="n">16</span> Appendices &amp; evidence index</a>
+  </div>
+  <div class="btn" style="height:8mm"></div>
+  <h3>Document control</h3>
+  <table>
+    <tr><th>Item</th><th>Detail</th></tr>
+    <tr><td>Title</td><td>Business Plan &mdash; Go-To-Market &amp; Operations</td></tr>
+    <tr><td>Related documents</td><td>Innovator-Founder-Application-NextRoof.pdf; Evidence pack (Section 16 &amp; application Section 11)</td></tr>
+    <tr><td>Owner</td><td>Dolapo Ariyo, Founder &amp; CEO, NextRoof (via Storegrill Inc Ltd)</td></tr>
+    <tr><td>Equity &amp; route</td><td>Founder owns 100% of the endorsed activity; Innovator Founder (no mandatory investment minimum &mdash; removed April 2023)</td></tr>
+    <tr><td>Version history</td><td>v0.x concept drafts &rarr; v1.0 assembled as a complete plan for endorsement submission; financial figures where shown are illustrative model outputs pending applicant confirmation</td></tr>
+  </table>
+  <div class="todo"><b>Action &mdash; before submission:</b> confirm all <b>[To complete]</b> and illustration-only figures; attach the evidence index items in Section 16; date and sign the final version; confirm the UKES template/fee; and refresh the market-sizing sources in Section 3 with published citations.</div>
+</div>
+<!--PART2-->

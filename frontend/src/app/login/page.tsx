@@ -89,8 +89,8 @@ export default function LoginPage() {
 
         {/* Footer */}
         <div className="mt-auto pt-8">
-          <p className="text-center text-xs text-slate-400">
-            © {new Date().getFullYear()} NextRoof Ltd · <Link href="/privacy" className="hover:text-slate-600 transition-colors">Privacy</Link> · <Link href="/terms" className="hover:text-slate-600 transition-colors">Terms</Link>
+          <p className="text-center text-xs text-txt-faint">
+            © {new Date().getFullYear()} NextRoof Ltd · <Link href="/privacy" className="hover:text-txt-muted transition-colors">Privacy</Link> · <Link href="/terms" className="hover:text-txt-muted transition-colors">Terms</Link>
           </p>
         </div>
       </div>

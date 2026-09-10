@@ -222,17 +222,17 @@ export class PricePaidService {
     const outcode = normalized ? normalized.split(' ')[0] : isOutcode ? raw : '';
     if (!outcode) return [];
 
-    const months = params.months ?? 12;
+    const months = params.months ?? 36;
     const limit = Math.min(params.limit ?? 100, 250);
     const propertyType = params.propertyType ? this.mapPropertyType(params.propertyType) : null;
 
     // Build the postcode predicate so a bare outcode (e.g. "SE1") still matches
-    // every property in that district via `postcode LIKE 'SE1 %'`.
+    // every property in that district via `postcode LIKE 'SE1%'`.
     let idx = 0;
     const conds: string[] = [];
     const args: (string | number)[] = [];
-    if (normalized) { idx++; conds.push(`postcode = $${idx}`); args.push(normalized); }
-    if (outcode) { idx++; conds.push(`postcode LIKE $${idx}`); args.push(`${outcode} %`); }
+    if (normalized) { idx++; conds.push(`postcode LIKE $${idx}`); args.push(normalized.replace(' ', '')); }
+    if (outcode) { idx++; conds.push(`postcode LIKE $${idx}`); args.push(outcode); }
     idx++; const monthsIdx = idx; args.push(months);
     let propIdx = 0;
     if (propertyType) { idx++; propIdx = idx; args.push(propertyType); }

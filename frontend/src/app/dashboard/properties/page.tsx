@@ -4,18 +4,21 @@ import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plus, Search, Grid3X3, List, SlidersHorizontal, ChevronDown } from 'lucide-react';
+import { Plus, Search, Grid3X3, List, SlidersHorizontal, ChevronDown, Trash2, X, Check } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { DashboardPropertyRow } from '@/components/property/DashboardPropertyRow';
 import { DashboardPropertyGridCard } from '@/components/property/DashboardPropertyGridCard';
 import { Pagination, EmptyState, PageHeader, QueryBoundary, Spinner } from '@/components/ui/index';
-import { getProperties } from '@/lib/api/index';
+import { getProperties, deleteProperty } from '@/lib/api/index';
+import { toast } from 'react-hot-toast';
 
 export default function PropertiesPage() {
   const router = useRouter();
   const [page, setPage] = useState(1);
   const [view, setView] = useState<'grid' | 'list'>('list');
   const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -32,6 +35,36 @@ export default function PropertiesPage() {
   const data = query.data as any;
   const results: any[] = data?.results ?? [];
   const total: number = data?.total ?? 0;
+
+  const allIds = results.map((r: any) => r.id);
+  const allSelected = results.length > 0 && allIds.every((id) => selected.has(id));
+
+  const toggle = (id: string) =>
+    setSelected((prev) => {
+      const n = new Set(prev);
+      if (n.has(id)) n.delete(id); else n.add(id);
+      return n;
+    });
+
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(allIds));
+
+  const bulkDelete = async () => {
+    if (selected.size === 0) return;
+    if (!confirm(`Delete ${selected.size} selected propert${selected.size === 1 ? 'y' : 'ies'}?`)) return;
+    setDeleting(true);
+    try {
+      const res = await Promise.allSettled([...selected].map((id) => deleteProperty(id)));
+      const failed = res.filter((r) => r.status === 'rejected').length;
+      if (failed > 0) toast.error(`${failed} could not be deleted`);
+      else toast.success(`${selected.size} deleted`);
+      setSelected(new Set());
+      router.refresh();
+    } catch {
+      toast.error('Bulk delete failed');
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <DashboardShell title="Properties">
@@ -86,6 +119,28 @@ export default function PropertiesPage() {
           </div>
         </div>
 
+        {/* Bulk action bar */}
+        {selected.size > 0 && (
+          <div className="flex items-center justify-between gap-3 bg-teal-50 border border-teal-200 rounded-xl px-4 py-2.5">
+            <span className="text-sm font-medium text-teal-800">{selected.size} selected</span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setSelected(new Set())}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-teal-100 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" /> Clear
+              </button>
+              <button
+                onClick={bulkDelete}
+                disabled={deleting}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-red-500 hover:bg-red-600 disabled:opacity-50 transition-colors"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> {deleting ? 'Deleting…' : 'Delete selected'}
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Content */}
         {query.isLoading ? (
           <div className="flex justify-center py-20">
@@ -112,6 +167,16 @@ export default function PropertiesPage() {
           <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
             {/* Table header */}
             <div className="hidden lg:flex items-center gap-4 px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+              <span
+                role="checkbox"
+                aria-checked={allSelected}
+                tabIndex={0}
+                onClick={toggleAll}
+                onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleAll(); } }}
+                className={`flex items-center justify-center w-5 h-5 rounded border shrink-0 cursor-pointer transition-colors ${allSelected ? 'bg-teal-500 border-teal-500' : 'bg-white border-slate-300 hover:border-teal-400'}`}
+              >
+                {allSelected && <Check className="w-3.5 h-3.5 text-white" />}
+              </span>
               <div className="w-20 shrink-0">Photo</div>
               <div className="flex-1">Property</div>
               <div className="hidden sm:flex items-center gap-3 w-48">Specs</div>
@@ -123,14 +188,24 @@ export default function PropertiesPage() {
 
             {/* Rows */}
             {results.map((p: any) => (
-              <DashboardPropertyRow key={p.id} property={p} />
+              <DashboardPropertyRow
+                key={p.id}
+                property={p}
+                selected={selected.has(p.id)}
+                onToggle={toggle}
+              />
             ))}
           </div>
         ) : (
           /* ── GRID VIEW ─────────────────────────────────────── */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {results.map((p: any) => (
-              <DashboardPropertyGridCard key={p.id} property={p} />
+              <DashboardPropertyGridCard
+                key={p.id}
+                property={p}
+                selected={selected.has(p.id)}
+                onToggle={toggle}
+              />
             ))}
           </div>
         )}

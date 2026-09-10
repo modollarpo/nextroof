@@ -80,6 +80,13 @@ export interface PropertySearchHit {
   distanceMeters?: number;
 }
 
+export interface AutocompleteSuggestion {
+  id: string;
+  label: string;
+  subLabel?: string;
+  type: 'postcode' | 'city' | 'neighbourhood' | 'address';
+}
+
 @Injectable()
 export class SearchService {
   private readonly logger = new Logger(SearchService.name);
@@ -367,5 +374,84 @@ Be warm, concise, and professional. Do not mention that you are an AI model.`;
   // ── Get conversation history ─────────────────────────────────
   async getConversation(conversationId: string): Promise<SearchConversation | null> {
     return this.convRepo.findOne({ where: { id: conversationId } });
+  }
+
+  // ── Location autocomplete (public) ─────────────────────────
+  async autocomplete(q: string): Promise<{ results: AutocompleteSuggestion[] }> {
+    const term = (q || '').trim();
+    if (term.length < 2) return { results: [] };
+
+    const like = `%${term}%`;
+    const results: AutocompleteSuggestion[] = [];
+    const seen = new Set<string>();
+
+    const push = (s: AutocompleteSuggestion) => {
+      const key = `${s.type}:${s.label.toLowerCase()}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      results.push(s);
+    };
+
+    try {
+      const posts: any[] = await this.propRepo.createQueryBuilder('p')
+        .select('DISTINCT p.postcode', 'postcode')
+        .where('p.status = :status', { status: 'published' })
+        .andWhere('p.deletedAt IS NULL')
+        .andWhere('p.postcode ILIKE :like', { like })
+        .orderBy('p.postcode', 'ASC')
+        .limit(5)
+        .getRawMany();
+      posts.forEach((r: any) => {
+        if (r.postcode) {
+          push({ id: `pc-${r.postcode}`, label: String(r.postcode).toUpperCase(), type: 'postcode' });
+        }
+      });
+    } catch (err) {
+      this.logger.error('autocomplete postcode query failed', err);
+    }
+
+    try {
+      const cities: any[] = await this.propRepo.createQueryBuilder('p')
+        .select('DISTINCT p.city', 'city')
+        .where('p.status = :status', { status: 'published' })
+        .andWhere('p.deletedAt IS NULL')
+        .andWhere('p.city ILIKE :like', { like })
+        .orderBy('p.city', 'ASC')
+        .limit(5)
+        .getRawMany();
+      cities.forEach((r: any) => {
+        if (r.city) {
+          push({ id: `city-${r.city}`, label: String(r.city), type: 'city' });
+        }
+      });
+    } catch (err) {
+      this.logger.error('autocomplete city query failed', err);
+    }
+
+    try {
+      const addresses: any[] = await this.propRepo.createQueryBuilder('p')
+        .select('DISTINCT p.addressLine1', 'addressLine1')
+        .addSelect('p.postcode', 'postcode')
+        .where('p.status = :status', { status: 'published' })
+        .andWhere('p.deletedAt IS NULL')
+        .andWhere('p.addressLine1 ILIKE :like', { like })
+        .orderBy('p.addressLine1', 'ASC')
+        .limit(6)
+        .getRawMany();
+      addresses.forEach((r: any) => {
+        if (r.addressLine1) {
+          push({
+            id: `addr-${r.addressLine1}`,
+            label: String(r.addressLine1),
+            subLabel: r.postcode ? String(r.postcode).toUpperCase() : undefined,
+            type: 'address',
+          });
+        }
+      });
+    } catch (err) {
+      this.logger.error('autocomplete address query failed', err);
+    }
+
+    return { results: results.slice(0, 8) };
   }
 }

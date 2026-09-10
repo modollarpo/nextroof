@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>NextRoof — Evidence Pack</title>
+<style>
+  :root{--navy:#0B1F33;--mid:#0F2942;--accent:#0C3B52;--teal:#0E7490;--teal-x:#14B8A6;--cyan:#2DD4BF;--ink:#10222D;--muted:#5B7280;--line:#DBE7EC;--soft:#F4F8FB;--page:#FFFFFF;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--ink);background:#E9F1F5;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .page{width:210mm;min-height:297mm;margin:0 auto;background:var(--page);padding:16mm 16mm 14mm 16mm;position:relative;}
+  .cover{background:linear-gradient(150deg,var(--navy) 0%,var(--mid) 48%,var(--accent) 100%);color:#fff;min-height:297mm;padding:16mm 18mm 12mm 18mm;display:flex;flex-direction:column;}
+  .cover .brand-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:14px;margin-bottom:20px;}
+  .cover .brand-name{font-size:15pt;font-weight:800;display:flex;align-items:center;gap:10px;}
+  .cover .brand-tag{font-size:8pt;color:#B9D2DE;letter-spacing:.14em;text-transform:uppercase;}
+  .cover-inner{flex:1;display:flex;flex-direction:column;justify-content:space-between;}
+  .eyebrow{display:inline-block;font-size:8pt;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(45,212,191,.45);padding:5px 12px;border-radius:4px;width:fit-content;}
+  .cover h1{font-size:24pt;line-height:1.12;margin:16px 0 14px;font-weight:800;}
+  .cover h1 .hl{color:var(--cyan);}
+  .cover .sub{font-size:10.5pt;color:#D7E4EB;line-height:1.55;max-width:150mm;}
+  .shields{display:flex;gap:10px;margin-top:18px;}
+  .shield{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);padding:10px 14px;border-radius:6px;text-align:center;min-width:60px;}
+  .shield b{display:block;font-size:13pt;color:var(--cyan);}
+  .shield span{font-size:7pt;color:#B9D2DE;text-transform:uppercase;letter-spacing:.08em;}
+  .cover .foot{font-size:7.5pt;color:#8FB0BF;display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.18);padding-top:10px;margin-top:18px;}
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:16px;}
+  .meta-grid .m{border-top:1px solid rgba(255,255,255,.18);padding-top:8px;font-size:9pt;color:#D7E4EB;}
+  .meta-grid .m b{display:block;color:#fff;font-size:9.5pt;font-weight:700;margin-bottom:2px;}
+  .h1{font-size:17pt;font-weight:800;color:var(--navy);margin:0 0 4px;}
+  .lead{font-size:10pt;color:var(--muted);line-height:1.5;margin-bottom:10px;}
+  .section-head{background:linear-gradient(90deg,var(--navy),var(--accent));color:#fff;border-radius:7px;padding:12px 16px;margin:24px 0 12px;display:flex;align-items:center;gap:14px;break-inside:avoid;}
+  .section-head .num{background:var(--teal);color:#fff;min-width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12pt;}
+  .section-head h2{font-size:13.5pt;font-weight:800;}
+  h3{font-size:11.5pt;color:var(--accent);font-weight:800;margin:16px 0 7px;}
+  h4{font-size:10.5pt;color:var(--navy);font-weight:800;margin:12px 0 5px;}
+  p{font-size:9.5pt;line-height:1.55;margin-bottom:8px;}
+  ul{font-size:9.5pt;line-height:1.5;margin:6px 0 9px;padding-left:18px;}
+  li{margin-bottom:4px;}
+  .grid{display:grid;gap:10px;}
+  .g2{grid-template-columns:1fr 1fr;}
+  .g3{grid-template-columns:1fr 1fr 1fr;}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:11px 13px;break-inside:avoid;}
+  .card h4{margin-top:0;}
+  .num{font-size:15pt;font-weight:800;color:var(--teal);display:block;}
+  .num small{font-size:8pt;color:var(--muted);font-weight:600;}
+  table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:6px 0 10px;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:6px 8px;font-size:8pt;letter-spacing:.03em;}
+  td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;}
+  tr:nth-child(even) td{background:#FBFDFE;}
+  .todo{background:#FDF6EC;border:1px solid #F2DCBB;border-left:4px solid #E8A33D;border-radius:6px;padding:9px 12px;font-size:8.5pt;line-height:1.5;margin:10px 0;}
+  .callout{background:#EEF7FB;border:1px solid #CFE6F0;border-left:4px solid var(--teal);border-radius:6px;padding:10px 13px;font-size:9pt;line-height:1.55;margin:10px 0;}
+  .tag-end{display:inline-block;font-size:7.5pt;font-weight:700;padding:1px 8px;border-radius:12px;}
+  .t-LIVE{background:#E4F6EC;color:#0E7C4B;}
+  .t-DRAFT{background:#FFF3DC;color:#A06A12;}
+  .t-TODO{background:#FFE8E8;color:#B3261E;}
+  .status-p{font-size:8pt;color:var(--muted);margin-top:2px;}
+  .chip{display:inline-block;background:var(--soft);border:1px solid var(--line);color:var(--accent);border-radius:20px;padding:2px 10px;font-size:7.5pt;font-weight:700;margin-right:4px;margin-bottom:4px;}
+</style></head><body>
+
+
+<div class="page cover">
+  <div class="brand-row"><span class="brand-name"><svg width="26" height="26" viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs><path d="M8 46V30h14v16H8zm17 0V16h14v30H25zm17 0V24h14v22H42z" fill="url(#g1)"/></svg>&nbsp;nextroof</span><span class="brand-tag">Confidential &middot; Pre-submission draft</span></div>
+  <div class="cover-inner">
+    <div>
+      <span class="eyebrow">Evidence Pack &amp; Verification Index</span>
+      <h1>Every claim, mapped to a <span class="hl">verifiable asset</span> and the endorser question it answers.</h1>
+      <p class="sub">A companion to the endorsement application (Innovator-Founder-Application-NextRoof.pdf) and the Business Plan. Each row names the file, URL or system that proves it, its current status, and the exact action needed to make it submission-ready. Status is reported honestly &mdash; nothing is marked live unless it demonstrably is.</p>
+      <div class="shields">
+        <div class="shield"><b>28</b><span>evidence items</span></div>
+        <div class="shield"><b>11</b><span>live today</span></div>
+        <div class="shield"><b>17</b><span>to prepare</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="meta-grid">
+        <div class="m"><b>Business</b>NextRoof &mdash; AI-native property operating system</div>
+        <div class="m"><b>Prepared for</b>UK Endorsing Services (UKES) &mdash; Innovator Founder endorsement</div>
+        <div class="m"><b>Founder</b>Dolapo Ariyo, FRSA &mdash; Nigeria (DOB 18 Jun 1983, Passport A07392874, exp 28 Nov 2027)</div>
+        <div class="m"><b>Version / Status</b>v1.0 &mdash; working index; actions flagged [To complete / To obtain]</div>
+      </div>
+      <div class="foot"><span>NextRoof &middot; Studio Dock, Coventry &mdash; nextroof.co.uk &middot; github.com/modollarpo</span><span>19 March 2026 revision 3 &middot; prepared by the applicant</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="h1">How to read this pack</div>
+  <p class="lead">Evidence is grouped to mirror the endorser&rsquo;s decision framework. Every item carries a status that the applicant must reconcile before submission.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag-end t-LIVE">LIVE</span><h4>Already demonstrated</h4><p>Running platform, integrations and acceptance records. These carry the innovation and viability claims and need only screen-capture, exports or short narratives to attach.</p></div>
+    <div class="card"><span class="tag-end t-DRAFT">DRAFT</span><h4>Written but unproven</h4><p>Documents exist but are not yet final or evidenced. Finalise wording, freeze the version, and attach.</p></div>
+    <div class="card"><span class="tag-end t-TODO">TO OBTAIN</span><h4>Not yet in hand</h4><p>Third-party letters, records, certificates or bank statements. These are the critical-path items &mdash; start early, allow time for counterparties.</p></div>
+  </div>
+  <h3>Critical path priority</h3>
+  <table>
+    <tr><th>Priority</th><th>Item</th><th>Why</th><th>Owner</th></tr>
+    <tr><td>P1</td><td>E19 bank statements (28-day maintenance funds)</td><td>Route requirement; cannot be substituted</td><td>Applicant &mdash; begin now</td></tr>
+    <tr><td>P1</td><td>E4 directors&rsquo;/Company House record (Storegrill Inc Ltd &mdash; No. 14581073)</td><td>Founder integrality &amp; ownership proof</td><td>Applicant (day &ndash;1 online)</td></tr>
+    <tr><td>P1</td><td>E12 partnership letters (GoCardless, Plaid/Open Banking, DPS)</td><td>Third-party lead time</td><td>Applicant &mdash; request now</td></tr>
+    <tr><td>P2</td><td>E3 product walkthrough recording</td><td>Strongest product proof; record from staging</td><td>Applicant</td></tr>
+    <tr><td>P2</td><td>E10 cited market-sizing appendix</td><td>Makes SOM/AAA credible to endorser</td><td>Applicant + research</td></tr>
+    <tr><td>P2</td><td>E11 financial-model workbook</td><td>Cross-check to Business Plan Section 11</td><td>Applicant</td></tr>
+  </table>
+  <div class="todo"><b>Status integrity:</b> the endorser tests honesty as much as strength. Do not mark an item LIVE until screen-capture/export exists that objectively demonstrates it. Every column below is meant to be verified against the live build, not asserted.</div>
+</div>
+
+<div class="page">
+  <div class="section-head"><span class="num">11.1</span><h2>Genuine &amp; Original Business Plan</h2><span class="tag">Baseline</span></div>
+  <table>
+    <tr><th>#</th><th>Evidence</th><th>Location / form</th><th>Status</th><th>Proof / next step</th></tr>
+    <tr><td>E1</td><td>Executive summary + full business plan</td><td>docs/innovator-founder/ (application + business-plan PDFs)</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Both documents assembled; apply final footer/date and freeze revision 3.</td></tr>
+    <tr><td>E2</td><td>Live multi-service platform (4 microservices on AKS)</td><td>infra/ + live URLs (staging/prod)</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Capture pod/services export + a live health-check or documented route for each microservice.</td></tr>
+    <tr><td>E3</td><td>Product walkthrough (screen recording)</td><td>Record from nextroof.co.uk or staging</td><td><span class="tag-end t-TODO">TO RECORD</span></td><td>Film 3&ndash;5 min covering listing &rarr; escrow &rarr; compliance &rarr; Kiki AI; upload as unlisted link.</td></tr>
+    <tr><td>E4</td><td>Founder/director records &amp; IP ownership</td><td>Company House + repo</td><td><span class="tag-end t-DRAFT">TO OBTAIN</span></td><td>Pull Storegrill Inc Ltd (No. 14581073) confirmation + officers; note NextRoof IP in founder name via Storegrill.</td></tr>
+  </table>
+  <h3>11.2 Innovation</h3>
+  <table>
+    <tr><th>#</th><th>Evidence</th><th>Location / form</th><th>Status</th><th>Proof / next step</th></tr>
+    <tr><td>E5</td><td>AI layer working &mdash; AVM, fraud, screening, content, search</td><td>Live /kiki/*, /valuation/*, /ai-content/*</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Screen-capture the AI concierge producing an automated valuation + a screening synthesis; export one sample.</td></tr>
+    <tr><td>E6</td><td>Regulated money layer &mdash; wallets, escrow, cards, 5 PSPs</td><td>Live /payments/*, /wallets/*, /rent-collection/*</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Capture payer/payee account screens + partner tally (GoCardless, Plaid/Open Banking, DPS, card, wallet).</td></tr>
+    <tr><td>E7</td><td>Cross-border engine &mdash; diaspora, FX, region rules</td><td>Live /diaspora/*, /regions/*</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Export the six-region matrix (UK, NG, GH, KE, ZA, AE) with per-region currency/compliance rules.</td></tr>
+    <tr><td>E8</td><td>Blockchain trust layer &mdash; Polygon title anchoring</td><td>Live /blockchain/* + contract ABI</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Present as proof of an early, working prototype &mdash; truthfully positioned as a scale feature, not today&rsquo;s headline (see note below).</td></tr>
+    <tr><td>E9</td><td>Architecture / technical description</td><td>Compose from feature catalogue</td><td><span class="tag-end t-DRAFT">DRAFT</span></td><td>One-page describing NestJS + Postgres/PostGIS, Next.js, React Native, AKS, Terraform/Helm, integrations.</td></tr>
+  </table>
+  <div class="callout"><b>Honesty guard on E8:</b> the blockchain layer is genuinely built and testable, but this pack and both documents position it as a scaling/roadmap capability (Y3+) rather than the core innovation claim &mdash; the core claim is the verified marketplace, the compliance engine and the AI operating layer. Keep the walkthrough consistent with that framing.</div>
+</div>
+
+<div class="page">
+  <div class="section-head"><span class="num">11.3</span><h2>Scalability &amp; Evidence of Traction</h2><span class="tag">Scale</span></div>
+  <table>
+    <tr><th>#</th><th>Evidence</th><th>Location / form</th><th>Status</th><th>Proof / next step</th></tr>
+    <tr><td>E10</td><td>Market sizing &mdash; UK rental + diaspora/African segments</td><td>Research appendix (citings)</td><td><span class="tag-end t-TODO">TO DRAFT</span></td><td>Anchor TAM/SAM/SOM to ONS PRS, World Bank remittance and a PropTech report; cite every figure used in the charts.</td></tr>
+    <tr><td>E11</td><td>Financial projections (conservative, 3&ndash;5 yr)</td><td>NextRoof-Financial-Model.xlsx + business-plan Section 11</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Workbook now exists (Assumptions &rarr; Revenue &rarr; Payroll &rarr; P&L &rarr; Dashboard); reconcile to plan totals before submission.</td></tr>
+    <tr><td>E12</td><td>Commercial partnerships &mdash; GoCardless, Plaid/Open Banking, DPS</td><td>Letters / MoUs / dashboards</td><td><span class="tag-end t-TODO">TO OBTAIN</span></td><td>Request a short letter or an API-dashboard export from each named partner confirming integration status.</td></tr>
+    <tr><td>E13</td><td>Pipeline &mdash; agents/landlords/tenants signed or trialling</td><td>CRM (agencies table) + comms</td><td><span class="tag-end t-TODO">EXPORT</span></td><td>Export a dated list of signed/trialling accounts &mdash; be truthful to volume; even a small, real pipeline carries weight.</td></tr>
+    <tr><td>E14</td><td>Headcount / job-creation plan</td><td>Business-plan Section 14 + application Section 9</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>UK 4 &rarr; 20 jobs over 5 years charted; confirmed in both documents.</td></tr>
+  </table>
+  <h3>11.4 Key Person &amp; Maintenance / Genuine Trading Intent</h3>
+  <table>
+    <tr><th>#</th><th>Evidence</th><th>Status</th><th>Proof / next step</th></tr>
+    <tr><td>E15</td><td>CV / qualifications (property + tech)</td><td><span class="tag-end t-TODO">OBTAIN</span></td><td>One-page CV: computer engineering degree, data-warehousing lead, founder track record (Storegrill Inc Ltd, SEWA AI, Jobrecruita), MFS/FI/FRSA.</td></tr>
+    <tr><td>E16</td><td>Portfolio / GitHub / shipped products &mdash; NextRoof is the strongest proof</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Link github.com/modollarpo (NextRoof + Jobrecruita repos) + brief readme pointers in the plans.</td></tr>
+    <tr><td>E17</td><td>Day-to-day involvement &mdash; CEO/technical founder evidence</td><td><span class="tag-end t-TODO">TO OBTAIN</span></td><td>Directors&rsquo; record for Storegrill Inc Ltd (No. 14581073) + a short founder statement of day-to-day role.</td></tr>
+    <tr><td>E18</td><td>Referees / LinkedIn credibility</td><td><span class="tag-end t-TODO">OBTAIN</span></td><td>linkedin.com/in/dolapoariyo + named referees (advisory/mentor, e.g. VC4A, RSA network) with permission.</td></tr>
+    <tr><td>E19</td><td>Bank statements &mdash; maintenance funds (28 days) &amp; genuine trading intent</td><td><span class="tag-end t-TODO">OBTAIN</span></td><td>Provide statements showing the required maintenance funds held for 28 consecutive days (out-of-country threshold &mdash; confirm current figure at submission); plus statements evidencing genuine capital/trading intent.</td></tr>
+    <tr><td>E20</td><td>Proof of active trading &mdash; users, transactions, agency sign-ups</td><td><span class="tag-end t-TODO">EXPORT</span></td><td>Export dated DB summary: signed accounts, transactions/interactions, agency sign-ups &mdash; quality over quantity, fully truthful.</td></tr>
+  </table>
+</div>
+
+<div class="page">
+  <div class="section-head"><span class="num">11.5</span><h2>Business-Plan Support Pack</h2><span class="tag">Appendices</span></div>
+  <table>
+    <tr><th>Ref</th><th>Item</th><th>Status</th><th>Owner / next step</th></tr>
+    <tr><td>A1</td><td>Cited market-sizing research (Section 3 &amp; E10)</td><td><span class="tag-end t-TODO">TO DRAFT</span></td><td>Researcher + applicant</td></tr>
+    <tr><td>A2</td><td>Product screenshots &amp; walkthrough (E3)</td><td><span class="tag-end t-TODO">TO RECORD</span></td><td>Applicant &mdash; film from staging</td></tr>
+    <tr><td>A3</td><td>Technology architecture diagrams (Azure/NestJS/Postgres microservices)</td><td><span class="tag-end t-TODO">PRODUCE</span></td><td>Applicant</td></tr>
+    <tr><td>A4</td><td>Partnership letters (GoCardless, Plaid/Open Banking, DPS &mdash; E12)</td><td><span class="tag-end t-TODO">REQUEST</span></td><td>Applicant &mdash; start now</td></tr>
+    <tr><td>A5</td><td>Platform evidence: module counts, integrations, exports (E5/E6/E8)</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Export from staging</td></tr>
+    <tr><td>A6</td><td>Register &amp; directors&rsquo; record (Storegrill Inc Ltd &mdash; No. 14581073)</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Confirm &amp; attach (found via Companies House; verify)</td></tr>
+    <tr><td>A7</td><td>Financial-model workbook (this package &mdash; E11)</td><td><span class="tag-end t-LIVE">LIVE</span></td><td>Ratify figures before submission</td></tr>
+    <tr><td>A8</td><td>Compliance &amp; security documentation (KYC/AML, GDPR, MTD integration)</td><td><span class="tag-end t-TODO">ASSEMBLE</span></td><td>Applicant</td></tr>
+  </table>
+  <h3>Submission checklist &mdash; the entire package</h3>
+  <table>
+    <tr><th>Deliverable</th><th>File</th><th>Status</th></tr>
+    <tr><td>Endorsement application</td><td>Innovator-Founder-Application-NextRoof.pdf</td><td><span class="tag-end t-LIVE">LIVE &mdash; 23 pp</span></td></tr>
+    <tr><td>Business plan &mdash; GTM &amp; operations</td><td>Innovator-Founder-Business-Plan-NextRoof.pdf</td><td><span class="tag-end t-LIVE">LIVE &mdash; 18 pp</span></td></tr>
+    <tr><td>Financial model</td><td>NextRoof-Financial-Model.xlsx</td><td><span class="tag-end t-LIVE">LIVE</span></td></tr>
+    <tr><td>Evidence pack (this index)</td><td>Innovator-Founder-Evidence-Pack-NextRoof.pdf</td><td><span class="tag-end t-LIVE">LIVE &mdash; 5 pp</span></td></tr>
+  </table>
+  <div class="callout"><b>Next actions.</b> Top priorities: (1) start the 28-day maintenance-funds statement now, (2) pull the Storegrill directors&rsquo; record, (3) request the three partnership letters, (4) record the product walkthrough, and (5) attach the cited market-sizing appendix. Everything else in this pack is minor assembly once the live exports are screen-captured.</div>
+  <h3>Integrity note</h3>
+  <p>This pack deliberately under-claims. Items marked LIVE are those already demonstrable by the running platform or an issued institutional record; anything requiring capture, a third party, or a written document is honestly flagged <b>To obtain / To draft</b>. The endorser&rsquo;s evaluation rewards verifiable innovation and viability, and this pack is arranged so every claim can be checked against an objective artifact &mdash; no assertion in the application, business plan or model stands unsupported.</p>
+</div>

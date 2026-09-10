@@ -37,7 +37,7 @@ export function MediaGallery({ photos, videos, floorPlans, title }: {
 
   if (slides.length === 0) {
     return (
-      <div className="bg-slate-100 rounded-2xl aspect-video flex items-center justify-center text-slate-300">
+      <div className="bg-surface-subtle rounded-2xl aspect-video flex items-center justify-center text-txt-faint">
         <Square className="w-16 h-16" aria-hidden="true" />
       </div>
     );
@@ -54,14 +54,14 @@ export function MediaGallery({ photos, videos, floorPlans, title }: {
 
   const tabCls = (active: boolean) =>
     `px-3 py-1.5 text-sm font-medium rounded-lg transition-colors ${
-      active ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-700'
+      active ? 'bg-white shadow-sm text-txt' : 'text-txt-muted hover:text-txt-secondary'
     }`;
 
   return (
     <>
       {/* Segmented control — mirrors the Savills Gallery / Video tabs */}
       <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
-        <div className="inline-flex rounded-xl bg-slate-100 p-1">
+        <div className="inline-flex rounded-xl bg-surface-subtle p-1">
           <button onClick={() => setMode('all')}    className={tabCls(mode === 'all')}>All media</button>
           <button onClick={() => setMode('photos')} disabled={photoCount === 0} className={tabCls(mode === 'photos')}>
             Photos{photoCount > 0 ? ` (${photoCount})` : ''}
@@ -77,7 +77,7 @@ export function MediaGallery({ photos, videos, floorPlans, title }: {
             </button>
           )}
         </div>
-        <span className="text-sm text-slate-500 tabular-nums">{idx + 1} / {view.length}</span>
+        <span className="text-sm text-txt-muted tabular-nums">{idx + 1} / {view.length}</span>
       </div>
 
       {/* Main stage */}
@@ -98,7 +98,7 @@ export function MediaGallery({ photos, videos, floorPlans, title }: {
           <img
             src={current.url}
             alt={current.title ? `${title} — ${current.title}` : `${title} floor plan`}
-            className="w-full h-full object-contain bg-slate-900"
+            className="w-full h-full object-contain bg-navy-dark"
             onError={(e) => { (e.target as HTMLImageElement).src = FALLBACK; }}
           />
         )}

@@ -82,8 +82,8 @@ export default function WidgetPage() {
                   <Settings className="w-4.5 h-4.5 text-white" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900">Widget Configuration</h3>
-                  <p className="text-xs text-slate-500">Customise appearance and behaviour</p>
+                  <h3 className="font-bold text-txt">Widget Configuration</h3>
+                  <p className="text-xs text-txt-muted">Customise appearance and behaviour</p>
                 </div>
               </div>
 
@@ -96,10 +96,10 @@ export default function WidgetPage() {
                       className={`p-3 rounded-xl text-left transition-all ${
                         widgetType === w.value
                           ? 'bg-teal-50 border-2 border-teal-500'
-                          : 'bg-slate-50 border-2 border-transparent hover:border-slate-200'
+                          : 'bg-surface-muted border-2 border-transparent hover:border-border'
                       }`}>
-                      <p className={`text-sm font-medium ${widgetType === w.value ? 'text-teal-700' : 'text-slate-900'}`}>{w.label}</p>
-                      <p className="text-xs text-slate-500 mt-0.5">{w.desc}</p>
+                      <p className={`text-sm font-medium ${widgetType === w.value ? 'text-teal-700' : 'text-txt'}`}>{w.label}</p>
+                      <p className="text-xs text-txt-muted mt-0.5">{w.desc}</p>
                     </button>
                   ))}
                 </div>
@@ -110,7 +110,7 @@ export default function WidgetPage() {
                 <label className="label">Primary Colour</label>
                 <div className="flex items-center gap-3">
                   <input type="color" value={primaryColor} onChange={e => setPrimaryColor(e.target.value)}
-                    className="w-10 h-10 rounded-lg border border-slate-200 cursor-pointer" />
+                    className="w-10 h-10 rounded-lg border border-border cursor-pointer" />
                   <input className="input flex-1" value={primaryColor} onChange={e => setPrimaryColor(e.target.value)} />
                 </div>
               </div>
@@ -120,17 +120,17 @@ export default function WidgetPage() {
                 <label className="label">Border Radius ({borderRadius}px)</label>
                 <input type="range" min="0" max="24" value={borderRadius}
                   onChange={e => setBorderRadius(e.target.value)}
-                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+                  className="w-full h-2 bg-border rounded-lg appearance-none cursor-pointer" />
               </div>
 
               {/* Branding toggle */}
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-slate-900">Show branding</p>
-                  <p className="text-xs text-slate-500">Display &quot;Powered by NextRoof&quot;</p>
+                  <p className="text-sm font-medium text-txt">Show branding</p>
+                  <p className="text-xs text-txt-muted">Display &quot;Powered by NextRoof&quot;</p>
                 </div>
                 <button onClick={() => setShowBranding(!showBranding)}
-                  className={`w-11 h-6 rounded-full transition-colors ${showBranding ? 'bg-teal-600' : 'bg-slate-300'}`}>
+                  className={`w-11 h-6 rounded-full transition-colors ${showBranding ? 'bg-teal-600' : 'bg-surface-sunken'}`}>
                   <div className={`w-5 h-5 rounded-full bg-white shadow-sm transition-transform mt-0.5 ${showBranding ? 'translate-x-5' : 'translate-x-0.5'}`} />
                 </button>
               </div>
@@ -139,18 +139,18 @@ export default function WidgetPage() {
             {/* Embed code */}
             <div className="card p-6">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-slate-900">Embed Code</h3>
+                <h3 className="font-bold text-txt">Embed Code</h3>
                 <div className="flex gap-2">
                   <Badge color="blue">HTML</Badge>
                 </div>
               </div>
               <div className="relative">
-                <pre className="bg-slate-900 text-slate-100 text-xs p-4 rounded-xl overflow-x-auto font-mono whitespace-pre-wrap">
+                <pre className="bg-navy-dark txt-inverse text-xs p-4 rounded-xl overflow-x-auto font-mono whitespace-pre-wrap">
                   {embedCode}
                 </pre>
                 <button onClick={() => copyCode(embedCode)}
-                  className="absolute top-3 right-3 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
-                  {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-slate-400" />}
+                  className="absolute top-3 right-3 p-2 rounded-lg bg-navy-mid hover:bg-navy-mid transition-colors">
+                  {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-txt-faint" />}
                 </button>
               </div>
             </div>
@@ -158,16 +158,16 @@ export default function WidgetPage() {
             {/* React component */}
             <div className="card p-6">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-slate-900">React Component</h3>
+                <h3 className="font-bold text-txt">React Component</h3>
                 <Badge color="purple">React</Badge>
               </div>
               <div className="relative">
-                <pre className="bg-slate-900 text-slate-100 text-xs p-4 rounded-xl overflow-x-auto font-mono whitespace-pre-wrap">
+                <pre className="bg-navy-dark txt-inverse text-xs p-4 rounded-xl overflow-x-auto font-mono whitespace-pre-wrap">
                   {reactCode}
                 </pre>
                 <button onClick={() => copyCode(reactCode)}
-                  className="absolute top-3 right-3 p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
-                  {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-slate-400" />}
+                  className="absolute top-3 right-3 p-2 rounded-lg bg-navy-mid hover:bg-navy-mid transition-colors">
+                  {copied ? <Check className="w-4 h-4 text-green-400" /> : <Copy className="w-4 h-4 text-txt-faint" />}
                 </button>
               </div>
             </div>
@@ -177,30 +177,30 @@ export default function WidgetPage() {
           <div className="space-y-6">
             <div className="card p-6">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-slate-900">Live Preview</h3>
-                <div className="flex gap-1 bg-slate-100 rounded-lg p-1">
+                <h3 className="font-bold text-txt">Live Preview</h3>
+                <div className="flex gap-1 bg-surface-subtle rounded-lg p-1">
                   <button onClick={() => setPreviewMode('desktop')}
                     className={`p-1.5 rounded-md ${previewMode === 'desktop' ? 'bg-white shadow-sm' : ''}`}>
-                    <Monitor className="w-4 h-4 text-slate-600" />
+                    <Monitor className="w-4 h-4 text-txt-muted" />
                   </button>
                   <button onClick={() => setPreviewMode('mobile')}
                     className={`p-1.5 rounded-md ${previewMode === 'mobile' ? 'bg-white shadow-sm' : ''}`}>
-                    <Smartphone className="w-4 h-4 text-slate-600" />
+                    <Smartphone className="w-4 h-4 text-txt-muted" />
                   </button>
                 </div>
               </div>
 
               {/* Preview frame */}
-              <div className={`mx-auto border-2 border-slate-200 rounded-2xl overflow-hidden bg-white ${
+              <div className={`mx-auto border-2 border-border rounded-2xl overflow-hidden bg-white ${
                 previewMode === 'mobile' ? 'max-w-[320px]' : 'w-full'
               }`}>
-                <div className="bg-slate-100 px-4 py-2 border-b border-slate-200 flex items-center gap-2">
+                <div className="bg-surface-subtle px-4 py-2 border-b border-border flex items-center gap-2">
                   <div className="flex gap-1.5">
                     <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
                     <div className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                     <div className="w-2.5 h-2.5 rounded-full bg-green-400" />
                   </div>
-                  <div className="flex-1 bg-white rounded-md px-3 py-1 text-xs text-slate-400">
+                  <div className="flex-1 bg-white rounded-md px-3 py-1 text-xs text-txt-faint">
                     yourwebsite.co.uk
                   </div>
                 </div>
@@ -208,14 +208,14 @@ export default function WidgetPage() {
                 <div className="p-4" style={{ '--tw-accent': primaryColor } as any}>
                   {widgetType === 'search' && (
                     <div>
-                      <h4 className="font-bold text-slate-900 mb-3">Find Your Perfect Property</h4>
+                      <h4 className="font-bold text-txt mb-3">Find Your Perfect Property</h4>
                       <div className="space-y-2">
-                        <input className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" placeholder="Postcode or area" readOnly />
+                        <input className="w-full px-3 py-2 rounded-lg border border-border text-sm" placeholder="Postcode or area" readOnly />
                         <div className="grid grid-cols-2 gap-2">
-                          <select className="px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-500">
+                          <select className="px-3 py-2 rounded-lg border border-border text-sm text-txt-muted">
                             <option>Property type</option>
                           </select>
-                          <select className="px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-500">
+                          <select className="px-3 py-2 rounded-lg border border-border text-sm text-txt-muted">
                             <option>Bedrooms</option>
                           </select>
                         </div>
@@ -228,18 +228,18 @@ export default function WidgetPage() {
                   )}
                   {widgetType === 'listings' && (
                     <div>
-                      <h4 className="font-bold text-slate-900 mb-3">Available Properties</h4>
+                      <h4 className="font-bold text-txt mb-3">Available Properties</h4>
                       <div className="space-y-3">
                         {(liveListings && liveListings.length ? liveListings : []).map((l: any) =>
                           l && l.id ? (
-                            <div key={l.id} className="flex gap-3 p-2 rounded-lg bg-slate-50">
+                            <div key={l.id} className="flex gap-3 p-2 rounded-lg bg-surface-muted">
                               <div
-                                className="w-16 h-16 rounded-lg bg-slate-200 shrink-0"
+                                className="w-16 h-16 rounded-lg bg-border shrink-0"
                                 style={l.imageUrl ? { backgroundImage: `url(${l.imageUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}}
                               />
                               <div className="flex-1 min-w-0">
-                                <p className="text-xs font-medium text-slate-900 truncate">{l.title}</p>
-                                <p className="text-xs text-slate-500 truncate">{l.address}</p>
+                                <p className="text-xs font-medium text-txt truncate">{l.title}</p>
+                                <p className="text-xs text-txt-muted truncate">{l.address}</p>
                                 <p className="text-xs font-bold mt-1" style={{ color: primaryColor }}>
                                   £{Number(l.price).toLocaleString()}{l.listingType === 'rent' ? '/mo' : ''}
                                 </p>
@@ -248,15 +248,15 @@ export default function WidgetPage() {
                           ) : null
                         )}
                         {!(liveListings && liveListings.length) && (
-                          <p className="text-xs text-slate-500 text-center py-6">No live listings yet — publish properties to populate this preview.</p>
+                          <p className="text-xs text-txt-muted text-center py-6">No live listings yet — publish properties to populate this preview.</p>
                         )}
                       </div>
                     </div>
                   )}
                   {widgetType === 'valuation' && (
                     <div>
-                      <h4 className="font-bold text-slate-900 mb-3">Free Property Valuation</h4>
-                      <input className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm mb-2" placeholder="Enter your postcode" readOnly />
+                      <h4 className="font-bold text-txt mb-3">Free Property Valuation</h4>
+                      <input className="w-full px-3 py-2 rounded-lg border border-border text-sm mb-2" placeholder="Enter your postcode" readOnly />
                       <button className="w-full py-2.5 rounded-lg text-white text-sm font-medium"
                         style={{ backgroundColor: primaryColor }}>
                         Get Valuation
@@ -265,11 +265,11 @@ export default function WidgetPage() {
                   )}
                   {widgetType === 'contact' && (
                     <div>
-                      <h4 className="font-bold text-slate-900 mb-3">Get in Touch</h4>
+                      <h4 className="font-bold text-txt mb-3">Get in Touch</h4>
                       <div className="space-y-2">
-                        <input className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" placeholder="Your name" readOnly />
-                        <input className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" placeholder="Email" readOnly />
-                        <input className="w-full px-3 py-2 rounded-lg border border-slate-200 text-sm" placeholder="Phone" readOnly />
+                        <input className="w-full px-3 py-2 rounded-lg border border-border text-sm" placeholder="Your name" readOnly />
+                        <input className="w-full px-3 py-2 rounded-lg border border-border text-sm" placeholder="Email" readOnly />
+                        <input className="w-full px-3 py-2 rounded-lg border border-border text-sm" placeholder="Phone" readOnly />
                         <button className="w-full py-2.5 rounded-lg text-white text-sm font-medium"
                           style={{ backgroundColor: primaryColor }}>
                           Send Message
@@ -279,8 +279,8 @@ export default function WidgetPage() {
                   )}
                   {widgetType === 'reviews' && (
                     <div>
-                      <h4 className="font-bold text-slate-900 mb-3">Client Reviews</h4>
-                      <div className="p-3 rounded-lg bg-slate-50">
+                      <h4 className="font-bold text-txt mb-3">Client Reviews</h4>
+                      <div className="p-3 rounded-lg bg-surface-muted">
                         <div className="flex gap-1 mb-2">
                           {[1,2,3,4,5].map(s => (
                             <svg key={s} className="w-4 h-4 text-amber-500 fill-amber-500" viewBox="0 0 20 20">
@@ -288,16 +288,16 @@ export default function WidgetPage() {
                             </svg>
                           ))}
                         </div>
-                        <p className="text-xs text-slate-700">&quot;Excellent service! Found tenants within 48 hours.&quot;</p>
-                        <p className="text-xs text-slate-500 mt-2">— Sarah M., Landlord</p>
+                        <p className="text-xs text-txt-secondary">&quot;Excellent service! Found tenants within 48 hours.&quot;</p>
+                        <p className="text-xs text-txt-muted mt-2">— Sarah M., Landlord</p>
                       </div>
                     </div>
                   )}
                 </div>
 
                 {showBranding && (
-                  <div className="text-center py-2 border-t border-slate-100">
-                    <p className="text-[10px] text-slate-400">Powered by <span className="font-medium" style={{ color: primaryColor }}>NextRoof</span></p>
+                  <div className="text-center py-2 border-t border-surface-muted">
+                    <p className="text-[10px] text-txt-faint">Powered by <span className="font-medium" style={{ color: primaryColor }}>NextRoof</span></p>
                   </div>
                 )}
               </div>

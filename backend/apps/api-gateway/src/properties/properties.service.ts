@@ -17,10 +17,11 @@ import { Property, Media, SavedProperty, SavedSearch, PropertyView } from '../co
 import { PostcodeService } from '../postcode/postcode.service';
 import { StorageService } from '../common/storage/storage.interface';
 import { PortalScraperAdapter } from '../integrations/playwright/portal-scraper.adapter';
+import { RegionService } from '../region/region.service';
 import * as argon2 from 'argon2';
 import * as crypto from 'crypto';
 
-// ── DTOs ─────────────────────────────────────────────────────
+// â”€â”€ DTOs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export interface CreatePropertyDto {
   listingType: 'lettings' | 'rental' | 'rent' | 'sale' | 'commercial';
   propertyType: string;
@@ -113,19 +114,27 @@ export class PropertiesService {
     private readonly entitlement: EntitlementService,
     private readonly postcodeService: PostcodeService,
     private readonly portalScraper: PortalScraperAdapter,
+    private readonly region: RegionService,
     @Inject(StorageService) private readonly storage: StorageService,
   ) {}
-
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // CREATE & UPDATE
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   async createProperty(dto: CreatePropertyDto, agencyId: string, user?: any): Promise<any> {
     const d = dto as any;
+    // Defensive: portal/agency imports can send string fields as objects or
+    // arrays (e.g. postcode as {outcode,incode}). Coerce known string fields so
+    // the downstream .replace/.match/.split calls never throw on a non-string.
+    if (d.postcode != null) d.postcode = String(d.postcode);
+    if (d.address != null) d.address = String(d.address);
+    if (d.url != null) d.url = String(d.url);
+    if (d.title != null) d.title = String(d.title);
+    if (d.city != null) d.city = Array.isArray(d.city) ? String(d.city[0] ?? '') : String(d.city);
     const effectiveAgencyId = agencyId || d.agencyId;
     if (!effectiveAgencyId) throw new BadRequestException('Agency ID is required to create a property');
 
-    // ── PLAN GATING: Enforce subscription state + listing limits ──
+    // â”€â”€ PLAN GATING: Enforce subscription state + listing limits â”€â”€
     const ep = await this.entitlement.assertSubscriptionActive(effectiveAgencyId);
     const unitLimit = ep.unitLimit;
 
@@ -146,7 +155,7 @@ export class PropertiesService {
         );
       }
     }
-    // ───────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     const isLandlord = user?.role === 'landlord';
 
@@ -171,7 +180,7 @@ export class PropertiesService {
       overrides.agentId = effectiveAgencyId;
     }
 
-    const { lat, lon, sqft, floor, totalFloors, receptions, parking, garden, ensuite, furnished, nearbyAmenities, tenure, councilTaxBand, serviceCharge, groundRent, deposit, holdingDeposit, pricePerWeek, petFriendly, evCharging, availabilityDate, ...restDto } = dto as any;
+    const { lat, lon, sqft, sqm, floor, totalFloors, receptions, parking, garden, ensuite, furnished, nearbyAmenities, tenure, councilTaxBand, serviceCharge, groundRent, deposit, holdingDeposit, pricePerWeek, petFriendly, evCharging, availabilityDate, ...restDto } = dto as any;
     const metadata: Record<string, any> = {};
     if (parking !== undefined) metadata.parking = parking;
     if (garden !== undefined) metadata.garden = garden;
@@ -181,6 +190,7 @@ export class PropertiesService {
     if (totalFloors !== undefined) metadata.totalFloors = totalFloors;
     if (nearbyAmenities?.length) metadata.nearbyAmenities = nearbyAmenities;
     if (sqft !== undefined) metadata.sqft = sqft;
+    if (sqm !== undefined) metadata.sqm = sqm;
     if (tenure !== undefined) metadata.tenure = tenure;
     if (councilTaxBand !== undefined) metadata.councilTaxBand = councilTaxBand;
     if (serviceCharge !== undefined) metadata.serviceCharge = serviceCharge;
@@ -210,6 +220,32 @@ export class PropertiesService {
     return property;
   }
 
+  /** Region profile fallback currency when a profile row is missing. Region
+   *  codes double as ISO country codes (GB, NG, GH, KE, ZA, AE, USâ€¦). */
+  private regionCurrencyFallback(regionCode: string): string {
+    const map: Record<string, string> = {
+      GB: 'GBP', NG: 'NGN', GH: 'GHS', KE: 'KES', ZA: 'ZAR', AE: 'AED',
+      US: 'USD', IN: 'INR', CA: 'CAD', AU: 'AUD', IE: 'EUR', MY: 'MYR', SG: 'SGD',
+    };
+    return map[regionCode] || 'GBP';
+  }
+
+  /** Resolve the region/currency/country context for a property import from the
+   *  importing user's region (authoritative region profile) rather than the
+   *  old hardcoded UK/GBP. countryCode mirrors the region code (ISO country). */
+  private async resolveRegionContext(user?: any, listing?: any): Promise<{ regionCode: string; currency: string; countryCode: string }> {
+    const regionCode = String((listing as any)?.regionCode || user?.regionCode || 'GB').toUpperCase();
+    let currency = String(user?.currency || user?.preferredCurrency || '');
+    try {
+      const profile = await this.region.getProfile(regionCode);
+      currency = profile.currency || currency;
+    } catch {
+      // fall through to fallback map below
+    }
+    if (!currency) currency = this.regionCurrencyFallback(regionCode);
+    return { regionCode, currency, countryCode: regionCode };
+  }
+
   async importFromPortalListing(listing: {
     portal: string;
     title?: string;
@@ -237,18 +273,37 @@ export class PropertiesService {
     agentPhone?: string;
     agentCompany?: string;
     agentEmail?: string;
-  }, agencyId: string, user?: any): Promise<any> {
+    /** Tag the imported listing as Commercial (offices / retail / industrial / land). */
+    commercial?: boolean;
+    /** Floor area in square metres/square feet for commercial imports. */
+    sqft?: number;
+    sqm?: number;
+  }, agencyId: string, user?: any  ): Promise<any> {
+    // Defensive: scraped/bulk-import listings can carry fields as objects or
+    // arrays (e.g. postcode as {outcode,incode}). Coerce the string fields we
+    // rely on so downstream .replace/.match/.split calls never throw.
+    if (listing.postcode != null) (listing as any).postcode = String(listing.postcode);
+    if (listing.address != null) (listing as any).address = String(listing.address);
+    if (listing.url != null) (listing as any).url = String(listing.url);
+    if (listing.title != null) (listing as any).title = String(listing.title);
+    if (listing.agentName != null) (listing as any).agentName = String(listing.agentName);
+    if (listing.agentCompany != null) (listing as any).agentCompany = String(listing.agentCompany);
+    if (listing.agentEmail != null) (listing as any).agentEmail = String(listing.agentEmail);
+    if (listing.agentPhone != null) (listing as any).agentPhone = String(listing.agentPhone);
+    if (Array.isArray((listing as any).images)) (listing as any).images = (listing as any).images.filter((x: any) => typeof x === 'string');
+    if (Array.isArray((listing as any).floorPlans)) (listing as any).floorPlans = (listing as any).floorPlans.filter((x: any) => typeof x === 'string');
+    if (Array.isArray((listing as any).features)) (listing as any).features = (listing as any).features.filter((x: any) => typeof x === 'string');
 
-    // ── ADDRESS PARSER: UK portal display addresses look like
+    // â”€â”€ ADDRESS PARSER: UK portal display addresses look like
     //    "Flat 5, Dingle Lane, Solihull, B91" (or with a full "B91 2AB").
     //    Last comma segment is the postcode (full or outcode); the segment
-    //    before it is the town/city. Everything earlier is the street. ──
+    //    before it is the town/city. Everything earlier is the street. â”€â”€
     const parseDisplayAddress = (full: string, knownPostcode?: string): { street: string; city: string; postcode: string } => {
       const pcRe = /\b([A-Z]{1,2}\d[A-Z\d]?)(?:\s*(\d[A-Z]{2}))?\b/i;
       let postcode = '';
-      const kp = (knownPostcode || '').match(pcRe);
+      const kp = String(knownPostcode || '').match(pcRe);
       if (kp) postcode = (kp[1] + (kp[2] || '')).replace(/\s+/g, '').toUpperCase();
-      let s = (full || '').trim();
+      let s = String(full || '').trim();
       const inStr = s.match(pcRe);
       if (inStr) {
         const found = (inStr[1] + (inStr[2] || '')).replace(/\s+/g, '').toUpperCase();
@@ -273,10 +328,23 @@ export class PropertiesService {
 
     if (!agencyId) throw new BadRequestException('Agency ID is required');
 
-    // ── DEDUP CHECK: portal listing identity = stable "-id-<ref>" token (Evo slugs
-    // mutate between sessions, so URL equality alone misses re-imports) ──
-    const portalUrl = listing.url ? listing.url.split('?')[0] : '';
-    const portalRef = (listing.url && listing.url.match(/-id-([a-z0-9]+)(?:[/?]|$)/i) || [])[1] || '';
+    // â”€â”€ REGION / CURRENCY CONTEXT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Imports are region-aware: currency, country and geocoding come from the
+    // importing user's region profile (not the old hardcoded UK/GBP). Region
+    // codes double as ISO country codes (GB, NG, GH, KE, ZA, AEâ€¦).
+    const regionCtx = await this.resolveRegionContext(user, listing);
+
+    // â”€â”€ DEDUP CHECK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // 1) Exact portal identity (stable "-id-<ref>" token / portal URL) within
+    //    the same agency â†’ blocks re-importing the very same portal listing.
+    // 2) Cross-portal aware: the same physical home listed on different portals
+    //    is only merged WITHIN ONE agency when normalised postcode + price
+    //    (within Â±10%) + bedrooms + property type + region/currency all match,
+    //    so distinct homes in a postcode are never collapsed. Dedup stays scoped
+    //    per agencyId â€” different agencies/agents may still each list the same
+    //    property with their own row.
+    const portalUrl = listing.url ? String(listing.url).split('?')[0] : '';
+    const portalRef = (String(listing.url || '').match(/-id-([a-z0-9]+)(?:[/?]|$)/i) || [])[1] || '';
     if (portalRef || portalUrl) {
       const existing = await this.dataSource.query(
         `SELECT id FROM crm.properties
@@ -291,31 +359,71 @@ export class PropertiesService {
       }
     }
 
-    // ── DEDUP FALLBACK: portals mutate slugs/IDs between runs, so same-home
-    // re-imports can slip past the URL check. Treat a published (non-deleted)
-    // listing with the same agency + postcode + normalised street as the same home.
-    if (listing.postcode && listing.address) {
-      const normPostcode = String(listing.postcode).replace(/\s+/g, '').toUpperCase();
-      const normOutcode = (normPostcode.match(/^[A-Z]{1,2}\d{1,2}[A-Z]?/) || [])[0] || normPostcode;
-      const parsedForDedup = parseDisplayAddress(listing.address, listing.postcode);
-      const normAddress = (parsedForDedup.street || '').replace(/[^A-Z0-9]/g, '').toUpperCase();
-      if (normOutcode && normAddress) {
-        const matched = await this.dataSource.query(
+    const isCommercial = !!(listing as any).commercial || /commercial/.test(String(listing.portal || ''));
+    const listingType = isCommercial ? 'commercial' : (listing.priceFrequency === 'pw' || listing.priceFrequency === 'pm' ? 'rental' : 'sale');
+    const normPostcode = String(listing.postcode || '').replace(/\s+/g, '').toUpperCase();
+    // UK outcode (e.g. 'CV1', 'M1', 'EC1A', 'SW1A') tolerates full-vs-outcode
+    // postcode drift between scrapes so the same home is never re-imported when
+    // one run yields 'CV1 2AB' and another only 'CV1' (or a slightly different
+    // full postcode). Falls back to the full postcode for non-UK regions (NG,
+    // GH, KE, ZA, AE ...) where no outcode concept exists.
+    const normOutcode = (normPostcode.match(/^[A-Z]{1,2}\d{1,2}[A-Z]?/) || [])[0] || normPostcode;
+    const price = Math.round(Number(listing.price) || 0);
+    const beds = Number(listing.bedrooms) || 0;
+    const ptype = String(listing.propertyType || '').toLowerCase();
+
+    // Normalise the street portion of the display address so the cross-portal
+    // dedup keys on the SAME PHYSICAL HOME (street + postcode + price + beds +
+    // type), not just postcode+price+beds+type (which could falsely merge two
+    // genuinely different homes in the same postcode at the same price).
+    const parsedForDedup = parseDisplayAddress(listing.address, listing.postcode);
+    const normStreetIn = (parsedForDedup.street || '').replace(/\s+/g, '').toUpperCase();
+    const normAddress = normStreetIn || undefined;
+
+    if (normPostcode && price > 0) {
+      // The same PHYSICAL HOME is the dedup unit. Portal refs/URLs are unstable
+      // across scrapes (new "-id-<token>" values) and prices drift between
+      // portals/runs, so requiring price Â±10% + bedrooms + type on top of an
+      // exact street+postcode match caused the same home to slip through as a
+      // "different" listing. Instead, key on the stable signal: same agency +
+      // region + currency + listingType + postcode + normalised street address.
+      // A strict price/beds/type fallback is only used when no street could be
+      // parsed (to avoid merging different homes that share a postcode).
+      if (normAddress) {
+        const dup = await this.dataSource.query(
           `SELECT id FROM crm.properties
            WHERE "agencyId" = $1 AND "deletedAt" IS NULL
-             AND (REPLACE(UPPER("postcode"),' ','') = $2
-               OR substring(REPLACE(UPPER("postcode"),' ','') from '^[A-Z]{1,2}[0-9]{1,2}[A-Z]?') = $3)
-             AND REPLACE(UPPER(COALESCE("addressLine1",'')),' ','') = $4
+             AND "regionCode" = $2 AND "currency" = $3
+             AND "listingType" = $4
+             AND (REPLACE(UPPER("postcode"),' ','') = $5
+               OR substring(UPPER(REPLACE("postcode",' ','')) from '^[A-Z]{1,2}[0-9]{1,2}[A-Z]?') = $7)
+             AND REPLACE(UPPER(COALESCE("addressLine1",'')),' ','') = $6
            LIMIT 1`,
-          [agencyId, normPostcode, normOutcode, normAddress],
+          [agencyId, regionCtx.regionCode, regionCtx.currency, listingType, normPostcode, normAddress, normOutcode],
         );
-        if (matched?.length) {
-          throw new BadRequestException(`This listing is already imported (property ${matched[0].id}).`);
+        if (dup?.length) {
+          throw new BadRequestException(`This listing is already imported (property ${dup[0].id}).`);
+        }
+      } else {
+        const dup = await this.dataSource.query(
+          `SELECT id FROM crm.properties
+           WHERE "agencyId" = $1 AND "deletedAt" IS NULL
+             AND "regionCode" = $2 AND "currency" = $3
+             AND "listingType" = $4
+             AND (REPLACE(UPPER("postcode"),' ','') = $5
+               OR substring(UPPER(REPLACE("postcode",' ','')) from '^[A-Z]{1,2}[0-9]{1,2}[A-Z]?') = $10)
+             AND "price" BETWEEN $6 AND $7 AND "bedrooms" = $8
+             AND $9::text <> '' AND LOWER(COALESCE("propertyType",'')) = $9
+           LIMIT 1`,
+          [agencyId, regionCtx.regionCode, regionCtx.currency, listingType, normPostcode, Math.max(0, Math.round(price * 0.9)), Math.round(price * 1.1), beds, ptype, normOutcode],
+        );
+        if (dup?.length) {
+          throw new BadRequestException(`This listing is already imported (property ${dup[0].id}).`);
         }
       }
     }
 
-    // ── AGENCY DETAIL ENRICHMENT: pull full gallery/description/bathrooms from the listing page ──
+    // â”€â”€ AGENCY DETAIL ENRICHMENT: pull full gallery/description/bathrooms from the listing page â”€â”€
     if (listing.url && /reedsrains\.co\.uk|your-move\.co\.uk/i.test(listing.url)) {
       try {
         const rich = await this.portalScraper.enrichAgencyListing(listing.url);
@@ -358,18 +466,22 @@ export class PropertiesService {
       }
     }
 
-    const listingType = listing.priceFrequency === 'pw' || listing.priceFrequency === 'pm'
-      ? 'rental' : 'sale';
-
-    // ── Parse address early so geocoding uses the NORMALISED postcode ──
+    // â”€â”€ PARSE ADDRESS (street/city/postcode) for forward normalisation â”€â”€
+    // (`listingType` and the dedup postcode were already resolved above.)
     const parsed = parseDisplayAddress(listing.address, listing.postcode);
 
-    // ── GEOCODE: Resolve postcode → lat/lon ──
+    // â”€â”€ GEOCODE: Resolve location â†’ lat/lon â”€â”€
+    // UK uses the dedicated postcode service; other regions fall back to a
+    // country-aware Nominatim lookup so imports are location-correct.
     let lat = 0;
     let lon = 0;
     let geo: any[] = [];
     try {
-      geo = (await this.postcodeService.lookupUK(parsed.postcode || listing.postcode)) as any[];
+      if (regionCtx.countryCode === 'GB') {
+        geo = (await this.postcodeService.lookupUK(parsed.postcode || listing.postcode)) as any[];
+      } else {
+        geo = (await this.postcodeService.lookupInternational(parsed.postcode || listing.postcode, regionCtx.countryCode)) as any[];
+      }
       if (geo?.length && geo[0].latitude && geo[0].longitude) {
         lat = geo[0].latitude;
         lon = geo[0].longitude;
@@ -377,25 +489,52 @@ export class PropertiesService {
     } catch (e: any) {
       this.logger.warn(`Geocoding failed for ${listing.postcode}: ${e.message}`);
     }
+    // Non-GB postcode lookups are stubbed (no coords) â†’ geocode the full,
+    // country-qualified display address via Nominatim.
+    if ((!lat || !lon) && regionCtx.countryCode !== 'GB') {
+      try {
+        const fullAddress = [parsed.city || parsed.street, parsed.street, parsed.postcode || listing.postcode, regionCtx.countryCode]
+          .filter((x) => x).join(', ');
+        const geoRes = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(fullAddress)}&limit=1`,
+          { headers: { 'User-Agent': 'NextRoof/1.0' } },
+        );
+        const geoData = await geoRes.json() as Array<{ lat: string; lon: string }>;
+        if (geoData?.length) {
+          lat = parseFloat(geoData[0].lat);
+          lon = parseFloat(geoData[0].lon);
+        }
+      } catch { /* non-fatal */ }
+    }
 
-    // ── ADDRESS NORMALISATION: `parsed` (street/city/postcode) is computed above ──
+    // â”€â”€ ADDRESS NORMALISATION: `parsed` (street/city/postcode) is computed above â”€â”€
     const geoRow: any = geo?.[0];
+    // Geocoders (and some scrapers) can return town/admin_district as an ARRAY
+    // (e.g. postcodes.io outcode -> `["Coventry"]`) or an object. Coerce to a
+    // clean first string so the `city` text column never stores "{"Coventry"}".
+    const firstString = (v: any): string => {
+      if (v == null) return '';
+      if (typeof v === 'string') return v.trim();
+      if (Array.isArray(v)) return firstString(v[0]);
+      if (typeof v === 'object') return firstString((v as any).name ?? (v as any).town ?? (v as any).district ?? (v as any)[0]);
+      return String(v).trim();
+    };
     let city =
-      parsed.city ||
-      (listing as any).city ||
-      geoRow?.town ||
-      geoRow?.line3 ||
-      geoRow?.line2 ||
-      geoRow?.county ||
+      firstString(parsed.city) ||
+      firstString((listing as any).city) ||
+      firstString(geoRow?.town) ||
+      firstString(geoRow?.line3) ||
+      firstString(geoRow?.line2) ||
+      firstString(geoRow?.county) ||
       '';
     if (!city && listing.postcode && !/^[A-Z]{1,2}\d/.test(listing.postcode)) {
       try {
         const pcGeo = await this.portalScraper.geocodePostcode(listing.postcode);
-        city = pcGeo.town || pcGeo.district || '';
+        city = firstString(pcGeo.town) || firstString(pcGeo.district) || '';
       } catch { /* non-fatal */ }
     }
     if (!city && parsed.postcode && /^(E|EC|N|NW|SE|SW|W|WC)\d/i.test(parsed.postcode)) city = 'London';
-    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const esc = (s: any) => String(s ?? '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const stripTails: RegExp[] = [];
     if (listing.postcode) stripTails.push(new RegExp(`\\s*,?\\s*${esc(listing.postcode)}\\s*$`, 'i'));
     if (parsed.postcode && parsed.postcode !== listing.postcode) stripTails.push(new RegExp(`\\s*,?\\s*${esc(parsed.postcode)}\\s*$`, 'i'));
@@ -409,15 +548,22 @@ export class PropertiesService {
 
     const dto: any = {
       listingType,
+      // Imported portal listings are real, on-market properties: publish them
+      // immediately so they are visible on the public site / map search (the
+      // public tables only expose status='published' rows). Admins can unpublish
+      // afterwards. Ownership still resolves to the scraped external agent.
+      status: 'published',
+      publishedAt: new Date(),
       propertyType: listing.propertyType || 'flat',
       bedrooms: listing.bedrooms || 0,
       bathrooms: listing.bathrooms || 0,
       price: Math.round(listing.price),
-      currency: 'GBP',
-      addressLine1: parsed.street || cleanAddress(listing.address) || listing.address,
+      currency: regionCtx.currency,
+      regionCode: regionCtx.regionCode,
+      addressLine1: cleanAddress(parsed.street) || cleanAddress(listing.address) || listing.address,
       city: city || '',
       postcode: parsed.postcode || listing.postcode,
-      countryCode: 'GB',
+      countryCode: regionCtx.countryCode,
       lat,
       lon,
       description: listing.description || '',
@@ -437,11 +583,19 @@ export class PropertiesService {
       evCharging: (listing as any).evCharging === undefined ? undefined : (listing as any).evCharging,
       garden: (listing as any).garden === undefined ? undefined : (listing as any).garden,
       pricePerWeek: listing.priceFrequency === 'pw' ? Math.round(listing.price) : undefined,
+      sqft: (listing as any).sqft !== undefined ? Number((listing as any).sqft) : undefined,
+      sqm: (listing as any).sqm !== undefined ? Number((listing as any).sqm) : undefined,
     };
+
+    if (listingType === 'commercial' && !dto.propertyType) dto.propertyType = 'commercial';
 
     const property = await this.createProperty(dto, agencyId, user);
 
-    // ── AGENT PROVISIONING: scraped agent becomes a Nextroof Premier agent we can reach out to ──
+    // â”€â”€ AGENCY + AGENT ATTRIBUTION (de-dupe by brand) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Every imported portal listing is attributed to ONE agency per brand and
+    // to a single NextRoof platform agent â€” never a per-branch scraped user.
+    // This prevents duplicate agent/agency records (e.g. "Your Move" vs
+    // "Your Move Bedforth") from accumulating on every import.
     const brand =
       listing.portal === 'reedsrains' ? 'Reeds Rains'
         : listing.portal === 'yourmove' ? 'Your Move'
@@ -453,38 +607,28 @@ export class PropertiesService {
       phone: listing.agentPhone || '',
       email: listing.agentEmail || '',
     };
-    let linkedAgentId: string | null = null;
+    const brandName = agentMeta.company || agentMeta.name || '';
+    let brandAgencyId: string | null = null;
+    let nextroofAgentId: string | null = null;
     try {
-      linkedAgentId = await this.upsertScrapedAgent(agentMeta, agencyId);
+      if (brandName.trim()) brandAgencyId = await this.upsertBrandAgency(brandName);
     } catch (e: any) {
-      this.logger.warn(`Agent provisioning failed for import: ${e.message}`);
+      this.logger.warn(`Brand agency provisioning failed for import: ${e.message}`);
     }
-
-    // Mint a shareable invite link ONCE per agent (persisted in the user's
-    // preferences) so we never spam the branch with a new invite on every
-    // listing import. Reuse the stored link on subsequent imports of their
-    // listings. Validated by the existing /auth/reset-password flow.
-    if (linkedAgentId) {
-      try {
-        const existing = await this.dataSource.query(`SELECT preferences FROM auth.users WHERE id = $1`, [linkedAgentId]);
-        const prefs = (existing[0] && existing[0].preferences) || {};
-        let inviteUrl = prefs.inviteUrl;
-        if (!inviteUrl) {
-          inviteUrl = await this.generateInviteToken(linkedAgentId);
-          await this.dataSource.query(
-            `UPDATE auth.users SET preferences = jsonb_set(COALESCE(preferences, '{}'::jsonb), '{inviteUrl}', to_jsonb($1::text)) WHERE id = $2`,
-            [inviteUrl, linkedAgentId],
-          );
-        }
-        (agentMeta as any).inviteUrl = inviteUrl;
-      } catch (e: any) {
-        this.logger.warn(`Invite token generation failed: ${e.message}`);
-      }
+    try {
+      nextroofAgentId = await this.getOrCreateNextroofAgent(agencyId);
+    } catch (e: any) {
+      this.logger.warn(`NextRoof agent provisioning failed for import: ${e.message}`);
     }
 
     try {
+      // The property is attributed to the brand agency (so its public profile
+      // lists these listings) and to the single NextRoof platform agent. If a
+      // brand could not be resolved, the property stays under the importing
+      // admin agency. Plan gating/entitlement already ran against the importer.
       await this.properties.update(property.id, {
-        ...(linkedAgentId ? { agentId: linkedAgentId } : {}),
+        ...(brandAgencyId ? { agencyId: brandAgencyId } : {}),
+        ...(nextroofAgentId ? { agentId: nextroofAgentId } : {}),
         metadata: {
           ...(property.metadata || {}),
           importedFrom: listing.portal,
@@ -492,19 +636,20 @@ export class PropertiesService {
           portalRef,
           portalTitle: listing.title,
           importedAt: new Date().toISOString(),
-          agent: { ...agentMeta, userId: linkedAgentId },
+          importedBy: user?.sub || null,
+          agent: { ...agentMeta, userId: nextroofAgentId, agencyId: brandAgencyId },
         },
       });
     } catch (e: any) {
       this.logger.warn(`Metadata/agent update failed for ${property.id}: ${e.message}`);
     }
 
-    // ── IMAGE RE-HOSTING: Download portal images → Azure Blob ──
+    // â”€â”€ IMAGE RE-HOSTING: Download portal images â†’ Azure Blob â”€â”€
     let importedImages = 0;
     if (listing.images?.length) {
       for (let i = 0; i < listing.images.length; i++) {
         const imageUrl = listing.images[i];
-        if (!imageUrl) continue;
+        if (!imageUrl || typeof imageUrl !== 'string') continue;
         let storedUrl = imageUrl;
         try {
           const downloaded = await firstValueFrom(
@@ -519,7 +664,7 @@ export class PropertiesService {
           });
           storedUrl = `https://nextroofstagings1storage.blob.core.windows.net/property-images/${blobKey}`;
         } catch (e: any) {
-          this.logger.warn(`Image download failed (${imageUrl}): ${e.message} — keeping original URL`);
+          this.logger.warn(`Image download failed (${imageUrl}): ${e.message} â€” keeping original URL`);
         }
         try {
           await this.dataSource.query(
@@ -534,12 +679,12 @@ export class PropertiesService {
       }
     }
 
-    // ── FLOOR PLANS: download → Azure Blob, stored as mediaType 'floorplan' ──
+    // â”€â”€ FLOOR PLANS: download â†’ Azure Blob, stored as mediaType 'floorplan' â”€â”€
     let importedFloorPlans = 0;
     const floorPlans = listing.floorPlans || [];
     for (let i = 0; i < floorPlans.length; i++) {
       const fpUrl = floorPlans[i];
-      if (!fpUrl) continue;
+      if (!fpUrl || typeof fpUrl !== 'string') continue;
       let storedUrl = fpUrl;
       try {
         const downloaded = await firstValueFrom(
@@ -553,7 +698,7 @@ export class PropertiesService {
         });
         storedUrl = `https://nextroofstagings1storage.blob.core.windows.net/property-images/${blobKey}`;
       } catch (e: any) {
-        this.logger.warn(`Floor plan download failed (${fpUrl}): ${e.message} — keeping original URL`);
+        this.logger.warn(`Floor plan download failed (${fpUrl}): ${e.message} â€” keeping original URL`);
       }
       try {
         await this.dataSource.query(
@@ -567,8 +712,8 @@ export class PropertiesService {
       importedFloorPlans++;
     }
 
-    // ── COMPLIANCE SEEDING: EPC from scraped rating (+ optional staging waiver) ──
-    // Locked to admin/super_admin actors only — other roles never get seeded
+    // â”€â”€ COMPLIANCE SEEDING: EPC from scraped rating (+ optional staging waiver) â”€â”€
+    // Locked to admin/super_admin actors only â€” other roles never get seeded
     // documents even if import endpoints are later opened up.
     const actorRole = String(user?.role || '').toLowerCase();
     if (actorRole === 'admin' || actorRole === 'super_admin') {
@@ -577,21 +722,131 @@ export class PropertiesService {
       this.logger.warn(`Compliance seeding skipped for role '${actorRole}' on property ${property.id}`);
     }
 
+    // Sync the freshly imported media (photos / floor plans / videos) into the
+    // denormalized portal table so images render immediately on the public
+    // frontend (which reads properties.properties.photos), without requiring a
+    // manual "save" afterwards.
+    await this.syncToPortalTable(property.id).catch(e =>
+      this.logger.warn(`Portal sync after import failed for ${property.id}: ${e.message}`)
+    );
+
     return {
       ...property,
       importedImages,
       importedFloorPlans,
-      importedAgent: linkedAgentId
-        ? { id: linkedAgentId, name: agentMeta.name, company: agentMeta.company, inviteUrl: (agentMeta as any).inviteUrl }
+      importedAgency: brandAgencyId
+        ? { id: brandAgencyId, name: agentMeta.company || agentMeta.name || '' }
+        : null,
+      importedAgent: nextroofAgentId
+        ? { id: nextroofAgentId, name: 'NextRoof', company: agentMeta.company || agentMeta.name || '' }
         : null,
     };
+  }
+
+  /**
+   * â”€â”€ AGENCY IMPORT (admin) â”€â”€
+   * Config-driven bulk importer. The scraper adapter already supports 8 agency /
+   * portal sources (Rightmove, Zoopla, OnTheMarket, PrimeLocation, OpenRent,
+   * Savills, Reeds Rains, Your Move). To add another agency, register it below
+   * AND add a corresponding scraper on PortalScraperAdapter â€” nothing else
+   * changes. Each discovered listing is fed through the same importFromPortalListing
+   * pipeline (geocode, dedup, agent provisioning, image re-hosting, auto-publish).
+   */
+  private readonly IMPORTABLE_AGENCIES: Array<{ key: string; label: string }> = [
+    { key: 'rightmove', label: 'Rightmove' },
+    { key: 'zoopla', label: 'Zoopla' },
+    { key: 'onthemarket', label: 'OnTheMarket' },
+    { key: 'primelocation', label: 'PrimeLocation' },
+    { key: 'openrent', label: 'OpenRent' },
+    { key: 'spareroom', label: 'SpareRoom' },
+    { key: 'savills', label: 'Savills' },
+    { key: 'reedsrains', label: 'Reeds Rains' },
+    { key: 'yourmove', label: 'Your Move' },
+    { key: 'purplebricks', label: 'Purplebricks' },
+    // â”€â”€ Commercial sources (Rightmove + OnTheMarket commercial, plus agency
+    //    fallbacks so a commercial import still finds listings even when the
+    //    big portals return nothing). â”€â”€
+    { key: 'rightmove-commercial', label: 'Rightmove Commercial' },
+    { key: 'onthemarket-commercial', label: 'OnTheMarket Commercial' },
+    { key: 'primelocation-commercial', label: 'PrimeLocation Commercial' },
+    { key: 'savills-commercial', label: 'Savills Commercial' },
+    { key: 'knightfrank-commercial', label: 'Knight Frank Commercial' },
+  ];
+
+  getImportableAgencies(): Array<{ key: string; label: string }> {
+    return this.IMPORTABLE_AGENCIES.map((a) => ({ ...a }));
+  }
+
+  async agencyImport(
+    dto: {
+      portals?: string[];
+      postcode: string;
+      listingType?: 'rent' | 'sale';
+      agencyId: string;
+      limit?: number;
+    },
+    user?: any,
+  ): Promise<any> {
+    const listingType = dto.listingType || 'rent';
+    const postcode = String(dto.postcode || '').trim().toUpperCase();
+    if (!postcode) throw new BadRequestException('Postcode is required');
+    const wanted = dto.portals && dto.portals.length
+      ? dto.portals
+      : this.IMPORTABLE_AGENCIES.map((a) => a.key);
+
+    const scraped = await this.portalScraper.searchAllPortals(postcode, {
+      listingType,
+      maxResults: dto.limit || 40,
+      agencyId: dto.agencyId,
+      portals: wanted,
+    });
+
+    const results: any[] = [];
+    let imported = 0;
+    for (const key of wanted) {
+      const r: any = scraped[key];
+      const list = Array.isArray(r?.data) ? r.data : [];
+      if (!list.length) {
+        results.push({
+          portal: key,
+          success: false,
+          found: 0,
+          imported: 0,
+          reason: r && !r.success ? r.error : 'No listings in this area',
+        });
+        continue;
+      }
+      let importedCount = 0;
+      let skipped = 0;
+      const perListing: any[] = [];
+      for (const item of list) {
+        if ((item as any).imported) { skipped++; continue; }
+        try {
+          const res = await this.importFromPortalListing({ ...item, portal: key }, dto.agencyId, user);
+          importedCount++;
+          perListing.push({ success: true, id: res.id, title: item.title || item.address });
+        } catch (e: any) {
+          perListing.push({ success: false, error: e?.message || String(e), title: item.title || item.address });
+        }
+      }
+      imported += importedCount;
+      results.push({
+        portal: key,
+        success: importedCount > 0,
+        found: list.length,
+        imported: importedCount,
+        skipped,
+        listings: perListing,
+      });
+    }
+    return { imported, requestedAgencies: wanted, results };
   }
 
   /**
    * Imported listings rarely ship certificates. The EPC rating IS scraped from
    * the portal, so that document can be honestly marked verified. The remaining
    * legal certificates (EICR, How to Rent, Right to Rent, TDP, Legionella,
-   * Smoke/CO) do not exist yet — they are only seeded when
+   * Smoke/CO) do not exist yet â€” they are only seeded when
    * COMPLIANCE_IMPORT_WAIVER=true (staging testing), clearly labeled as waivers.
    * Production default keeps the compliance gate fully strict.
    */
@@ -601,19 +856,19 @@ export class PropertiesService {
       if (listing.epc || listing.epcRating) {
         docs.push({
           key: 'gb_epc',
-          label: `Energy Performance Certificate (EPC) — rating ${listing.epc || listing.epcRating} imported from source portal`,
+          label: `Energy Performance Certificate (EPC) â€” rating ${listing.epc || listing.epcRating} imported from source portal`,
           expiryMonths: 120,
         });
       }
       const waiver = String(this.config.get('COMPLIANCE_IMPORT_WAIVER') || '').toLowerCase() === 'true';
       if (waiver) {
         docs.push(
-          { key: 'gb_eicr', label: 'EICR — STAGING WAIVER, replace with real certificate', expiryMonths: 60 },
-          { key: 'gb_how_to_rent', label: 'How to Rent Guide — STAGING WAIVER' },
-          { key: 'gb_right_to_rent', label: 'Right to Rent Check — STAGING WAIVER' },
-          { key: 'gb_deposit_protection', label: 'Tenancy Deposit Protection — STAGING WAIVER' },
-          { key: 'gb_legionella', label: 'Legionella Risk Assessment — STAGING WAIVER', expiryMonths: 24 },
-          { key: 'gb_smoke_co_alarms', label: 'Smoke & CO Alarm Compliance — STAGING WAIVER' },
+          { key: 'gb_eicr', label: 'EICR â€” STAGING WAIVER, replace with real certificate', expiryMonths: 60 },
+          { key: 'gb_how_to_rent', label: 'How to Rent Guide â€” STAGING WAIVER' },
+          { key: 'gb_right_to_rent', label: 'Right to Rent Check â€” STAGING WAIVER' },
+          { key: 'gb_deposit_protection', label: 'Tenancy Deposit Protection â€” STAGING WAIVER' },
+          { key: 'gb_legionella', label: 'Legionella Risk Assessment â€” STAGING WAIVER', expiryMonths: 24 },
+          { key: 'gb_smoke_co_alarms', label: 'Smoke & CO Alarm Compliance â€” STAGING WAIVER' },
         );
       }
       for (const d of docs) {
@@ -635,88 +890,77 @@ export class PropertiesService {
   }
 
   /**
-   * Find-or-create an agent account (auth.users, role='agent') for a scraped
-   * external agent so the agency can reach out to them about the property.
-   * Matched by phone digits or email; otherwise provisioned with an
-   * uninvitable random password and a placeholder email when none is public.
+   * Collapse a real-estate brand/branch name into a canonical, de-duplicatable
+   * key. Normalises case/punctuation, strips common legal suffixes, and keeps
+   * only the brand core (first two significant tokens) so that "Your Move" and
+   * "Your Move Bedforth" both key to "your move".
    */
-  // ── INVITE TOKEN: an imported branch agent can't self-onboard (no email
-  // infra), so we mint a password-reset token in the SAME Redis key the
-  // existing /auth/reset-password flow consumes. The admin copies the link and
-  // forwards it to the agent via any channel; the agent sets a password and logs
-  // in. Reuses the live reset flow — no new endpoint or SMTP required. ──
-  private async generateInviteToken(userId: string): Promise<string> {
-    const token = crypto.randomBytes(32).toString('hex');
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-    await this.redis.setex(`auth:reset:${tokenHash}`, 30 * 86400, userId);
-    const appUrl = this.config.get('APP_URL', 'https://app.nextroof.co.uk');
-    return `${appUrl.replace(/\/+$/, '')}/reset-password?token=${token}`;
+  private normaliseAgencyName(name: string): string {
+    const cleaned = String(name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .replace(/\b(ltd|limited|llp|llc|plc|inc|incorporated|pty|associates?|estates?|auctioneers|uk)\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) return '';
+    // Keep the brand core (first 2 significant tokens) so branch/localities
+    // collapse onto the brand, e.g. "your move bedforth" â†’ "your move".
+    const tokens = cleaned.split(' ');
+    return tokens.slice(0, Math.min(2, tokens.length)).join(' ');
   }
 
-  private async upsertScrapedAgent(
-    agentMeta: { name: string; company: string; phone: string; email: string },
-    agencyId: string,
-  ): Promise<string | null> {
-    const phoneDigits = (agentMeta.phone || '').replace(/\D/g, '');
-    const email = (agentMeta.email || '').trim().toLowerCase();
-    if (!phoneDigits && !email && !agentMeta.name && !agentMeta.company) return null;
-    try {
-      if (phoneDigits || email) {
-        const existing = await this.dataSource.query(
-          `SELECT id FROM auth.users WHERE "deletedAt" IS NULL AND (($1 <> '' AND phone = $1) OR ($2 <> '' AND email = $2)) LIMIT 1`,
-          [phoneDigits, email],
-        );
-        if (existing?.length) {
-          // Refresh the matched agent's profile so a previously-stub "Imported Agent"
-          // user is upgraded to the real branch name/company on next import.
-          const nameParts = (agentMeta.name || agentMeta.company || 'Imported Agent').trim().split(/\s+/);
-          const firstName = nameParts[0] || 'Imported';
-          const lastName = nameParts.slice(1).join(' ') || 'Agent';
-          await this.dataSource.query(
-            `UPDATE auth.users
-               SET "firstName" = $1, "lastName" = $2,
-                   email = COALESCE(NULLIF($3, ''), email),
-                   phone = COALESCE(NULLIF($4, ''), phone),
-                    preferences = jsonb_set(COALESCE(preferences, '{}'::jsonb), '{company}', to_jsonb($5::text))
-             WHERE id = $6`,
-            [firstName, lastName, email, phoneDigits, agentMeta.company || '', existing[0].id],
-          );
-          return existing[0].id;
-        }
-      }
-      const slugBase =
-        (agentMeta.company || agentMeta.name || 'agent')
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '') || 'agent';
-      const finalEmail = email || `${slugBase}-${(phoneDigits || crypto.randomBytes(4).toString('hex')).slice(-8)}@imported.nextroof.co.uk`;
-      const dup = await this.dataSource.query(`SELECT id FROM auth.users WHERE email = $1 LIMIT 1`, [finalEmail]);
-      if (dup?.length) return dup[0].id;
-      const nameParts = (agentMeta.name || agentMeta.company || 'Imported Agent').trim().split(/\s+/);
-      const firstName = nameParts[0] || 'Imported';
-      const lastName = nameParts.slice(1).join(' ') || 'Agent';
-      // Uninvitable until an invite/password-reset is sent
-      const passwordHash = await argon2.hash(crypto.randomBytes(24).toString('hex'), { type: argon2.argon2id });
-      const inserted = await this.dataSource.query(
-        `INSERT INTO auth.users ("agencyId", email, "passwordHash", role, "firstName", "lastName", phone, status, "isActive", "regionCode", preferences)
-         VALUES ($1, $2, $3, 'agent', $4, $5, $6, 'active', true, 'GB', $7::jsonb)
-         RETURNING id`,
-        [
-          agencyId,
-          finalEmail,
-          passwordHash,
-          firstName,
-          lastName,
-          phoneDigits,
-          JSON.stringify({ company: agentMeta.company || '', source: 'portal-import' }),
-        ],
-      );
-      this.logger.log(`Provisioned scraped agent ${finalEmail} (${inserted[0]?.id})`);
-      return inserted[0]?.id || null;
-    } catch (e: any) {
-      this.logger.warn(`Scraped agent provisioning failed: ${e.message}`);
-      return null;
+  /** Resolve one agency row per brand, creating it only if it doesn't exist.
+   *  Uses the normalised brand name (== the de-dup key) so re-importing the
+   *  same brand never creates a duplicate agency. */
+  private async upsertBrandAgency(brandName: string): Promise<string> {
+    const key = this.normaliseAgencyName(brandName);
+    const baseSlug = (key || 'imported-agency').replace(/\s+/g, '-').replace(/-+/g, '-').slice(0, 63);
+    // Existing agency with the same raw name?
+    const byName = await this.dataSource.query(
+      `SELECT id, name FROM auth.agencies WHERE status = 'active' AND LOWER(name) = LOWER($1) LIMIT 1`,
+      [brandName],
+    );
+    if (byName?.length) return byName[0].id;
+    // Existing agency whose normalised name keys to the same brand core?
+    const candidates = await this.dataSource.query(
+      `SELECT id, name, slug FROM auth.agencies WHERE status = $1 ORDER BY "createdAt" ASC LIMIT 2000`,
+      ['active'],
+    );
+    for (const c of candidates || []) {
+      if (this.normaliseAgencyName(c.name) === key) return c.id;
     }
+    // Create the brand agency (de-conflict the slug if it's already taken).
+    let slug = baseSlug;
+    if (candidates?.some(c => c.slug === slug)) slug = `${baseSlug}-${Date.now().toString(36)}`;
+    const inserted = await this.dataSource.query(
+      `INSERT INTO auth.agencies (id, name, slug, status, plan, settings, "createdAt", "updatedAt")
+       VALUES (uuid_generate_v4(), $1, $2, 'active', 'starter', $3::jsonb, NOW(), NOW())
+       RETURNING id`,
+      [brandName, slug, JSON.stringify({ autoCreated: true, source: 'portal-import', brandKey: key })],
+    );
+    return inserted[0].id;
+  }
+
+  /** Resolve the single NextRoof platform agent used for all imported portal
+   *  listings, so every import is attributed to one agent (never a per-branch
+   *  scraped user). Homed under the NextRoof HQ agency when present. */
+  private async getOrCreateNextroofAgent(fallbackAgencyId: string): Promise<string> {
+    const email = 'imports@nextroof.co.uk';
+    const existing = await this.dataSource.query(
+      `SELECT id FROM auth.users WHERE email = $1 AND "deletedAt" IS NULL LIMIT 1`,
+      [email],
+    );
+    if (existing?.length) return existing[0].id;
+    let agencyId = fallbackAgencyId;
+    const hq = await this.dataSource.query(`SELECT id FROM auth.agencies WHERE slug = 'nextroof-hq' LIMIT 1`);
+    if (hq?.length) agencyId = hq[0].id;
+    const inserted = await this.dataSource.query(
+      `INSERT INTO auth.users ("agencyId", email, "passwordHash", role, "firstName", "lastName", phone, status, "isActive", "regionCode", preferences)
+       VALUES ($1, $2, '', 'agent', 'NextRoof', 'Imports', NULL, 'active', true, 'GB', $3::jsonb)
+       RETURNING id`,
+      [agencyId, email, JSON.stringify({ company: 'NextRoof', source: 'platform-agent' })],
+    );
+    return inserted[0].id;
   }
 
   private guessImageExt(url: string, contentType?: string): string {
@@ -791,7 +1035,7 @@ export class PropertiesService {
 
     await this.properties.update(propertyId, entityUpdates);
 
-    // Post-write side effects — fire-and-forget, never block the response
+    // Post-write side effects â€” fire-and-forget, never block the response
     this.syncToPortalTable(propertyId).catch(e => this.logger.warn(`Portal sync failed: ${e.message}`));
     if ((prop as any).status === 'published') {
       this.indexProperty(propertyId).catch(e => this.logger.warn(`Index failed: ${e.message}`));
@@ -827,7 +1071,7 @@ export class PropertiesService {
       throw new BadRequestException('Property must have at least 3 photos to publish');
     }
 
-    // ── COMPLIANCE GATE ───────────────────────────────────────
+    // â”€â”€ COMPLIANCE GATE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Check all mandatory regional documents before allowing publish
     try {
       await this.complianceService.enforceListing(propertyId, prop.listingType);
@@ -835,7 +1079,7 @@ export class PropertiesService {
       // Re-throw as BadRequest with compliance detail
       throw new BadRequestException(err.message ?? 'Compliance requirements not met');
     }
-    // ─────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     await this.properties.update(propertyId, {
       status: 'published',
@@ -846,7 +1090,7 @@ export class PropertiesService {
 
     await this.indexProperty(propertyId);
 
-    // ── ONE-CLICK PORTAL PUBLISH ──────────────────────────────
+    // â”€â”€ ONE-CLICK PORTAL PUBLISH â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Sync to selected portals (Rightmove, Zoopla, OTM, etc.)
     const channels = portalChannels ?? ['rightmove', 'zoopla', 'onthemarket'];
     let portalResults: Array<{ channel: string; status: string; error?: string }> = [];
@@ -862,7 +1106,7 @@ export class PropertiesService {
       this.logger.warn(`Portal sync failed for ${propertyId}: ${err}`);
       portalResults = channels.map(ch => ({ channel: ch, status: 'failed', error: 'Sync service unavailable' }));
     }
-    // ─────────────────────────────────────────────────────────
+    // â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     await this.kafka.emit('property.published', {
       propertyId, agencyId,
@@ -896,12 +1140,18 @@ export class PropertiesService {
     await this.kafka.emit('property.unpublished', { propertyId, agencyId, reason });
   }
 
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // DELETE (soft-delete)
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
-  async deleteProperty(propertyId: string, agencyId: string): Promise<void> {
-    const prop = await this.properties.findOne({ where: { id: propertyId, agencyId } });
+  async deleteProperty(propertyId: string, agencyId: string, user?: any): Promise<void> {
+    // Admins/super_admins may delete any property (platform oversight); other
+    // roles are restricted to properties within their own agency.
+    const role = String(user?.role || '').toLowerCase();
+    const isAdmin = role === 'admin' || role === 'super_admin';
+    const where: any = { id: propertyId };
+    if (!isAdmin) where.agencyId = agencyId;
+    const prop = await this.properties.findOne({ where });
     if (!prop) throw new NotFoundException('Property not found');
 
     await this.properties.update(propertyId, { deletedAt: new Date(), status: 'archived' } as any);
@@ -913,9 +1163,9 @@ export class PropertiesService {
     await this.kafka.emit('property.deleted', { propertyId, agencyId });
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // PORTAL TABLE SYNC (crm.properties → properties.properties)
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // PORTAL TABLE SYNC (crm.properties â†’ properties.properties)
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   async syncToPortalTable(propertyId: string): Promise<void> {
     const prop = await this.properties.findOne({ where: { id: propertyId } });
@@ -935,7 +1185,7 @@ export class PropertiesService {
     const photoUrls = mediaRows.filter((m: any) => m.mediaType === 'image').map((m: any) => m.url);
     const videoUrls = mediaRows.filter((m: any) => m.mediaType === 'video').map((m: any) => m.url);
 
-    // Raw SQL to extract lat/lng from PostGIS geometry — TypeORM hydrates geoPoint
+    // Raw SQL to extract lat/lng from PostGIS geometry â€” TypeORM hydrates geoPoint
     // as a hex EWKB string, so prop.geoPoint.coordinates is always undefined.
     const coordRows = await this.dataSource.query(
       `SELECT ST_Y(p."geoPoint") AS lat, ST_X(p."geoPoint") AS lng
@@ -1127,10 +1377,10 @@ export class PropertiesService {
     }
   }
 
-  // ── Postcode geocoding fallback (postcodes.io — free, no key) ──
+  // â”€â”€ Postcode geocoding fallback (postcodes.io â€” free, no key) â”€â”€
   private async geocodePostcode(postcode: string): Promise<{ lat: number; lng: number } | null> {
-    if (!postcode) return null;
-    const normalized = postcode.replace(/\s/g, '').toUpperCase();
+    if (!postcode || typeof postcode !== 'string') return null;
+    const normalized = String(postcode).replace(/\s/g, '').toUpperCase();
     const cacheKey = `geocode:${normalized}`;
     const cached = await this.redis.get(cacheKey);
     if (cached) {
@@ -1164,12 +1414,12 @@ export class PropertiesService {
     return coords;
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // SEARCH (PostgreSQL FTS + PostGIS — replaces Elasticsearch)
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // SEARCH (PostgreSQL FTS + PostGIS â€” replaces Elasticsearch)
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   // Portal imports use a richer listing-type taxonomy (rental, lettings,
-  // new_build, …) than the public search facets (rent, sale). Treat them as
+  // new_build, â€¦) than the public search facets (rent, sale). Treat them as
   // synonyms so a `rent` search still matches `rental`/`lettings`, etc.
   private expandListingType(lt: string): string[] {
     const groups: string[][] = [
@@ -1225,6 +1475,21 @@ export class PropertiesService {
       conditions.push(`p."regionCode" = $${paramIdx++}`);
       params.push(regionCode);
     }
+    // `postcode` is the free-text location filter ("Area, city or postcode")
+    // sent by the search bar / map search. Match the outcode, full postcode,
+    // area, city or street so a query like "CV1" or "Manchester" actually
+    // narrows the results instead of returning every property.
+    if (postcode && String(postcode).trim()) {
+      const loc = String(postcode).trim().toUpperCase();
+      conditions.push(`(
+        UPPER(REPLACE(p.postcode,' ','')) = $${paramIdx}
+        OR UPPER(COALESCE(p.postcode,'')) LIKE $${paramIdx} || '%'
+        OR UPPER(COALESCE(p.city,'')) LIKE $${paramIdx} || '%'
+        OR UPPER(COALESCE(p."addressLine1",'')) LIKE $${paramIdx} || '%'
+      )`);
+      params.push(loc);
+      paramIdx++;
+    }
 
     if (listingType) {
       const lts = this.expandListingType(listingType);
@@ -1271,7 +1536,7 @@ export class PropertiesService {
       paramIdx++;
     }
 
-    // Geo filter — polygon draw takes precedence over radius
+    // Geo filter â€” polygon draw takes precedence over radius
     let distanceClause = '0';
     if (poly && poly.length >= 3) {
       const ring = poly.map(([la, ln]) => `${Number(ln)} ${Number(la)}`);
@@ -1432,13 +1697,13 @@ export class PropertiesService {
     };
   }
 
-  // ═══════════════════════════════════════════════════════════
-  // INDEXING (PostgreSQL FTS — no separate index needed)
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+  // INDEXING (PostgreSQL FTS â€” no separate index needed)
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   async indexProperty(propertyId: string): Promise<void> {
     // With PostgreSQL FTS, properties are searchable immediately after insert/update
-    // No separate indexing step needed — just emit event for any downstream consumers
+    // No separate indexing step needed â€” just emit event for any downstream consumers
     await this.kafka.emit('property.indexed', { propertyId });
   }
 
@@ -1457,7 +1722,7 @@ export class PropertiesService {
     this.logger.log('PostgreSQL FTS + PostGIS indexes ensured');
   }
 
-  // ── Bulk geocode: backfill lat/lng for properties missing coordinates ──
+  // â”€â”€ Bulk geocode: backfill lat/lng for properties missing coordinates â”€â”€
   async bulkGeocodeProperties(): Promise<{ geocoded: number; skipped: number; errors: number }> {
     const rows = await this.dataSource.query(
       `SELECT id, postcode FROM properties.properties WHERE lat IS NULL AND postcode IS NOT NULL AND postcode != '' LIMIT 200`
@@ -1483,9 +1748,9 @@ export class PropertiesService {
     return { geocoded, skipped, errors };
   }
 
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // PORTAL (saved searches, views, favourites)
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   async getProperty(propertyId: string, viewerId?: string): Promise<any> {
     const cacheKey = `property:${propertyId}`;
@@ -1522,7 +1787,7 @@ export class PropertiesService {
 
     const r = rows[0];
 
-    // ── Room metadata from Vision service ──────────────────────
+    // â”€â”€ Room metadata from Vision service â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     let rooms: any[] = [];
     let roomAnalysis: any = null;
     try {
@@ -1631,7 +1896,7 @@ export class PropertiesService {
       roomAnalysis,
     };
 
-    // ── Geocoding fallback: if lat/lng is missing OR invalid (0,0), try postcodes.io ──
+    // â”€â”€ Geocoding fallback: if lat/lng is missing OR invalid (0,0), try postcodes.io â”€â”€
     if ((!property.latitude || !property.longitude) && r.postcode) {
       const coords = await this.geocodeAndFillProperty(propertyId, r.postcode);
       if (coords) {
@@ -1650,7 +1915,7 @@ export class PropertiesService {
     return property;
   }
 
-  // ── Dashboard property detail (reads from crm.properties — any status) ──
+  // â”€â”€ Dashboard property detail (reads from crm.properties â€” any status) â”€â”€
   async getDashboardProperty(propertyId: string, actor: { id: string; role?: string }, agencyId?: string): Promise<any> {
     const prop = await this.properties.findOne({ where: { id: propertyId } as any });
     if (!prop) throw new NotFoundException('Property not found');
@@ -1763,7 +2028,7 @@ export class PropertiesService {
 
   async saveProperty(propertyId: string, userId: string): Promise<void> {
     const existing = await this.savedProperties.findOne({ where: { propertyId, userId } });
-    if (existing) return; // already saved — idempotent
+    if (existing) return; // already saved â€” idempotent
     await this.savedProperties.save({ propertyId, userId });
   }
 
@@ -1786,7 +2051,7 @@ export class PropertiesService {
     return { success: true };
   }
 
-  // ── VIDEO ───────────────────────────────────────────────────────
+  // â”€â”€ VIDEO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // Append an MP4 URL to the property's videos jsonb array. The URL is
   // produced by the controller after streaming the upload to blob storage.
   async addVideo(propertyId: string, url: string): Promise<string[]> {
@@ -1806,7 +2071,7 @@ export class PropertiesService {
     return Array.isArray(rows[0]?.videos) ? rows[0].videos : [];
   }
 
-  // ── IMAGE ──────────────────────────────────────────────────────
+  // â”€â”€ IMAGE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async addImage(
     propertyId: string,
     agencyId: string,
@@ -1842,7 +2107,7 @@ export class PropertiesService {
   }
 
   async deleteImage(propertyId: string, mediaId: string, agencyId: string, userId?: string): Promise<void> {
-    // Find the media item — try with agencyId first, fall back to just propertyId (for admin/owner)
+    // Find the media item â€” try with agencyId first, fall back to just propertyId (for admin/owner)
     let mediaItem = await this.media.findOne({ where: { id: mediaId, propertyId } });
     if (!mediaItem) throw new NotFoundException('Image not found');
 
@@ -1946,9 +2211,9 @@ export class PropertiesService {
     }));
   }
 
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // PROPERTY COUNT (for plan gating)
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   async getPropertyCount(actor: { id: string; role?: string }, agencyId?: string): Promise<{ count: number; plan: string; limit: number; region: string }> {
     // Agency-wide roles see every property in the agency; agents/landlords only their own
     const isWide = ['admin', 'super_admin', 'property_manager'].includes(actor?.role || '');
@@ -1991,7 +2256,7 @@ export class PropertiesService {
     const offset = (page - 1) * limit;
 
     // Agency-wide roles (admin/super_admin/property_manager) see the whole
-    // agency's pipeline — including imports whose agentId is a provisioned
+    // agency's pipeline â€” including imports whose agentId is a provisioned
     // external agent. Agents/landlords keep seeing only their own.
     const isWide = ['admin', 'super_admin', 'property_manager'].includes(actor?.role || '');
     const conditions: string[] = isWide && agencyId
@@ -2099,13 +2364,13 @@ export class PropertiesService {
     await this.savedSearches.delete({ userId, id });
   }
 
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // HELPERS
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   private generateRef(propertyType: string, postcode: string): string {
-    const typeCode = propertyType.slice(0, 3).toUpperCase();
-    const pc = postcode.replace(/\s/g, '').toUpperCase().slice(0, 4);
+    const typeCode = (propertyType || '').slice(0, 3).toUpperCase();
+    const pc = String(postcode || '').replace(/\s/g, '').toUpperCase().slice(0, 4);
     const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
     return `NR-${typeCode}-${pc}-${rand}`;
   }
@@ -2113,15 +2378,15 @@ export class PropertiesService {
   private generateSearchName(filters: SearchPropertiesDto): string {
     const parts: string[] = [];
     if (filters.minBeds) parts.push(`${filters.minBeds}+ beds`);
-    if (filters.maxPrice) parts.push(`up to £${filters.maxPrice.toLocaleString()}`);
+    if (filters.maxPrice) parts.push(`up to Â£${filters.maxPrice.toLocaleString()}`);
     if (filters.postcode) parts.push(`near ${filters.postcode}`);
     if (filters.listingType) parts.push(filters.listingType);
     return parts.length ? parts.join(', ') : 'Property search';
   }
 
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // VIRTUAL TOUR
-  // ═══════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
 
   async getVirtualTour(propertyId: string) {
     const raw = await this.redis.get(`tour:${propertyId}`);
@@ -2148,7 +2413,7 @@ export class PropertiesService {
       embedUrl:   `${this.config.get('FRONTEND_URL', 'https://nextroof.co.uk').replace(/\/+$/, '')}/embed/tour/${tourId}`,
     };
 
-    // Persist in Redis (cache + lightweight store — in prod would write to DB/storage)
+    // Persist in Redis (cache + lightweight store â€” in prod would write to DB/storage)
     await this.redis.setex(`tour:${propertyId}`, 365 * 86400, JSON.stringify(tourData));
 
     // Update property's virtualTourUrl

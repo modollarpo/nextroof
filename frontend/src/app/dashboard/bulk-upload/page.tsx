@@ -60,28 +60,28 @@ export default function BulkUploadPage() {
               <Upload className="w-4.5 h-4.5 text-white" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900">Upload Properties</h3>
-              <p className="text-xs text-slate-500">Supports CSV (.csv) and Excel (.xlsx) files</p>
+              <h3 className="font-bold text-txt">Upload Properties</h3>
+              <p className="text-xs text-txt-muted">Supports CSV (.csv) and Excel (.xlsx) files</p>
             </div>
           </div>
 
           {/* Drop zone */}
           <div onClick={() => fileRef.current?.click()}
-            className="border-2 border-dashed border-slate-200 rounded-2xl p-8 text-center cursor-pointer hover:border-teal-400 hover:bg-teal-50/30 transition-all">
+            className="border-2 border-dashed border-border rounded-2xl p-8 text-center cursor-pointer hover:border-teal-400 hover:bg-teal-50/30 transition-all">
             <input ref={fileRef} type="file" accept=".csv,.xlsx,.xls" className="hidden" onChange={handleFile} />
             {file ? (
               <div className="flex items-center justify-center gap-3">
                 <FileText className="w-8 h-8 text-teal-600" />
                 <div className="text-left">
-                  <p className="text-sm font-medium text-slate-900">{file.name}</p>
-                  <p className="text-xs text-slate-500">{(file.size / 1024).toFixed(1)} KB</p>
+                  <p className="text-sm font-medium text-txt">{file.name}</p>
+                  <p className="text-xs text-txt-muted">{(file.size / 1024).toFixed(1)} KB</p>
                 </div>
               </div>
             ) : (
               <>
-                <Upload className="w-10 h-10 text-slate-300 mx-auto" />
-                <p className="text-sm text-slate-600 mt-3">Click to upload or drag and drop</p>
-                <p className="text-xs text-slate-400 mt-1">CSV or Excel files up to 10MB</p>
+                <Upload className="w-10 h-10 text-txt-faint mx-auto" />
+                <p className="text-sm text-txt-muted mt-3">Click to upload or drag and drop</p>
+                <p className="text-xs text-txt-faint mt-1">CSV or Excel files up to 10MB</p>
               </>
             )}
           </div>
@@ -105,19 +105,19 @@ export default function BulkUploadPage() {
             {/* Summary stats */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="card p-4">
-                <p className="text-xs text-slate-500">Total Rows</p>
-                <p className="text-2xl font-bold text-slate-900">{stats.totalRows}</p>
+                <p className="text-xs text-txt-muted">Total Rows</p>
+                <p className="text-2xl font-bold text-txt">{stats.totalRows}</p>
               </div>
               <div className="card p-4">
-                <p className="text-xs text-slate-500">Valid</p>
+                <p className="text-xs text-txt-muted">Valid</p>
                 <p className="text-2xl font-bold text-green-600">{stats.validRows}</p>
               </div>
               <div className="card p-4">
-                <p className="text-xs text-slate-500">Warnings</p>
+                <p className="text-xs text-txt-muted">Warnings</p>
                 <p className="text-2xl font-bold text-amber-600">{stats.warnings}</p>
               </div>
               <div className="card p-4">
-                <p className="text-xs text-slate-500">Errors</p>
+                <p className="text-xs text-txt-muted">Errors</p>
                 <p className="text-2xl font-bold text-red-600">{stats.errors}</p>
               </div>
             </div>
@@ -137,27 +137,27 @@ export default function BulkUploadPage() {
             {/* Property previews */}
             {preview?.properties?.length > 0 && (
               <div className="card overflow-hidden">
-                <div className="px-5 py-4 border-b border-slate-100">
-                  <h3 className="font-bold text-slate-900">Preview ({Math.min(preview.properties.length, 10)} of {preview.properties.length})</h3>
+                <div className="px-5 py-4 border-b border-surface-muted">
+                  <h3 className="font-bold text-txt">Preview ({Math.min(preview.properties.length, 10)} of {preview.properties.length})</h3>
                 </div>
                 <div className="table-scroll-mobile">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="bg-slate-50">
-                        <th className="text-left px-4 py-3 font-medium text-slate-600">Address</th>
-                        <th className="text-left px-4 py-3 font-medium text-slate-600">Type</th>
-                        <th className="text-left px-4 py-3 font-medium text-slate-600">Beds</th>
-                        <th className="text-left px-4 py-3 font-medium text-slate-600">Price</th>
-                        <th className="text-left px-4 py-3 font-medium text-slate-600">Status</th>
+                      <tr className="bg-surface-muted">
+                        <th className="text-left px-4 py-3 font-medium text-txt-muted">Address</th>
+                        <th className="text-left px-4 py-3 font-medium text-txt-muted">Type</th>
+                        <th className="text-left px-4 py-3 font-medium text-txt-muted">Beds</th>
+                        <th className="text-left px-4 py-3 font-medium text-txt-muted">Price</th>
+                        <th className="text-left px-4 py-3 font-medium text-txt-muted">Status</th>
                       </tr>
                     </thead>
                     <tbody>
                       {preview.properties.slice(0, 10).map((p: any, i: number) => (
-                        <tr key={i} className="border-b border-slate-50">
-                          <td className="px-4 py-3 text-slate-900">{p.address || p.line1}</td>
-                          <td className="px-4 py-3 text-slate-600">{p.propertyType}</td>
-                          <td className="px-4 py-3 text-slate-600">{p.bedrooms}</td>
-                          <td className="px-4 py-3 font-medium text-slate-900">
+                        <tr key={i} className="border-b border-surface-muted">
+                          <td className="px-4 py-3 text-txt">{p.address || p.line1}</td>
+                          <td className="px-4 py-3 text-txt-muted">{p.propertyType}</td>
+                          <td className="px-4 py-3 text-txt-muted">{p.bedrooms}</td>
+                          <td className="px-4 py-3 font-medium text-txt">
                             £{p.price?.toLocaleString()}{p.listingType === 'rent' ? '/mo' : ''}
                           </td>
                           <td className="px-4 py-3">
@@ -180,13 +180,13 @@ export default function BulkUploadPage() {
             {/* Error details */}
             {preview?.errors?.length > 0 && (
               <div className="card p-5">
-                <h3 className="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <h3 className="font-bold text-txt mb-3 flex items-center gap-2">
                   <AlertTriangle className="w-5 h-5 text-red-500" /> Errors
                 </h3>
                 <div className="space-y-2">
                   {preview.errors.slice(0, 20).map((e: any, i: number) => (
-                    <div key={i} className="flex items-start gap-3 text-sm py-2 border-b border-slate-100 last:border-0">
-                      <span className="text-xs font-mono text-slate-400 shrink-0">Row {e.row}</span>
+                    <div key={i} className="flex items-start gap-3 text-sm py-2 border-b border-surface-muted last:border-0">
+                      <span className="text-xs font-mono text-txt-faint shrink-0">Row {e.row}</span>
                       <span className="text-red-700">{e.message}</span>
                     </div>
                   ))}

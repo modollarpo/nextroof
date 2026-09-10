@@ -30,13 +30,18 @@ export function HeroSearchCard() {
 
   return (
     <div
-      className="relative w-full max-w-[420px] mx-auto sm:mx-0 sm:ml-auto flex flex-col rounded-3xl p-5 sm:p-6 shadow-2xl overflow-hidden border border-white/10"
+      className="relative w-full max-w-[420px] mx-auto sm:mx-0 sm:ml-auto flex flex-col rounded-3xl p-5 sm:p-6 shadow-2xl overflow-hidden border border-white/10 animate-[nrCardIn_.5s_ease-out]"
       style={{ background: 'linear-gradient(160deg, #0B1F33 0%, #0C3B52 55%, #0E7490 100%)' }}
       aria-label="Property search"
     >
+      <style>{`
+        @keyframes nrCardIn { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
+        @keyframes nrGlowPulse { 0%,100% { opacity: .25; transform: scale(1); } 50% { opacity: .5; transform: scale(1.12); } }
+      `}</style>
+
       {/* brand glow */}
       <div
-        className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full blur-3xl opacity-30"
+        className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full blur-3xl opacity-30 animate-[nrGlowPulse_4s_ease-in-out_infinite]"
         style={{ background: 'radial-gradient(circle, #2DD4BF, transparent)' }}
         aria-hidden="true"
       />

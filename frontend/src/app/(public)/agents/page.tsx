@@ -24,7 +24,7 @@ function AgentCard({ agent }: { agent: any }) {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap mb-0.5">
-            <h3 className="text-sm font-bold text-slate-900 truncate">{agent.firstName} {agent.lastName}</h3>
+            <h3 className="text-sm font-bold text-txt truncate">{agent.firstName} {agent.lastName}</h3>
             {agent.verified && (
               <span className="badge badge-teal text-[10px]">
                 <CheckCircle className="w-2.5 h-2.5" /> Verified
@@ -33,17 +33,17 @@ function AgentCard({ agent }: { agent: any }) {
           </div>
           {agent.agencyId ? (
             <Link href={`/agencies/${agent.agencyId}`}
-              className="text-xs text-slate-500 truncate hover:text-[rgb(var(--nr-teal))] hover:underline">
+              className="text-xs text-txt-muted truncate hover:text-[rgb(var(--nr-teal))] hover:underline">
               {agent.agencyName ?? 'View agency'}
             </Link>
           ) : (
-            <p className="text-xs text-slate-500 truncate">
+            <p className="text-xs text-txt-muted truncate">
               Independent {agent.agentModel === 'independent_allowed' ? '' : '· agency required here'}
             </p>
           )}
           <div className="flex gap-0.5 mt-1" aria-label={`Rating: ${agent.rating ?? 5} stars`}>
             {Array.from({ length: 5 }).map((_, i) => (
-              <Star key={i} className={`w-3 h-3 ${i < (agent.rating ?? 5) ? 'fill-amber-400 text-amber-400' : 'text-slate-200'}`} />
+              <Star key={i} className={`w-3 h-3 ${i < (agent.rating ?? 5) ? 'fill-amber-400 text-amber-400' : 'text-txt-light'}`} />
             ))}
           </div>
         </div>
@@ -55,11 +55,11 @@ function AgentCard({ agent }: { agent: any }) {
         ))}
       </div>
 
-      <div className="flex items-center gap-2 text-xs text-slate-500">
-        <span className="font-medium text-slate-900">{agent.listingCount ?? 0}</span> active listings
+      <div className="flex items-center gap-2 text-xs text-txt-muted">
+        <span className="font-medium text-txt">{agent.listingCount ?? 0}</span> active listings
       </div>
 
-      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+      <div className="grid grid-cols-3 gap-2 pt-2 border-t border-surface-muted">
         {agent.phone && (
           <a href={`tel:${agent.phone}`} aria-label={`Call ${agent.firstName}`}
             className="btn btn-secondary btn-sm gap-1 justify-center">
@@ -145,7 +145,7 @@ export default function AgentsPage() {
           <p className="text-white/70 mb-8">Find verified agents across our 6-region network.</p>
           <div className="flex flex-col sm:flex-row gap-2 max-w-lg mx-auto">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-txt-faint" />
               <input type="text" placeholder="Search by name or agency…" className="input pl-9 h-12"
                 value={name} onChange={e => setName(e.target.value)} />
             </div>
@@ -185,7 +185,7 @@ export default function AgentsPage() {
             </div>
           ) : (
             <EmptyState
-              icon={<Users className="w-12 h-12 text-slate-300" />}
+              icon={<Users className="w-12 h-12 text-txt-faint" />}
               title="No agents found"
               description="Try adjusting your search or region filter."
               action={{
@@ -198,10 +198,10 @@ export default function AgentsPage() {
       </section>
 
       {/* CTA */}
-      <section className="py-16 bg-slate-50">
+      <section className="py-16 bg-surface-muted">
         <div className="max-w-xl mx-auto px-4 text-center">
-          <h2 className="text-2xl font-bold text-slate-900 mb-3">Are you an estate agent?</h2>
-          <p className="text-slate-500 mb-6">Join 2,000+ verified agents on the NextRoof platform.</p>
+          <h2 className="text-2xl font-bold text-txt mb-3">Are you an estate agent?</h2>
+          <p className="text-txt-muted mb-6">Join 2,000+ verified agents on the NextRoof platform.</p>
           <Link href="/register?role=agent" className="btn-teal btn-lg gap-2">
             Register as an agent <ArrowRight className="w-5 h-5" />
           </Link>

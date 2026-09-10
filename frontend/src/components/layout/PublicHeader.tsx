@@ -11,6 +11,7 @@ const NAV_LINKS = [
   { label: 'Sell',        href: '/sell' },
   { label: 'House Prices', href: '/house-prices' },
   { label: 'New Homes',   href: '/new-homes' },
+  { label: 'Map',         href: '/map-search' },
   { label: 'Agents',      href: '/agents' },
   { label: 'Commercial',  href: '/search?type=commercial' },
 ];

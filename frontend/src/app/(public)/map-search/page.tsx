@@ -13,7 +13,6 @@ import type { Property, PropertyFilters } from '@/types/property';
 import { formatCurrency } from '@/lib/currency';
 
 const DEFAULT_FILTERS: PropertyFilters = {
-  listingType: 'sale',
   limit: 200,
   page: 1,
 };
@@ -84,9 +83,10 @@ export default function MapSearchPage() {
               Type
               <select
                 className="mt-1 w-full rounded-md border px-2 py-2 text-sm"
-                value={filters.listingType ?? 'sale'}
-                onChange={(e) => update({ listingType: e.target.value })}
+                value={filters.listingType ?? ''}
+                onChange={(e) => update({ listingType: e.target.value || undefined })}
               >
+                <option value="">All types</option>
                 <option value="sale">For sale</option>
                 <option value="rent">To rent</option>
               </select>

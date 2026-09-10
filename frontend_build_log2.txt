@@ -1,0 +1,87 @@
+﻿2026/08/20 16:01:58 Downloading source code...
+
+2026/08/20 16:01:58 Finished downloading source code
+
+2026/08/20 16:01:59 Using acb_vol_b25573de-37ab-4d78-8bcb-dd1790e56b0e as the home volume
+2026/08/20 16:01:59 Setting up Docker configuration...
+2026/08/20 16:01:59 Successfully set up Docker configuration
+2026/08/20 16:01:59 Logging in to registry: nextroofstagings1acr.azurecr.io
+2026/08/20 16:02:00 Successfully logged into nextroofstagings1acr.azurecr.io
+2026/08/20 16:02:00 Executing step ID: build. Timeout(sec): 28800, Working directory: '', Network: ''
+2026/08/20 16:02:00 Scanning for dependencies...
+2026/08/20 16:02:00 Successfully scanned dependencies
+2026/08/20 16:02:00 Launching container with name: build
+
+Sending build context to Docker daemon  3.759MB
+
+
+Step 1/37 : FROM node:20-alpine AS deps
+20-alpine: Pulling from library/node
+6a0ac1617861: Pulling fs layer
+4feea04c1543: Pulling fs layer
+b2cbbfe903b0: Pulling fs layer
+fff4e2c1b189: Pulling fs layer
+fff4e2c1b189: Waiting
+
+b2cbbfe903b0: Verifying Checksum
+b2cbbfe903b0: Download complete
+6a0ac1617861: Verifying Checksum
+6a0ac1617861: Download complete
+6a0ac1617861: Pull complete
+4feea04c1543: Verifying Checksum
+4feea04c1543: Download complete
+fff4e2c1b189: Verifying Checksum
+fff4e2c1b189: Download complete
+4feea04c1543: Pull complete
+
+b2cbbfe903b0: Pull complete
+fff4e2c1b189: Pull complete
+Digest: sha256:fb4cd12c85ee03686f6af5362a0b0d56d50c58a04632e6c0fb8363f609372293
+Status: Downloaded newer image for node:20-alpine
+ ---> 11cedc39e663
+Step 2/37 : RUN apk add --no-cache libc6-compat
+ ---> Running in 06343fbf316a
+(1/3) Installing musl-obstack (1.2.3-r2)
+(2/3) Installing libucontext (1.3.3-r0)
+(3/3) Installing gcompat (1.1.0-r4)
+OK: 11.0 MiB in 21 packages
+Removing intermediate container 06343fbf316a
+ ---> c98442515dac
+Step 3/37 : WORKDIR /app
+ ---> Running in 31bdc84506c0
+Removing intermediate container 31bdc84506c0
+ ---> be53d30e7faa
+Step 4/37 : COPY package*.json ./
+
+ ---> 5512f8ce7646
+Step 5/37 : ENV CI=true
+ ---> Running in f93038a8e3f7
+Removing intermediate container f93038a8e3f7
+ ---> 00199637fd7f
+Step 6/37 : ENV NPM_CONFIG_loglevel=error
+ ---> Running in 5a638210df9a
+
+Removing intermediate container 5a638210df9a
+ ---> fff14fb3f705
+Step 7/37 : RUN npm ci --no-audit
+ ---> Running in 82f88e694db2
+
+
+
+added 1092 packages in 18s
+
+198 packages are looking for funding
+  run `npm fund` for details
+
+
+Removing intermediate container 82f88e694db2
+ ---> 4a4947751585
+Step 8/37 : FROM node:20-alpine AS builder
+
+Head "https://registry-1.docker.io/v2/library/node/manifests/20-alpine": received unexpected HTTP status: 500 Internal Server Error
+2026/08/20 16:02:41 Container failed during run: build. No retries remaining.
+failed to run step ID: build: exit status 1
+
+
+Run ID: dtck failed after 44s. Error: failed during run, err: exit status 1
+

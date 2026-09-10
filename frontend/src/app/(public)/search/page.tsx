@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useCallback, useEffect, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Grid3X3, Map, SlidersHorizontal, X, Search } from 'lucide-react';
-import { searchProperties } from '@/lib/api/index';
+import { searchProperties, listCommercialPropertiesPublic } from '@/lib/api/index';
 import { PropertyCard } from '@/components/property/PropertyCard';
+import CommercialPropertyCard from '@/components/property/CommercialPropertyCard';
 import { PropertySearchBar } from '@/components/search/SearchBar';
 import { FilterPanel } from '@/components/search/FilterPanel';
 import { Pagination, EmptyState, Spinner } from '@/components/ui/index';
@@ -52,6 +54,7 @@ interface SF {
   propertyTypes?: string[];
   features?: string[];
   region?: string;
+  category?: string;
   sortBy: string;
   page: number;
 }
@@ -99,6 +102,7 @@ function SearchPageInner() {
     propertyTypes:  sp.getAll('propertyType'),
     features:       sp.getAll('feature'),
     region:         sp.get('region') ?? '',
+    category:       sp.get('type') === 'commercial' ? 'commercial' : 'residential',
     sortBy: sp.get('sortBy') ?? 'relevance',
     page:   Number(sp.get('page') ?? 1),
   });
@@ -114,6 +118,7 @@ function SearchPageInner() {
     if (filters.maxPrice != null) params.set('maxPrice', String(filters.maxPrice));
     if (filters.minBeds != null)  params.set('minBeds', String(filters.minBeds));
     if (filters.region)      params.set('region', filters.region);
+    if (filters.category === 'commercial') params.set('type', 'commercial');
     if (filters.sortBy !== 'relevance') params.set('sortBy', filters.sortBy);
     if (filters.page > 1)    params.set('page', String(filters.page));
     filters.propertyTypes?.forEach(t => params.append('propertyType', t));
@@ -121,20 +126,25 @@ function SearchPageInner() {
     router.replace(`/search?${params}`, { scroll: false });
   }, [filters, router]);
 
+  const isCommercial = filters.category === 'commercial';
+
   const { data, isLoading, isFetching } = useQuery({
-    queryKey: ['search', filters],
-    queryFn: () => searchProperties({
-      postcode: filters.location,
-      listingType: filters.listingType || undefined,
-      minPrice: filters.minPrice,
-      maxPrice: filters.maxPrice,
-      minBeds: filters.minBeds,
-      propertyTypes: filters.propertyTypes,
-      features: filters.features,
-      sortBy: filters.sortBy,
-      page: filters.page,
-      limit: 12,
-    }),
+    queryKey: isCommercial ? ['commercial-search', filters] : ['search', filters],
+    queryFn: () => isCommercial
+      ? listCommercialPropertiesPublic({ q: filters.location, page: filters.page, limit: 12 })
+      : searchProperties({
+        postcode: filters.location,
+        regionCode: filters.region || undefined,
+        listingType: filters.listingType || undefined,
+        minPrice: filters.minPrice,
+        maxPrice: filters.maxPrice,
+        minBeds: filters.minBeds,
+        propertyTypes: filters.propertyTypes,
+        features: filters.features,
+        sortBy: filters.sortBy,
+        page: filters.page,
+        limit: 12,
+      }),
     staleTime: 30_000,
     placeholderData: (prev: any) => prev,
   });
@@ -146,8 +156,32 @@ function SearchPageInner() {
   return (
     <div className="min-h-screen bg-[rgb(var(--surface-subtle))] flex flex-col">
       {/* Sticky header */}
-      <div className="sticky top-16 sm:top-20 z-30 bg-white border-b border-slate-200 shadow-sm">
+      <div className="sticky top-16 sm:top-20 z-30 bg-white border-b border-border shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3">
+          {/* Sort & Search container — left */}
+          <div className="hidden sm:flex items-center gap-1 bg-white border border-border rounded-xl px-2 shrink-0">
+            <Search className="w-4 h-4 text-txt-faint" />
+            <select value={filters.sortBy} onChange={e => upd({ sortBy: e.target.value })}
+              className="select text-sm min-w-[120px] border-none focus:ring-0 p-2">
+              {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
+          </div>
+
+          {/* Category toggle */}
+          <div className="hidden sm:flex items-center gap-1 p-1 rounded-xl bg-surface-subtle shrink-0">
+            {([['residential', 'Residential'], ['commercial', 'Commercial']] as const).map(([v, l]) => (
+              <button
+                key={v}
+                onClick={() => upd({ category: v })}
+                aria-pressed={filters.category === v}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${filters.category === v ? 'bg-white shadow-sm text-txt' : 'text-txt-muted hover:text-slate-700'}`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+
+          {/* Search bar — right */}
           <div className="flex-1">
             <PropertySearchBar
               value={locInput}
@@ -157,17 +191,14 @@ function SearchPageInner() {
               placeholder="Area, city or postcode…"
             />
           </div>
-          <select value={filters.sortBy} onChange={e => upd({ sortBy: e.target.value })}
-            className="hidden sm:block select text-sm min-w-[160px]">
-            {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-          <div className="flex border border-slate-200 rounded-xl overflow-hidden">
-            {(['grid','map'] as const).map(m => (
-              <button key={m} onClick={() => setViewMode(m)} aria-pressed={viewMode === m}
-                className={`p-2.5 transition-colors ${viewMode === m ? 'bg-[rgb(var(--nr-navy))] text-white' : 'text-slate-500 hover:bg-slate-50'}`}>
-                {m === 'grid' ? <Grid3X3 className="w-4 h-4" /> : <Map className="w-4 h-4" />}
-              </button>
-            ))}
+
+          <div className="flex border border-border rounded-xl overflow-hidden">
+            <Link href="/search" className={`p-2.5 transition-colors ${viewMode === 'grid' ? 'bg-[rgb(var(--nr-navy))] text-white' : 'text-txt-muted hover:bg-surface-muted'}`}>
+                <Grid3X3 className="w-4 h-4" />
+            </Link>
+            <Link href="/map" className={`p-2.5 transition-colors ${viewMode === 'map' ? 'bg-[rgb(var(--nr-navy))] text-white' : 'text-txt-muted hover:bg-surface-muted'}`}>
+                <Map className="w-4 h-4" />
+            </Link>
           </div>
           <button onClick={() => setDrawerOpen(true)} className="lg:hidden btn btn-secondary btn-sm gap-1.5">
             <SlidersHorizontal className="w-4 h-4" />
@@ -183,44 +214,48 @@ function SearchPageInner() {
             {filters.region      && <Chip label={filters.region}                   onRemove={() => upd({ region: '' })} />}
             {filters.propertyTypes?.map(t => <Chip key={t} label={t} onRemove={() => upd({ propertyTypes: filters.propertyTypes!.filter(x => x !== t) })} />)}
             {filters.features?.map(f => <Chip key={f} label={f} onRemove={() => upd({ features: filters.features!.filter(x => x !== f) })} />)}
-            <button onClick={reset} className="text-xs text-slate-400 hover:text-red-500 transition-colors">Clear all</button>
+            <button onClick={reset} className="text-xs text-txt-faint hover:text-red-500 transition-colors">Clear all</button>
           </div>
         )}
       </div>
 
       {viewMode === 'map' ? (
         <div className="flex-1 w-full relative" style={{ minHeight: 'calc(100vh - 140px)' }}>
-          <PropertyMap properties={results} />
+          <PropertyMap key={results.length} properties={results} />
         </div>
       ) : (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex gap-6 w-full">
-          <aside className="hidden lg:block w-64 flex-shrink-0">
-            <div className="sticky top-[160px]">
-              <FilterPanel filters={filters} onChange={upd} onReset={reset} activeCount={active} />
-            </div>
-          </aside>
+          {!isCommercial && (
+            <aside className="hidden lg:block w-64 flex-shrink-0">
+              <div className="sticky top-[160px]">
+                <FilterPanel filters={filters} onChange={upd} onReset={reset} onApply={() => setDrawerOpen(false)} activeCount={active} />
+              </div>
+            </aside>
+          )}
 
           <main className="flex-1 min-w-0">
             <div className="flex items-center justify-between mb-4">
               <p className="text-sm text-slate-600">
                 {isLoading
                   ? <span className="flex items-center gap-2"><Spinner size="sm" /> Searching…</span>
-                  : <><span className="font-semibold text-slate-900">{total.toLocaleString()}</span> properties{isFetching && !isLoading && <span className="text-slate-400 ml-1">(updating…)</span>}</>
+                  : <><span className="font-semibold text-txt">{total.toLocaleString()}</span> properties{isFetching && !isLoading && <span className="text-txt-faint ml-1">(updating…)</span>}</>
                 }
               </p>
               <select value={filters.sortBy} onChange={e => upd({ sortBy: e.target.value })}
-                className="sm:hidden text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-600">
+                className="sm:hidden text-xs border border-border rounded-lg px-2 py-1.5 bg-white text-slate-600">
                 {SORT_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
 
             <div className={`grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 ${isFetching && !isLoading ? 'opacity-70' : ''}`}>
               {isLoading
-                ? Array.from({ length: 12 }).map((_, i) => <SkeletonCard key={i} />)
-                : results.length === 0
-                ? <div className="col-span-full"><EmptyState icon={<Search className="w-7 h-7" />} title="No properties found" description="Try broadening your search or removing filters" action={{ label: 'Clear filters', onClick: reset }} /></div>
-                : results.map((p: any) => <PropertyCard key={p.id} property={p} />)
-              }
+                 ? Array.from({ length: 12 }).map((_, i) => <SkeletonCard key={i} />)
+                 : results.length === 0
+                 ? <div className="col-span-full"><EmptyState icon={<Search className="w-7 h-7" />} title="No properties found" description="Try broadening your search or removing filters" action={{ label: 'Clear filters', onClick: reset }} /></div>
+                 : results.map((p: any) => isCommercial
+                   ? <CommercialPropertyCard key={p.id} property={p} />
+                   : <PropertyCard key={p.id} property={p} />)
+               }
             </div>
             {total > 12 && !isLoading && (
               <Pagination page={filters.page} total={total} limit={12}
@@ -236,12 +271,16 @@ function SearchPageInner() {
           <div className="fixed inset-0 z-50 bg-black/50 lg:hidden" onClick={() => setDrawerOpen(false)} />
           <div className="fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl shadow-2xl max-h-[90dvh] overflow-y-auto lg:hidden">
             <div className="modal-drag-handle" />
-            <div className="flex items-center justify-between px-5 py-3 border-b border-slate-100">
+            <div className="flex items-center justify-between px-5 py-3 border-b border-surface-muted">
               <h3 className="text-sm font-semibold">Filters</h3>
-              <button onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400"><X className="w-4 h-4" /></button>
+              <button onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-lg hover:bg-surface-subtle text-txt-faint"><X className="w-4 h-4" /></button>
             </div>
             <div className="p-4">
-              <FilterPanel filters={filters} onChange={u => { upd(u); setDrawerOpen(false); }} onReset={() => { reset(); setDrawerOpen(false); }} activeCount={active} />
+              {isCommercial ? (
+                <p className="text-sm text-txt-muted">Showing commercial properties. Switch to Residential to use filters.</p>
+              ) : (
+                <FilterPanel filters={filters} onChange={u => { upd(u); setDrawerOpen(false); }} onReset={() => { reset(); setDrawerOpen(false); }} onApply={() => setDrawerOpen(false)} activeCount={active} />
+              )}
             </div>
           </div>
         </>

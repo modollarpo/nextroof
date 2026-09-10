@@ -115,11 +115,11 @@ export function FloorPlanViewer({ floorPlans, initialIndex = 0, onClose }: Floor
       {floorPlans.length > 1 && (
         <>
           <button onClick={() => { setIdx(i => (i > 0 ? i - 1 : floorPlans.length - 1)); resetTransform(); }}
-            className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white shadow-lg flex items-center justify-center text-slate-700 transition-colors z-10">
+            className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white shadow-lg flex items-center justify-center text-txt-secondary transition-colors z-10">
             <ChevronLeft className="w-5 h-5" />
           </button>
           <button onClick={() => { setIdx(i => (i < floorPlans.length - 1 ? i + 1 : 0)); resetTransform(); }}
-            className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white shadow-lg flex items-center justify-center text-slate-700 transition-colors z-10">
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white shadow-lg flex items-center justify-center text-txt-secondary transition-colors z-10">
             <ChevronRight className="w-5 h-5" />
           </button>
         </>

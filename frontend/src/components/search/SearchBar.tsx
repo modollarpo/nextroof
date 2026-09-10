@@ -81,13 +81,24 @@ export function PropertySearchBar({
     } else if (e.key === 'Enter' && activeIdx >= 0) {
       e.preventDefault();
       handleSelect(suggestions[activeIdx]);
+    } else if (e.key === 'Enter') {
+      const v = value.trim();
+      if (v) {
+        e.preventDefault();
+        setOpen(false);
+        setActiveIdx(-1);
+        onSuggestionSelect?.({
+          id: `addr-${v}`,
+          label: v,
+          type: 'address',
+        });
+      }
     } else if (e.key === 'Escape') {
       setOpen(false);
       setActiveIdx(-1);
     }
   }
 
-  // Scroll active item into view
   useEffect(() => {
     if (activeIdx >= 0 && listRef.current) {
       const item = listRef.current.children[activeIdx] as HTMLElement;
@@ -108,7 +119,7 @@ export function PropertySearchBar({
         <div className={`absolute ${iconLeft} top-1/2 -translate-y-1/2 pointer-events-none`}>
           {loading
             ? <Loader2 className={`${iconSize} text-teal-500 animate-spin`} />
-            : <Search className={`${iconSize} text-slate-400`} />
+            : <Search className={`${iconSize} text-txt-faint`} />
           }
         </div>
 
@@ -133,7 +144,7 @@ export function PropertySearchBar({
           <button
             onClick={() => { onChange(''); setSuggestions([]); setOpen(false); inputRef.current?.focus(); }}
             aria-label="Clear search"
-            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors min-h-[28px] min-w-[28px] flex items-center justify-center"
+            className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-txt-faint hover:text-txt-secondary hover:bg-surface-muted transition-colors min-h-[28px] min-w-[28px] flex items-center justify-center"
           >
             <X className="w-3.5 h-3.5" />
           </button>
@@ -147,7 +158,7 @@ export function PropertySearchBar({
           ref={listRef}
           role="listbox"
           aria-label="Location suggestions"
-          className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-modal overflow-hidden z-50 max-h-72 overflow-y-auto scrollbar-thin animate-slide-down"
+          className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-2xl border border-border shadow-modal overflow-hidden z-50 max-h-72 overflow-y-auto scrollbar-thin animate-slide-down"
         >
           {suggestions.map((s, i) => (
             <li
@@ -159,18 +170,18 @@ export function PropertySearchBar({
               onMouseEnter={() => setActiveIdx(i)}
               className={[
                 'flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors',
-                i === activeIdx ? 'bg-slate-50' : 'hover:bg-slate-50',
-                i > 0 ? 'border-t border-slate-100' : '',
+                i === activeIdx ? 'bg-surface-muted' : 'hover:bg-surface-muted',
+                i > 0 ? 'border-t border-surface-muted' : '',
               ].join(' ')}
             >
-              <div className="w-8 h-8 rounded-xl bg-teal-50 flex items-center justify-center flex-shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-brand-50 flex items-center justify-center flex-shrink-0">
                 <MapPin className="w-4 h-4 text-teal-600" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-slate-900 truncate">{s.label}</p>
-                {s.subLabel && <p className="text-xs text-slate-500 truncate">{s.subLabel}</p>}
+                <p className="text-sm font-medium text-txt truncate">{s.label}</p>
+                {s.subLabel && <p className="text-xs text-txt-muted truncate">{s.subLabel}</p>}
               </div>
-              <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide flex-shrink-0">
+              <span className="text-[10px] font-semibold text-txt-faint uppercase tracking-wide flex-shrink-0">
                 {TYPE_LABELS[s.type]}
               </span>
             </li>

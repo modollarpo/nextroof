@@ -29,8 +29,8 @@ export function ForgotPasswordForm() {
       {!sent ? (
         <>
           <div className="mb-6">
-            <h1 className="text-xl font-bold text-slate-900">Reset your password</h1>
-            <p className="text-sm text-slate-500 mt-1.5">
+            <h1 className="text-xl font-bold text-txt">Reset your password</h1>
+            <p className="text-sm text-txt-muted mt-1.5">
               Enter the email address linked to your NextRoof account and we&apos;ll send a reset link.
             </p>
           </div>
@@ -53,7 +53,7 @@ export function ForgotPasswordForm() {
                   required
                   autoComplete="email"
                 />
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-txt-faint pointer-events-none" />
               </div>
             </div>
 
@@ -74,12 +74,12 @@ export function ForgotPasswordForm() {
           <div className="w-14 h-14 rounded-full bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="w-7 h-7 text-emerald-600" />
           </div>
-          <h2 className="font-bold text-slate-900 text-lg mb-2">Check your inbox</h2>
-          <p className="text-sm text-slate-500 mb-1">
+          <h2 className="font-bold text-txt text-lg mb-2">Check your inbox</h2>
+          <p className="text-sm text-txt-muted mb-1">
             We&apos;ve sent a password reset link to
           </p>
-          <p className="text-sm font-semibold text-slate-800 mb-5">{email}</p>
-          <p className="text-xs text-slate-400">
+          <p className="text-sm font-semibold text-txt mb-5">{email}</p>
+          <p className="text-xs text-txt-faint">
             Didn&apos;t receive it? Check your spam folder, or{' '}
             <button
               onClick={() => setSent(false)}

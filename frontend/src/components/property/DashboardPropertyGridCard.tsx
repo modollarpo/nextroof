@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
   Bed, Bath, Square, MapPin, MoreVertical, Pencil, Eye,
-  Upload, Trash2, Globe, Home, ChevronLeft, ChevronRight
+  Upload, Trash2, Globe, Home, ChevronLeft, ChevronRight, Check
 } from 'lucide-react';
 import { Badge } from '@/components/ui/index';
 import { publishProperty, deleteProperty } from '@/lib/api/index';
@@ -15,19 +15,21 @@ import { isImageMedia } from '@/lib/utils/media';
 
 const STATUS_STYLES: Record<string, { bg: string; text: string; dot: string }> = {
   published:   { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
-  draft:       { bg: 'bg-slate-100', text: 'text-slate-600',   dot: 'bg-slate-400' },
+  draft:       { bg: 'bg-surface-subtle', text: 'text-txt-muted',   dot: 'bg-slate-400' },
   available:   { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
   under_offer: { bg: 'bg-amber-50',  text: 'text-amber-700',   dot: 'bg-amber-500' },
-  sold:        { bg: 'bg-slate-100', text: 'text-slate-600',   dot: 'bg-slate-500' },
+  sold:        { bg: 'bg-surface-subtle', text: 'text-txt-muted',   dot: 'bg-surface-muted0' },
   let:         { bg: 'bg-purple-50', text: 'text-purple-700',  dot: 'bg-purple-500' },
   unavailable: { bg: 'bg-red-50',    text: 'text-red-700',     dot: 'bg-red-500' },
 };
 
 interface DashboardPropertyGridCardProps {
   property: any;
+  selected?: boolean;
+  onToggle?: (id: string) => void;
 }
 
-export function DashboardPropertyGridCard({ property: p }: DashboardPropertyGridCardProps) {
+export function DashboardPropertyGridCard({ property: p, selected, onToggle }: DashboardPropertyGridCardProps) {
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -72,10 +74,10 @@ export function DashboardPropertyGridCard({ property: p }: DashboardPropertyGrid
   return (
     <Link
       href={`/dashboard/properties/${p.id}`}
-      className="group block bg-white rounded-xl border border-slate-200 overflow-hidden hover:shadow-md hover:border-teal-200 transition-all duration-200"
+      className="group block bg-white rounded-xl border border-border overflow-hidden hover:shadow-md hover:border-teal-200 transition-all duration-200"
     >
       {/* Thumbnail */}
-      <div className="relative aspect-[16/10] overflow-hidden bg-slate-100 group/carousel">
+      <div className="relative aspect-[16/10] overflow-hidden bg-surface-subtle group/carousel">
         {currentPhoto ? (
           <Image
             src={currentPhoto.url}
@@ -86,7 +88,7 @@ export function DashboardPropertyGridCard({ property: p }: DashboardPropertyGrid
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
-            <Home className="w-8 h-8 text-slate-200" />
+            <Home className="w-8 h-8 text-txt-light" />
           </div>
         )}
 
@@ -97,15 +99,29 @@ export function DashboardPropertyGridCard({ property: p }: DashboardPropertyGrid
               onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPhotoIdx(i => (i === 0 ? photos.length - 1 : i - 1)); }}
               className="absolute top-1/2 left-1.5 -translate-y-1/2 w-6 h-6 rounded-full bg-white/90 shadow flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity"
             >
-              <ChevronLeft className="w-3 h-3 text-slate-600" />
+              <ChevronLeft className="w-3 h-3 text-txt-muted" />
             </button>
             <button
               onClick={(e) => { e.preventDefault(); e.stopPropagation(); setPhotoIdx(i => (i === photos.length - 1 ? 0 : i + 1)); }}
               className="absolute top-1/2 right-1.5 -translate-y-1/2 w-6 h-6 rounded-full bg-white/90 shadow flex items-center justify-center opacity-0 group-hover/carousel:opacity-100 transition-opacity"
             >
-              <ChevronRight className="w-3 h-3 text-slate-600" />
+              <ChevronRight className="w-3 h-3 text-txt-muted" />
             </button>
           </>
+        )}
+
+        {/* Bulk select */}
+        {onToggle && (
+          <span
+            role="checkbox"
+            aria-checked={!!selected}
+            tabIndex={0}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); onToggle(p.id); }}
+            onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); onToggle(p.id); } }}
+            className={`absolute top-2 right-2 z-10 flex items-center justify-center w-5 h-5 rounded border cursor-pointer transition-colors ${selected ? 'bg-teal-500 border-teal-500' : 'bg-white/90 border-border-strong hover:border-teal-400'}`}
+          >
+            {selected && <Check className="w-3.5 h-3.5 text-white" />}
+          </span>
         )}
 
         {/* Status badge */}
@@ -128,34 +144,34 @@ export function DashboardPropertyGridCard({ property: p }: DashboardPropertyGrid
       <div className="p-3">
         {/* Price + type */}
         <div className="flex items-center justify-between mb-1.5">
-          <p className="text-base font-bold text-slate-900">
+          <p className="text-base font-bold text-txt">
             {formatCurrency(Number(p.price), p.currency)}
-            {p.listingType === 'rental' && <span className="text-xs font-normal text-slate-400">/mo</span>}
+            {p.listingType === 'rental' && <span className="text-xs font-normal text-txt-faint">/mo</span>}
           </p>
-          <span className="text-[10px] text-slate-400 uppercase font-medium tracking-wide">{p.listingType}</span>
+          <span className="text-[10px] text-txt-faint uppercase font-medium tracking-wide">{p.listingType}</span>
         </div>
 
         {/* Address */}
-        <p className="text-sm font-medium text-slate-700 truncate mb-0.5">{p.addressLine1}</p>
-        <p className="text-xs text-slate-500 flex items-center gap-1 truncate mb-2">
+        <p className="text-sm font-medium text-txt-secondary truncate mb-0.5">{p.addressLine1}</p>
+        <p className="text-xs text-txt-muted flex items-center gap-1 truncate mb-2">
           <MapPin className="w-3 h-3 shrink-0" />
           {p.city}{p.postcode ? `, ${p.postcode}` : ''}
         </p>
 
         {/* Specs row */}
-        <div className="flex items-center gap-2.5 text-[11px] text-slate-500 pt-2 border-t border-slate-100">
+        <div className="flex items-center gap-2.5 text-[11px] text-txt-muted pt-2 border-t border-surface-muted">
           <span className="flex items-center gap-1"><Bed className="w-3 h-3" />{p.bedrooms ?? '—'}</span>
           <span className="flex items-center gap-1"><Bath className="w-3 h-3" />{p.bathrooms ?? '—'}</span>
           {p.sqm && <span className="flex items-center gap-1"><Square className="w-3 h-3" />{p.sqm}m²</span>}
-          <span className="ml-auto capitalize text-slate-400">{p.propertyType}</span>
+          <span className="ml-auto capitalize text-txt-faint">{p.propertyType}</span>
         </div>
 
         {/* Action bar */}
-        <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-slate-100">
+        <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-surface-muted">
           <Link
             href={`/dashboard/properties/${p.id}/edit`}
             onClick={(e) => e.stopPropagation()}
-            className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-medium text-slate-600 bg-slate-50 hover:bg-slate-100 transition-colors"
+            className="flex-1 flex items-center justify-center gap-1 py-1.5 rounded-lg text-[11px] font-medium text-txt-muted bg-surface-muted hover:bg-surface-subtle transition-colors"
           >
             <Pencil className="w-3 h-3" /> Edit
           </Link>
@@ -178,7 +194,7 @@ export function DashboardPropertyGridCard({ property: p }: DashboardPropertyGrid
           )}
           <button
             onClick={handleDelete}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+            className="p-1.5 rounded-lg text-txt-faint hover:text-red-500 hover:bg-red-50 transition-colors"
           >
             <Trash2 className="w-3 h-3" />
           </button>

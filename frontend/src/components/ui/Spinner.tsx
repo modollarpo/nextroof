@@ -8,10 +8,10 @@ export function Spinner({ size = 'md', className = '' }: { size?: 'sm' | 'md' | 
 
 export function LoadingScreen() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50">
+    <div className="min-h-screen flex items-center justify-center bg-surface-muted">
       <div className="text-center">
         <Spinner size="lg" className="mx-auto mb-3" />
-        <p className="text-sm text-slate-500">Loading…</p>
+        <p className="text-sm text-txt-muted">Loading…</p>
       </div>
     </div>
   );

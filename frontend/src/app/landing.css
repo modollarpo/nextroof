@@ -503,10 +503,27 @@ footer { background: var(--navy); }
 .ftab:hover { background: rgba(255, 255, 255, .09); border-color: rgba(255, 255, 255, .18); color: #fff; }
 .ftab-top { font-size: 7.5px; font-weight: 500; color: rgba(255, 255, 255, .4); text-transform: uppercase; letter-spacing: .05em; }
 .ftab-main { font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .88); letter-spacing: -.2px; }
-.fth { font-size: 9.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .42); margin-bottom: 16px; }
+.fth { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: rgba(255, 255, 255, .5); margin-bottom: 16px; }
 .ftlinks { display: flex; flex-direction: column; gap: 10px; }
 .ftlinks a { font-size: 13.5px; color: rgba(255, 255, 255, .36); transition: color .15s; }
 .ftlinks a:hover { color: rgba(255, 255, 255, .78); }
+
+/* Footer accordion (mobile only) */
+.ft-acc-head { width: 100%; display: flex; align-items: center; justify-content: space-between; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; font: inherit; }
+.ft-acc-chev { display: none; color: rgba(255, 255, 255, .4); flex-shrink: 0; transition: transform .25s ease; }
+.ft-acc-head .fth { margin-bottom: 16px; }
+.ft-acc-head:hover .fth { color: rgba(255, 255, 255, .7); }
+.ft-acc-panel .ftlinks { padding: 0; }
+
+@media (max-width: 767px) {
+  .ft-acc-head { border-bottom: 1px solid rgba(255, 255, 255, .06); padding: 11px 0; }
+  .ft-acc-head .fth { margin-bottom: 0; }
+  .ft-acc-chev { display: inline-block; }
+  .ft-acc-panel { max-height: 0; overflow: hidden; transition: max-height .28s ease; }
+  .ft-acc-panel.ft-acc-open { max-height: 340px; }
+  .ft-acc-open .ft-acc-chev { transform: rotate(180deg); }
+  .ft-acc-panel .ftlinks { padding: 14px 0 18px; gap: 12px; }
+}
 .ftbot { border-top: 1px solid rgba(255, 255, 255, .06); padding: clamp(14px, 2vw, 20px) 0; }
 .ftboti { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; justify-content: space-between; }
 .ftcopy { font-size: 11.5px; color: rgba(255, 255, 255, .24); line-height: 1.6; }

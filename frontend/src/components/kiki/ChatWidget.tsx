@@ -24,7 +24,7 @@ function TypingIndicator() {
         style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)))' }}>
         <Sparkles className="w-3.5 h-3.5 text-white" />
       </div>
-      <div className="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-slate-100 flex items-center gap-1">
+      <div className="px-3.5 py-2.5 rounded-2xl rounded-bl-sm bg-surface-subtle flex items-center gap-1">
         {[0, 150, 300].map(delay => (
           <span key={delay} className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce"
             style={{ animationDelay: `${delay}ms`, animationDuration: '0.9s' }} />
@@ -162,14 +162,14 @@ export function KikiChatWidget() {
                   <div className={`px-3.5 py-2.5 text-sm leading-relaxed ${
                     msg.role === 'user'
                       ? 'rounded-2xl rounded-br-sm text-white'
-                      : 'rounded-2xl rounded-bl-sm bg-slate-100 text-slate-800'
+                      : 'rounded-2xl rounded-bl-sm bg-surface-subtle text-txt'
                   }`}
                     style={msg.role === 'user' ? {
                       background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-navy-mid)))',
                     } : {}}>
                     {msg.text}
                   </div>
-                  <span className="text-[10px] text-slate-400 px-1">{formatTime(msg.timestamp)}</span>
+                  <span className="text-[10px] text-txt-faint px-1">{formatTime(msg.timestamp)}</span>
                 </div>
               </div>
             ))}
@@ -180,10 +180,10 @@ export function KikiChatWidget() {
 
           {/* Suggested prompts — only shown when few messages */}
           {messages.length <= 2 && !loading && (
-            <div className="px-3 py-2 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto scrollbar-hide flex-shrink-0">
+            <div className="px-3 py-2 bg-white border-t border-surface-muted flex gap-1.5 overflow-x-auto scrollbar-hide flex-shrink-0">
               {SUGGESTED_PROMPTS.map(p => (
                 <button key={p} onClick={() => send(p)}
-                  className="flex-shrink-0 text-xs px-3 py-1.5 rounded-full border border-slate-200 text-slate-600 hover:border-[rgb(var(--nr-teal))] hover:text-[rgb(var(--nr-teal))] transition-colors whitespace-nowrap">
+                  className="flex-shrink-0 text-xs px-3 py-1.5 rounded-full border border-border text-txt-muted hover:border-[rgb(var(--nr-teal))] hover:text-[rgb(var(--nr-teal))] transition-colors whitespace-nowrap">
                   {p}
                 </button>
               ))}
@@ -191,7 +191,7 @@ export function KikiChatWidget() {
           )}
 
           {/* Input */}
-          <div className="flex items-center gap-2 px-3 py-3 bg-white border-t border-slate-100 flex-shrink-0">
+          <div className="flex items-center gap-2 px-3 py-3 bg-white border-t border-surface-muted flex-shrink-0">
             <input
               ref={inputRef}
               value={input}
@@ -199,7 +199,7 @@ export function KikiChatWidget() {
               onKeyDown={handleKeyDown}
               placeholder="Ask Kiki anything…"
               disabled={loading}
-              className="flex-1 text-sm outline-none text-slate-800 placeholder:text-slate-400 min-h-[36px]"
+              className="flex-1 text-sm outline-none text-txt placeholder:text-txt-faint min-h-[36px]"
             />
 <button
               onClick={() => send(input)}

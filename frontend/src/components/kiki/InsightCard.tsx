@@ -41,12 +41,12 @@ export function KikiInsightCard({ variant, title, body, confidence, expandedCont
               </button>
             )}
           </div>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{body}</p>
+          <p className="text-xs text-txt-muted mt-1 leading-relaxed">{body}</p>
 
           {confidence !== undefined && (
             <div className="mt-2.5">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-slate-500 font-medium">Confidence</span>
+                <span className="text-xs text-txt-muted font-medium">Confidence</span>
                 <span className={`text-xs font-bold tabular-nums ${cfg.accent}`}>{confidence}%</span>
               </div>
               <ProgressBar value={confidence} color={cfg.bar} />

@@ -53,6 +53,8 @@ interface ScrapeOptions {
   listingType?: 'rent' | 'sale';
   maxResults?: number;
   agencyId?: string;
+  /** Restrict scraping to these portal keys only. When omitted, all portals run. */
+  portals?: string[];
 }
 
 @Injectable()
@@ -127,43 +129,68 @@ export class PortalScraperAdapter {
       return JSON.parse(cached);
     }
 
-    const [rightmove, zoopla, onthemarket, primelocation, openrent, savills, reedsrains, yourmove] = await Promise.allSettled([
-      this.scrapeRightmove(postcode, options),
-      this.scrapeZoopla(postcode, options),
-      this.scrapeOnTheMarket(postcode, options),
-      this.scrapePrimeLocation(postcode, options),
-      this.scrapeOpenRent(postcode, options),
-      this.scrapeSavills(postcode, options),
-      this.scrapeReedsRains(postcode, options),
-      this.scrapeYourMove(postcode, options),
-    ]);
+    // Each scraper launches an isolated headless Chromium browser, so running all
+    // portals at once blows past the pod's memory limit (OOMKilled). When a subset
+    // is requested only those run, and the rest run with bounded concurrency.
+    //
+    // Default search surface = the core UK residential portals. The commercial and
+    // rooms (SpareRoom) sources plus the region-specific (NG/SA/UAE/Kenya) scrapers
+    // are OPT-IN ONLY: they never run on a default residential search. Commercial is
+    // selected explicitly by choosing a commercial portal key; SpareRoom is driven
+    // under the NextRoof brand and is surfaced through the same opt-in key.
+    const all: Array<[string, () => Promise<any>]> = [
+      ['rightmove', () => this.scrapeRightmove(postcode, options)],
+      ['zoopla', () => this.scrapeZoopla(postcode, options)],
+      ['onthemarket', () => this.scrapeOnTheMarket(postcode, options)],
+      ['primelocation', () => this.scrapePrimeLocation(postcode, options)],
+      ['openrent', () => this.scrapeOpenRent(postcode, options)],
+      ['savills', () => this.scrapeSavills(postcode, options)],
+      ['reedsrains', () => this.scrapeReedsRains(postcode, options)],
+      ['yourmove', () => this.scrapeYourMove(postcode, options)],
+      ['purplebricks', () => this.scrapePurplebricks(postcode, options)],
+    ];
 
-    const results = {
-      rightmove: rightmove.status === 'fulfilled'
-        ? rightmove.value
-        : { success: false, error: rightmove.reason?.message || 'Failed' },
-      zoopla: zoopla.status === 'fulfilled'
-        ? zoopla.value
-        : { success: false, error: zoopla.reason?.message || 'Failed' },
-      onthemarket: onthemarket.status === 'fulfilled'
-        ? onthemarket.value
-        : { success: false, error: onthemarket.reason?.message || 'Failed' },
-      primelocation: primelocation.status === 'fulfilled'
-        ? primelocation.value
-        : { success: false, error: primelocation.reason?.message || 'Failed' },
-      openrent: openrent.status === 'fulfilled'
-        ? openrent.value
-        : { success: false, error: openrent.reason?.message || 'Failed' },
-      savills: savills.status === 'fulfilled'
-        ? savills.value
-        : { success: false, error: savills.reason?.message || 'Failed' },
-      reedsrains: reedsrains.status === 'fulfilled'
-        ? reedsrains.value
-        : { success: false, error: reedsrains.reason?.message || 'Failed' },
-      yourmove: yourmove.status === 'fulfilled'
-        ? yourmove.value
-        : { success: false, error: yourmove.reason?.message || 'Failed' },
-    };
+    const optIn: Array<[string, () => Promise<any>]> = [
+      ['rightmove-commercial', () => this.scrapeRightmoveCommercial(postcode, options)],
+      ['onthemarket-commercial', () => this.scrapeOnTheMarketCommercial(postcode, options)],
+      ['primelocation-commercial', () => this.scrapePrimeLocationCommercial(postcode, options)],
+      ['savills-commercial', () => this.scrapeSavillsCommercial(postcode, options)],
+      ['knightfrank-commercial', () => this.scrapeKnightFrankCommercial(postcode, options)],
+      ['spareroom', () => this.scrapeSpareRoom(postcode, options)],
+    ];
+
+    const filter = options?.portals && options.portals.length
+      ? options.portals.map((p) => String(p).toLowerCase())
+      : [];
+    let wanted = all;
+    if (filter.length) {
+      wanted = all.filter(([key]) => filter.includes(key.toLowerCase()))
+        .concat(optIn.filter(([key]) => filter.includes(key.toLowerCase())));
+    }
+
+    const settled: Record<string, { status: 'fulfilled' | 'rejected'; value?: any; reason?: any }> = {};
+    const CONCURRENCY = 3;
+    let cursor = 0;
+    const workers = Array.from({ length: Math.min(CONCURRENCY, wanted.length) }, async () => {
+      while (cursor < wanted.length) {
+        const i = cursor++;
+        const [key, fn] = wanted[i];
+        try {
+          settled[key] = { status: 'fulfilled', value: await fn() };
+        } catch (error: any) {
+          settled[key] = { status: 'rejected', reason: error };
+        }
+      }
+    });
+    await Promise.all(workers);
+
+    const results: Record<string, any> = {};
+    for (const [key] of wanted) {
+      const r = settled[key];
+      results[key] = r?.status === 'fulfilled'
+        ? r.value
+        : { success: false, error: r?.reason?.message || 'Failed' };
+    }
 
     // ── DEDUP VISIBILITY: flag listings this agency already imported ──
     if (options?.agencyId && this.dataSource) {
@@ -217,12 +244,20 @@ export class PortalScraperAdapter {
       if (normalised.includes('onthemarket.com')) return await this.scrapeOnTheMarketUrl(url);
       if (normalised.includes('primelocation.com')) return await this.scrapePrimeLocationUrl(url);
       if (normalised.includes('openrent.com')) return await this.scrapeOpenRentUrl(url);
+      if (normalised.includes('foxtons.co.uk')) return await this.scrapeFoxtonsUrl(url);
+      if (normalised.includes('winkworth.co.uk')) return await this.scrapeWinkworthUrl(url);
+      if (normalised.includes('purplebricks.co.uk')) return await this.scrapePurplebricksUrl(url);
+      if (normalised.includes('knightfrank.co.uk') || normalised.includes('knightfrank.com')) return await this.scrapeKnightFrankUrl(url);
+      if (normalised.includes('hamptons.co.uk')) return await this.scrapeHamptonsUrl(url);
       if (normalised.includes('reedsrains.co.uk') || normalised.includes('your-move.co.uk')) {
         const rich = await this.enrichAgencyListing(url);
         if (rich.success && rich.listing) return { success: true, data: rich.listing };
         return { success: false, error: 'Could not scrape agency listing detail page' };
       }
-      return { success: false, error: 'Unsupported portal. Supported: Rightmove, Zoopla, OnTheMarket, PrimeLocation, OpenRent' };
+      if (normalised.includes('commercial-property-') && normalised.includes('rightmove.co.uk')) return await this.scrapeRightmoveCommercialUrl(url);
+      if (normalised.includes('commercial') && normalised.includes('onthemarket.com')) return await this.scrapeOnTheMarketCommercialUrl(url);
+      if (normalised.includes('spareroom.co.uk')) return await this.scrapeSpareRoomUrl(url);
+      return { success: false, error: 'Unsupported portal. Supported: Rightmove, Zoopla, OnTheMarket, PrimeLocation, OpenRent, SpareRoom' };
     } catch (error: any) {
       this.logger.error(`URL import failed: ${error.message}`);
       return { success: false, error: `Failed to scrape listing: ${error.message}` };
@@ -829,11 +864,764 @@ export class PortalScraperAdapter {
     };
   }
 
+  // === RIGHTMOVE COMMERCIAL ===
+  async scrapeRightmoveCommercial(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'sale';
+    const params = new URLSearchParams({
+      locationIdentifier: postcode,
+      radius: '0.0',
+      minPrice: String(options?.minPrice || 0),
+      maxPrice: String(options?.maxPrice || 999999),
+      maxResults: String(options?.maxResults || 25),
+    });
+    const url = lt === 'rent'
+      ? `https://www.rightmove.co.uk/commercial-property-to-let/find.html?${params}`
+      : `https://www.rightmove.co.uk/commercial-property-for-sale/find.html?${params}`;
+    try {
+      const html = await this.fetchHtml(url);
+      const model = this.extractJsonFromHtml(html, [
+        /window\.jsonModel\s*=\s*(\{[\s\S]*?\});\s*<\/script>/,
+        /window\.__PRELOADED_STATE__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/,
+      ]);
+      if (!model) return { success: false, data: [], error: 'Could not extract Rightmove Commercial data' };
+      const properties = (model.properties || []).slice(0, options?.maxResults || 25);
+      return { success: true, data: properties.map((p: any) => this.mapRightmoveProperty(p, lt)) };
+    } catch (error: any) {
+      this.logger.warn(`Rightmove Commercial scrape failed: ${error.message}`);
+      return { success: false, data: [], error: error.message };
+    }
+  }
+
+  async scrapeRightmoveCommercialUrl(url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    try {
+      const html = await this.fetchHtml(url);
+      const model = this.extractJsonFromHtml(html, [
+        /window\.jsonModel\s*=\s*(\{[\s\S]*?\});\s*<\/script>/,
+        /window\.__PRELOADED_STATE__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/,
+      ]);
+      if (!model) return { success: false, error: 'Could not extract Rightmove Commercial listing data' };
+      const p = model.properties?.[0] || model.propertyData;
+      if (!p) return { success: false, error: 'No property data found on page' };
+      const listing = this.mapRightmoveProperty(p, 'sale');
+      listing.url = url;
+      return { success: true, data: listing };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  // === ONTHEMARKET COMMERCIAL ===
+  async scrapeOnTheMarketCommercial(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'sale';
+    const params = new URLSearchParams({
+      location: postcode,
+      radius: '0.5',
+      minPrice: String(options?.minPrice || 0),
+      maxPrice: String(options?.maxPrice || 999999),
+    });
+    const url = lt === 'rent'
+      ? `https://www.onthemarket.com/commercial-property-to-let/properties/?${params}`
+      : `https://www.onthemarket.com/commercial-property-for-sale/properties/?${params}`;
+    try {
+      const html = await this.fetchHtml(url);
+      const data = this.extractJsonFromHtml(html, [
+        /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/,
+        /window\.__PRELOADED_STATE__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/,
+      ]);
+      if (!data) return { success: false, data: [], error: 'Could not extract OnTheMarket Commercial data' };
+      const results = data?.props?.pageProps?.searchResults?.properties
+        || data?.props?.pageProps?.results
+        || data?.properties
+        || [];
+      const items = Array.isArray(results) ? results : [];
+      return { success: true, data: items.slice(0, options?.maxResults || 25).map((p: any) => this.mapOnTheMarketProperty(p, lt)) };
+    } catch (error: any) {
+      this.logger.warn(`OnTheMarket Commercial scrape failed: ${error.message}`);
+      return { success: false, data: [], error: error.message };
+    }
+  }
+
+  async scrapeOnTheMarketCommercialUrl(url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    try {
+      const html = await this.fetchHtml(url);
+      const data = this.extractJsonFromHtml(html, [
+        /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/,
+        /window\.__PRELOADED_STATE__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/,
+      ]);
+      if (!data) return { success: false, error: 'Could not extract OnTheMarket Commercial listing data' };
+      const p = data?.props?.pageProps?.listing || data?.props?.pageProps?.initialData?.listing;
+      if (!p) return { success: false, error: 'No property data found' };
+      const listing = this.mapOnTheMarketProperty(p, 'sale');
+      listing.url = url;
+      return { success: true, data: listing };
+    } catch (error: any) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  // === PRIMELOCATION COMMERCIAL ===
+  async scrapePrimeLocationCommercial(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'sale';
+    const searchType = lt === 'rent' ? 'commercial-to-let' : 'commercial-for-sale';
+    const outcode = String(postcode || '').replace(/\s+/g, '').toUpperCase();
+    const url = `https://www.primelocation.com/${searchType}/${encodeURIComponent(outcode)}?beds_min=0`;
+    try {
+      const html = await this.fetchHtml(url);
+      const data = this.extractJsonFromHtml(html, [
+        /window\.__INITIAL_STATE__\s*=\s*(\{[\s\S]*?\});\s*<\/script>/,
+        /"listings"\s*:\s*(\[[\s\S]*?\])\s*[,}]/,
+        /<script type="application\/ld\+json">([\s\S]*?)<\/script>/,
+      ]);
+      const items = Array.isArray(data) ? data : data?.listings || data?.results || [];
+      return { success: true, data: items.slice(0, options?.maxResults || 25).map((p: any) => this.mapPrimeLocationProperty(p, lt)) };
+    } catch (error: any) {
+      this.logger.warn(`PrimeLocation Commercial scrape failed: ${error.message}`);
+      return { success: false, data: [], error: error.message };
+    }
+  }
+
+  // === SAVILLS COMMERCIAL (agency-direct fallback) ===
+  async scrapeSavillsCommercial(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'sale';
+    const outcode = String(postcode || '').split(/\s+/)[0].toUpperCase();
+    const tenure = lt === 'rent' ? 'GRS_T_B' : 'GRS_T_S';
+    const url = `https://search.savills.com/list?SearchList=Id_46001+Category_RegionCountyCountry&Tenure=${tenure}&SortOrder=SO_PCDD&Currency=GBP&Category=GRS_CAT_COM&Shapes=${encodeURIComponent(outcode)}`;
+    return this.scrapeGenericAgency('savills-commercial', 'Savills Commercial', /\/properties\//i, [url], lt, options?.maxResults);
+  }
+
+  // === KNIGHT FRANK COMMERCIAL (agency-direct fallback) ===
+  async scrapeKnightFrankCommercial(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'sale';
+    const outcode = String(postcode || '').replace(/\s+/g, '').toUpperCase();
+    const path = lt === 'rent' ? 'commercial-property/lettings' : 'commercial-property/sales';
+    const url = `https://www.knightfrank.co.uk/${path}/${encodeURIComponent(outcode)}`;
+    const url2 = `https://www.knightfrank.co.uk/commercial/search/${encodeURIComponent(outcode)}`;
+    return this.scrapeGenericAgency('knightfrank-commercial', 'Knight Frank Commercial', /\/properties\//i, [url, url2], lt, options?.maxResults);
+  }
+
+  // === SPAREROOM (rooms / flat-shares) ===
+  /**
+   * SpareRoom is a rooms & flat-shares portal. Listing detail (exact address,
+   * landlord contact) is gated behind a free login, so we only capture the
+   * public search-card level: rent, room type, availability, area (outcode)
+   * and the original listing URL. NextRoof persists the original URL so an
+   * admin can open it for the full detail. Area-based (like agency-direct
+   * sources), so we resolve the postcode to its town/district first.
+   */
+  async scrapeSpareRoom(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    if (lt !== 'rent') return { success: false, data: [], error: 'SpareRoom only exposes rooms to rent' };
+    const area = String(postcode || '').trim();
+    // SpareRoom routes by town/area slug, NOT postcode. Resolve the postcode to
+    // a town/district first (the design intent in the comment) so "M1" actually
+    // hits /flatshare/manchester instead of the invalid /flatshare/m1.
+    const townSlug = await this.spareRoomSlug(area);
+    const areaSlug = area.toLowerCase().replace(/\s+/g, '-');
+    const candidates: string[] = [];
+    if (townSlug) {
+      candidates.push(`https://www.spareroom.co.uk/flatshare/${encodeURIComponent(townSlug)}`);
+      candidates.push(`https://www.spareroom.co.uk/flatshare/${encodeURIComponent(townSlug)}?max=25`);
+    }
+    if (areaSlug && areaSlug !== townSlug) {
+      candidates.push(`https://www.spareroom.co.uk/flatshare/${encodeURIComponent(areaSlug)}`);
+    }
+    // Legacy search with free text terms
+    candidates.push(`https://www.spareroom.co.uk/flatshare/search.pl?search_term=${encodeURIComponent(area)}&max=25`);
+
+    for (const url of candidates) {
+      try {
+        const raw = await this.withPage(url, 2, (page) => this.extractSpareRoomLinks(page), false);
+        if (raw.length) return { success: true, data: this.mapSpareRoomItems(raw, lt).slice(0, options?.maxResults || 25) };
+      } catch (error: any) {
+        this.logger.warn(`SpareRoom scrape failed (${url}): ${error.message}`);
+      }
+    }
+    return { success: false, data: [], error: 'SpareRoom returned no public search results for this area (details are login-gated)' };
+  }
+
+  /** Resolve a UK postcode/outcode (or named area) to a SpareRoom town slug. */
+  private async spareRoomSlug(input: string): Promise<string | null> {
+    const raw = String(input || '').trim();
+    if (!raw) return null;
+    const lower = raw.toLowerCase();
+    // Direct named town/city
+    if (/^[a-z.' -]+$/.test(lower) && !/\d/.test(raw)) {
+      const t = lower.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      if (t.length >= 3) return t;
+    }
+    // Resolve the postcode/outcode to a town/district via Postcodes.io
+    try {
+      const geo = await this.geocodePostcode(raw);
+      const cand = String(geo.town || geo.district || '').split(',')[0].trim();
+      if (cand && cand.length >= 3) {
+        return cand.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      }
+    } catch { /* fall through to the outcode map */ }
+    // Outcode prefix → town map (mirrors the Purplebricks slug resolution)
+    const out = raw.replace(/\s+/g, '').match(/^([a-z]{1,2})/i);
+    const prefix = (out ? out[1] : lower).toLowerCase();
+    const townMap: Record<string, string> = {
+      m: 'manchester', cv: 'coventry', b: 'birmingham', ls: 'leeds', l: 'liverpool',
+      bs: 'bristol', s: 'sheffield', g: 'glasgow', eh: 'edinburgh', ne: 'newcastle-upon-tyne',
+      ng: 'nottingham', le: 'leicester', bn: 'brighton-and-hove', cf: 'cardiff',
+      bd: 'bradford', hd: 'huddersfield', tf: 'telford', wa: 'warrington', sl: 'slough',
+      n: 'london', sw: 'london', w: 'london', se: 'london', ec: 'london', e: 'london',
+      cr: 'london', tw: 'london', en: 'london', ha: 'london', br: 'london', da: 'london',
+      kt: 'london', sm: 'london', ig: 'london', rm: 'london',
+    };
+    return townMap[prefix] || null;
+  }
+
+  /** Extract room search-card anchors (SpareRoom cards anchor to /flatshare/... /rooms/...). */
+  private async extractSpareRoomLinks(page: any): Promise<any[]> {
+    return page.evaluate(() => {
+      const out: any[] = [];
+      const seen = new Set<string>();
+      const links = Array.from(document.querySelectorAll('a[href]')) as HTMLAnchorElement[];
+      // SpareRoom room URLs are /flatshare/{region}/{area}/{id} (e.g.
+      // /flatshare/greater_manchester/rusholme/15609399). The id is the trailing
+      // all-numeric path segment. Area/pagination links (no trailing numeric id)
+      // are correctly skipped. Mirrors the newer markup, not the old
+      // "/flatshare/{slug}-{id}" format.
+      const roomRe = /\/(?:flatshare|rooms)\/(?!search|browse|notifications|messaging|login|register|account|help)(?:[a-z0-9_]+)(?:\/[a-z0-9_]+)*\/(\d+)(?:\/|$)/i;
+      for (const a of links) {
+        const h = (a.href || '').split('#')[0].split('?')[0];
+        const m = h.match(roomRe);
+        if (!m) continue;
+        const id = m[1];
+        const card = a.closest('li, article, div[class*="listing"], div[class*="result"]') || a;
+        const txt = (card.textContent || '').replace(/\s+/g, ' ').trim();
+        const priceM = txt.match(/£\s?([\d,.]+)/);
+        if (!priceM) continue;
+        const freqM = txt.match(/(per week|weekly|pw|per month|monthly|pcm|pppw|pppm)/i);
+        const img = card.querySelector('img');
+        const imgSrc = img ? (img.getAttribute('src') || img.getAttribute('data-src') || '') : '';
+        const title = (card.querySelector('h2, h3, [class*="title"]')?.textContent || a.getAttribute('aria-label') || txt).replace(/\s+/g, ' ').trim().slice(0, 160);
+        const pcM = txt.match(/\b([A-Z]{1,2}\d[A-Z\d]?)\b/);
+        const perMonth = /per month|monthly|pcm|pppm/i.test(freqM ? freqM[1] : '');
+        const perWeek = /per week|weekly|pw|pppw/i.test(freqM ? freqM[1] : '');
+        if (seen.has(h)) continue;
+        seen.add(h);
+        out.push({
+          url: h,
+          id,
+          price: priceM ? parseInt(priceM[1].replace(/,/g, ''), 10) || 0 : 0,
+          priceText: `£${priceM ? priceM[1] : ''} /${perWeek ? 'week' : perMonth ? 'month' : ''}`,
+          postcode: pcM ? pcM[1].toUpperCase() : '',
+          address: title,
+          title,
+          image: imgSrc,
+          description: txt.slice(0, 240),
+          perWeek,
+        });
+      }
+      return out.slice(0, 80);
+    });
+  }
+
+  private mapSpareRoomItems(items: any[], listingType: string): PortalListing[] {
+    return items.map((it: any) => ({
+      id: `spareroom-${it.id || randomUUID().slice(0, 10)}`,
+      portal: 'spareroom',
+      title: it.title || 'Room to rent',
+      address: it.address || it.title || '',
+      postcode: it.postcode || '',
+      price: it.price || 0,
+      priceFrequency: it.perWeek ? 'pw' : 'pm',
+      bedrooms: 1,
+      bathrooms: 1,
+      receptions: 0,
+      propertyType: 'room',
+      description: it.description || '',
+      images: it.image ? [it.image] : [],
+      floorPlans: [],
+      agentName: '',
+      agentPhone: '',
+      agentCompany: 'SpareRoom',
+      agentEmail: '',
+      url: it.url,
+      dateAdded: '',
+      features: ['Shared accommodation'],
+    }));
+  }
+
+  async scrapeSpareRoomUrl(url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    try {
+      const data = await this.withPage(url, 2, (page) =>
+        page.evaluate(() => {
+          const body = (document.body?.textContent || '').replace(/\s+/g, ' ').trim();
+          const h1 = (document.querySelector('h1')?.textContent || '').trim();
+          const priceM = body.match(/£\s?([\d,.]+)/);
+          const freqM = body.match(/(per week|weekly|pw|per month|monthly|pcm|pppw|pppm)/i);
+          const imgs = Array.from(document.querySelectorAll('img[src], img[data-src]'))
+            .map((i: any) => i.getAttribute('src') || i.getAttribute('data-src') || '')
+            .filter((s: string) => /^https?:/.test(s));
+          const perWeek = /per week|weekly|pw|pppw/i.test(freqM ? freqM[1] : '');
+          return {
+            title: h1 || 'Room to rent',
+            address: h1 || '',
+            postcode: (body.match(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})?\b/) || [])[0] || '',
+            price: priceM ? parseInt(priceM[1].replace(/,/g, ''), 10) || 0 : 0,
+            priceFrequency: perWeek ? 'pw' : 'pm',
+            bedrooms: 1,
+            bathrooms: 1,
+            propertyType: 'room',
+            description: body.slice(0, 300),
+            images: [...new Set(imgs)],
+            url,
+          };
+        }),
+      );
+      const listing = this.toPortalListing('spareroom', { ...data, agentCompany: 'SpareRoom', agentName: 'SpareRoom' });
+      if (!listing || !listing.title) return { success: false, error: 'Could not extract SpareRoom listing data' };
+      return { success: true, data: listing };
+    } catch (e: any) {
+      return { success: false, error: e?.message };
+    }
+  }
+
+  // === GENERIC DOM-LINK EXTRACTOR (for new agency-direct sources) ===
+  /** Extract listing anchors whose href matches a matcher and whose label carries a price. */
+  private async extractLinksFromPage(page: any, hrefRe: RegExp): Promise<any[]> {
+    return page.evaluate((re: string) => {
+      const out: any[] = [];
+      const rx = new RegExp(re, 'i');
+      const links = Array.from(document.querySelectorAll('a[href]')) as HTMLAnchorElement[];
+      for (const a of links) {
+        const h = a.href || '';
+        if (!rx.test(h) || h.indexOf('#') > -1) continue;
+        let node: any = a;
+        let txt = '';
+        for (let i = 0; i < 6 && node; i++) {
+          txt = (node.textContent || '').replace(/\s+/g, ' ').trim();
+          if (/(\u00A3|USD|EUR|NGN|GHS|KSh|AED)\s?[\d.,]+/.test(txt)) break;
+          node = node.parentElement;
+        }
+        const title =
+          a.getAttribute('title') ||
+          a.getAttribute('aria-label') ||
+          (node ? (node.querySelector('h2,h3,h4,span[class*="title"]')?.textContent || '') : '') ||
+          txt;
+        const img = node ? node.querySelector('img[src], img[data-src]') : null;
+        const telEl = node ? node.querySelector('a[href^="tel:"]') : null;
+        const agentEl = node
+          ? node.querySelector('.agent-name, .branch-name, .agency, [class*="agent"], [class*="branch"]')
+          : null;
+        out.push({
+          url: h,
+          price: txt,
+          title: (title || '').trim().slice(0, 160),
+          image: img ? img.getAttribute('src') || img.getAttribute('data-src') : null,
+          agentPhone: telEl ? (telEl.getAttribute('href') || '').replace(/^tel:/, '').replace(/\s+/g, '') : '',
+          agentName: agentEl ? (agentEl.textContent || '').trim().slice(0, 120) : '',
+        });
+      }
+      const seen = new Set<string>();
+      return out.filter((o: any) => {
+        if (seen.has(o.url)) return false;
+        seen.add(o.url);
+        return true;
+      });
+    }, hrefRe.toString().replace(/^\//, '').replace(/\/i$/, ''));
+  }
+
+  /** Generic DOM scraping for agency-direct sources: try each candidate URL, extract list links. */
+  private async scrapeGenericAgency(
+    portal: string,
+    company: string,
+    hrefRe: RegExp,
+    candidates: string[],
+    listingType: string,
+    maxResults?: number,
+  ): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    let lastError = '';
+    for (const url of candidates) {
+      try {
+        const raw = await this.withPage(url, 3, (page) => this.extractLinksFromPage(page, hrefRe), false);
+        if (raw.length) {
+          const capped = maxResults && maxResults > 0 ? raw.slice(0, maxResults) : raw;
+          const data = capped.map((it) => this.mapAgencyItem({ ...it, beds: 0, baths: 0, receptions: 0 }, portal, listingType));
+          // Override agent company to the real brand for these new sources.
+          for (const d of data) { d.agentCompany = company; if (!d.agentName) d.agentName = company; }
+          return { success: true, data };
+        }
+        lastError = `No listings from ${url}`;
+      } catch (error: any) {
+        lastError = error?.message;
+      }
+    }
+    return { success: false, data: [], error: lastError };
+  }
+
+  // === FOXTONS ===
+  async scrapeFoxtons(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const area = postcode.toUpperCase().replace(/\s+/g, '');
+    const url = lt === 'rent'
+      ? `https://www.foxtons.co.uk/property-to-rent/${area}`
+      : `https://www.foxtons.co.uk/properties-for-sale/${area}`;
+    return this.scrapeGenericAgency('foxtons', 'Foxtons', /\/property\//i, [url], lt, options?.maxResults);
+  }
+  async scrapeFoxtonsUrl(url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    try {
+      const data = await this.withPage(url, 3, (page) => {
+        return page.evaluate(() => {
+          const ld: any[] = [];
+          for (const s of Array.from(document.querySelectorAll('script[type="application/ld+json"]'))) {
+            try { ld.push(JSON.parse((s as any).textContent || '')); } catch { /* ignore */ }
+          }
+          const flat = ld.flat(Infinity).find((n: any) => n && typeof n === 'object' && (n['@type'] === 'Product' || n['@type'] === 'Residence'));
+          const body = document.body?.textContent || '';
+          const bedsM = body.match(/(\d+)\s*bed/i);
+          const bathM = body.match(/(\d+)\s*bath/i);
+          const imgSrcs = Array.from(document.querySelectorAll('img[src]'))
+            .map((i: any) => i.getAttribute('src') || '')
+            .filter((s: string) => /^https?:/.test(s));
+          const h1 = (document.querySelector('h1')?.textContent || '').trim();
+          return {
+            title: flat?.name || h1,
+            address: flat?.name || h1,
+            postcode: '',
+            price: flat?.offers?.price || flat?.price || 0,
+            bedrooms: bedsM ? +bedsM[1] : Number(flat?.numberOfRooms || 0),
+            bathrooms: bathM ? +bathM[1] : 0,
+            propertyType: flat?.category || '',
+            description: flat?.description || '',
+            images: [...new Set(imgSrcs)],
+            agentName: 'Foxtons',
+            url,
+            features: [],
+          };
+        });
+      });
+      const listing = this.toPortalListing('foxtons', data);
+      if (!listing) return { success: false, error: 'Could not extract Foxtons listing data' };
+      return { success: true, data: listing };
+    } catch (e: any) {
+      return { success: false, error: e?.message };
+    }
+  }
+
+  // === WINKWORTH ===
+  async scrapeWinkworth(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const outcode = postcode.toUpperCase().replace(/\s+/g, '').split(/[A-Za-z]*$/)[0] || postcode.toUpperCase().replace(/\s+/g, '');
+    const path = lt === 'rent' ? 'letting' : 'sales';
+    const url = `https://www.winkworth.co.uk/${path}/${encodeURIComponent(postcode)}`;
+    const url2 = outcode ? `https://www.winkworth.co.uk/${path}/${encodeURIComponent(outcode)}` : url;
+    return this.scrapeGenericAgency('winkworth', 'Winkworth', /\/properties\/|\/letting\/|\/sales\//i, [url, url2], lt, options?.maxResults);
+  }
+  async scrapeWinkworthUrl(url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    return this.scrapeAgencyDetailGeneric('winkworth', 'Winkworth', url);
+  }
+
+  // === PURPLEBRICKS ===
+  /** Purplebricks search pages are client-rendered and route by town/region slug
+   *  (not postcode). Map common UK postcode outcodes / named areas to the town
+   *  slug so the import form's "postcode / area" text still yields a valid page. */
+  private purplebricksSlug(input: string): string | null {
+    const raw = String(input || '').trim();
+    if (!raw) return null;
+    const lower = raw.toLowerCase();
+    // Direct named town/city
+    const named = /^[a-z.' -]+$/.test(lower) && !/\d/.test(raw);
+    if (named) {
+      const town = lower.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      if (town.length >= 3) return town;
+    }
+    // UK postcode / outcode → town
+    const out = lower.replace(/\s+/g, '').match(/^([a-z]{1,2})/i);
+    const prefix = (out ? out[1] : lower).toLowerCase();
+    const townMap: Record<string, string> = {
+      m: 'manchester', cv: 'coventry', b: 'birmingham', ls: 'leeds', l: 'liverpool',
+      bs: 'bristol', s: 'sheffield', g: 'glasgow', eh: 'edinburgh', ne: 'newcastle-upon-tyne',
+      ng: 'nottingham', le: 'leicester', bn: 'brighton-and-hove', cf: 'cardiff',
+      bd: 'bradford', hd: 'huddersfield', tf: 'telford', wa: 'warrington', sl: 'slough',
+      n: 'london', sw: 'london', w: 'london', se: 'london', ec: 'london', e: 'london',
+      cr: 'london', tw: 'london', en: 'london', ha: 'london', br: 'london', da: 'london',
+      kt: 'london', sm: 'london', ig: 'london', rm: 'london',
+    };
+    if (townMap[prefix]) return townMap[prefix];
+    // outcode that happens to match a town directly (e.g. "cv21" → coventry handled above)
+    return null;
+  }
+
+  async scrapePurplebricks(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const max = options?.maxResults || 25;
+    const slug = this.purplebricksSlug(postcode);
+    if (!slug) return { success: false, data: [], error: 'Purplebricks needs a town/area (postcode outcode not supported)' };
+    const path = lt === 'rent' ? 'property-to-rent' : 'property-for-sale';
+    const url = `https://www.purplebricks.co.uk/search/${path}/${slug}`;
+    const hrefRe = new RegExp(`/search/${path}/[a-z0-9-]+-\\d+$|/${path}/[a-z0-9-]+-\\d+$`, 'i');
+    try {
+      const cardData = await this.withPage(url, 2, async (page) => {
+        // Dismiss the cookie-consent overlay so it doesn't pollute/anchor extraction.
+        await page.evaluate(() => {
+          const buttons = Array.from(document.querySelectorAll('button'));
+          for (const b of buttons) {
+            const t = (b.textContent || '').trim().toLowerCase();
+            if (t === 'accept' || /allow all/i.test(t) || /accept all/i.test(t)) { b.click(); return; }
+          }
+        }).catch(() => {});
+        await page.waitForTimeout(1500);
+        return page.evaluate((re, listType) => {
+          const num = (s: any) => Math.round(Number(String(s || '').replace(/[^\d.]/g, ''))) || 0;
+          const out: any[] = [];
+          const seen = new Set<string>();
+          const anchors = Array.from(document.querySelectorAll('a[href]'));
+          const rx = new RegExp(re, 'i');
+          for (const a of anchors as any[]) {
+            const h = (a.href || '').split('#')[0];
+            if (!rx.test(h) || seen.has(h)) continue;
+            const txt = (a.textContent || '').replace(/\s+/g, ' ').trim();
+            const img = a.querySelector('img');
+            const imgSrc = img ? (img.getAttribute('src') || img.getAttribute('data-src') || '') : '';
+            const priceM = txt.match(/£\s?([\d,.]+)/);
+            const freqM = txt.match(/(monthly|per month|pcm|weekly|per week|pw|month)/i);
+            const pcM = txt.match(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/);
+            const bedsM = txt.match(/(\d+)\s*bed(?:room)?s?\b/i);
+            const typeSlug = (h.match(/-(?:for-)?(rent|sale)\/([\w-]+)-\d+$/) || [])[2] || '';
+            // address = text between price/frequency and the postcode
+            let address = txt;
+            const pcIdx = pcM && txt.indexOf(pcM[0]);
+            if (pcIdx > -1) address = txt.slice(0, pcIdx).replace(/£[\d,.]+|monthly|per month|weekly|per week|pcm|pw|month/gi, '').replace(/[|,•]+/g, ',').replace(/\s{2,}/g, ' ').replace(/^[^A-Za-z]*/, '').trim();
+            const postcode = pcM ? (pcM[1] + pcM[2]).toUpperCase() : '';
+            const title = (bedsM ? `${bedsM[0]} bedroom` : '') + (typeSlug ? ` ${typeSlug.replace(/-/g, ' ')}` : '');
+            seen.add(h);
+            out.push({
+              url: h,
+              price: priceM ? num(priceM[1]) : 0,
+              priceText: (priceM?.[0] || '') + (freqM ? ' /' + freqM[1] : ''),
+              postcode,
+              address: address || h,
+              beds: bedsM ? +bedsM[1] : 0,
+              title: title.trim(),
+              image: imgSrc,
+              description: txt.slice(0, 200),
+            });
+          }
+          return out.slice(0, max);
+        }, hrefRe.source, lt);
+      }, false);
+      if (!cardData || !cardData.length) return { success: false, data: [], error: 'No Purplebricks listings found for this area' };
+      const mapTitle = (t: string, a: string) => t || a;
+      const data = cardData.map((it: any) => ({
+        id: `${'purplebricks'}-${(String(it.url).match(/-(\d+)$/) || [])[1] || randomUUID().slice(0, 10)}`,
+        portal: 'purplebricks',
+        title: mapTitle(it.title, it.address),
+        address: it.address,
+        postcode: it.postcode,
+        price: it.price,
+        priceFrequency: it.priceText.includes('week') || it.priceText.includes('pw') ? 'pw' : it.priceText.includes('month') ? 'pm' : lt === 'rent' ? 'pm' : '',
+        bedrooms: it.beds,
+        bathrooms: 0,
+        receptions: 0,
+        propertyType: it.title,
+        description: it.description,
+        images: it.image ? [it.image] : [],
+        floorPlans: [],
+        agentName: 'Purplebricks',
+        agentPhone: '',
+        agentCompany: 'Purplebricks',
+        agentEmail: '',
+        url: it.url,
+        dateAdded: '',
+        features: [],
+      }));
+      return { success: true, data };
+    } catch (error: any) {
+      this.logger.warn(`Purplebricks scrape failed: ${error.message}`);
+      return { success: false, data: [], error: error.message };
+    }
+  }
+  async scrapePurplebricksUrl(url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    try {
+      const cardData = await this.withPage(url, 2, async (page) => {
+        await page.waitForTimeout(1500);
+        return page.evaluate((targetUrl) => {
+          const num = (s: any) => Math.round(Number(String(s || '').replace(/[^\d.]/g, ''))) || 0;
+          const ld: any[] = [];
+          for (const s of Array.from(document.querySelectorAll('script[type="application/ld+json"]'))) {
+            try { ld.push(JSON.parse((s as any).textContent || '')); } catch { /* ignore */ }
+          }
+          const flat = ld.flat(Infinity);
+          const p = flat.find((n: any) => n && n['@type'] === 'Product');
+          const h1 = (document.querySelector('h1')?.textContent || '').trim();
+          const body = document.body?.textContent || '';
+          const priceM = body.match(/£\s?([\d,.]+)/);
+          const pcM = body.match(/\b([A-Z]{1,2}\d[A-Z\d]?)\s*(\d[A-Z]{2})\b/);
+          const bedsM = body.match(/(\d+)\s*bed(?:room)?s?\b/i);
+          const imgs = Array.from(document.querySelectorAll('img[src]')).map((i: any) => i.getAttribute('src') || '').filter((s: string) => /^https?:/.test(s));
+          return {
+            title: p?.name || h1,
+            address: p?.address?.streetAddress || p?.name || h1,
+            postcode: pcM ? (pcM[1] + pcM[2]).toUpperCase() : (p?.address?.postalCode || ''),
+            price: priceM ? num(priceM[1]) : (p?.offers?.price || 0),
+            bedrooms: bedsM ? +bedsM[1] : Number(p?.numberOfRooms || 0),
+            propertyType: p?.category || '',
+            description: (p?.description || body).slice(0, 300),
+            images: [...new Set(imgs)],
+            url: targetUrl,
+          };
+        }, url);
+      }, false);
+      const listing = this.toPortalListing('purplebricks', cardData);
+      if (!listing) return { success: false, error: 'Could not extract Purplebricks listing data' };
+      return { success: true, data: listing };
+    } catch (e: any) {
+      return { success: false, error: e?.message };
+    }
+  }
+
+  // === KNIGHT FRANK ===
+  async scrapeKnightFrank(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const path = lt === 'rent' ? 'lettings' : 'for-sale';
+    const url = `https://www.knightfrank.co.uk/${path}/${encodeURIComponent(postcode.toUpperCase().replace(/\s+/g, ''))}`;
+    return this.scrapeGenericAgency('knightfrank', 'Knight Frank', /\/properties\//i, [url], lt, options?.maxResults);
+  }
+  async scrapeKnightFrankUrl(url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    return this.scrapeAgencyDetailGeneric('knightfrank', 'Knight Frank', url);
+  }
+
+  // === HAMPTONS ===
+  async scrapeHamptons(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const path = lt === 'rent' ? 'to-let' : 'for-sale';
+    const url = `https://www.hamptons.co.uk/${path}/${encodeURIComponent(postcode.toUpperCase().replace(/\s+/g, ''))}`;
+    return this.scrapeGenericAgency('hamptons', 'Hamptons', /\/property\//i, [url], lt, options?.maxResults);
+  }
+  async scrapeHamptonsUrl(url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    return this.scrapeAgencyDetailGeneric('hamptons', 'Hamptons', url);
+  }
+
+  // === PROPERTYPRO.NG (Nigeria) ===
+  async scrapePropertyProNG(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const path = lt === 'rent' ? 'rent/property-for-rent-in' : 'for-sale/property-for-sale-in';
+    const area = encodeURIComponent(postcode.replace(/\s+/g, '-').toLowerCase());
+    const url = `https://www.propertypro.ng/${path}/${area}`;
+    const url2 = `https://propertypro.ng/${path}/${area}`;
+    return this.scrapeGenericAgency('propertypro', 'PropertyPro', /\/property-shop\/|\/property-in-/i, [url, url2], lt, options?.maxResults);
+  }
+
+  // === MEQASA (Ghana) ===
+  async scrapeMeqasa(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const path = lt === 'rent' ? 'rentals' : 'buy';
+    const area = encodeURIComponent(postcode.replace(/\s+/g, '-').toLowerCase());
+    const url = `https://www.meqasa.com/${path}/${area}`;
+    const url2 = `https://meqasa.com/${path}/${area}`;
+    return this.scrapeGenericAgency('meqasa', 'Meqasa', /\/for-rent\//i, [url, url2], lt, options?.maxResults);
+  }
+
+  // === BAYUT / DUBIZZLE (UAE) ===
+  async scrapeBayut(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const path = lt === 'rent' ? 'to-rent' : 'for-sale';
+    const area = encodeURIComponent(postcode.replace(/\s+/g, '-').toLowerCase());
+    const base = `https://www.bayut.com/${path}/property/${area}`;
+    const base2 = `https://www.dubizzle.com/uae/${path}/property/${area}`;
+    return this.scrapeGenericAgency('bayut', 'Bayut', /\/property\//i, [base, base2], lt, options?.maxResults);
+  }
+
+  // === PROPERTY24 (South Africa) ===
+  async scrapeProperty24SA(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const path = lt === 'rent' ? 'to-rent' : 'for-sale';
+    const area = encodeURIComponent(postcode.replace(/\s+/g, '-').toLowerCase());
+    const url = `https://www.property24.com/${path}/${area}`;
+    const url2 = `https://www.property24.com/${path}/${area}/city/town`;
+    return this.scrapeGenericAgency('property24', 'Property24', /\/for-sale\//i, [url, url2], lt, options?.maxResults);
+  }
+
+  // === BUYRENTKENYA (Kenya) ===
+  async scrapeBuyRentKenya(postcode: string, options?: ScrapeOptions): Promise<{ success: boolean; data?: PortalListing[]; error?: string }> {
+    const lt = options?.listingType || 'rent';
+    const path = lt === 'rent' ? 'for-rent' : 'for-sale';
+    const area = encodeURIComponent(postcode.replace(/\s+/g, '-').toLowerCase());
+    const url = `https://www.buyrentkenya.com/${path}/${area}`;
+    const url2 = `https://buyrentkenya.com/${path}/${area}`;
+    return this.scrapeGenericAgency('buyrentkenya', 'BuyRentKenya', /\/property\//i, [url, url2], lt, options?.maxResults);
+  }
+
+  /** Convert an ad-hoc detail object into a PortalListing (shared by new URL scrapers). */
+  private toPortalListing(portal: string, d: any): PortalListing | null {
+    if (!d) return null;
+    return {
+      id: `${portal}-${randomUUID().slice(0, 10)}`,
+      portal,
+      title: (d.address || d.title || '').slice(0, 160),
+      address: (d.address || d.title || '').slice(0, 160),
+      postcode: d.postcode || '',
+      price: this.parsePrice(d.price),
+      priceFrequency: '',
+      bedrooms: Number(d.bedrooms || 0),
+      bathrooms: Number(d.bathrooms || 0),
+      receptions: Number(d.receptions || 0),
+      propertyType: d.propertyType || '',
+      description: d.description || '',
+      images: Array.isArray(d.images) ? d.images.filter(Boolean) : [],
+      floorPlans: [],
+      agentName: d.agentName || '',
+      agentPhone: d.agentPhone || '',
+      agentCompany: d.agentCompany || '',
+      agentEmail: d.agentEmail || '',
+      url: d.url || '',
+      dateAdded: d.dateAdded || '',
+      features: Array.isArray(d.features) ? d.features : [],
+      epc: d.epc || undefined,
+    };
+  }
+
+  /** Shared lazy detail scaper for the new agency URL importers. */
+  private async scrapeAgencyDetailGeneric(portal: string, company: string, url: string): Promise<{ success: boolean; data?: PortalListing; error?: string }> {
+    try {
+      const data = await this.withPage(url, 3, (page) =>
+        page.evaluate(() => {
+          const ld: any[] = [];
+          for (const s of Array.from(document.querySelectorAll('script[type="application/ld+json"]'))) {
+            try { ld.push(JSON.parse((s as any).textContent || '')); } catch { /* ignore */ }
+          }
+          const flat = ld.flat(Infinity).find((n: any) => n && typeof n === 'object' && ['Residence', 'Product', 'Apartment', 'House'].includes(String(n['@type'] || '').split('/').pop()));
+          const body = (document.body?.textContent || '').replace(/\s+/g, ' ').trim();
+          const bedsM = body.match(/(\d+)\s*bed(?:room)?s?\b/i);
+          const bathM = body.match(/(\d+)\s*bath(?:room)?s?\b/i);
+          const priceM = body.match(/(£|USD|EUR|AED|NGN|GHS|KSh)\s?([\d.,]+)/i);
+          const imgs = Array.from(document.querySelectorAll('img[src], img[data-src]'))
+            .map((i: any) => i.getAttribute('src') || i.getAttribute('data-src') || '')
+            .filter((s: string) => /^https?:/.test(s));
+          const h1 = (document.querySelector('h1')?.textContent || '').trim();
+          const telEl = document.querySelector('a[href^="tel:"]') as HTMLAnchorElement | null;
+          return {
+            title: (flat?.name || h1 || '').slice(0, 160),
+            address: (flat?.name || h1 || '').slice(0, 160),
+            postcode: '',
+            price: flat?.offers?.price || flat?.price || (priceM ? priceM[0] : 0),
+            bedrooms: Number(flat?.numberOfRooms || 0) || (bedsM ? +bedsM[1] : 0),
+            bathrooms: bathM ? +bathM[1] : 0,
+            propertyType: flat?.propertySubType || flat?.category || '',
+            description: flat?.description || '',
+            images: [...new Set(imgs)],
+            agentPhone: telEl ? (telEl.getAttribute('href') || '').replace(/^tel:/, '').replace(/\s+/g, '') : '',
+            url,
+          };
+        }),
+      );
+      const listing = this.toPortalListing(portal, { ...data, agentName: company, agentCompany: company });
+      if (!listing || !listing.title) return { success: false, error: 'Could not extract listing data' };
+      return { success: true, data: listing };
+    } catch (e: any) {
+      return { success: false, error: e?.message };
+    }
+  }
+
   // === AGENCY-DIRECT SCRAPERS (portals that block datacenter IPs) ===
 
   /** Resolve a UK postcode to { district, outcode, town } via Postcodes.io (free). */
   async geocodePostcode(postcode: string): Promise<{ district?: string; outcode: string; town?: string }> {
-    const outcode = postcode.split(/\s+/)[0].toUpperCase();
+    const outcode = String(postcode || '').split(/\s+/)[0].toUpperCase();
     try {
       const res = await (globalThis as any).fetch(`https://api.postcodes.io/postcodes/${encodeURIComponent(postcode)}`, {
         headers: { 'User-Agent': 'nextroof-scraper' },
@@ -1098,6 +1886,33 @@ export class PortalScraperAdapter {
             featureEls.map((li: any) => (li.textContent || '').replace(/\s+/g, ' ').trim())
               .filter((t: string) => t.length > 2 && t.length < 140 && !NAV_JUNK.test(t)),
           )).slice(0, 15);
+          // ── Receptions mined from feature bullets ──
+          // Evo portals jam values into one bullet (e.g. "GarageTwo reception rooms")
+          // with no space before the number, so the \b-anchored body regex in
+          // enrichAgencyListing fails. Scan the clean per-bullet texts / raw element
+          // text with an unanchored pattern that tolerates any leading token.
+          let recvFeat = 0;
+          const FEAT_WORD: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+          const recvFeatRe = /(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s*rece(?:ption|iving)(?:\s+rooms?)?\b/i;
+          for (const t of features) {
+            const mm = t.match(recvFeatRe);
+            if (mm) {
+              const w = mm[1].toLowerCase();
+              const n = FEAT_WORD[w] ?? Number(mm[1]);
+              if (n > 0) { recvFeat = n; break; }
+            }
+          }
+          if (!recvFeat) {
+            for (const li of featureEls) {
+              const t = (li.textContent || '').replace(/\s+/g, ' ').trim();
+              const mm = t.match(recvFeatRe);
+              if (mm) {
+                const w = mm[1].toLowerCase();
+                const n = FEAT_WORD[w] ?? Number(mm[1]);
+                if (n > 0) { recvFeat = n; break; }
+              }
+            }
+          }
           // ── Description-mined facts (word numbers, garden/outdoor space) ──
           const WORD: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
           const numFrom = (re: RegExp): number => {
@@ -1108,6 +1923,38 @@ export class PortalScraperAdapter {
           const bedW = numFrom(/\b(\d+|one|two|three|four|five|six|seven|eight)\s+(?:double\s+)?bed(?:room)?s?\b/i);
           const bathW = numFrom(/\b(\d+|one|two|three|four|five|six)\s+bath(?:room)?s?\b/i);
           const recvW = numFrom(/\b(\d+|one|two|three|four|five|six)\s+rece(?:ption|iving)(?:\s+rooms?)?\b/i);
+          // ── Structured "Receptions" row in the facts / key-facts strip ──
+          let recvRow = 0;
+          const recvSel =
+            'ul.additional-information__list li, ul[class*="additional-information"] li, ' +
+            'ul[class*="key-fact"] li, li[class*="fact"], div[class*="key-fact"], ' +
+            'dl[class*="fact"] div, dt, [class*="facts"] [class*="value"], [class*="spec"] li';
+          for (const li of Array.from(document.querySelectorAll(recvSel))) {
+            const t = (li.textContent || '').replace(/\s+/g, ' ').replace(/\u00a0/g, ' ').trim();
+            const m = t.match(/^receptions?\s*(?:rooms?)?\s*[:\-]?\s*(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\b/i);
+            if (m) {
+              const v = String(m[1]).toLowerCase();
+              const n = WORD[v] ?? Number(v);
+              if (n > 0) { recvRow = n; break; }
+            }
+          }
+          // ── Structured receptions from JSON-LD (schema.org Residence/House etc.) ──
+          let ldRecv = 0;
+          for (const n of ldNodes) {
+            const items = Array.isArray(n) ? n : [n];
+            for (const it of items) {
+              if (!it || typeof it !== 'object') continue;
+              const typ = String((it as any)['@type'] || '');
+              const isRes = !typ || /residence|house|accommodation|apartment|flat|room/i.test(typ);
+              if (!isRes) continue;
+              for (const key of ['receptions', 'receptionRooms', 'numReceptions', 'numberOfRooms']) {
+                const v = (it as any)[key];
+                if (v != null && Number(v) > 0) { ldRecv = Number(v); break; }
+              }
+              if (ldRecv) break;
+            }
+            if (ldRecv) break;
+          }
           const garden = /\b(garden|patio|terrace|balcony|roof terrace)\b/i.test(body) ? true : undefined;
           // Floor plans live under /property-image/.../floorplan/<TOKEN>/f.jpg
           const fpImgs = Array.from(document.querySelectorAll('img'))
@@ -1130,7 +1977,7 @@ export class PortalScraperAdapter {
             title: (document.querySelector('h1')?.textContent || '').trim(),
             councilTaxBand: councilM ? councilM[1].toUpperCase() : '',
             epc: epcM ? epcM[1].toUpperCase() : '',
-            receptions: recvM ? +recvM[1] : 0,
+            receptions: recvRow || ldRecv || (recvM ? +recvM[1] : 0) || recvW || recvFeat || 0,
             pageType: typeM ? typeM[1].toLowerCase().replace(/\s+/g, ' ') : '',
             tenure: (tenureFromList ? tenureFromList[1].toLowerCase().replace(/[\s-]+/g, ' ') : tenureRaw) || undefined,
             parking: parkM ? parkM[1].toLowerCase() : '',

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>NextRoof — Evidence Pack</title>
+<style>
+  :root{--navy:#0B1F33;--mid:#0F2942;--accent:#0C3B52;--teal:#0E7490;--teal-x:#14B8A6;--cyan:#2DD4BF;--ink:#10222D;--muted:#5B7280;--line:#DBE7EC;--soft:#F4F8FB;--page:#FFFFFF;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--ink);background:#E9F1F5;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .page{width:210mm;min-height:297mm;margin:0 auto;background:var(--page);padding:16mm 16mm 14mm 16mm;position:relative;}
+  .cover{background:linear-gradient(150deg,var(--navy) 0%,var(--mid) 48%,var(--accent) 100%);color:#fff;min-height:297mm;padding:16mm 18mm 12mm 18mm;display:flex;flex-direction:column;}
+  .cover .brand-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:14px;margin-bottom:20px;}
+  .cover .brand-name{font-size:15pt;font-weight:800;display:flex;align-items:center;gap:10px;}
+  .cover .brand-tag{font-size:8pt;color:#B9D2DE;letter-spacing:.14em;text-transform:uppercase;}
+  .cover-inner{flex:1;display:flex;flex-direction:column;justify-content:space-between;}
+  .eyebrow{display:inline-block;font-size:8pt;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(45,212,191,.45);padding:5px 12px;border-radius:4px;width:fit-content;}
+  .cover h1{font-size:24pt;line-height:1.12;margin:16px 0 14px;font-weight:800;}
+  .cover h1 .hl{color:var(--cyan);}
+  .cover .sub{font-size:10.5pt;color:#D7E4EB;line-height:1.55;max-width:150mm;}
+  .shields{display:flex;gap:10px;margin-top:18px;}
+  .shield{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);padding:10px 14px;border-radius:6px;text-align:center;min-width:60px;}
+  .shield b{display:block;font-size:13pt;color:var(--cyan);}
+  .shield span{font-size:7pt;color:#B9D2DE;text-transform:uppercase;letter-spacing:.08em;}
+  .cover .foot{font-size:7.5pt;color:#8FB0BF;display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.18);padding-top:10px;margin-top:18px;}
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:16px;}
+  .meta-grid .m{border-top:1px solid rgba(255,255,255,.18);padding-top:8px;font-size:9pt;color:#D7E4EB;}
+  .meta-grid .m b{display:block;color:#fff;font-size:9.5pt;font-weight:700;margin-bottom:2px;}
+  .h1{font-size:17pt;font-weight:800;color:var(--navy);margin:0 0 4px;}
+  .lead{font-size:10pt;color:var(--muted);line-height:1.5;margin-bottom:10px;}
+  .section-head{background:linear-gradient(90deg,var(--navy),var(--accent));color:#fff;border-radius:7px;padding:12px 16px;margin:24px 0 12px;display:flex;align-items:center;gap:14px;break-inside:avoid;}
+  .section-head .num{background:var(--teal);color:#fff;min-width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12pt;}
+  .section-head h2{font-size:13.5pt;font-weight:800;}
+  h3{font-size:11.5pt;color:var(--accent);font-weight:800;margin:16px 0 7px;}
+  h4{font-size:10.5pt;color:var(--navy);font-weight:800;margin:12px 0 5px;}
+  p{font-size:9.5pt;line-height:1.55;margin-bottom:8px;}
+  ul{font-size:9.5pt;line-height:1.5;margin:6px 0 9px;padding-left:18px;}
+  li{margin-bottom:4px;}
+  .grid{display:grid;gap:10px;}
+  .g2{grid-template-columns:1fr 1fr;}
+  .g3{grid-template-columns:1fr 1fr 1fr;}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:11px 13px;break-inside:avoid;}
+  .card h4{margin-top:0;}
+  .num{font-size:15pt;font-weight:800;color:var(--teal);display:block;}
+  .num small{font-size:8pt;color:var(--muted);font-weight:600;}
+  table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:6px 0 10px;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:6px 8px;font-size:8pt;letter-spacing:.03em;}
+  td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;}
+  tr:nth-child(even) td{background:#FBFDFE;}
+  .todo{background:#FDF6EC;border:1px solid #F2DCBB;border-left:4px solid #E8A33D;border-radius:6px;padding:9px 12px;font-size:8.5pt;line-height:1.5;margin:10px 0;}
+  .callout{background:#EEF7FB;border:1px solid #CFE6F0;border-left:4px solid var(--teal);border-radius:6px;padding:10px 13px;font-size:9pt;line-height:1.55;margin:10px 0;}
+  .tag-end{display:inline-block;font-size:7.5pt;font-weight:700;padding:1px 8px;border-radius:12px;}
+  .t-LIVE{background:#E4F6EC;color:#0E7C4B;}
+  .t-DRAFT{background:#FFF3DC;color:#A06A12;}
+  .t-TODO{background:#FFE8E8;color:#B3261E;}
+  .status-p{font-size:8pt;color:var(--muted);margin-top:2px;}
+  .chip{display:inline-block;background:var(--soft);border:1px solid var(--line);color:var(--accent);border-radius:20px;padding:2px 10px;font-size:7.5pt;font-weight:700;margin-right:4px;margin-bottom:4px;}
+</style></head><body>
+
+<!--PART1-->
+<div class="page cover">
+  <div class="brand-row"><span class="brand-name"><svg width="26" height="26" viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs><path d="M8 46V30h14v16H8zm17 0V16h14v30H25zm17 0V24h14v22H42z" fill="url(#g1)"/></svg>&nbsp;nextroof</span><span class="brand-tag">Confidential &middot; Pre-submission draft</span></div>
+  <div class="cover-inner">
+    <div>
+      <span class="eyebrow">Evidence Pack &amp; Verification Index</span>
+      <h1>Every claim, mapped to a <span class="hl">verifiable asset</span> and the endorser question it answers.</h1>
+      <p class="sub">A companion to the endorsement application (Innovator-Founder-Application-NextRoof.pdf) and the Business Plan. Each row names the file, URL or system that proves it, its current status, and the exact action needed to make it submission-ready. Status is reported honestly &mdash; nothing is marked live unless it demonstrably is.</p>
+      <div class="shields">
+        <div class="shield"><b>28</b><span>evidence items</span></div>
+        <div class="shield"><b>11</b><span>live today</span></div>
+        <div class="shield"><b>17</b><span>to prepare</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="meta-grid">
+        <div class="m"><b>Business</b>NextRoof &mdash; AI-native property operating system</div>
+        <div class="m"><b>Prepared for</b>UK Endorsing Services (UKES) &mdash; Innovator Founder endorsement</div>
+        <div class="m"><b>Founder</b>Dolapo Ariyo, FRSA &mdash; Nigeria (DOB 18 Jun 1983, Passport A07392874, exp 28 Nov 2027)</div>
+        <div class="m"><b>Version / Status</b>v1.0 &mdash; working index; actions flagged [To complete / To obtain]</div>
+      </div>
+      <div class="foot"><span>NextRoof &middot; Studio Dock, Coventry &mdash; nextroof.co.uk &middot; github.com/modollarpo</span><span>19 March 2026 revision 3 &middot; prepared by the applicant</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="h1">How to read this pack</div>
+  <p class="lead">Evidence is grouped to mirror the endorser&rsquo;s decision framework. Every item carries a status that the applicant must reconcile before submission.</p>
+  <div class="grid g3">
+    <div class="card"><span class="tag-end t-LIVE">LIVE</span><h4>Already demonstrated</h4><p>Running platform, integrations and acceptance records. These carry the innovation and viability claims and need only screen-capture, exports or short narratives to attach.</p></div>
+    <div class="card"><span class="tag-end t-DRAFT">DRAFT</span><h4>Written but unproven</h4><p>Documents exist but are not yet final or evidenced. Finalise wording, freeze the version, and attach.</p></div>
+    <div class="card"><span class="tag-end t-TODO">TO OBTAIN</span><h4>Not yet in hand</h4><p>Third-party letters, records, certificates or bank statements. These are the critical-path items &mdash; start early, allow time for counterparties.</p></div>
+  </div>
+  <h3>Critical path priority</h3>
+  <table>
+    <tr><th>Priority</th><th>Item</th><th>Why</th><th>Owner</th></tr>
+    <tr><td>P1</td><td>E19 bank statements (28-day maintenance funds)</td><td>Route requirement; cannot be substituted</td><td>Applicant &mdash; begin now</td></tr>
+    <tr><td>P1</td><td>E4 directors&rsquo;/Company House record (Storegrill Inc Ltd &mdash; No. 14581073)</td><td>Founder integrality &amp; ownership proof</td><td>Applicant (day &ndash;1 online)</td></tr>
+    <tr><td>P1</td><td>E12 partnership letters (GoCardless, Plaid/Open Banking, DPS)</td><td>Third-party lead time</td><td>Applicant &mdash; request now</td></tr>
+    <tr><td>P2</td><td>E3 product walkthrough recording</td><td>Strongest product proof; record from staging</td><td>Applicant</td></tr>
+    <tr><td>P2</td><td>E10 cited market-sizing appendix</td><td>Makes SOM/AAA credible to endorser</td><td>Applicant + research</td></tr>
+    <tr><td>P2</td><td>E11 financial-model workbook</td><td>Cross-check to Business Plan Section 11</td><td>Applicant</td></tr>
+  </table>
+  <div class="todo"><b>Status integrity:</b> the endorser tests honesty as much as strength. Do not mark an item LIVE until screen-capture/export exists that objectively demonstrates it. Every column below is meant to be verified against the live build, not asserted.</div>
+</div>
+<!--PART2-->

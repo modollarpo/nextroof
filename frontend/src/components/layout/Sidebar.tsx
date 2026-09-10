@@ -319,6 +319,7 @@ const NAV_ADMIN_GROUPS = [
     { label: 'Blockchain',         href: '/dashboard/blockchain',      icon: Link2 },
     { label: 'IoT Sensors',        href: '/dashboard/iot',             icon: Cpu },
     { label: 'Portal Import',       href: '/dashboard/portal-import',   icon: Download },
+    { label: 'Agency Import',       href: '/dashboard/agency-import',    icon: Building },
   ]},
   { label: 'Account', items: [
     { label: 'Profile',            href: '/dashboard/profile',         icon: UserCircle },
@@ -403,14 +404,14 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
   const initials = `${user?.firstName?.[0]??''}${user?.lastName?.[0]??''}`.toUpperCase() || '?';
 
   return (
-    <div className="flex flex-col h-full bg-white border-r border-slate-200" style={{ minHeight:'100dvh' }}>
+    <div className="flex flex-col h-full bg-white border-r border-border" style={{ minHeight:'100dvh' }}>
       {/* Logo */}
-      <div className="flex items-center justify-between px-5 py-[14px] border-b border-slate-100 flex-shrink-0 h-[60px]">
+      <div className="flex items-center justify-between px-5 py-[14px] border-b border-surface-muted flex-shrink-0 h-[60px]">
         <Link href={home} onClick={onClose} className="flex items-center">
           <Image src="/logo.svg" alt="NextRoof" width={156} height={34} className="h-[34px] w-auto" />
         </Link>
         {onClose && (
-          <button onClick={onClose} className="lg:hidden p-2 -mr-1 text-slate-500 hover:text-slate-700 rounded-lg hover:bg-slate-100" aria-label="Close menu">
+          <button onClick={onClose} className="lg:hidden p-2 -mr-1 text-txt-muted hover:text-txt-secondary rounded-lg hover:bg-surface-subtle" aria-label="Close menu">
             <X className="w-5 h-5" />
           </button>
         )}
@@ -418,9 +419,9 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
 
       {/* Agency pill */}
       {user?.agencyName && (
-        <div className="mx-3 mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-slate-50 to-white border border-slate-200 flex-shrink-0">
-          <p className="text-[11px] font-bold text-slate-700 truncate uppercase tracking-wide">{user.agencyName}</p>
-          <p className="text-[10px] text-slate-400 mt-0.5">{user.regionCode ?? 'Global'} · <span className="capitalize">{user.role?.replace('_',' ')}</span></p>
+        <div className="mx-3 mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-slate-50 to-white border border-border flex-shrink-0">
+          <p className="text-[11px] font-bold text-txt-secondary truncate uppercase tracking-wide">{user.agencyName}</p>
+          <p className="text-[10px] text-txt-faint mt-0.5">{user.regionCode ?? 'Global'} · <span className="capitalize">{user.role?.replace('_',' ')}</span></p>
         </div>
       )}
 
@@ -454,7 +455,7 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
       </nav>
 
       {/* User footer */}
-      <div className="flex-shrink-0 border-t border-slate-100">
+      <div className="flex-shrink-0 border-t border-surface-muted">
         <div className="px-3 py-2 space-y-0.5">
           <Link href="/dashboard/settings" onClick={onClose} className="sidebar-link">
             <Settings className="w-4 h-4" /><span>Settings</span>
@@ -463,17 +464,17 @@ function SidebarContent({ onClose }: { onClose?: () => void }) {
             <LogOut className="w-4 h-4" /><span>Sign out</span>
           </button>
         </div>
-        <div className="px-3 py-2 border-t border-slate-100">
+        <div className="px-3 py-2 border-t border-surface-muted">
           <LocaleSwitcher />
         </div>
-        <div className="flex items-center gap-3 mx-3 mb-3 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+        <div className="flex items-center gap-3 mx-3 mb-3 p-2.5 rounded-xl bg-surface-muted border border-border">
           <div className="w-8 h-8 rounded-lg flex-shrink-0 flex items-center justify-center text-white text-xs font-bold"
             style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)))' }}>
             {initials}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold text-slate-900 truncate">{user?.firstName} {user?.lastName}</p>
-            <p className="text-[10px] text-slate-400 truncate">{user?.email}</p>
+            <p className="text-[11px] font-semibold text-txt truncate">{user?.firstName} {user?.lastName}</p>
+            <p className="text-[10px] text-txt-faint truncate">{user?.email}</p>
           </div>
         </div>
       </div>
@@ -495,11 +496,11 @@ export function Topbar({ title, subtitle, actions }: { title?: string; subtitle?
 
   return (
     <>
-      <header className="h-[60px] border-b border-slate-200 bg-white/95 backdrop-blur-sm flex items-center justify-between px-4 md:px-6 sticky top-0 z-30 flex-shrink-0">
+      <header className="h-[60px] border-b border-border bg-white/95 backdrop-blur-sm flex items-center justify-between px-4 md:px-6 sticky top-0 z-30 flex-shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={() => setOpen(true)}
-            className="lg:hidden p-2 -ml-1 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors active:scale-95"
+            className="lg:hidden p-2 -ml-1 text-txt-muted hover:text-txt hover:bg-surface-subtle rounded-xl transition-colors active:scale-95"
             aria-label="Open menu"
           >
             <Menu className="w-5 h-5" />
@@ -509,14 +510,14 @@ export function Topbar({ title, subtitle, actions }: { title?: string; subtitle?
           </div>
           {(title || subtitle) && (
             <div className="hidden sm:block min-w-0">
-              {title && <h1 className="text-[15px] font-semibold text-slate-800 leading-tight truncate">{title}</h1>}
-              {subtitle && <p className="text-[11px] text-slate-400 truncate">{subtitle}</p>}
+              {title && <h1 className="text-[15px] font-semibold text-txt leading-tight truncate">{title}</h1>}
+              {subtitle && <p className="text-[11px] text-txt-faint truncate">{subtitle}</p>}
             </div>
           )}
         </div>
         <div className="flex items-center gap-2">
           {actions}
-          <Link href="/dashboard/notifications" className="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors active:scale-95" aria-label="Notifications">
+          <Link href="/dashboard/notifications" className="relative p-2 text-txt-muted hover:text-txt-secondary hover:bg-surface-subtle rounded-xl transition-colors active:scale-95" aria-label="Notifications">
             <Bell className="w-5 h-5" />
             <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-red-500 rounded-full" />
           </Link>
@@ -607,7 +608,7 @@ export function PWAInstallBanner() {
         </div>
         <button onClick={() => setShow(false)} className="text-xs text-white/50 px-2 py-1.5 font-medium">Skip</button>
         <button onClick={async () => { prompt.prompt(); const {outcome} = await prompt.userChoice; if(outcome==='accepted') setShow(false); }}
-          className="text-xs font-bold px-3 py-2 rounded-lg text-slate-900" style={{ background:'rgb(20 184 166)' }}>
+          className="text-xs font-bold px-3 py-2 rounded-lg text-txt" style={{ background:'rgb(20 184 166)' }}>
           Add
         </button>
       </div>

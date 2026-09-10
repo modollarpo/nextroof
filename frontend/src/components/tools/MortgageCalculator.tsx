@@ -102,7 +102,7 @@ export function MortgageCalculator({ compact = false, defaultPrice = 350000 }: M
             <div className="flex items-center gap-2">
               <input id="mortgage-rate" type="number" className="input w-28 text-center font-bold text-lg" step={0.1} min={0.5} max={15}
                 value={rate} onChange={e => setRate(Number(e.target.value))} />
-              <span className="text-slate-500 font-medium">% per annum</span>
+              <span className="text-txt-muted font-medium">% per annum</span>
             </div>
           </div>
 
@@ -112,7 +112,7 @@ export function MortgageCalculator({ compact = false, defaultPrice = 350000 }: M
               {(['repayment','interest-only'] as const).map(t => (
                 <button key={t} onClick={() => setType(t)} aria-pressed={type === t}
                   className={`py-2.5 rounded-xl text-sm font-semibold border-2 transition-all capitalize ${
-                    type === t ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                    type === t ? 'border-teal-500 bg-teal-50 text-teal-700' : 'border-border text-txt-muted hover:border-border-strong'
                   }`}>
                   {t}
                 </button>
@@ -147,7 +147,7 @@ export function MortgageCalculator({ compact = false, defaultPrice = 350000 }: M
 
           {/* Pie chart */}
           <div className="card p-4">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Principal vs Interest</p>
+            <p className="text-xs font-semibold text-txt-muted uppercase tracking-wide mb-3">Principal vs Interest</p>
             <div className="flex items-center gap-4">
               <div className="w-20 h-20 flex-shrink-0">
                 <ResponsiveContainer width="100%" height="100%">
@@ -163,8 +163,8 @@ export function MortgageCalculator({ compact = false, defaultPrice = 350000 }: M
                   <div key={name} className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: color }} aria-hidden="true" />
                     <div>
-                      <p className="text-xs text-slate-500">{name}</p>
-                      <p className="text-sm font-bold text-slate-900 tabular-nums">{formatCurrency(value)}</p>
+                      <p className="text-xs text-txt-muted">{name}</p>
+                      <p className="text-sm font-bold text-txt tabular-nums">{formatCurrency(value)}</p>
                     </div>
                   </div>
                 ))}
@@ -175,7 +175,7 @@ export function MortgageCalculator({ compact = false, defaultPrice = 350000 }: M
           {/* Amortisation chart */}
           {!compact && (
             <div className="card p-4">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">Remaining balance over time</p>
+              <p className="text-xs font-semibold text-txt-muted uppercase tracking-wide mb-3">Remaining balance over time</p>
               <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={amortData} margin={{ top: 0, right: 0, left: 0, bottom: 0 }}>

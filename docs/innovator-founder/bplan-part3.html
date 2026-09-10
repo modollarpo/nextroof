@@ -1,0 +1,84 @@
+<div class="page">
+  <div class="section-head" id="s04"><span class="num">04</span><h2>Products &amp; Service Lines</h2><span class="tag">Offer</span></div>
+  <h3>4.1 The platform &mdash; one login for the whole loop</h3>
+  <div class="grid g3">
+    <div class="card"><h4>1 &middot; Property &amp; listings</h4><p>Verified listings for sale and rent; onboarding checks on agents and landlords; diaspora-facing listing discovery. [Screenshots &amp; walkthrough = E3 evidence.]</p></div>
+    <div class="card"><h4>2 &middot; Money &amp; escrow</h4><p>Holdings, deposits, FX and diaspora transfers via GoCardless, Plaid / Open Banking and DPS rails; escrow-enabled payments reduce fraud and orphan cash. [E5/E6 evidence.]</p></div>
+    <div class="card"><h4>3 &middot; Compliance engine</h4><p>HMRC MTD integration, KYC/identity verification, tenancy deposit logic, gas/electrical certificate tracking &mdash; automated UK obligations. [Live integration evidence.]</p></div>
+    <div class="card"><h4>4 &middot; Property operations</h4><p>Rent collection, repairs and contractor coordination, inspections and document management &mdash; the &ldquo;manage a property you don&rsquo;t live near&rdquo; layer.</p></div>
+    <div class="card"><h4>5 &middot; AI layer (Kiki)</h4><p>AI concierge &amp; operating co-pilot: tenant-screening synthesis, document/compliance checks, repair triage, FX advisory and property Q&amp;A.</p></div>
+    <div class="card"><h4>6 &middot; Blockchain titles (Y3+)</h4><p>Staged roadmap to digital title/deal formation with on-chain records across corridors &mdash; positioned as scaling, not today&rsquo;s claim.</p></div>
+  </div>
+  <h3>4.2 What is verifiable today (the innovation evidence)</h3>
+  <ul>
+    <li>86+ shipped modules in a live, multi-tenant production build &mdash; demonstrable in-app (screenshots, staging access, walkthrough recording).</li>
+    <li>Five+ payment providers integrated with commercial partnerships actually in place (GoCardless, Plaid / Open Banking, DPS).</li>
+    <li>HMRC Making Tax Digital integration running; GDPR-safe AI identity &amp; KYC verification implemented.</li>
+    <li>Public source on github.com/modollarpo (NextRoof + Jobrecruita repositories).</li>
+  </ul>
+  <div class="tag-danger"><b>Do not over-claim here:</b> blockchain titles and any unbuilt AI capabilities are described as roadmap; the shipped modules, payment rails and HMRC integration are the claims that must carry the endorsement decision and are the ones evidenced.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s05"><span class="num">05</span><h2>Business &amp; Revenue Model</h2><span class="tag">Money</span></div>
+  <h3>5.1 Four revenue engines</h3>
+  <div class="grid g4">
+    <div class="card"><h4>SaaS subscriptions</h4><p>Monthly/annual plans for landlords and agents (property, compliance, ops modules) &mdash; recurring, high-margin base.</p></div>
+    <div class="card"><h4>Transaction fees</h4><p>Facilitation on escrow payments, deposits, FX completions and rent collection &mdash; scaled by volume.</p></div>
+    <div class="card"><h4>Diaspora / FX margin</h4><p>Displayed margin on UK&rarr;Africa property-purchase and rent corridor transfers through the platform.</p></div>
+    <div class="card"><h4>Compliance &amp; services</h4><p>Add-ons: KYC checks, MTD filing, certificate handling, inspections &mdash; per-unit fees riding the compliance moat.</p></div>
+  </div>
+  <h3>5.2 Pricing assumptions (base case &mdash; see Financial Analysis, Section 12)</h3>
+  <table>
+    <tr><th>Plan / item</th><th>Rate used</th><th>MRR / fee logic</th><th>Basis</th></tr>
+    <tr><td>Landlord &amp; agent SaaS &mdash; Starter</td><td>&pound;29&ndash;&pound;49/mo</td><td>Per property tier</td><td>Ratify on launch cohort</td></tr>
+    <tr><td>Landlord &amp; agent SaaS &mdash; Growth/Pro</td><td>&pound;99&ndash;&pound;199/mo</td><td>Bundles ops + compliance</td><td>Ratify on launch cohort</td></tr>
+    <tr><td>Blended SaaS ARPU (base case)</td><td>&pound;2,900 &rarr; &pound;4,200/yr</td><td>Within vertical-SaaS benchmark band</td><td>OpenView; Financial Analysis &sect;12</td></tr>
+    <tr><td>Transaction / escrow fee</td><td>1.0%</td><td>Per completed payment (escrow GMV)</td><td>Tidemark take-rate band</td></tr>
+    <tr><td>FX / corridor margin</td><td>0.6%</td><td>Per currency movement (corridor GMV)</td><td>Below incumbent corridor spreads</td></tr>
+    <tr><td>Compliance annuity</td><td>&pound;12/unit/yr</td><td>MTD, HMO, deposit, AML, safety certs</td><td>Per-property recurring demand</td></tr>
+  </table>
+  <h3>5.3 Unit economics logic (base case)</h3>
+  <div class="grid g3">
+    <div class="card"><b>Blended ARPU</b><span class="num">&pound;2,900 &rarr; &pound;4,200<small> / paying client / yr</small></span><p>Mix of mid-tier SaaS plus transaction, FX and compliance fees; drives the revenue projection in Sections 11 &amp; 13.</p></div>
+    <div class="card"><b>LTV:CAC target</b><span class="num">&ge;3:1<small> over 36 mo</small></span><p>Partner-led acquisition keeps blended CAC low; retention is the goal of the ops layer.</p></div>
+    <div class="card"><b>Gross margin</b><span class="num">88%<small> post-cloud</small></span><p>Software gross margin at top-quartile SaaS benchmark; payment/FX streams add volume-linked processing cost (12% COGS).</p></div>
+  </div>
+  <div class="callout"><b>Consistency of numbers:</b> all revenue and unit-economics figures in this plan &mdash; ARPU, take-rates (1.0%/0.6%), &pound;12 compliance annuity and gross-margin 88% &mdash; reconcile to the base case in the Financial Analysis PDF and the workbook, with each driver footnoted to source in the Financial Analysis, Section 12.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s06"><span class="num">06</span><h2>Go-To-Market &amp; Sales Plan</h2><span class="tag">GTM</span></div>
+  <h3>6.1 Segments, in order of attack</h3>
+  <table>
+    <tr><th>Segment</th><th>Why first</th><th>Offer</th><th>Channel</th></tr>
+    <tr><td>UK agents &amp; landlords with diaspora book</td><td>Highest intent, fastest cash</td><td>Pro SaaS + compliance bundle</td><td>Partnerships (GoCardless/Plaid/DPS co-marketing), direct outreach</td></tr>
+    <tr><td>Diaspora buyers (UK&rarr;Africa)</td><td>Differentiated corridor, big tickets</td><td>Escrow, FX, verified listings</td><td>Community + diaspora media + partner banks</td></tr>
+    <tr><td>African institutional letting</td><td>Volume, credibility</td><td>Ops + compliance SaaS</td><td>Regional partnerships (regions in Section 13)</td></tr>
+    <tr><td>UK compliance-heavy landlords</td><td>Moat &mdash; MTD/KYC</td><td>Compliance engine standalone</td><td>Accountants/professional landlords networks</td></tr>
+  </table>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 240" role="img" aria-label="G2M funnel">
+      <rect x="40" y="24" width="620" height="32" rx="6" fill="#0B1F33"/><text x="350" y="44" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">Year 1 pipeline &mdash; 50,000 leads (inbound + sourced + partnerships)</text>
+      <rect x="90" y="66" width="520" height="32" rx="6" fill="#0F2942"/><text x="350" y="86" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">3,000 qualified (6%)</text>
+      <rect x="150" y="108" width="400" height="32" rx="6" fill="#0E7490"/><text x="350" y="128" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">1,200 active 14-day trials (40% of qualified)</text>
+      <rect x="215" y="150" width="270" height="32" rx="6" fill="#14B8A6"/><text x="350" y="170" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">300 paying subscribers (25% trial&rarr;paid)</text>
+      <rect x="260" y="192" width="180" height="32" rx="6" fill="#2DD4BF"/><text x="350" y="212" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">240 retained (80% Y1)</text>
+    </svg>
+    <div class="cap">Illustrative Year-1 acquisition funnel used for capacity planning (Section 7) and the financial model (Section 11). All funnel percentages to be validated against early cohort data [To complete].</div>
+  </div>
+  <h3>6.2 Channel &amp; marketing mix</h3>
+  <div class="grid g3">
+    <div class="card"><h4>Partnership-led (anchor)</h4><p>Co-marketing and referral through GoCardless, Plaid / Open Banking and DPS relationships &mdash; converts their trusted base into qualified trials at low CAC.</p></div>
+    <div class="card"><h4>Community &amp; diaspora</h4><p>Trusted diaspora communities, associations and media covering UK&rarr;Africa property &mdash; high-trust sourcing for the corridor offer.</p></div>
+    <div class="card"><h4>Direct &amp; SEO/content</h4><p>Product-led funnel for &ldquo;landlord software UK&rdquo;, &ldquo;rent abroad safely&rdquo; and compliance queries; live product tour as primary demo surface.</p></div>
+  </div>
+  <h3>6.3 Sales &amp; onboarding motion</h3>
+  <ol class="steps">
+    <li>Inbound / partner leads -> automated qualification and compliance-eligibility check.</li>
+    <li>Product-led 14-day trial with concierge onboarding and pre-populated UK compliance template.</li>
+    <li>Sales-assisted conversion for agents/landlords and package deals for diaspora purchases.</li>
+    <li>Structured onboarding: data migration, bank/payment activation, compliance checks enabled.</li>
+  </ol>
+</div>
+<!--PART4-->

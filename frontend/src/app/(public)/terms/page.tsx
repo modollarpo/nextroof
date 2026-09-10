@@ -44,12 +44,12 @@ export default function TermsPage() {
       <div className="space-y-8">
         {SECTIONS.map(s => (
           <section key={s.title}>
-            <h2 className="text-lg font-bold text-slate-900 mb-3">{s.title}</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">{s.body}</p>
+            <h2 className="text-lg font-bold text-txt mb-3">{s.title}</h2>
+            <p className="text-sm text-txt-muted leading-relaxed">{s.body}</p>
           </section>
         ))}
       </div>
-      <div className="mt-12 pt-8 border-t border-slate-200 text-sm text-slate-500">
+      <div className="mt-12 pt-8 border-t border-border text-sm text-txt-muted">
         <p>Questions about these terms? <a href="mailto:legal@nextroof.co.uk" className="text-teal-600 font-semibold">legal@nextroof.co.uk</a></p>
       </div>
     </div>

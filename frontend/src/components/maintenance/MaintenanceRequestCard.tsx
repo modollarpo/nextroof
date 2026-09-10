@@ -32,7 +32,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   electrical: 'bg-amber-50 text-amber-600',
   structural: 'bg-orange-50 text-orange-600',
   heating:    'bg-red-50 text-red-600',
-  general:    'bg-slate-100 text-slate-600',
+  general:    'bg-surface-subtle text-txt-muted',
 };
 
 const PRIORITY_BADGE: Record<string, string> = {
@@ -60,7 +60,7 @@ export function MaintenanceRequestCard({ request, onClick }: MaintenanceRequestC
         {/* Main content */}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-semibold text-slate-900 truncate">{request.title}</p>
+            <p className="text-sm font-semibold text-txt truncate">{request.title}</p>
             <span className={`badge ${PRIORITY_BADGE[request.priority]} flex-shrink-0 capitalize`}>
               {request.priority}
             </span>
@@ -68,12 +68,12 @@ export function MaintenanceRequestCard({ request, onClick }: MaintenanceRequestC
 
           {request.propertyAddress && (
             <div className="flex items-center gap-1 mt-1">
-              <MapPin className="w-3 h-3 text-slate-400" />
-              <p className="text-xs text-slate-500 truncate">{request.propertyAddress}</p>
+              <MapPin className="w-3 h-3 text-txt-faint" />
+              <p className="text-xs text-txt-muted truncate">{request.propertyAddress}</p>
             </div>
           )}
 
-          <div className="flex items-center gap-3 mt-1.5 text-xs text-slate-400">
+          <div className="flex items-center gap-3 mt-1.5 text-xs text-txt-faint">
             {request.raisedBy && (
               <div className="flex items-center gap-1">
                 <User className="w-3 h-3" />
@@ -98,7 +98,7 @@ export function MaintenanceRequestCard({ request, onClick }: MaintenanceRequestC
                       ? active
                         ? 'bg-[rgb(var(--nr-teal))] text-white shadow-sm'
                         : 'bg-[rgb(var(--nr-teal)/0.2)] text-[rgb(var(--nr-teal))]'
-                      : 'bg-slate-100 text-slate-300'
+                      : 'bg-surface-subtle text-txt-faint'
                   }`}>
                     {done && !active
                       ? <CheckCircle className="w-3 h-3" />
@@ -106,7 +106,7 @@ export function MaintenanceRequestCard({ request, onClick }: MaintenanceRequestC
                     }
                   </div>
                   {i < STATUS_STEPS.length - 1 && (
-                    <div className={`flex-1 h-0.5 rounded-full ${i < currentStep ? 'bg-[rgb(var(--nr-teal)/0.4)]' : 'bg-slate-100'}`} />
+                    <div className={`flex-1 h-0.5 rounded-full ${i < currentStep ? 'bg-[rgb(var(--nr-teal)/0.4)]' : 'bg-surface-subtle'}`} />
                   )}
                 </div>
               );
@@ -114,7 +114,7 @@ export function MaintenanceRequestCard({ request, onClick }: MaintenanceRequestC
           </div>
           <div className="flex justify-between mt-1">
             {STATUS_STEPS.map((step, i) => (
-              <span key={step} className={`text-[9px] font-medium capitalize ${i === currentStep ? 'text-[rgb(var(--nr-teal))]' : 'text-slate-400'}`}>
+              <span key={step} className={`text-[9px] font-medium capitalize ${i === currentStep ? 'text-[rgb(var(--nr-teal))]' : 'text-txt-faint'}`}>
                 {step.replace('_', ' ')}
               </span>
             ))}
@@ -122,9 +122,9 @@ export function MaintenanceRequestCard({ request, onClick }: MaintenanceRequestC
 
           {/* Assigned contractor */}
           {request.assignedContractor && (
-            <div className="mt-2.5 flex items-center gap-1.5 px-2 py-1 bg-slate-50 rounded-lg border border-slate-100 w-fit">
-              <Wrench className="w-3 h-3 text-slate-400" />
-              <span className="text-xs text-slate-600 font-medium">{request.assignedContractor}</span>
+            <div className="mt-2.5 flex items-center gap-1.5 px-2 py-1 bg-surface-muted rounded-lg border border-surface-muted w-fit">
+              <Wrench className="w-3 h-3 text-txt-faint" />
+              <span className="text-xs text-txt-muted font-medium">{request.assignedContractor}</span>
             </div>
           )}
         </div>

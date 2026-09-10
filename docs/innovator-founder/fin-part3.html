@@ -1,0 +1,72 @@
+<div class="page">
+  <div class="section-head" id="fa04"><span class="num">04</span><h2>Revenue model &amp; five-year forecast by stream</h2><span class="tag">Base case</span></div>
+  <p class="small" style="color:var(--muted)">Four monetisable streams &mdash; SaaS, escrow transactions, diaspora/FX margin and compliance annuity. Volumes are input as flat grids in the workbook; a blended ARPU ladder and fee schedule convert them to revenue. Base-case totals: <b>&pound;431k / &pound;1.35m / &pound;3.71m / &pound;8.01m / &pound;14.70m</b> (Y1&ndash;Y5).</p>
+  <h3>4.1 Driver grid (base case, inputs)</h3>
+  <table>
+    <tr><th>Driver</th><th>Y1</th><th>Y2</th><th>Y3</th><th>Y4</th><th>Y5</th></tr>
+    <tr><td>Paying clients</td><td>80</td><td>240</td><td>600</td><td>1,200</td><td>2,000</td></tr>
+    <tr><td>SaaS ARPU (&pound;/yr, blended)</td><td>2,900</td><td>3,200</td><td>3,600</td><td>3,900</td><td>4,200</td></tr>
+    <tr><td>Escrow GMV (&pound;m)</td><td>2.5</td><td>8</td><td>22</td><td>48</td><td>90</td></tr>
+    <tr><td>Corridor GMV (&pound;m, diaspora/FX)</td><td>5</td><td>16</td><td>42</td><td>95</td><td>180</td></tr>
+    <tr><td>Compliance units (&#39;000)</td><td>12</td><td>34</td><td>90</td><td>190</td><td>360</td></tr>
+  </table>
+  <h3>4.2 Price &amp; take-rate schedule (base case)</h3>
+  <table>
+    <tr><th>Stream</th><th>Rate</th><th>Applied to</th><th>Benchmark basis</th></tr>
+    <tr><td>SaaS subscription</td><td>ARPU ladder above</td><td>Per paying client/yr</td><td>Vertical SaaS $250&ndash;500/mo</td></tr>
+    <tr><td>Escrow / transaction fee</td><td>1.0%</td><td>Escrow GMV</td><td>Below median fintech take rate</td></tr>
+    <tr><td>Corridor / FX margin</td><td>0.6%</td><td>Corridor GMV</td><td>Below specialist average spread</td></tr>
+    <tr><td>Compliance fee</td><td>&pound;12 / unit / yr</td><td>Compliance units</td><td>Annual MTD/HMO/DPS/AML renewal</td></tr>
+  </table>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 312" role="img" aria-label="Base-case revenue by stream">
+      <line x1="40" y1="262" x2="680" y2="262" stroke="#DBE7EC" stroke-width="2"/>
+      <line x1="40" y1="202.8" x2="680" y2="202.8" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="206" font-size="8" fill="#5B7280" text-anchor="end">&pound;3.7m</text>
+      <line x1="40" y1="143.6" x2="680" y2="143.6" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="147" font-size="8" fill="#5B7280" text-anchor="end">&pound;7.4m</text>
+      <line x1="40" y1="84.4" x2="680" y2="84.4" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="88" font-size="8" fill="#5B7280" text-anchor="end">&pound;11.1m</text>
+      <line x1="40" y1="25.2" x2="680" y2="25.2" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="29" font-size="8" fill="#5B7280" text-anchor="end">&pound;14.8m</text>
+      <rect x="62" y="255.2" width="76" height="6.8" fill="#2DD4BF"/><rect x="62" y="244.4" width="76" height="10.8" fill="#14B8A6"/><rect x="62" y="230.0" width="76" height="14.4" fill="#0E7490"/><rect x="62" y="222.0" width="76" height="8.0" fill="#0F2942"/><text x="100" y="215" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;431k</text>
+      <rect x="202" y="255.2" width="76" height="6.8" fill="#2DD4BF"/><rect x="202" y="235.6" width="76" height="19.6" fill="#14B8A6"/><rect x="202" y="203.2" width="76" height="32.4" fill="#0E7490"/><rect x="202" y="176.8" width="76" height="26.4" fill="#0F2942"/><text x="240" y="170" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;1.35m</text>
+      <rect x="342" y="251.6" width="76" height="10.4" fill="#2DD4BF"/><rect x="342" y="213.6" width="76" height="38.0" fill="#14B8A6"/><rect x="342" y="140.8" width="76" height="72.8" fill="#0E7490"/><rect x="342" y="139.2" width="76" height="1.6" fill="#0F2942"/><text x="380" y="133" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;3.71m</text>
+      <rect x="482" y="243.2" width="76" height="18.8" fill="#2DD4BF"/><rect x="482" y="164.0" width="76" height="79.2" fill="#14B8A6"/><rect x="482" y="107.2" width="76" height="56.8" fill="#0E7490"/><rect x="482" y="96.0" width="76" height="11.2" fill="#0F2942"/><text x="520" y="89" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;8.01m</text>
+      <rect x="622" y="224.4" width="76" height="37.6" fill="#2DD4BF"/><rect x="622" y="99.2" width="76" height="125.2" fill="#14B8A6"/><rect x="622" y="46.4" width="76" height="52.8" fill="#0E7490"/><rect x="622" y="31.6" width="76" height="14.8" fill="#0F2942"/><text x="660" y="24" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;14.70m</text>
+      <text x="100" y="278" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y1</text><text x="240" y="278" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y2</text><text x="380" y="278" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y3</text><text x="520" y="278" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y4</text><text x="660" y="278" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y5</text>
+      <rect x="40" y="292" width="9" height="9" fill="#0F2942"/><text x="54" y="300" font-size="8" fill="#5B7280">SaaS</text>
+      <rect x="180" y="292" width="9" height="9" fill="#0E7490"/><text x="194" y="300" font-size="8" fill="#5B7280">Escrow / transactions</text>
+      <rect x="372" y="292" width="9" height="9" fill="#14B8A6"/><text x="386" y="300" font-size="8" fill="#5B7280">Diaspora / FX</text>
+      <rect x="520" y="292" width="9" height="9" fill="#2DD4BF"/><text x="534" y="300" font-size="8" fill="#5B7280">Compliance annuity</text>
+    </svg>
+    <div class="cap">Base-case revenue by stream (&pound;). Mix pivots from SaaS-led (Y1&ndash;Y2) to compliance-annuity- and diaspora-led (Y4&ndash;Y5) as the six-market footprint scales.</div>
+  </div>
+  <div class="callout"><b>Mix read-through:</b> compliance is the compounding engine &mdash; it is recurring, annual, high-margin and regulation-driven (MTD, HMO, DPS, AML, HHSRS). Diaspora/FX scales with corridor liquidity. This is a portfolio of four independent revenue streams, which de-risks the overall forecast vs a single-stream model.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="fa05"><span class="num">05</span><h2>Comprehensive profit &amp; loss (base case)</h2><span class="tag">&pound;000</span></div>
+  <p class="small" style="color:var(--muted)">Full five-year P&amp;L in &pound;000. Cost of revenue reflects processing &amp; FX pass-through; cloud is net of Microsoft for Startups credits in Y1. Ratios benchmarked to public SaaS (Section 12).</p>
+  <table>
+    <tr><th>Line</th><th>Y1</th><th>Y2</th><th>Y3</th><th>Y4</th><th>Y5</th></tr>
+    <tr><td><b>Revenue</b></td><td><b>431</b></td><td><b>1,352</b></td><td><b>3,712</b></td><td><b>8,010</b></td><td><b>14,700</b></td></tr>
+    <tr><td>SaaS subscriptions</td><td>232</td><td>768</td><td>2,160</td><td>4,680</td><td>8,400</td></tr>
+    <tr><td>Escrow / transaction fees</td><td>25</td><td>80</td><td>220</td><td>480</td><td>900</td></tr>
+    <tr><td>Diaspora / FX margin</td><td>30</td><td>96</td><td>252</td><td>570</td><td>1,080</td></tr>
+    <tr><td>Compliance annuity</td><td>144</td><td>408</td><td>1,080</td><td>2,280</td><td>4,320</td></tr>
+    <tr><td>Cost of revenue (processing / FX)</td><td>52</td><td>162</td><td>445</td><td>961</td><td>1,764</td></tr>
+    <tr><td><b>Gross profit</b></td><td><b>379</b></td><td><b>1,190</b></td><td><b>3,267</b></td><td><b>7,049</b></td><td><b>12,936</b></td></tr>
+    <tr><td>Gross margin %</td><td>88%</td><td>88%</td><td>88%</td><td>88%</td><td>88%</td></tr>
+    <tr><td>Payroll (staffing)</td><td>130</td><td>300</td><td>620</td><td>1,150</td><td>1,900</td></tr>
+    <tr><td>Cloud &amp; infra (net of MS credits)</td><td>0</td><td>135</td><td>371</td><td>801</td><td>1,470</td></tr>
+    <tr><td>Sales &amp; marketing</td><td>70</td><td>180</td><td>420</td><td>850</td><td>1,400</td></tr>
+    <tr><td>Compliance / legal / insurance</td><td>25</td><td>55</td><td>120</td><td>220</td><td>350</td></tr>
+    <tr><td>G&amp;A &amp; advisors</td><td>18</td><td>30</td><td>60</td><td>110</td><td>180</td></tr>
+    <tr><td><b>EBITDA</b></td><td><b>136</b></td><td><b>490</b></td><td><b>1,676</b></td><td><b>3,918</b></td><td><b>7,636</b></td></tr>
+    <tr><td>EBITDA margin %</td><td>32%</td><td>36%</td><td>45%</td><td>49%</td><td>52%</td></tr>
+  </table>
+  <div class="grid g3">
+    <div class="card"><span class="num">88%</span><small>Gross margin &mdash; benchmarked to SaaS median ~80% &amp; top-quartile 85%+</small></div>
+    <div class="card"><span class="num">&pound;7.6m</span><small>Y5 EBITDA &mdash; 52% margin at &pound;14.7m revenue</small></div>
+    <div class="card"><span class="num">~52%</span><small>five-year CAGR from &pound;431k base line &mdash; inside funded-startup growth envelope</small></div>
+  </div>
+  <div class="callout"><b>Why margins are high:</b> software-led revenue with fee pass-through cost (not gross margin drag), founder-compressed seed payroll, Microsoft for Startups credits covering Y1 cloud, and operating leverage as compliance (annual, recurring) and SaaS scale faster than people costs. The 88% gross margin is a model output, not an assumption; Section 12<chapter> documents it.</div>
+</div>
+<!--PART4-->

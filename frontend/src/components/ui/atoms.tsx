@@ -19,7 +19,7 @@ export function Toggle({ checked, onChange, label, disabled = false }: TogglePro
         disabled={disabled}
         onClick={() => !disabled && onChange(!checked)}
         className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[rgb(var(--nr-teal))] focus-visible:ring-offset-2 ${
-          checked ? 'bg-[rgb(var(--nr-teal))]' : 'bg-slate-200'
+          checked ? 'bg-[rgb(var(--nr-teal))]' : 'bg-border'
         }`}
       >
         <span
@@ -28,7 +28,7 @@ export function Toggle({ checked, onChange, label, disabled = false }: TogglePro
           }`}
         />
       </button>
-      {label && <span className="text-sm font-medium text-slate-700">{label}</span>}
+      {label && <span className="text-sm font-medium text-txt-secondary">{label}</span>}
     </label>
   );
 }
@@ -49,7 +49,7 @@ export function Tooltip({ content, children, position = 'top' }: TooltipProps) {
   return (
     <div className="relative inline-flex group">
       {children}
-      <div className={`pointer-events-none absolute z-50 px-2.5 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 ${posClasses[position]}`}>
+      <div className={`pointer-events-none absolute z-50 px-2.5 py-1.5 text-xs font-medium text-white bg-navy-dark rounded-lg whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150 ${posClasses[position]}`}>
         {content}
       </div>
     </div>
@@ -75,13 +75,13 @@ export function ProgressBar({ value, max = 100, color = 'teal', showLabel = fals
   const pct = Math.min(100, Math.max(0, (value / max) * 100));
   return (
     <div className={`flex items-center gap-2 ${className}`}>
-      <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+      <div className="flex-1 h-2 bg-surface-subtle rounded-full overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-500 ${PROGRESS_COLORS[color]}`}
           style={{ width: `${pct}%` }}
         />
       </div>
-      {showLabel && <span className="text-xs font-medium text-slate-500 w-9 text-right tabular-nums">{Math.round(pct)}%</span>}
+      {showLabel && <span className="text-xs font-medium text-txt-muted w-9 text-right tabular-nums">{Math.round(pct)}%</span>}
     </div>
   );
 }
@@ -94,7 +94,7 @@ interface AvatarWithStatusProps {
   status?: 'online' | 'away' | 'offline';
 }
 const AVATAR_SIZES = { sm: 'w-7 h-7 text-[10px]', md: 'w-9 h-9 text-xs', lg: 'w-11 h-11 text-sm', xl: 'w-14 h-14 text-base' };
-const STATUS_DOT = { online: 'bg-emerald-500', away: 'bg-amber-400', offline: 'bg-slate-300' };
+const STATUS_DOT = { online: 'bg-emerald-500', away: 'bg-amber-400', offline: 'bg-surface-sunken' };
 const AVATAR_DIMS = { sm: 28, md: 36, lg: 44, xl: 56 };
 export function AvatarWithStatus({ src, initials, size = 'md', status }: AvatarWithStatusProps) {
   const dim = AVATAR_DIMS[size];
@@ -147,7 +147,7 @@ export function CopyButton({ text, label }: CopyButtonProps) {
     <button
       onClick={copy}
       aria-label={`Copy ${label ?? text}`}
-      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[rgb(var(--nr-teal))] transition-colors px-2 py-1 rounded-md hover:bg-slate-50"
+      className="inline-flex items-center gap-1.5 text-xs font-medium text-txt-muted hover:text-[rgb(var(--nr-teal))] transition-colors px-2 py-1 rounded-md hover:bg-surface-muted"
     >
       {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
       {label && <span>{copied ? 'Copied!' : label}</span>}
@@ -189,15 +189,15 @@ export function FileUploadZone({ onFiles, accept = 'image/*,application/pdf', ma
         onDragLeave={() => setDrag(false)}
         onDrop={e => { e.preventDefault(); setDrag(false); handle(e.dataTransfer.files); }}
         className={`flex flex-col items-center justify-center gap-3 p-8 border-2 border-dashed rounded-2xl cursor-pointer transition-colors ${
-          drag ? 'border-[rgb(var(--nr-teal))] bg-teal-50' : 'border-slate-200 hover:border-slate-300 bg-slate-50 hover:bg-white'
+          drag ? 'border-[rgb(var(--nr-teal))] bg-teal-50' : 'border-border hover:border-border-strong bg-surface-muted hover:bg-white'
         }`}
       >
-        <div className="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-sm">
-          <Upload className="w-5 h-5 text-slate-400" />
+        <div className="w-10 h-10 rounded-xl bg-white border border-border flex items-center justify-center shadow-sm">
+          <Upload className="w-5 h-5 text-txt-faint" />
         </div>
         <div className="text-center">
-          <p className="text-sm font-medium text-slate-700">{label ?? 'Drop files here or click to browse'}</p>
-          <p className="text-xs text-slate-400 mt-0.5">Max {maxSizeMB}MB per file · {accept.replace(/\*/g, 'all').replace(/,/g, ', ')}</p>
+          <p className="text-sm font-medium text-txt-secondary">{label ?? 'Drop files here or click to browse'}</p>
+          <p className="text-xs text-txt-faint mt-0.5">Max {maxSizeMB}MB per file · {accept.replace(/\*/g, 'all').replace(/,/g, ', ')}</p>
         </div>
       </div>
       {error && <p className="input-error-msg">{error}</p>}
@@ -220,7 +220,7 @@ export function StarRating({ value, max = 5, size = 'md' }: StarRatingProps) {
       {Array.from({ length: max }).map((_, i) => (
         <Star
           key={i}
-          className={`${sizes[size]} ${i < value ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'}`}
+          className={`${sizes[size]} ${i < value ? 'text-amber-400 fill-amber-400' : 'text-txt-light fill-slate-200'}`}
         />
       ))}
     </div>
@@ -241,9 +241,9 @@ export function TagInput({ tags, onChange, placeholder = 'Add tag…' }: TagInpu
     setInput('');
   };
   return (
-    <div className="flex flex-wrap gap-1.5 p-2.5 border-1.5 border-slate-200 rounded-[var(--radius)] bg-white min-h-[48px] focus-within:border-[rgb(var(--nr-teal))] focus-within:shadow-[0_0_0_3px_rgb(var(--nr-teal)/0.12)] transition-all" style={{ border: '1.5px solid rgb(var(--border))' }}>
+    <div className="flex flex-wrap gap-1.5 p-2.5 border-1.5 border-border rounded-[var(--radius)] bg-white min-h-[48px] focus-within:border-[rgb(var(--nr-teal))] focus-within:shadow-[0_0_0_3px_rgb(var(--nr-teal)/0.12)] transition-all" style={{ border: '1.5px solid rgb(var(--border))' }}>
       {tags.map(t => (
-        <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 bg-slate-100 text-slate-700 text-xs font-medium rounded-md">
+        <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-subtle text-txt-secondary text-xs font-medium rounded-md">
           {t}
           <button onClick={() => onChange(tags.filter(x => x !== t))} aria-label={`Remove ${t}`}>
             <X className="w-3 h-3" />
@@ -256,7 +256,7 @@ export function TagInput({ tags, onChange, placeholder = 'Add tag…' }: TagInpu
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); } }}
         onBlur={add}
         placeholder={tags.length === 0 ? placeholder : ''}
-        className="flex-1 min-w-[120px] text-sm outline-none bg-transparent text-slate-800 placeholder:text-slate-400"
+        className="flex-1 min-w-[120px] text-sm outline-none bg-transparent text-txt placeholder:text-txt-faint"
       />
     </div>
   );
@@ -280,16 +280,16 @@ export function StepIndicator({ steps, current }: StepIndicatorProps) {
               <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold transition-all duration-200 ${
                 done   ? 'bg-[rgb(var(--nr-teal))] text-white' :
                 active ? 'bg-[rgb(var(--nr-navy))] text-white ring-4 ring-[rgb(var(--nr-navy)/0.15)]' :
-                         'bg-slate-100 text-slate-400'
+                         'bg-surface-subtle text-txt-faint'
               }`}>
                 {done ? <Check className="w-4 h-4" /> : i + 1}
               </div>
-              <span className={`text-xs font-medium whitespace-nowrap ${active ? 'text-[rgb(var(--nr-navy))]' : future ? 'text-slate-400' : 'text-[rgb(var(--nr-teal))]'}`}>
+              <span className={`text-xs font-medium whitespace-nowrap ${active ? 'text-[rgb(var(--nr-navy))]' : future ? 'text-txt-faint' : 'text-[rgb(var(--nr-teal))]'}`}>
                 {label}
               </span>
             </div>
             {i < steps.length - 1 && (
-              <div className={`flex-1 h-0.5 mx-3 mt-[-18px] rounded-full transition-colors duration-200 ${done ? 'bg-[rgb(var(--nr-teal))]' : 'bg-slate-200'}`} />
+              <div className={`flex-1 h-0.5 mx-3 mt-[-18px] rounded-full transition-colors duration-200 ${done ? 'bg-[rgb(var(--nr-teal))]' : 'bg-border'}`} />
             )}
           </div>
         );

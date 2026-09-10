@@ -25,19 +25,19 @@ function PaymentVerifyContent() {
           <div className="inline-flex w-12 h-12 rounded-2xl bg-blue-100 items-center justify-center mb-4">
             <Wallet className="w-6 h-6 text-blue-600" />
           </div>
-          <h1 className="text-xl font-bold text-slate-900">Wallet Top-Up</h1>
-          <p className="text-slate-500 text-sm mt-2">NextRoof Payments</p>
+          <h1 className="text-xl font-bold text-txt">Wallet Top-Up</h1>
+          <p className="text-txt-muted text-sm mt-2">NextRoof Payments</p>
         </div>
         <div className="card p-8 text-center">
           <div className={`inline-flex w-14 h-14 rounded-full ${tone} items-center justify-center mb-4`}>
             <Icon className="w-7 h-7" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900 mb-1">{state.title}</h2>
-          <p className="text-sm text-slate-500 mb-5">{state.desc}</p>
+          <h2 className="text-lg font-bold text-txt mb-1">{state.title}</h2>
+          <p className="text-sm text-txt-muted mb-5">{state.desc}</p>
           {reference && (
-            <div className="mb-5 rounded-lg bg-slate-50 border border-slate-200 px-4 py-3">
-              <p className="text-xs text-slate-500 font-semibold uppercase tracking-wide">Reference</p>
-              <p className="text-sm font-mono text-slate-900 mt-0.5">{reference}</p>
+            <div className="mb-5 rounded-lg bg-surface-muted border border-border px-4 py-3">
+              <p className="text-xs text-txt-muted font-semibold uppercase tracking-wide">Reference</p>
+              <p className="text-sm font-mono text-txt mt-0.5">{reference}</p>
             </div>
           )}
           <div className="flex flex-col gap-2.5">
@@ -56,7 +56,7 @@ function PaymentVerifyContent() {
 
 export default function PaymentVerifyPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-100 flex items-center justify-center"><span className="spinner w-6 h-6" /></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-surface-subtle flex items-center justify-center"><span className="spinner w-6 h-6" /></div>}>
       <PaymentVerifyContent />
     </Suspense>
   );

@@ -224,7 +224,7 @@ export function CallOverlay({
   const showAvatar = !isVideo || (isVideo && status !== 'active') || (isVideo && !remoteActive);
 
   return (
-    <div className="fixed inset-0 z-[60] bg-slate-950/95 flex flex-col items-center justify-center p-6">
+    <div className="fixed inset-0 z-[60] bg-navy-dark/95 flex flex-col items-center justify-center p-6">
       {/* Remote video / avatar */}
       <div className="relative flex-1 w-full max-w-4xl flex items-center justify-center">
         {isVideo ? (
@@ -239,8 +239,8 @@ export function CallOverlay({
                 {(call.title ?? '?').charAt(0).toUpperCase()}
               </span>
             </div>
-            <p className="text-slate-300 font-medium text-lg">{call.title ?? 'Call'}</p>
-            <p className="text-slate-500 text-sm">
+            <p className="text-txt-faint font-medium text-lg">{call.title ?? 'Call'}</p>
+            <p className="text-txt-muted text-sm">
               {status === 'incoming'
                 ? 'Incoming call…'
                 : status === 'ringing'
@@ -257,7 +257,7 @@ export function CallOverlay({
 
       {/* Local preview */}
       {isVideo && (
-        <div className="absolute top-4 right-4 w-36 aspect-[3/4] rounded-xl overflow-hidden bg-slate-800 border border-slate-700 shadow-lg">
+        <div className="absolute top-4 right-4 w-36 aspect-[3/4] rounded-xl overflow-hidden bg-navy-mid border border-slate-700 shadow-lg">
           <video ref={localVideoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
         </div>
       )}
@@ -296,7 +296,7 @@ export function CallOverlay({
       </div>
 
       {status === 'ringing' && (
-        <p className="text-slate-400 text-xs mt-4 flex items-center gap-1.5">
+        <p className="text-txt-faint text-xs mt-4 flex items-center gap-1.5">
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> Waiting for the other side…
         </p>
       )}

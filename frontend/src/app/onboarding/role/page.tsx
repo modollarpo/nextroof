@@ -72,8 +72,8 @@ export default function OnboardingRolePage() {
               <Image src="/logo.svg" alt="NextRoof" width={221} height={48} className="h-12 w-auto hover:opacity-90 transition-opacity" />
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">What are you registering for?</h1>
-          <p className="text-slate-500 mt-1 text-sm">Choose the role that best describes you — you can change this later.</p>
+          <h1 className="text-2xl font-bold text-txt">What are you registering for?</h1>
+          <p className="text-txt-muted mt-1 text-sm">Choose the role that best describes you — you can change this later.</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -87,7 +87,7 @@ export default function OnboardingRolePage() {
                 onClick={() => selectRole(opt.id)}
                 disabled={submitting}
                 className={`relative text-left rounded-xl border-2 p-5 transition-all group
-                  ${active ? 'border-teal-500 bg-teal-50 shadow-md' : 'border-slate-200 bg-white hover:border-teal-300 hover:shadow-sm'}
+                  ${active ? 'border-teal-500 bg-teal-50 shadow-md' : 'border-border bg-white hover:border-teal-300 hover:shadow-sm'}
                   disabled:opacity-60 disabled:cursor-wait`}
               >
                 {active && (
@@ -100,8 +100,8 @@ export default function OnboardingRolePage() {
                     <Icon className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="font-semibold text-slate-900">{opt.label}</p>
-                    <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{opt.description}</p>
+                    <p className="font-semibold text-txt">{opt.label}</p>
+                    <p className="text-xs text-txt-muted mt-0.5 leading-relaxed">{opt.description}</p>
                   </div>
                 </div>
               </button>
@@ -114,15 +114,15 @@ export default function OnboardingRolePage() {
         )}
 
         {submitting && (
-          <div className="mt-6 flex items-center justify-center gap-2 text-sm text-slate-500">
+          <div className="mt-6 flex items-center justify-center gap-2 text-sm text-txt-muted">
             <Loader2 className="w-4 h-4 animate-spin" /> Setting up your account…
           </div>
         )}
       </div>
 
       <div className="mt-auto pt-8 pb-4">
-        <p className="text-center text-xs text-slate-400">
-          © {new Date().getFullYear()} NextRoof Ltd · <Link href="/privacy" className="hover:text-slate-600 transition-colors">Privacy</Link> · <Link href="/terms" className="hover:text-slate-600 transition-colors">Terms</Link>
+        <p className="text-center text-xs text-txt-faint">
+          © {new Date().getFullYear()} NextRoof Ltd · <Link href="/privacy" className="hover:text-txt-muted transition-colors">Privacy</Link> · <Link href="/terms" className="hover:text-txt-muted transition-colors">Terms</Link>
         </p>
       </div>
     </div>

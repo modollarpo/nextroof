@@ -46,8 +46,8 @@ export function LoginForm() {
   return (
     <div className="w-full max-w-[400px]">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Welcome back</h1>
-        <p className="text-slate-500 mt-1.5 text-sm">Sign in to your NextRoof account</p>
+        <h1 className="text-2xl font-bold text-txt tracking-tight">Welcome back</h1>
+        <p className="text-txt-muted mt-1.5 text-sm">Sign in to your NextRoof account</p>
       </div>
 
       {error && (
@@ -77,7 +77,7 @@ export function LoginForm() {
               placeholder="••••••••" value={password} onChange={e => setPassword(e.target.value)}
               required autoComplete="current-password" />
             <button type="button" onClick={() => setShowPw(v => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 transition-colors">
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-txt-faint hover:text-txt-muted transition-colors">
               {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
@@ -93,9 +93,9 @@ export function LoginForm() {
       </form>
 
       <div className="divider-text my-6">
-        <div className="flex-1 h-px bg-slate-200" />
-        <span className="text-xs text-slate-400 font-medium px-3">Or continue with</span>
-        <div className="flex-1 h-px bg-slate-200" />
+        <div className="flex-1 h-px bg-border" />
+        <span className="text-xs text-txt-faint font-medium px-3">Or continue with</span>
+        <div className="flex-1 h-px bg-border" />
       </div>
 
       <div className="space-y-3">
@@ -132,7 +132,7 @@ export function LoginForm() {
         </button>
       </div>
 
-      <p className="text-center text-sm text-slate-500 mt-6">
+      <p className="text-center text-sm text-txt-muted mt-6">
         Don&apos;t have an account?{' '}
         <Link href="/register" className="font-semibold" style={{ color: 'rgb(var(--nr-teal))' }}>
           Request access

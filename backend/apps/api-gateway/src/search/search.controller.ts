@@ -1,7 +1,8 @@
-import { Controller, Get, Post, Body, Param, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Query, UseGuards, Req } from '@nestjs/common';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
+import { Public } from '../common/decorators/public.decorator';
 import { AiUsage } from '../common/decorators/ai-usage.decorator';
 import { SearchService } from './search.service';
 
@@ -9,6 +10,12 @@ import { SearchService } from './search.service';
 @UseGuards(JwtAuthGuard, RolesGuard)
 export class SearchController {
   constructor(private readonly svc: SearchService) {}
+
+  @Get('autocomplete')
+  @Public()
+  autocomplete(@Query('q') q: string) {
+    return this.svc.autocomplete(q);
+  }
 
   @Post('conversational')
   @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer')

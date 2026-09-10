@@ -39,6 +39,7 @@ import type { Property, PropertyNeighborhoodPlace, Comparable, PriceHistoryEntry
 import dynamic from 'next/dynamic';
 
 const SinglePropertyMap = dynamic(() => import('@/components/property/SinglePropertyMap'), { ssr: false });
+const PropertyLocationMap = dynamic(() => import('@/components/property/PropertyLocationMap'), { ssr: false });
 
 // ── Confetti burst ─────────────────────────────────────────────
 function ConfettiBurst() {
@@ -780,7 +781,6 @@ export default function PublicPropertyDetailPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [descExpanded, setDescExpanded] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [similarSlide, setSimilarSlide] = useState(0);
   const [fpViewerOpen, setFpViewerOpen] = useState(false);
   const [fpViewerIdx, setFpViewerIdx] = useState(0);
   const similarRef = useRef<HTMLDivElement>(null);
@@ -790,15 +790,6 @@ export default function PublicPropertyDetailPage() {
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);
-
-  const handleSimilarScroll = () => {
-    const el = similarRef.current;
-    if (!el) return;
-    const cardWidth = el.querySelector<HTMLElement>('.snap-start')?.offsetWidth ?? 300;
-    const gap = 16;
-    const idx = Math.round(el.scrollLeft / (cardWidth + gap));
-    setSimilarSlide(idx);
-  };
 
   const { data: property, isLoading, error } = useQuery({
     queryKey: ['public-property', id],
@@ -927,10 +918,10 @@ export default function PublicPropertyDetailPage() {
         { name: p.addressLine1 ?? 'Property', url: `${SITE_URL}/properties/${p.id}` },
       ]} />
 
-      {/* ── Hero Section: Gallery + Navy Info Block (shared positioning context for floating sidebar) ── */}
-      <div className="relative">
+      {/* ── Hero Section: Gallery + Navy Info Block joined as one card ── */}
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 lg:pt-12">
 
-        {/* Full-bleed gallery */}
+        {/* Contained gallery (rounded top) */}
         <HeroGallery
           photos={photos}
           videos={p.videos ?? []}
@@ -942,32 +933,30 @@ export default function PublicPropertyDetailPage() {
           receptions={p.receptions}
           badges={
             <>
-              <span className={`badge ${p.status === 'published' ? 'badge-green' : 'badge-slate'} capitalize`}>{p.status}</span>
               <span className="badge badge-navy capitalize">{p.listingType}</span>
               {p.hasVirtualTour && <Link href={`/properties/${id}/tour`} className="badge badge-blue gap-1"><Eye className="w-3 h-3" />Virtual Tour</Link>}
             </>
           }
         />
 
-        {/* ── Dark Navy Info Block ── */}
-        <div className="bg-[rgb(var(--nr-navy))] text-white py-6 sm:py-8 lg:pb-10">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col lg:grid lg:grid-cols-12 gap-6 lg:gap-12">
+        {/* ── Joined Navy Info Block (flush below gallery, rounded bottom) ── */}
+        <div className="bg-[rgb(var(--nr-navy))] text-white rounded-b-2xl sm:rounded-b-3xl px-5 sm:px-8 py-5 sm:py-8 lg:py-10 shadow-xl">
+          <div className="flex flex-col lg:grid lg:grid-cols-12 gap-4 lg:gap-12">
               <div className="lg:col-span-8">
-                <div className="flex flex-col sm:flex-row items-start sm:items-baseline justify-between gap-4 sm:gap-6">
+                <div className="flex items-start justify-between gap-3 sm:gap-6">
                   <div className="min-w-0">
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight mb-2 text-balance">{p.addressLine1}</h1>
-                    <p className="text-white/70 text-lg flex items-center gap-2">
-                      <MapPin className="w-5 h-5 text-teal-400 flex-shrink-0" />
-                      {p.addressLine2 ? `${p.addressLine2}, ` : ''}{p.city} {p.postcode}
+                    <h1 className="text-xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-balance">{p.addressLine1}</h1>
+                    <p className="text-white/70 text-sm sm:text-lg flex items-center gap-1.5 sm:gap-2 mt-0.5 sm:mt-1">
+                      <MapPin className="w-3.5 h-3.5 sm:w-5 sm:h-5 text-teal-400 flex-shrink-0" />
+                      <span className="truncate">{p.addressLine2 ? `${p.addressLine2}, ` : ''}{p.city} {p.postcode}</span>
                     </p>
                   </div>
-                  <div className="text-left sm:text-right shrink-0">
-                    <div className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white tabular-nums">
+                  <div className="text-right shrink-0">
+                    <div className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white tabular-nums whitespace-nowrap">
                       {formatCurrency(price, p.currency)}
                     </div>
                     {isRental && (
-                      <div className="text-white/70 text-base font-medium mt-1">
+                      <div className="text-white/70 text-xs sm:text-base font-medium mt-0.5 sm:mt-1">
                         per month
                         {p.pricePerWeek ? <span className="text-white/50 ml-2">({formatCurrency(Number(p.pricePerWeek), p.currency)} pw)</span> : null}
                       </div>
@@ -975,7 +964,7 @@ export default function PublicPropertyDetailPage() {
                   </div>
                 </div>
                 {/* Spec row — beds, baths, receptions */}
-                <div className="flex items-center gap-5 mt-4 flex-wrap">
+                <div className="flex items-center gap-x-5 gap-y-2 mt-3 sm:mt-4 flex-wrap">
                   {p.bedrooms != null && (
                     <div className="flex items-center gap-1.5 text-white/80">
                       <Bed className="w-4 h-4 text-teal-400" />
@@ -1012,10 +1001,9 @@ export default function PublicPropertyDetailPage() {
                 </div>
               </div>
             </div>
-          </div>
         </div>
 
-        {/* ── Desktop Floating Sidebar — overlaps bottom of gallery into navy block ── */}
+        {/* ── Desktop Floating Sidebar — overlaps bottom of the joined hero card ── */}
         <div className="hidden lg:block absolute bottom-0 right-8 w-[380px] z-30 translate-y-1/4">
           <div className="card p-6 shadow-2xl shadow-slate-900/10 border border-slate-100 bg-white rounded-2xl">
             <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Contact the agent</p>
@@ -1245,16 +1233,13 @@ export default function PublicPropertyDetailPage() {
                 <div className={activeTab !== 'map' ? 'hidden' : ''}>
                   <h2 className="text-base font-bold text-slate-900 mb-3">Location</h2>
                   <div className="rounded-xl border border-slate-200 overflow-hidden mb-3 h-[280px]">
-                    {(p.lat && p.lng) ? (
-                      <SinglePropertyMap lat={p.lat} lng={p.lng} />
-                    ) : (
-                      <iframe
-                        title="Property location map fallback"
-                        width="100%"
-                        height="100%"
-                        loading="lazy"
-                        className="block"
-                        src={`https://maps.google.com/maps?q=${encodeURIComponent(`${p.addressLine1 ?? ''}, ${p.city ?? ''}, ${p.postcode ?? ''}`)}&output=embed&z=15`}
+                    {activeTab === 'map' && (
+                      <PropertyLocationMap
+                        lat={p.latitude}
+                        lng={p.longitude}
+                        addressLine1={p.addressLine1}
+                        city={p.city}
+                        postcode={p.postcode}
                       />
                     )}
                   </div>
@@ -1661,38 +1646,44 @@ export default function PublicPropertyDetailPage() {
               </Link>
             </div>
 
-            {/* Mobile: horizontal snap slider with peek */}
-            <div className="sm:hidden -mx-4 px-4">
+            {/* Single horizontal slide row with arrows (all breakpoints) */}
+            <div className="relative">
+              {/* Left arrow */}
+              <button
+                type="button"
+                aria-label="Scroll similar properties left"
+                onClick={() => similarRef.current?.scrollBy({ left: -(similarRef.current.clientWidth * 0.8), behavior: 'smooth' })}
+                className="absolute -left-4 top-1/2 -translate-y-1/2 z-10 hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md text-slate-600 hover:text-teal-600 hover:border-teal-300 transition-colors"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+
               <div
                 ref={similarRef}
-                onScroll={handleSimilarScroll}
-                className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4 scrollbar-none"
+                className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-4 -mx-4 px-4 sm:mx-0 sm:px-0 scrollbar-none scroll-smooth"
                 style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' }}
               >
                 {similar?.results?.map((prop) => (
                   <div
                     key={prop.id}
-                    className="snap-start flex-shrink-0 w-[80vw] max-w-[320px]"
+                    className="snap-start flex-shrink-0 w-[80vw] max-w-[360px] sm:w-[calc((100%-2rem)/3)]"
                   >
                     <PropertyCard property={prop} showAgent />
                   </div>
                 ))}
                 {/* Trailing spacer so last card isn't flush against edge */}
-                <div className="flex-shrink-0 w-4" aria-hidden="true" />
+                <div className="flex-shrink-0 w-1" aria-hidden="true" />
               </div>
-              {/* Dot indicators */}
-              <div className="flex justify-center gap-1.5 mt-1">
-                {similar?.results?.map((_m, i: number) => (
-                  <div key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === similarSlide ? 'w-5 bg-teal-500' : 'w-1.5 bg-slate-300'}`} />
-                ))}
-              </div>
-            </div>
 
-            {/* Tablet / Desktop: responsive grid */}
-            <div className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {similar?.results?.map((prop) => (
-                <PropertyCard key={prop.id} property={prop} showAgent />
-              ))}
+              {/* Right arrow */}
+              <button
+                type="button"
+                aria-label="Scroll similar properties right"
+                onClick={() => similarRef.current?.scrollBy({ left: similarRef.current.clientWidth * 0.8, behavior: 'smooth' })}
+                className="absolute -right-4 top-1/2 -translate-y-1/2 z-10 hidden sm:flex items-center justify-center w-10 h-10 rounded-full bg-white border border-slate-200 shadow-md text-slate-600 hover:text-teal-600 hover:border-teal-300 transition-colors"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
             </div>
           </div>
         )}

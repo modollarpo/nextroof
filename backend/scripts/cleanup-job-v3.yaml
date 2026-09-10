@@ -1,0 +1,27 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cleanup-agents-job-v3
+  namespace: nextroof-staging
+spec:
+  template:
+    spec:
+      containers:
+      - name: cleanup
+        image: nextroofstagings1acr.azurecr.io/nextroof-api-gateway:dedupe-20260830-071632
+        command: ["node", "/scripts/cleanup-duplicate-agents.js"]
+        args: []
+        volumeMounts:
+        - name: script-volume
+          mountPath: /scripts
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://nextroof_admin:U5NZTS1k0uDmSIplmFBIkEdT@nextroof-staging-s1-pg.postgres.database.azure.com:5432/nextroof?sslmode=require"
+        - name: NODE_PATH
+          value: "/app/node_modules"
+      volumes:
+      - name: script-volume
+        configMap:
+          name: cleanup-script-cm
+      restartPolicy: Never
+  backoffLimit: 1

@@ -53,7 +53,7 @@ export function RegisterForm() {
 
       {step === 1 ? (
         <div className="space-y-3">
-          <p className="text-sm font-semibold text-slate-700 mb-4">I am a…</p>
+          <p className="text-sm font-semibold text-txt-secondary mb-4">I am a…</p>
           {ROLES.map(r => (
             <button
               key={r.value}
@@ -61,15 +61,15 @@ export function RegisterForm() {
               className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 transition-all text-left ${
                 role === r.value
                   ? 'border-teal-500 bg-teal-50'
-                  : 'border-slate-200 hover:border-teal-300'
+                  : 'border-border hover:border-teal-300'
               }`}
             >
               <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-colors ${
-                role === r.value ? 'border-teal-600 bg-teal-600' : 'border-slate-300'
+                role === r.value ? 'border-teal-600 bg-teal-600' : 'border-border-strong'
               }`} />
               <div>
-                <p className="font-semibold text-sm text-slate-900">{r.label}</p>
-                <p className="text-xs text-slate-500">{r.desc}</p>
+                <p className="font-semibold text-sm text-txt">{r.label}</p>
+                <p className="text-xs text-txt-muted">{r.desc}</p>
               </div>
             </button>
           ))}
@@ -123,7 +123,7 @@ export function RegisterForm() {
               minLength={8}
               autoComplete="new-password"
             />
-            <p className="text-xs text-slate-400 mt-1">Minimum 8 characters</p>
+            <p className="text-xs text-txt-faint mt-1">Minimum 8 characters</p>
           </div>
           <button type="submit" disabled={loading} className="btn-teal w-full gap-2">
             {loading ? (
@@ -138,7 +138,7 @@ export function RegisterForm() {
         </form>
       )}
 
-      <div className="mt-6 text-center text-sm text-slate-500">
+      <div className="mt-6 text-center text-sm text-txt-muted">
         Already have an account?{' '}
         <Link href="/login" className="text-teal-600 font-semibold hover:text-teal-700">
           Sign in

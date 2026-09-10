@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Facebook, Twitter, Instagram, Linkedin, Apple, PlayCircle, Settings } from 'lucide-react';
+import { Facebook, Twitter, Instagram, Linkedin, Apple, PlayCircle, Settings, ChevronDown } from 'lucide-react';
 import { MarketChips } from '@/components/home/GlobalReach';
 import { useCookieConsent } from '@/components/consent/CookieConsentContext';
 
@@ -15,7 +15,7 @@ const FOOTER_LINKS = [
       { label: 'Buy', href: '/buy' },
       { label: 'Sell', href: '/sell' },
       { label: 'House Prices', href: '/house-prices' },
-      { label: 'Map Search', href: '/map' },
+      { label: 'Map Search', href: '/map-search' },
       { label: 'Compare', href: '/compare' },
       { label: 'New Homes', href: '/new-homes' },
       { label: 'Agents', href: '/agents' },
@@ -55,6 +55,7 @@ const FOOTER_LINKS = [
 
 export function PublicFooter() {
   const { resetConsent } = useCookieConsent();
+  const [openCol, setOpenCol] = React.useState<number | null>(null);
   return (
     <footer id="footer">
       {/* 1. Market Strip */}
@@ -102,18 +103,31 @@ export function PublicFooter() {
             </div>
 
             {/* Links Columns */}
-            {FOOTER_LINKS.map((col) => (
-              <div key={col.title}>
-                <h4 className="fth">{col.title}</h4>
-                <div className="ftlinks">
-                  {col.links.map((link) => (
-                    <Link key={link.label} href={link.href}>
-                      {link.label}
-                    </Link>
-                  ))}
+            {FOOTER_LINKS.map((col, idx) => {
+              const isOpen = openCol === idx;
+              return (
+                <div key={col.title}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenCol(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="ft-acc-head"
+                  >
+                    <h4 className="fth">{col.title}</h4>
+                    <ChevronDown className="ft-acc-chev" size={16} />
+                  </button>
+                  <div className={`ft-acc-panel ${isOpen ? 'ft-acc-open' : ''}`}>
+                    <div className="ftlinks">
+                      {col.links.map((link) => (
+                        <Link key={link.label} href={link.href}>
+                          {link.label}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

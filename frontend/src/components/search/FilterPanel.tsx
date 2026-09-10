@@ -16,6 +16,7 @@ interface FilterPanelProps {
   filters: FilterState;
   onChange: (filters: Partial<FilterState>) => void;
   onReset: () => void;
+  onApply?: () => void;
   activeCount: number;
 }
 
@@ -47,33 +48,33 @@ const PRICE_PRESETS = [
 function Section({ title, children, defaultOpen = true }: { title: string; children: React.ReactNode; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border-b border-slate-100 last:border-0">
+    <div className="border-b border-surface-muted last:border-0">
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between py-3.5 text-sm font-semibold text-slate-800 hover:text-slate-900 transition-colors"
+        className="w-full flex items-center justify-between py-3.5 text-sm font-semibold text-txt hover:text-txt transition-colors"
       >
         {title}
-        {open ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+        {open ? <ChevronUp className="w-4 h-4 text-txt-faint" /> : <ChevronDown className="w-4 h-4 text-txt-faint" />}
       </button>
       {open && <div className="pb-4">{children}</div>}
     </div>
   );
 }
 
-export function FilterPanel({ filters, onChange, onReset, activeCount }: FilterPanelProps) {
+export function FilterPanel({ filters, onChange, onReset, onApply, activeCount }: FilterPanelProps) {
   return (
     <div className="card p-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-[rgb(var(--nr-teal))]" />
-          <span className="text-sm font-semibold text-slate-900">Filters</span>
+          <SlidersHorizontal className="w-4 h-4 text-teal" />
+          <span className="text-sm font-semibold text-txt">Filters</span>
           {activeCount > 0 && (
             <span className="badge badge-teal">{activeCount}</span>
           )}
         </div>
         {activeCount > 0 && (
-          <button onClick={onReset} className="text-xs text-slate-500 hover:text-red-500 flex items-center gap-1 transition-colors">
+          <button onClick={onReset} className="text-xs text-txt-muted hover:text-danger flex items-center gap-1 transition-colors">
             <X className="w-3 h-3" /> Reset all
           </button>
         )}
@@ -92,8 +93,8 @@ export function FilterPanel({ filters, onChange, onReset, activeCount }: FilterP
               onClick={() => onChange({ listingType: value })}
               className={`flex-1 py-2 text-xs font-semibold rounded-lg border transition-all ${
                 filters.listingType === value
-                  ? 'bg-[rgb(var(--nr-navy))] text-white border-transparent'
-                  : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                  ? 'bg-navy text-white border-transparent'
+                  : 'border-border text-txt-muted hover:border-border-strong'
               }`}
             >
               {label}
@@ -133,8 +134,8 @@ export function FilterPanel({ filters, onChange, onReset, activeCount }: FilterP
                 onClick={() => onChange({ maxPrice: value })}
                 className={`px-2.5 py-1 text-xs font-medium rounded-lg border transition-all ${
                   filters.maxPrice === value
-                    ? 'bg-teal-50 border-[rgb(var(--nr-teal))] text-[rgb(var(--nr-teal))]'
-                    : 'border-slate-200 text-slate-500 hover:border-slate-300'
+                    ? 'bg-brand-50 border-teal text-teal'
+                    : 'border-border text-txt-muted hover:border-border-strong'
                 }`}>
                 {label}
               </button>
@@ -159,8 +160,8 @@ export function FilterPanel({ filters, onChange, onReset, activeCount }: FilterP
               onClick={() => onChange({ minBeds: value })}
               className={`px-4 py-2 text-sm font-medium rounded-xl border transition-all min-h-[40px] ${
                 filters.minBeds === value
-                  ? 'bg-[rgb(var(--nr-navy))] text-white border-transparent shadow-sm'
-                  : 'border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                  ? 'bg-navy text-white border-transparent shadow-sm'
+                  : 'border-border text-txt-muted hover:border-border-strong hover:bg-surface-muted'
               }`}
             >
               {label}
@@ -183,8 +184,8 @@ export function FilterPanel({ filters, onChange, onReset, activeCount }: FilterP
                 }}
                 className={`flex items-center gap-2 px-3 py-2.5 text-xs font-medium rounded-xl border transition-all ${
                   selected
-                    ? 'bg-teal-50 border-[rgb(var(--nr-teal))] text-[rgb(var(--nr-teal))]'
-                    : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                    ? 'bg-brand-50 border-teal text-teal'
+                    : 'border-border text-txt-muted hover:border-border-strong'
                 }`}
               >
                 <span className="text-base">{icon}</span>
@@ -209,8 +210,8 @@ export function FilterPanel({ filters, onChange, onReset, activeCount }: FilterP
                 }}
                 className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-all ${
                   selected
-                    ? 'bg-[rgb(var(--nr-navy))] text-white border-transparent'
-                    : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                    ? 'bg-navy text-white border-transparent'
+                    : 'border-border text-txt-muted hover:border-border-strong'
                 }`}
               >
                 {feat}
@@ -229,8 +230,8 @@ export function FilterPanel({ filters, onChange, onReset, activeCount }: FilterP
               onClick={() => onChange({ region: filters.region === value ? undefined : value })}
               className={`w-full flex items-center justify-between px-3 py-2.5 text-sm rounded-xl border transition-all ${
                 filters.region === value
-                  ? 'bg-teal-50 border-[rgb(var(--nr-teal))] text-[rgb(var(--nr-teal))]'
-                  : 'border-transparent text-slate-600 hover:bg-slate-50'
+                  ? 'bg-brand-50 border-teal text-teal'
+                  : 'border-transparent text-txt-muted hover:bg-surface-muted'
               }`}
             >
               {label}
@@ -241,7 +242,7 @@ export function FilterPanel({ filters, onChange, onReset, activeCount }: FilterP
       </Section>
 
       {/* Apply */}
-      <button className="btn btn-teal w-full mt-4">
+      <button type="button" onClick={onApply} className="btn btn-teal w-full mt-4">
         Apply filters
         {activeCount > 0 && <span className="ml-1.5 px-1.5 py-0.5 bg-white/20 rounded-md text-xs">{activeCount}</span>}
       </button>

@@ -93,7 +93,7 @@ export function HeroSearchSection({ defaultType = 'lettings' }: HeroSearchSectio
         {/* Search card */}
         <div className="animate-slide-up bg-white rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden">
           {/* Tabs */}
-          <div className="flex border-b border-slate-100 overflow-x-auto scrollbar-hide">
+          <div className="flex border-b border-surface-muted overflow-x-auto scrollbar-hide">
             {TABS.map(({ label, type }) => (
               <button
                 key={type}
@@ -103,7 +103,7 @@ export function HeroSearchSection({ defaultType = 'lettings' }: HeroSearchSectio
                   'border-b-2 focus-visible:outline-none',
                   activeType === type
                     ? 'text-teal-600 border-teal-500 bg-teal-50/50'
-                    : 'text-slate-500 border-transparent hover:text-slate-700 hover:bg-slate-50',
+                    : 'text-txt-muted border-transparent hover:text-txt-secondary hover:bg-surface-muted',
                 ].join(' ')}
                 aria-pressed={activeType === type}
               >

@@ -32,8 +32,8 @@ export default function MfaPage() {
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
           <div className="inline-flex w-12 h-12 rounded-2xl bg-blue-100 items-center justify-center mb-4"><Shield className="w-6 h-6 text-blue-600"/></div>
-          <h1 className="text-xl font-bold text-slate-900">Two-Factor Authentication</h1>
-          <p className="text-slate-500 text-sm mt-2">Enter the 6-digit code from your authenticator app</p>
+          <h1 className="text-xl font-bold text-txt">Two-Factor Authentication</h1>
+          <p className="text-txt-muted text-sm mt-2">Enter the 6-digit code from your authenticator app</p>
         </div>
         <div className="card p-8">
           {error && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}

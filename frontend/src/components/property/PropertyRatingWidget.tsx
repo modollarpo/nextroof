@@ -52,12 +52,12 @@ export function PropertyRatingWidget({ propertyId }: { propertyId: string }) {
   return (
     <section
       aria-label="Property rating"
-      className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm"
+      className="rounded-2xl border border-surface-muted bg-white p-5 shadow-sm"
     >
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
         {/* Summary */}
         <div className="flex items-center gap-4">
-          <div className="text-4xl font-bold text-slate-900 tabular-nums leading-none">
+          <div className="text-4xl font-bold text-txt tabular-nums leading-none">
             {display.toFixed(1)}
           </div>
           <div>
@@ -67,11 +67,11 @@ export function PropertyRatingWidget({ propertyId }: { propertyId: string }) {
                   key={i}
                   className={`w-4 h-4 ${i < Math.round(average)
                     ? 'fill-amber-400 text-amber-400'
-                    : 'fill-slate-200 text-slate-200'}`}
+                    : 'fill-slate-200 text-txt-light'}`}
                 />
               ))}
             </div>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-txt-muted mt-1">
               {count} {count === 1 ? 'rating' : 'ratings'}
             </p>
           </div>
@@ -79,7 +79,7 @@ export function PropertyRatingWidget({ propertyId }: { propertyId: string }) {
 
         {/* Interactive rating */}
         <div className="sm:ml-auto">
-          <p className="text-xs font-semibold text-slate-600 mb-1.5">
+          <p className="text-xs font-semibold text-txt-muted mb-1.5">
             {userRating ? 'Your rating' : 'Rate this property'}
           </p>
           <div
@@ -105,7 +105,7 @@ export function PropertyRatingWidget({ propertyId }: { propertyId: string }) {
                   <Star
                     className={`w-6 h-6 ${active
                       ? 'fill-amber-400 text-amber-400'
-                      : 'fill-slate-200 text-slate-200'}`}
+                      : 'fill-slate-200 text-txt-light'}`}
                   />
                 </button>
               );
@@ -113,7 +113,7 @@ export function PropertyRatingWidget({ propertyId }: { propertyId: string }) {
           </div>
         </div>
       </div>
-      <p className="text-[10px] text-slate-400 mt-3">
+      <p className="text-[10px] text-txt-faint mt-3">
         Community ratings are stored on this device (frontend-only preview).
       </p>
     </section>

@@ -22,7 +22,7 @@ export function StatCard({ label, value, icon, change, className = '' }: StatCar
           )}
         </div>
         {icon && (
-          <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-surface-subtle flex items-center justify-center text-txt-muted shrink-0">
             {icon}
           </div>
         )}

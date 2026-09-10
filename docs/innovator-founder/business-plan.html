@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>NextRoof — Business Plan &middot; Go-To-Market &amp; Operations</title>
+<style>
+  :root{--navy:#0B1F33;--mid:#0F2942;--accent:#0C3B52;--teal:#0E7490;--teal-x:#14B8A6;--cyan:#2DD4BF;--ink:#10222D;--muted:#5B7280;--line:#DBE7EC;--soft:#F4F8FB;--page:#FFFFFF;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#E9F1F5;}
+  body{font-family:'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .page{width:210mm;min-height:297mm;margin:0 auto 0 auto;background:var(--page);padding:16mm 16mm 14mm 16mm;position:relative;}
+  .cover{background:linear-gradient(150deg,var(--navy) 0%,var(--mid) 48%,var(--accent) 100%);color:#fff;min-height:297mm;padding:16mm 18mm 12mm 18mm;display:flex;flex-direction:column;}
+  .cover .brand-row{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,.22);padding-bottom:14px;margin-bottom:20px;}
+  .cover .brand-name{font-size:15pt;font-weight:800;letter-spacing:.02em;display:flex;align-items:center;gap:10px;}
+  .cover .brand-tag{font-size:8pt;color:#B9D2DE;letter-spacing:.14em;text-transform:uppercase;}
+  .cover-inner{flex:1;display:flex;flex-direction:column;justify-content:space-between;}
+  .eyebrow{display:inline-block;font-size:8pt;letter-spacing:.22em;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(45,212,191,.45);padding:5px 12px;border-radius:4px;width:fit-content;}
+  .cover h1{font-size:25pt;line-height:1.12;margin:16px 0 14px;font-weight:800;max-width:166mm;}
+  .cover h1 .hl{color:var(--cyan);}
+  .cover .sub{font-size:10.5pt;color:#D7E4EB;line-height:1.55;max-width:150mm;}
+  .cover .who{margin-top:22px;}
+  .cover .who p{font-size:11pt;font-weight:700;margin-bottom:2px;}
+  .cover .who .lbl{color:#8FB0BF;font-weight:600;font-size:9pt;letter-spacing:.04em;}
+  .meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:16px;}
+  .meta-grid .m{border-top:1px solid rgba(255,255,255,.18);padding-top:8px;font-size:9pt;color:#D7E4EB;}
+  .meta-grid .m b{display:block;color:#fff;font-size:9.5pt;font-weight:700;margin-bottom:2px;}
+  .shields{display:flex;gap:10px;margin-top:18px;}
+  .shield{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);padding:10px 14px;border-radius:6px;text-align:center;min-width:64px;}
+  .shield b{display:block;font-size:14pt;color:var(--cyan);}
+  .shield span{font-size:7pt;color:#B9D2DE;text-transform:uppercase;letter-spacing:.08em;}
+  .cover .foot{font-size:7.5pt;color:#8FB0BF;display:flex;justify-content:space-between;border-top:1px solid rgba(255,255,255,.18);padding-top:10px;margin-top:18px;}
+  .h1{font-size:17pt;font-weight:800;color:var(--navy);margin:0 0 4px;padding-top:4px;}
+  .lead{font-size:10pt;color:var(--muted);line-height:1.5;margin-bottom:10px;}
+  .section-head{background:linear-gradient(90deg,var(--navy),var(--accent));color:#fff;border-radius:7px;padding:12px 16px;margin:26px 0 12px;display:flex;align-items:center;gap:14px;break-inside:avoid;}
+  .section-head .num{background:var(--teal);color:#fff;min-width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12pt;}
+  .section-head h2{font-size:13.5pt;font-weight:800;line-height:1.2;}
+  .section-head .tag{margin-left:auto;font-size:7pt;letter-spacing:.16em;text-transform:uppercase;color:#B9D2DE;white-space:nowrap;}
+  h3{font-size:11.5pt;color:var(--accent);font-weight:800;margin:16px 0 6px;}
+  h4{font-size:10.5pt;color:var(--navy);font-weight:800;margin:12px 0 5px;}
+  p{font-size:9.5pt;line-height:1.55;margin-bottom:8px;}
+  ul,ol{font-size:9.5pt;line-height:1.5;margin:6px 0 9px;padding-left:18px;}
+  li{margin-bottom:4px;}
+  .small{font-size:8pt;}
+  .grid{display:grid;gap:10px;}
+  .g2{grid-template-columns:1fr 1fr;}
+  .g3{grid-template-columns:1fr 1fr 1fr;}
+  .g4{grid-template-columns:1fr 1fr 1fr 1fr;}
+  .card{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:11px 13px;break-inside:avoid;}
+  .card h4{margin-top:0;}
+  .card p{font-size:8.5pt;margin-bottom:4px;}
+  .num{font-size:15pt;font-weight:800;color:var(--teal);display:block;}
+  .num small{font-size:8pt;color:var(--muted);font-weight:600;}
+  table{width:100%;border-collapse:collapse;font-size:8.5pt;margin:6px 0 10px;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:6px 8px;font-size:8pt;letter-spacing:.03em;}
+  td{border:1px solid var(--line);padding:5px 8px;vertical-align:top;}
+  tr:nth-child(even) td{background:#FBFDFE;}
+  .tab-none td{border:none;background:none!important;}
+  .todo{background:#FDF6EC;border:1px solid #F2DCBB;border-left:4px solid #E8A33D;border-radius:6px;padding:9px 12px;font-size:8.5pt;line-height:1.5;margin:10px 0;}
+  .todo b{color:#9A6A18;}
+  .callout{background:#EEF7FB;border:1px solid #CFE6F0;border-left:4px solid var(--teal);border-radius:6px;padding:10px 13px;font-size:9pt;line-height:1.55;margin:10px 0;}
+  .callout b{color:var(--accent);}
+  .callout.hot{border-left-color:#E8A33D;background:#FDF6EC;border-color:#F2DCBB;}
+  .kv{width:100%;}
+  .kv td{border:1px solid var(--line);padding:5px 8px;font-size:9pt;}
+  .kv td:first-child{background:var(--soft);font-weight:700;width:38mm;color:var(--accent);}
+  .chartframe{border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px;margin:8px 0 4px;break-inside:avoid;}
+  .chartframe .cap{font-size:8pt;color:var(--muted);margin-top:6px;line-height:1.45;}
+  svg text{font-family:'Segoe UI',Roboto,Arial,sans-serif;}
+  .pill{display:inline-block;background:var(--soft);border:1px solid var(--line);color:var(--accent);border-radius:20px;padding:2px 10px;font-size:7.5pt;font-weight:700;margin-right:4px;margin-bottom:4px;}
+  .steps{counter-reset:st;list-style:none;padding-left:0;}
+  .steps li{counter-increment:st;position:relative;padding-left:30px;margin-bottom:10px;}
+  .steps li::before{content:counter(st,decimal-leading-zero);position:absolute;left:0;top:1px;background:var(--teal);color:#fff;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:9pt;}
+  .cover-spacer{height:14mm;}
+  .toc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin-top:6px;}
+  .toc-grid a{display:flex;gap:10px;text-decoration:none;color:var(--ink);font-size:9pt;padding:5px 0;border-bottom:1px dotted var(--line);align-items:baseline;}
+  .toc-grid a .n{font-weight:800;color:var(--teal);min-width:26px;}
+  .toc-grid a:hover{background:var(--soft);}
+  .tag-danger{background:#FFE9E9;color:#B3261E;border:1px solid #F3C2C2;border-radius:6px;padding:8px 12px;font-size:8.5pt;margin:10px 0;}
+</style></head><body>
+
+
+<div class="page cover">
+  <div class="brand-row"><span class="brand-name"><svg width="26" height="26" viewBox="0 0 64 64"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset="1" stop-color="#2DD4BF"/></linearGradient></defs><path d="M8 46V30h14v16H8zm17 0V16h14v30H25zm17 0V24h14v22H42z" fill="url(#g1)"/></svg>&nbsp;nextroof</span><span class="brand-tag">Confidential &middot; Pre-submission draft</span></div>
+  <div class="cover-inner">
+    <div>
+      <span class="eyebrow">Business Plan &middot; Go-To-Market &amp; Operations</span>
+      <h1>The operating plan to scale <span class="hl">NextRoof</span> from a UK base into a six-market, AI-native property operating system.</h1>
+      <p class="sub">A comprehensive, evidence-grounded business plan covering market analysis, products &amp; service lines, revenue model, go-to-market, operations, technology roadmap, management, risk and five-year financials &mdash; consistent with the endorser&rsquo;s innovation, viability and scalability tests. Read alongside the endorsement application (Innovator-Founder-Application-NextRoof.pdf).</p>
+      <div class="who">
+        <p>Dolapo Ariyo &mdash; Founder &amp; CEO</p>
+        <p><span class="lbl">Nationality&nbsp;&nbsp;</span>Nigerian &nbsp;&bull;&nbsp; <span class="lbl">DOB&nbsp;&nbsp;</span>18 June 1983 &nbsp;&bull;&nbsp; <span class="lbl">Current location&nbsp;&nbsp;</span>Nigeria (applying from overseas)</p>
+      </div>
+    </div>
+    <div>
+      <div class="meta-grid">
+        <div class="m"><b>Business</b>NextRoof &mdash; AI-native property operating system (rentals, maintenance, compliance)</div>
+        <div class="m"><b>Prepared for</b>UK Endorsing Services (UKES) &mdash; Innovator Founder endorsement</div>
+        <div class="m"><b>Founder venture</b>Storegrill Inc Ltd &mdash; Company No. 14581073, England &amp; Wales</div>
+        <div class="m"><b>Version / Status</b>v2.0 &mdash; base-case financials reconciled to the Financial-Analysis model; trailing market-sizing/citation flags in Section 16</div>
+      </div>
+      <div class="shields">
+        <div class="shield"><b>6</b><span>markets</span></div>
+        <div class="shield"><b>86+</b><span>modules shipped</span></div>
+        <div class="shield"><b>5+</b><span>payments rails</span></div>
+        <div class="shield"><b>5-sa</b><span>year plan</span></div>
+      </div>
+      <div class="foot"><span>NextRoof &middot; Studio Dock, Coventry &mdash; nextroof.co.uk</span><span>19 March 2026 revision 3 &middot; prepared by the applicant</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="h1">Contents &amp; Document Control</div>
+  <p class="lead">This document is the comprehensive business plan that supports the Innovator Founder endorsement application. Each section maps to the endorser&rsquo;s innovation, viability and scalability tests and to the UK job-creation and key-person requirements of the route.</p>
+  <div class="toc-grid">
+    <a href="#s01"><span class="n">01</span> Business summary &amp; purpose of this plan</a>
+    <a href="#s02"><span class="n">02</span> Company overview &amp; ownership</a>
+    <a href="#s03"><span class="n">03</span> Market analysis &amp; opportunity sizing</a>
+    <a href="#s04"><span class="n">04</span> Products &amp; service lines</a>
+    <a href="#s05"><span class="n">05</span> Business &amp; revenue model</a>
+    <a href="#s06"><span class="n">06</span> Go-to-market &amp; sales plan</a>
+    <a href="#s07"><span class="n">07</span> Operations plan</a>
+    <a href="#s08"><span class="n">08</span> Technology &amp; product roadmap</a>
+    <a href="#s09"><span class="n">09</span> Management, team &amp; organisation</a>
+    <a href="#s10"><span class="n">10</span> Risk analysis &amp; mitigations</a>
+    <a href="#s11"><span class="n">11</span> Financial plan &amp; projections</a>
+    <a href="#s12"><span class="n">12</span> Funding &amp; use of funds</a>
+    <a href="#s13"><span class="n">13</span> Five-year growth &amp; scalability plan</a>
+    <a href="#s14"><span class="n">14</span> Job creation &amp; UK contribution</a>
+    <a href="#s15"><span class="n">15</span> Governance, compliance &amp; key person</a>
+    <a href="#s16"><span class="n">16</span> Appendices &amp; evidence index</a>
+  </div>
+  <div class="btn" style="height:8mm"></div>
+  <h3>Document control</h3>
+  <table>
+    <tr><th>Item</th><th>Detail</th></tr>
+    <tr><td>Title</td><td>Business Plan &mdash; Go-To-Market &amp; Operations</td></tr>
+    <tr><td>Related documents</td><td>Innovator-Founder-Application-NextRoof.pdf; Evidence pack (Section 16 &amp; application Section 11)</td></tr>
+    <tr><td>Owner</td><td>Dolapo Ariyo, Founder &amp; CEO, NextRoof (via Storegrill Inc Ltd)</td></tr>
+    <tr><td>Equity &amp; route</td><td>Founder owns 100% of the endorsed activity; Innovator Founder (no mandatory investment minimum &mdash; removed April 2023)</td></tr>
+    <tr><td>Version history</td><td>v0.x concept drafts &rarr; v1.0 assembled as a complete plan for endorsement submission; financial figures where shown are illustrative model outputs pending applicant confirmation</td></tr>
+  </table>
+  <div class="todo"><b>Action &mdash; before submission:</b> confirm all <b>[To complete]</b> and illustration-only figures; attach the evidence index items in Section 16; date and sign the final version; confirm the UKES template/fee; and refresh the market-sizing sources in Section 3 with published citations.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s01"><span class="num">01</span><h2>Business Summary &amp; Purpose of This Plan</h2><span class="tag">Innovation &middot; Viability &middot; Scalability</span></div>
+  <h3>1.1 What this plan proves</h3>
+  <div class="grid g4">
+    <div class="card"><span class="num">01<small> innovation</small></span><p>Original, shipped technology &mdash; an AI-native operating system for the broken £-in / rent out process, not another listing site.</p></div>
+    <div class="card"><span class="num">02<small> viability</small></span><p>Existing product, paying-relevant integrations and founder capital already committed; a monetised, tested model with named commercial rails.</p></div>
+    <div class="card"><span class="num">03<small> scalability</small></span><p>A productised playbook that repeats across six markets, with the platform economics to scale fast once corridors are lit.</p></div>
+    <div class="card"><span class="num">04<small> UK benefit</small></span><p>Net-new UK jobs, diaspora money into African housing, and compliance technology that strengthens UK property processes.</p></div>
+  </div>
+  <h3>1.2 The problem in one paragraph</h3>
+  <p>Buying and renting property into the UK from a growing African diaspora is fragmented, uninsured and paper-based. Overseas buyers cannot reliably verify agents, compare vetted properties, transfer funds safely, keep compliant records or manage a property they do not live near. UK landlords and agents face the mirror image &mdash; compliance burdens (HMRC, money-laundering, tenancy deposits, gas/electrical safety), rent collection gaps and large repair coordination. Each side uses separate tools, banks, lawyers and paper trails.</p>
+  <h3>1.3 The NextRoof answer</h3>
+  <ul>
+    <li><b>All-in-one platform:</b> listings, verification, escrow-enabled payments, diaspora/foreign-currency deposits, repairs and contractor coordination, and UK compliance automation &mdash; one login.</li>
+    <li><b>AI native (&ldquo;Kiki&rdquo;):</b> the AI concierge + operating layer &mdash; tenant screening synthesis, document &amp; compliance checks, repair triage, FX advisory and property Q&amp;A &mdash; reducing back-office time per tenancy.</li>
+    <li><b>Compliance engine:</b> HMRC Making Tax Digital integration and money-laundering-grade identity/KYC, tenancy deposit logic and certificate tracking built in &mdash; a moat that most challengers cannot build casually.</li>
+    <li><b>Proven rails:</b> five+ payment providers integrated (GoCardless, Plaid / Open Banking and DPS among them) and commercial partnerships in place &mdash; evidence of real technical and contractual integration.</li>
+  </ul>
+  <div class="callout"><b>Honesty framing:</b> blockchain-based title/deal-formation is presented in this plan and the application as part of the scaling roadmap (Year 3+), not as today&rsquo;s headline feature. Today the differentiators that carry the innovation test are the verified diaspora corridor, the compliance engine and the AI operating layer &mdash; all demonstrably shipped and documentable.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s02"><span class="num">02</span><h2>Company Overview &amp; Ownership</h2><span class="tag">Structure</span></div>
+  <div class="grid g2">
+    <div>
+      <h3>2.1 The venture</h3>
+      <table>
+        <tr><td style="width:42mm;background:var(--soft);font-weight:700;border:1px solid var(--line);color:var(--accent)">Trading entity (UK)</td><td>Storegrill Inc Ltd &mdash; Company No. 14581073, registered in England &amp; Wales; NextRoof operates through this company [To complete: confirm if a separate NextRoof entity is registered]</td></tr>
+        <tr><td style="background:var(--soft);font-weight:700;border:1px solid var(--line);color:var(--accent)">Ownership</td><td>Founder 100%; founder-funded to date (Storegrill Inc Ltd and prior ventures are the vehicle)</td></tr>
+        <tr><td style="background:var(--soft);font-weight:700;border:1px solid var(--line);color:var(--accent)">Founder</td><td>Dolapo Ariyo, FRSA &mdash; computer engineer; repeat founder (SEWA AI, Jobrecruita, FoodBakery, Analytiq Insight, Glimpse33 Media); Microsoft for Startups and Founder Institute alumnus/post-acceptance programme</td></tr>
+        <tr><td style="background:var(--soft);font-weight:700;border:1px solid var(--line);color:var(--accent)">Status</td><td>Product shipped &amp; integrated (86+ modules); partners live (GoCardless, Plaid / Open Banking, DPS); revenue-model validated in principle; formal commercial launch is the purpose of the endorsement</td></tr>
+        <tr><td style="background:var(--soft);font-weight:700;border:1px solid var(--line);color:var(--accent)">Base</td><td>Greater Coventry / West Midlands, with UK HQ registered here [address To complete]</td></tr>
+      </table>
+      <h3>2.2 Founder&rsquo;s role &amp; commitment</h3>
+      <p>Day-to-day CEO and technical founder: product, architecture, partnerships and capital raise. He is currently resident in Nigeria and will relocate to the UK base as the core role of the endorsement. Public portfolio: github.com/modollarpo.</p>
+    </div>
+    <div>
+      <h3>2.3 What already exists (not a blank sheet)</h3>
+      <ul>
+        <li>Multi-microservice platform (NestJS + PostgreSQL/PostGIS, Next.js, React Native) deployed on Azure Kubernetes Service via Terraform/Helm.</li>
+        <li>Five+ regulated payment providers integrated and commercial partnerships in place.</li>
+        <li>Live HMRC Making Tax Digital integration and GDPR-safe AI identity/KYC verification.</li>
+        <li>Geo-logic for a six-country operating model (UK, NG, GH, KE, ZA, AE) with per-region compliance and currency logic.</li>
+        <li>Microsoft for Startups acceptance &mdash; US$200,000 Azure credit, used as cost-burn and viability evidence (in-kind, non-cash).</li>
+      </ul>
+      <div class="callout"><b>Why an endorsement, why now:</b> the founder has built, integrated and validated the product rails but needs a UK operating base, UK hires and the capital/credibility flow of the Innovator Founder route to convert corridors into revenue. This is a genuine step-change for the business, not an attempt to do something already substantially complete in the UK.</div>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s03"><span class="num">03</span><h2>Market Analysis &amp; Opportunity Sizing</h2><span class="tag">Market</span></div>
+  <h3>3.1 Where NextRoof sits</h3>
+  <p>NextRoof monetises the <b>UK private rented sector&rsquo;s frictions for overseas-facing landlords and agents</b> and the <b>diaspora money moving into African property</b> &mdash; a corridor with documented demand and weak infrastructure. The wedge is a single platform for the full &ldquo;property in, rent out, keep compliant, get paid&rdquo; loop across both sides of the border.</p>
+  <div class="grid g3">
+    <div class="card"><span class="num">UK PRS<small> &pound;1.4tn asset value / &pound;87bn rents</small></span><p>Renting sector &mdash; the market NextRoof serves on the UK side; commercial and private landlords, agents and overseas investors are addressable segments.</p></div>
+    <div class="card"><span class="num">Diaspora flows<small> Africa remittances &rsaquo;$95bn yr</small></span><p>Remittance flows into Africa exceed US$95bn a year; a diversified share flowing to property purchases is the FX/deposit stream NextRoof captures.</p></div>
+    <div class="card"><span class="num">PropTech crossover<small> fragmented, point solutions</small></span><p>Landlords and diaspora buyers assemble 8&ndash;12 tools today; NextRoof collapses the stack &mdash; the adjacency competitors do not own.</p></div>
+  </div>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 260" role="img" aria-label="TAM SAM SOM funnel">
+      <rect x="40" y="10" width="620" height="34" rx="6" fill="#0B1F33"/><text x="350" y="31" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">TAM &mdash; UK property market products &amp; services</text>
+      <rect x="80" y="52" width="540" height="34" rx="6" fill="#0F2942"/><text x="350" y="73" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">&pound;60bn+ addressable services within UK property</text>
+      <rect x="150" y="94" width="400" height="34" rx="6" fill="#0E7490"/><text x="350" y="115" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">SAM &mdash; rental ops, diaspora &amp; compliance services</text>
+      <rect x="210" y="136" width="280" height="34" rx="6" fill="#14B8A6"/><text x="350" y="157" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">SOM &mdash; corridor where we operate</text>
+      <text x="350" y="196" font-size="10" fill="#5B7280" text-anchor="middle">Illustrative nesting of the opportunity only &mdash; not a firm estimate until sourced research is attached (Section 16 A1).</text>
+    </svg>
+    <div class="cap">Funnel representation of the opportunity. The application charts TAM US$245bn / SAM US$9.1bn / SOM US$21m (3-year) as illustrative &mdash; a cited-research appendix is flagged [To complete] in both documents so figures are traceable.</div>
+  </div>
+  <h3>3.2 Market signals that make this credible</h3>
+  <ul>
+    <li>Compliance is tightening, not loosening: HMRC Making Tax Digital and money-laundering rules create annual, recurring software demand.</li>
+    <li>Diaspora property buying is already institutionalised (banks, brokers, diaspora mortgage products) &mdash; the demand exists; the operating layer does not.</li>
+    <li>Legacy incumbents are single-country and single-sided (UK tenant screening OR Africa listing, rarely both, never the full loop).</li>
+    <li>Challengers are consolidating but none own border-spanning verified cash flows, which is exactly the corridor NextRoof industrialises.</li>
+  </ul>
+  <div class="todo"><b>Action &mdash; market sizing:</b> replace illustrative figures with cited sources (ONS PRS data, World Bank remittance statistics, and a published PropTech market report) before submission &mdash; listed as evidence item A1 in Section 16.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s04"><span class="num">04</span><h2>Products &amp; Service Lines</h2><span class="tag">Offer</span></div>
+  <h3>4.1 The platform &mdash; one login for the whole loop</h3>
+  <div class="grid g3">
+    <div class="card"><h4>1 &middot; Property &amp; listings</h4><p>Verified listings for sale and rent; onboarding checks on agents and landlords; diaspora-facing listing discovery. [Screenshots &amp; walkthrough = E3 evidence.]</p></div>
+    <div class="card"><h4>2 &middot; Money &amp; escrow</h4><p>Holdings, deposits, FX and diaspora transfers via GoCardless, Plaid / Open Banking and DPS rails; escrow-enabled payments reduce fraud and orphan cash. [E5/E6 evidence.]</p></div>
+    <div class="card"><h4>3 &middot; Compliance engine</h4><p>HMRC MTD integration, KYC/identity verification, tenancy deposit logic, gas/electrical certificate tracking &mdash; automated UK obligations. [Live integration evidence.]</p></div>
+    <div class="card"><h4>4 &middot; Property operations</h4><p>Rent collection, repairs and contractor coordination, inspections and document management &mdash; the &ldquo;manage a property you don&rsquo;t live near&rdquo; layer.</p></div>
+    <div class="card"><h4>5 &middot; AI layer (Kiki)</h4><p>AI concierge &amp; operating co-pilot: tenant-screening synthesis, document/compliance checks, repair triage, FX advisory and property Q&amp;A.</p></div>
+    <div class="card"><h4>6 &middot; Blockchain titles (Y3+)</h4><p>Staged roadmap to digital title/deal formation with on-chain records across corridors &mdash; positioned as scaling, not today&rsquo;s claim.</p></div>
+  </div>
+  <h3>4.2 What is verifiable today (the innovation evidence)</h3>
+  <ul>
+    <li>86+ shipped modules in a live, multi-tenant production build &mdash; demonstrable in-app (screenshots, staging access, walkthrough recording).</li>
+    <li>Five+ payment providers integrated with commercial partnerships actually in place (GoCardless, Plaid / Open Banking, DPS).</li>
+    <li>HMRC Making Tax Digital integration running; GDPR-safe AI identity &amp; KYC verification implemented.</li>
+    <li>Public source on github.com/modollarpo (NextRoof + Jobrecruita repositories).</li>
+  </ul>
+  <div class="tag-danger"><b>Do not over-claim here:</b> blockchain titles and any unbuilt AI capabilities are described as roadmap; the shipped modules, payment rails and HMRC integration are the claims that must carry the endorsement decision and are the ones evidenced.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s05"><span class="num">05</span><h2>Business &amp; Revenue Model</h2><span class="tag">Money</span></div>
+  <h3>5.1 Four revenue engines</h3>
+  <div class="grid g4">
+    <div class="card"><h4>SaaS subscriptions</h4><p>Monthly/annual plans for landlords and agents (property, compliance, ops modules) &mdash; recurring, high-margin base.</p></div>
+    <div class="card"><h4>Transaction fees</h4><p>Facilitation on escrow payments, deposits, FX completions and rent collection &mdash; scaled by volume.</p></div>
+    <div class="card"><h4>Diaspora / FX margin</h4><p>Displayed margin on UK&rarr;Africa property-purchase and rent corridor transfers through the platform.</p></div>
+    <div class="card"><h4>Compliance &amp; services</h4><p>Add-ons: KYC checks, MTD filing, certificate handling, inspections &mdash; per-unit fees riding the compliance moat.</p></div>
+  </div>
+  <h3>5.2 Pricing assumptions (base case &mdash; see Financial Analysis, Section 12)</h3>
+  <table>
+    <tr><th>Plan / item</th><th>Rate used</th><th>MRR / fee logic</th><th>Basis</th></tr>
+    <tr><td>Landlord &amp; agent SaaS &mdash; Starter</td><td>&pound;29&ndash;&pound;49/mo</td><td>Per property tier</td><td>Ratify on launch cohort</td></tr>
+    <tr><td>Landlord &amp; agent SaaS &mdash; Growth/Pro</td><td>&pound;99&ndash;&pound;199/mo</td><td>Bundles ops + compliance</td><td>Ratify on launch cohort</td></tr>
+    <tr><td>Blended SaaS ARPU (base case)</td><td>&pound;2,900 &rarr; &pound;4,200/yr</td><td>Within vertical-SaaS benchmark band</td><td>OpenView; Financial Analysis &sect;12</td></tr>
+    <tr><td>Transaction / escrow fee</td><td>1.0%</td><td>Per completed payment (escrow GMV)</td><td>Tidemark take-rate band</td></tr>
+    <tr><td>FX / corridor margin</td><td>0.6%</td><td>Per currency movement (corridor GMV)</td><td>Below incumbent corridor spreads</td></tr>
+    <tr><td>Compliance annuity</td><td>&pound;12/unit/yr</td><td>MTD, HMO, deposit, AML, safety certs</td><td>Per-property recurring demand</td></tr>
+  </table>
+  <h3>5.3 Unit economics logic (base case)</h3>
+  <div class="grid g3">
+    <div class="card"><b>Blended ARPU</b><span class="num">&pound;2,900 &rarr; &pound;4,200<small> / paying client / yr</small></span><p>Mix of mid-tier SaaS plus transaction, FX and compliance fees; drives the revenue projection in Sections 11 &amp; 13.</p></div>
+    <div class="card"><b>LTV:CAC target</b><span class="num">&ge;3:1<small> over 36 mo</small></span><p>Partner-led acquisition keeps blended CAC low; retention is the goal of the ops layer.</p></div>
+    <div class="card"><b>Gross margin</b><span class="num">88%<small> post-cloud</small></span><p>Software gross margin at top-quartile SaaS benchmark; payment/FX streams add volume-linked processing cost (12% COGS).</p></div>
+  </div>
+  <div class="callout"><b>Consistency of numbers:</b> all revenue and unit-economics figures in this plan &mdash; ARPU, take-rates (1.0%/0.6%), &pound;12 compliance annuity and gross-margin 88% &mdash; reconcile to the base case in the Financial Analysis PDF and the workbook, with each driver footnoted to source in the Financial Analysis, Section 12.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s06"><span class="num">06</span><h2>Go-To-Market &amp; Sales Plan</h2><span class="tag">GTM</span></div>
+  <h3>6.1 Segments, in order of attack</h3>
+  <table>
+    <tr><th>Segment</th><th>Why first</th><th>Offer</th><th>Channel</th></tr>
+    <tr><td>UK agents &amp; landlords with diaspora book</td><td>Highest intent, fastest cash</td><td>Pro SaaS + compliance bundle</td><td>Partnerships (GoCardless/Plaid/DPS co-marketing), direct outreach</td></tr>
+    <tr><td>Diaspora buyers (UK&rarr;Africa)</td><td>Differentiated corridor, big tickets</td><td>Escrow, FX, verified listings</td><td>Community + diaspora media + partner banks</td></tr>
+    <tr><td>African institutional letting</td><td>Volume, credibility</td><td>Ops + compliance SaaS</td><td>Regional partnerships (regions in Section 13)</td></tr>
+    <tr><td>UK compliance-heavy landlords</td><td>Moat &mdash; MTD/KYC</td><td>Compliance engine standalone</td><td>Accountants/professional landlords networks</td></tr>
+  </table>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 240" role="img" aria-label="G2M funnel">
+      <rect x="40" y="24" width="620" height="32" rx="6" fill="#0B1F33"/><text x="350" y="44" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">Year 1 pipeline &mdash; 50,000 leads (inbound + sourced + partnerships)</text>
+      <rect x="90" y="66" width="520" height="32" rx="6" fill="#0F2942"/><text x="350" y="86" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">3,000 qualified (6%)</text>
+      <rect x="150" y="108" width="400" height="32" rx="6" fill="#0E7490"/><text x="350" y="128" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">1,200 active 14-day trials (40% of qualified)</text>
+      <rect x="215" y="150" width="270" height="32" rx="6" fill="#14B8A6"/><text x="350" y="170" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">300 paying subscribers (25% trial&rarr;paid)</text>
+      <rect x="260" y="192" width="180" height="32" rx="6" fill="#2DD4BF"/><text x="350" y="212" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">240 retained (80% Y1)</text>
+    </svg>
+    <div class="cap">Illustrative Year-1 acquisition funnel used for capacity planning (Section 7) and the financial model (Section 11). All funnel percentages to be validated against early cohort data [To complete].</div>
+  </div>
+  <h3>6.2 Channel &amp; marketing mix</h3>
+  <div class="grid g3">
+    <div class="card"><h4>Partnership-led (anchor)</h4><p>Co-marketing and referral through GoCardless, Plaid / Open Banking and DPS relationships &mdash; converts their trusted base into qualified trials at low CAC.</p></div>
+    <div class="card"><h4>Community &amp; diaspora</h4><p>Trusted diaspora communities, associations and media covering UK&rarr;Africa property &mdash; high-trust sourcing for the corridor offer.</p></div>
+    <div class="card"><h4>Direct &amp; SEO/content</h4><p>Product-led funnel for &ldquo;landlord software UK&rdquo;, &ldquo;rent abroad safely&rdquo; and compliance queries; live product tour as primary demo surface.</p></div>
+  </div>
+  <h3>6.3 Sales &amp; onboarding motion</h3>
+  <ol class="steps">
+    <li>Inbound / partner leads -> automated qualification and compliance-eligibility check.</li>
+    <li>Product-led 14-day trial with concierge onboarding and pre-populated UK compliance template.</li>
+    <li>Sales-assisted conversion for agents/landlords and package deals for diaspora purchases.</li>
+    <li>Structured onboarding: data migration, bank/payment activation, compliance checks enabled.</li>
+  </ol>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s07"><span class="num">07</span><h2>Operations Plan</h2><span class="tag">Ops</span></div>
+  <h3>7.1 Operating model &mdash; five workstreams</h3>
+  <div class="grid g4">
+    <div class="card"><h4>Platform &amp; trust</h4><p>24/7 SRE on Azure, escrow/settlement control room, fraud &amp; KYC operations, incident response.</p></div>
+    <div class="card"><h4>Compliance ops</h4><p>HMRC MTD filing service desk, certificate expiry monitoring, money-laundering suspensions &amp; reporting.</p></div>
+    <div class="card"><h4>Client &amp; corridor ops</h4><p>Onboarding, verification, FX execution, regional liaison for NG/GH/KE/ZA/AE &mdash; the &ldquo;human in the loop&rdquo;.</p></div>
+    <div class="card"><h4>Growth &amp; partnerships</h4><p>Partner enablement, pipeline, trials-to-paid conversion and retention (CS).</p></div>
+  </div>
+  <h3>7.2 Principles baked into daily operations</h3>
+  <ul>
+    <li><b>Fraud &amp; trust first:</b> every corridor payment and onboarding is risk-scored with escalation; escrow only releases on milestone/contract triggers.</li>
+    <li><b>Regulated by design:</b> money-laundering obligations, payment integrity and data protection are engineered into flows &mdash; with an outsourced compliance advisor budgeted (Section 12) until an in-house hire is warranted.</li>
+    <li><b>Repeatable playbook:</b> each new region (Section 13) follows the same runbook &mdash; compliance review, payment-rail onboarding, pricing, local partnership, launch, KPI dashboard.</li>
+    <li><b>Remote-first, UK-anchored:</b> the hub is the UK base (Coventry / West Midlands); corridor staff may be regional, reported and dashboards consolidated to the UK hub.</li>
+  </ul>
+  <h3>7.3 Support &amp; SLAs</h3>
+  <table>
+    <tr><th>Function</th><th>Channel</th><th>Target response</th></tr>
+    <tr><td>Escrow / payment support</td><td>In-app + priority</td><td>&le;2 working hours (business hours)</td></tr>
+    <tr><td>Compliance filing queries</td><td>In-app + email</td><td>&le;1 working day</td></tr>
+    <tr><td>Account &amp; onboarding</td><td>Concierge</td><td>&le;4 working hours</td></tr>
+    <tr><td>Incidents / security</td><td>24/7 on-call</td><td>Acknowledge &le;15 min; resolution per severity</td></tr>
+  </table>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s08"><span class="num">08</span><h2>Technology &amp; Product Roadmap</h2><span class="tag">Build</span></div>
+  <h3>8.1 Architecture in one line</h3>
+  <p>Multi-microservice platform &mdash; NestJS + PostgreSQL/PostGIS, Next.js front office, React Native mobile, on Azure Kubernetes Service (Terraform/Helm), with live integrations to GoCardless, Plaid / Open Banking, DPS and HMRC MTD, plus the AI layer (Kiki) over the operating core. Public source: github.com/modollarpo.</p>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 250" role="img" aria-label="5-year product roadmap">
+      <line x1="60" y1="30" x2="60" y2="212" stroke="#DBE7EC" stroke-width="2"/>
+      <line x1="200" y1="30" x2="200" y2="212" stroke="#DBE7EC" stroke-width="2" stroke-dasharray="3 3"/>
+      <line x1="350" y1="30" x2="350" y2="212" stroke="#DBE7EC" stroke-width="2" stroke-dasharray="3 3"/>
+      <line x1="500" y1="30" x2="500" y2="212" stroke="#DBE7EC" stroke-width="2" stroke-dasharray="3 3"/>
+      <line x1="640" y1="30" x2="640" y2="212" stroke="#DBE7EC" stroke-width="2"/>
+      <rect x="60" y="40" width="140" height="26" rx="5" fill="#0B1F33"/><text x="70" y="57" fill="#fff" font-size="9.5" font-weight="700">UK foundation &amp; launch</text>
+      <rect x="60" y="74" width="145" height="26" rx="5" fill="#0F2942"/><text x="70" y="91" fill="#fff" font-size="9.5" font-weight="700">Corridor NG &amp; GH live</text>
+      <rect x="60" y="108" width="260" height="26" rx="5" fill="#0E7490"/><text x="70" y="125" fill="#fff" font-size="9.5" font-weight="700">KE / ZA / AE + blockchain title module (Y3+)</text>
+      <rect x="60" y="142" width="250" height="26" rx="5" fill="#14B8A6"/><text x="70" y="159" fill="#fff" font-size="9.5" font-weight="700">Enterprise &amp; mortgage-grade integrations</text>
+      <rect x="60" y="176" width="180" height="26" rx="5" fill="#2DD4BF"/><text x="70" y="193" fill="#fff" font-size="9.5" font-weight="700">Scale &amp; platform API expansion</text>
+      <text x="60" y="28" font-size="9" fill="#5B7280" font-weight="700">Y1</text><text x="200" y="28" font-size="9" fill="#5B7280" font-weight="700">Y2</text><text x="350" y="28" font-size="9" fill="#5B7280" font-weight="700">Y3</text><text x="500" y="28" font-size="9" fill="#5B7280" font-weight="700">Y4</text><text x="640" y="28" font-size="9" fill="#5B7280" font-weight="700">Y5</text>
+      <text x="60" y="236" font-size="9" fill="#5B7280">Roadmap milestones are capacity- and revenue-linked; blockchain titles explicitly deferred to Y3+ and never presented as today&rsquo;s feature.</text>
+    </svg>
+    <div class="cap">Five-year product roadmap. Because launches are corridor-weighted (Section 13), the map is designed to re-plan quarterly on a KPI dashboard rather than as a fixed promise.</div>
+  </div>
+  <h3>8.2 Engineering sizing</h3>
+  <div class="grid g3">
+    <div class="card"><b>Platform teams</b><span class="num">1 core<small> + regional</small></span><p>Core UK engineering squad plus corridor-facing engineers for onboarding &amp; localisation.</p></div>
+    <div class="card"><b>AI &amp; data</b><span class="num">Kiki<small> concierge + ops</small></span><p>AI operating layer with humans-in-the-loop for compliance decisions &mdash; transparency over autonomy.</p></div>
+    <div class="card"><b>Reliability</b><span class="num">4 nines<small> target</small></span><p>Azure-based observability, escrow control room and payment-path stress testing before launch scale.</p></div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s09"><span class="num">09</span><h2>Management, Team &amp; Organisation</h2><span class="tag">People</span></div>
+  <h3>9.1 Organising for speed and trust</h3>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 236" role="img" aria-label="Organisation chart">
+      <rect x="270" y="16" width="160" height="42" rx="7" fill="#0B1F33"/><text x="350" y="33" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">Founder &amp; CEO</text><text x="350" y="48" fill="#B9D2DE" font-size="8.5" text-anchor="middle">Dolapo Ariyo &mdash; product &amp; capital</text>
+      <line x1="350" y1="58" x2="350" y2="76" stroke="#5B7280" stroke-width="1.5"/>
+      <line x1="115" y1="76" x2="575" y2="76" stroke="#5B7280" stroke-width="1.5"/>
+      <line x1="115" y1="76" x2="115" y2="94" stroke="#5B7280" stroke-width="1.5"/>
+      <line x1="350" y1="76" x2="350" y2="94" stroke="#5B7280" stroke-width="1.5"/>
+      <line x1="575" y1="76" x2="575" y2="94" stroke="#5B7280" stroke-width="1.5"/>
+      <rect x="35" y="94" width="160" height="52" rx="7" fill="#0E7490"/><text x="115" y="111" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">Engineering &amp; AI (Kiki)</text><text x="115" y="124" fill="#E8F3F7" font-size="8" text-anchor="middle">UK core squad + platform</text><text x="115" y="137" fill="#E8F3F7" font-size="8" text-anchor="middle">reliability &amp; escrow control</text>
+      <rect x="270" y="94" width="160" height="52" rx="7" fill="#14B8A6"/><text x="350" y="111" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">Payments, Compliance &amp; Legal</text><text x="350" y="124" fill="#fff" font-size="8" text-anchor="middle">escrow, MTD, KYC/AML</text><text x="350" y="137" fill="#fff" font-size="8" text-anchor="middle">outsourced advisors early</text>
+      <rect x="505" y="94" width="160" height="52" rx="7" fill="#0C3B52"/><text x="585" y="111" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">Growth, Partnerships &amp; CS</text><text x="585" y="124" fill="#E8F3F7" font-size="8" text-anchor="middle">partner-led GTM &amp; support</text><text x="585" y="137" fill="#E8F3F7" font-size="8" text-anchor="middle">retention &amp; onboarding</text>
+      <rect x="240" y="172" width="220" height="44" rx="7" fill="#F4F8FB" stroke="#DBE7EC"/><text x="350" y="188" fill="#0C3B52" font-size="9.5" font-weight="700" text-anchor="middle">Regional corridor leads (Y2+)</text><text x="350" y="203" fill="#5B7280" font-size="8" text-anchor="middle">NG &middot; GH &middot; KE &middot; ZA &middot; AE &mdash; to UK hub</text>
+    </svg>
+    <div class="cap">Year-1 team of 4 (Section 14) with outsourced legal/compliance advisors; regional leads come online in Years 2+ as corridors launch (Section 13).</div>
+  </div>
+  <h3>9.2 Governance &amp; decision-making</h3>
+  <ul>
+    <li><b>Board/advice:</b> founder-led with an advisory board forming from Microsoft for Startups, Founder Institute and VC4A networks.</li>
+    <li><b>Founder integrality:</b> the founder is day-to-day CEO &mdash; product, capital and partnerships &mdash; evidencing that the business cannot function without his relocation to the UK (E17).</li>
+    <li><b>Delegation:</b> engineering, compliance and growth leads given operating authority within published runbooks; founder retains escrow/risk sign-off.</li>
+    <li><b>Compliance governance:</b> money-laundering officer function and outsourced DPO retained until in-house hires pass the cost threshold.</li>
+  </ul>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s10"><span class="num">10</span><h2>Risk Analysis &amp; Mitigations</h2><span class="tag">Risk</span></div>
+  <div class="grid g2">
+    <div class="card"><h4>Strengths</h4><ul class="small"><li>Shipped, integrated platform (86+ modules) on a modern Azure stack.</li><li>Real commercial rails &mdash; GoCardless, Plaid / Open Banking, DPS, HMRC MTD.</li><li>Founder with a UK company and institutional accreditations (Microsoft for Startups, Founder Institute, FRSA).</li><li>Corridor positioning with defined moats (compliance, escrow, diaspora trust).</li></ul></div>
+    <div class="card"><h4>Weaknesses</h4><ul class="small"><li>Little formal revenue history at launch; funnel figures are modelled.</li><li>Founder dependence until the core UK hires land (Section 9).</li><li>Multi-region compliance overhead while still a small team.</li><li>Brand new to commercial scale; pricing pending ratification.</li></ul></div>
+    <div class="card"><h4>Opportunities</h4><ul class="small"><li>Compliance tightening (MTD, AML) creates recurring, annual software demand.</li><li>Diaspora money-flow infrastructure is under-built globally &mdash; first-scale markets win.</li><li>Partner co-marketing unlocks low-CAC acquisition (Section 6).</li><li>Blockchain title/deal formation becomes a genuine differentiator at scale in Y3+.</li></ul></div>
+    <div class="card"><h4>Threats</h4><ul class="small"><li>Established PropTech consolidating; large listings incumbents adding services.</li><li>FX and escrow are regulated &mdash; regulatory lag or reversal risk.</li><li>Multi-country variance: currency, legal and political risk.</li><li>Corridor fraud could damage trust if controls ever slip.</li></ul></div>
+  </div>
+  <h3>10.1 Material risks &mdash; specific mitigations</h3>
+  <table>
+    <tr><th>Risk</th><th>Impact</th><th>Mitigation / control</th></tr>
+    <tr><td>Regulated payments/FX approvals lag</td><td>High</td><td>Operate via licensed PSP rails (GoCardless, DPS) and approved corridors first; move to direct licensing only when volumes justify the cost.</td></tr>
+    <tr><td>Fraud on corridor transactions</td><td>High</td><td>Escrow-by-milestone, KYC/AML at onboarding, risk-scored payments and human escalation &mdash; engineered into every flow from day one.</td></tr>
+    <tr><td>Trial&rarr;paid conversion below plan</td><td>Medium</td><td>Product-led funnel with concierge onboarding; weekly conversion review; iterate pricing ladder; partner-led leads raise intent.</td></tr>
+    <tr><td>Key-person dependence (founder)</td><td>Medium</td><td>Documented runbooks, automated checks, early core hires and an advisory board from MFS/FI networks.</td></tr>
+    <tr><td>Multi-region compliance burden</td><td>Medium</td><td>Phased corridor launches on a fixed runbook (Section 7); compliance advisor outsourced until in-house is warranted.</td></tr>
+    <tr><td>FX / currency volatility</td><td>Medium</td><td>Hedging via partner rails, corridor margin built into pricing, daily settlement visibility.</td></tr>
+    <tr><td>Competitive response</td><td>Low&ndash;Med</td><td>Differentiation is the full loop (buy&rarr;rent&rarr;comply&rarr;paid) plus corridor trust &mdash; not a single feature; defend the compliance moat.</td></tr>
+  </table>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s11"><span class="num">11</span><h2>Financial Plan &amp; Projections</h2><span class="tag">Numbers</span></div>
+  <p class="small" style="color:var(--muted)">Base-case figures, fully reconciled to the companion <b>Financial Analysis</b> (&pound;431k / &pound;1.35m / &pound;3.71m / &pound;8.01m / &pound;14.70m gross revenue, Y1&ndash;Y5) and the linked workbook <b>NextRoof-Financial-Model.xlsx</b> (single source of truth). Every driver is footnoted to source in the Financial Analysis, Section 12. Conservative and downside scenarios are modelled there too.</p>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 300" role="img" aria-label="Five-year gross revenue projection">
+      <line x1="40" y1="285" x2="680" y2="285" stroke="#DBE7EC" stroke-width="2"/>
+      <line x1="40" y1="228.0" x2="680" y2="228.0" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="231.5" font-size="8" fill="#5B7280" text-anchor="end">&pound;4m</text>
+      <line x1="40" y1="171.0" x2="680" y2="171.0" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="175" font-size="8" fill="#5B7280" text-anchor="end">&pound;8m</text>
+      <line x1="40" y1="114.0" x2="680" y2="114.0" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="118" font-size="8" fill="#5B7280" text-anchor="end">&pound;12m</text>
+      <rect x="62" y="278.4" width="76" height="6.6" fill="#0F2942"/>
+      <text x="100" y="272.4" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;431k</text>
+      <rect x="202" y="264.3" width="76" height="20.7" fill="#0F2942"/>
+      <text x="240" y="258.3" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;1.35m</text>
+      <rect x="342" y="228.2" width="76" height="56.8" fill="#0F2942"/>
+      <text x="380" y="222.2" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;3.71m</text>
+      <rect x="482" y="162.4" width="76" height="122.6" fill="#0F2942"/>
+      <text x="520" y="156.4" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;8.01m</text>
+      <rect x="622" y="60.0" width="76" height="225.0" fill="#0F2942"/>
+      <text x="660" y="54.0" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">&pound;14.7m</text>
+      <text x="100" y="302" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y1</text><text x="240" y="302" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y2</text><text x="380" y="302" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y3</text><text x="520" y="302" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y4</text><text x="660" y="302" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y5</text>
+    </svg>
+    <div class="cap">Five-year gross revenue of the base case, reconciled to the Financial Analysis &mdash; SaaS, transaction/escrow, diaspora/FX and compliance streams (mix detailed in Section 11.1).</div>
+  </div>
+  <h3>11.1 Base-case profit &amp; loss (&pound;000)</h3>
+  <table>
+    <tr><th>Line</th><th>Y1</th><th>Y2</th><th>Y3</th><th>Y4</th><th>Y5</th></tr>
+    <tr><td>Revenue</td><td>431</td><td>1,352</td><td>3,712</td><td>8,010</td><td>14,700</td></tr>
+    <tr><td>Cost of revenue (processing / FX)</td><td>52</td><td>162</td><td>445</td><td>961</td><td>1,764</td></tr>
+    <tr><td>Gross margin %</td><td>88%</td><td>88%</td><td>88%</td><td>88%</td><td>88%</td></tr>
+    <tr><td>Payroll (core team)</td><td>130</td><td>300</td><td>620</td><td>1,150</td><td>1,900</td></tr>
+    <tr><td>Cloud &amp; infra (net of MS credits)</td><td>0</td><td>135</td><td>371</td><td>801</td><td>1,470</td></tr>
+    <tr><td>Sales &amp; marketing</td><td>70</td><td>180</td><td>420</td><td>850</td><td>1,400</td></tr>
+    <tr><td>Compliance / legal / insurance</td><td>25</td><td>55</td><td>120</td><td>220</td><td>350</td></tr>
+    <tr><td>G&amp;A &amp; advisors</td><td>18</td><td>30</td><td>60</td><td>110</td><td>180</td></tr>
+    <tr><td><b>EBITDA</b></td><td><b>136</b></td><td><b>490</b></td><td><b>1,676</b></td><td><b>3,918</b></td><td><b>7,636</b></td></tr>
+    <tr><td>EBITDA margin %</td><td>32%</td><td>36%</td><td>45%</td><td>49%</td><td>52%</td></tr>
+  </table>
+  <div class="callout"><b>Read-through:</b> Year 1 is deliberate seed behaviour &mdash; positive EBITDA (&pound;136k) from day one, enabled by Microsoft for Startups credits holding cloud spend to net zero and a founder-compressed payroll. Platform operating leverage drives margin from 32% to 52% as corridors compound. Costs are fully headcount-linked (payroll scales on the Section 14 plan); gross margin of 88% sits at the top-quartile SaaS benchmark (Financial Analysis, Section 12). Model outcomes, re-forecast quarterly on the live dashboard.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s12"><span class="num">12</span><h2>Funding &amp; Use of Funds</h2><span class="tag">Capital</span></div>
+  <h3>12.1 Funding sources (base case, per Financial Analysis &sect;06)</h3>
+  <table>
+    <tr><th>Source</th><th>Nature</th><th>Status</th><th>Purpose</th></tr>
+    <tr><td>Founder capital via Storegrill Inc Ltd</td><td>Equity / cash + in-kind build cost</td><td>Committed</td><td>Build, integration and launch</td></tr>
+    <tr><td>Microsoft for Startups &mdash; US$200,000 Azure credits</td><td>In-kind, non-cash</td><td>Awarded</td><td>Cloud &amp; infrastructure over the plan; evidence of institutional viability, not liquid funds</td></tr>
+    <tr><td>Early customer / partner revenue</td><td>Operating cash</td><td>Launch revenue (Section 11)</td><td>Positive operating cash flow from Year 1</td></tr>
+    <tr><td>Targeted institutional raise</td><td>Equity / convertible</td><td>Y2&ndash;Y3</td><td>Corridor expansion, compliance and AI depth</td></tr>
+  </table>
+  <h3>12.2 Year-1 capital deployment (&pound;k, base case)</h3>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 220" role="img" aria-label="Use of funds Year 1">
+      <text x="205" y="14" font-size="9" font-weight="700" fill="#0B1F33">Amount (&pound;k)</text>
+      <text x="10" y="36" font-size="9.5" fill="#0C3B52" font-weight="700">Payroll &amp; core team</text><rect x="205" y="22" width="130" height="22" rx="4" fill="#0B1F33"/><text x="342" y="37" font-size="9" font-weight="700" fill="#0B1F33">130</text>
+      <text x="10" y="64" font-size="9.5" fill="#0C3B52" font-weight="700">Sales &amp; marketing</text><rect x="205" y="50" width="70" height="22" rx="4" fill="#0E7490"/><text x="282" y="65" font-size="9" font-weight="700" fill="#0E7490">70</text>
+      <text x="10" y="92" font-size="9.5" fill="#0C3B52" font-weight="700">Cost of revenue (processing / FX)</text><rect x="205" y="78" width="52" height="22" rx="4" fill="#14B8A6"/><text x="264" y="93" font-size="9" font-weight="700" fill="#0E7490">52</text>
+      <text x="10" y="120" font-size="9.5" fill="#0C3B52" font-weight="700">Compliance, legal &amp; insurance</text><rect x="205" y="106" width="25" height="22" rx="4" fill="#14B8A6"/><text x="237" y="121" font-size="9" font-weight="700" fill="#0C3B52">25</text>
+      <text x="10" y="148" font-size="9.5" fill="#0C3B52" font-weight="700">G&amp;A &amp; advisors</text><rect x="205" y="134" width="18" height="22" rx="4" fill="#2DD4BF"/><text x="230" y="149" font-size="9" font-weight="700" fill="#0C3B52">18</text>
+      <text x="10" y="176" font-size="9.5" fill="#0C3B52" font-weight="700">Working-capital / growth buffer</text><rect x="205" y="162" width="40" height="22" rx="4" fill="#2DD4BF"/><text x="252" y="177" font-size="9" font-weight="700" fill="#0C3B52">40</text>
+      <text x="10" y="212" font-size="9" fill="#5B7280">Base-case Y1 spend ~&pound;335k (&pound;130 payroll + &pound;70 S&amp;M + &pound;52 cost of revenue + &pound;25 compliance/legal + &pound;18 G&amp;A + &pound;40 working-capital buffer), reconciling to Financial Analysis &sect;06. Cloud net of MFS &pound;0 in Y1. Covered by founder capital, MFS credits and early revenue; positive operating cash flow from Y1.</text>
+    </svg>
+  </div>
+  <div class="callout"><b>Not a funding gap</b> (no minimum investment required on the route): this section is capacity planning, showing the base case funds itself &mdash; positive operating cash flow from Year 1, MFS credits holding net cloud spend at zero in Y1, and the founder&rsquo;s committed capital plus launch revenue covering the curve until the targeted Y2 institutional raise.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s13"><span class="num">13</span><h2>Five-Year Growth &amp; Scalability Plan</h2><span class="tag">Scale</span></div>
+  <h3>13.1 Corridor-by-corridor expansion (the repeatable playbook)</h3>
+  <table>
+    <tr><th>Phase</th><th>Focus</th><th>Scale lever</th><th>Key assumptions</th></tr>
+    <tr><td><b>Year 1</b></td><td>UK foundation; launch; NG diaspora corridor lights up</td><td>UK agents/landlords with diaspora book; compliance bundle</td><td>Partner co-marketing converts; funnel (Section 6) holds</td></tr>
+    <tr><td><b>Year 2</b></td><td>NG + GH corridors live; ops &amp; compliance productised</td><td>Institutional letting on-boarded in-region</td><td>Regional leads hired; FX/escrow corridors approved</td></tr>
+    <tr><td><b>Year 3</b></td><td>KE, ZA, AE pilots; blockchain title/deal module ships</td><td>Regional + mortgage-grade integrations</td><td>Y2 raise lands; compliance runbooks repeat cleanly</td></tr>
+    <tr><td><b>Year 4</b></td><td>Enterprise &amp; mortgage-grade integrations; deeper compliance</td><td>White-label / API for banks &amp; enterprises</td><td>Marquee corridor contracts signed</td></tr>
+    <tr><td><b>Year 5</b></td><td>Platform API expansion; scale corridors</td><td>Multi-market network effects &amp; data moat</td><td>Operating leverage holds (Section 11 margins)</td></tr>
+  </table>
+  <h3>13.2 Why the model scales</h3>
+  <div class="grid g3">
+    <div class="card"><h4>Productised playbook</h4><p>One codebase, per-region configuration (compliance, FX, onboarding) &mdash; corridors are parameter changes, not rebuilds.</p></div>
+    <div class="card"><h4>Partner rails do the heavy lifting</h4><p>Regulated payments, FX and identity ride on GoCardless / Plaid / DPS-approved rails, so geographic licensing risk shrinks.</p></div>
+    <div class="card"><h4>Network &amp; data moat</h4><p>Verified corridor history, compliance data and listings become harder to replicate with each market &mdash; defensible compounding.</p></div>
+  </div>
+  <h3>13.3 KPIs the plan is managed against (illustrative)</h3>
+  <table>
+    <tr><th>KPI (annual, approximate)</th><th>Y1</th><th>Y2</th><th>Y3</th><th>Y4</th><th>Y5</th></tr>
+    <tr><td>Paying clients (agencies / landlords)</td><td>80</td><td>240</td><td>600</td><td>1,200</td><td>2,000</td></tr>
+    <tr><td>Transactions / month (scope)</td><td>400</td><td>1,400</td><td>3,600</td><td>7,500</td><td>14,000</td></tr>
+    <tr><td>Corridor GMV (&pound;m, escrow + FX)</td><td>7.5</td><td>24</td><td>64</td><td>143</td><td>270</td></tr>
+    <tr><td>Gross revenue (&pound;m)</td><td>0.43</td><td>1.35</td><td>3.71</td><td>8.01</td><td>14.70</td></tr>
+    <tr><td>Client retention (annual)</td><td>80%</td><td>82%</td><td>85%</td><td>85%</td><td>87%</td></tr>
+  </table>
+  <div class="todo"><b>Action:</b> KPI table is the base case, reconciled to the Financial Analysis and workbook; refresh against live launch-cohort data quarterly on the operations dashboard.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s14"><span class="num">14</span><h2>Job Creation &amp; UK Contribution</h2><span class="tag">UK jobs</span></div>
+  <h3>14.1 Headcount plan (same as the application, Section 9)</h3>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 300" role="img" aria-label="Five-year headcount plan">
+      <line x1="40" y1="265" x2="680" y2="265" stroke="#DBE7EC" stroke-width="2"/>
+      <line x1="40" y1="203.2" x2="680" y2="203.2" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="207" font-size="8" fill="#5B7280" text-anchor="end">10</text>
+      <line x1="40" y1="141.5" x2="680" y2="141.5" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="145" font-size="8" fill="#5B7280" text-anchor="end">20</text>
+      <line x1="40" y1="79.7" x2="680" y2="79.7" stroke="#DBE7EC" stroke-width="1" stroke-dasharray="3 4"/><text x="36" y="83" font-size="8" fill="#5B7280" text-anchor="end">30</text>
+      <rect x="62" y="258.8" width="76" height="6.2" fill="#14B8A6"/><rect x="62" y="240.3" width="76" height="18.5" fill="#0E7490"/><text x="100" y="234" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">4</text><text x="100" y="281" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y1</text>
+      <rect x="202" y="246.5" width="76" height="18.5" fill="#14B8A6"/><rect x="202" y="209.4" width="76" height="37.1" fill="#0E7490"/><text x="240" y="203" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">9</text><text x="240" y="281" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y2</text>
+      <rect x="342" y="227.9" width="76" height="37.1" fill="#14B8A6"/><rect x="342" y="166.1" width="76" height="61.8" fill="#0E7490"/><text x="380" y="160" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">16</text><text x="380" y="281" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y3</text>
+      <rect x="482" y="203.2" width="76" height="61.8" fill="#14B8A6"/><rect x="482" y="116.7" width="76" height="86.5" fill="#0E7490"/><text x="520" y="110" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">24</text><text x="520" y="281" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y4</text>
+      <rect x="622" y="178.5" width="76" height="86.5" fill="#14B8A6"/><rect x="622" y="55.0" width="76" height="123.5" fill="#0E7490"/><text x="660" y="48" font-size="9" font-weight="700" fill="#0B1F33" text-anchor="middle">34</text><text x="660" y="281" font-size="9" font-weight="700" fill="#5B7280" text-anchor="middle">Y5</text>
+      <rect x="220" y="292" width="9" height="9" fill="#0E7490"/><text x="234" y="300" font-size="8" fill="#5B7280">UK hires</text>
+      <rect x="320" y="292" width="9" height="9" fill="#14B8A6"/><text x="334" y="300" font-size="8" fill="#5B7280">Regional / corridor</text>
+    </svg>
+    <div class="cap">UK headcount grows 4 &rarr; 20 (net new UK jobs) over five years, with corridor staff outside the UK reported to the UK hub.</div>
+  </div>
+  <h3>14.2 The UK contribution narrative</h3>
+  <ul>
+    <li><b>Jobs:</b> 4 &rarr; 20 net-new UK roles (product engineering, compliance ops, growth, CS, legal) &mdash; with a priority to hire UK-based staff in the West Midlands.</li>
+    <li><b>Compliance &amp; innovation for the UK market:</b> HMRC MTD, money-laundering-grade KYC, tenancy deposit and safety-certificate automation &mdash; technology that strengthens UK property processes.</li>
+    <li><b>Diaspora value:</b> channelling diaspora capital into UK&ndash;Africa property with verified, escrowed, FX-costed flows &mdash; turns fragmented transfers into productive investment.</li>
+    <li><b>Regional tech ecosystem:</b> a HQ in Greater Coventry anchors engineering, partnerships and training in the Midlands rather than concentrating in London.</li>
+    <li><b>Route alignment:</b> job creation and turnover trajectory are consistent with progressing toward the settlement indicators over the endorsement period.</li>
+  </ul>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s15"><span class="num">15</span><h2>Governance, Compliance &amp; Key Person</h2><span class="tag">Trust</span></div>
+  <h3>15.1 Governance architecture</h3>
+  <div class="grid g2">
+    <div class="card"><h4>Risk &amp; money controls</h4><p>Escrow-by-milestone, risk-scored payments, AML/KYC onboarding, segregation of duties for settlements, and a named money-laundering reporting function (outsourced until in-house is warranted).</p></div>
+    <div class="card"><h4>Data &amp; privacy</h4><p>GDPR-first engineering; data minimisation; regional transfer assessments; outsourced DPO; customer data UK/EU-hosted on Azure with regional backups.</p></div>
+  </div>
+  <h3>15.2 Compliance programme (drawn from shipped work)</h3>
+  <ul>
+    <li>HMRC Making Tax Digital integration live &mdash; the compliance engine is the product, not a bolt-on.</li>
+    <li>Money-laundering-grade identity/KYC verification implemented with human escalation for high-risk cases.</li>
+    <li>Tenancy deposit, gas/electrical safety and certificate tracking built into the landlord/agent flow.</li>
+    <li>Financial promotions and payment-integrity review with outsourced legal advisors before corridor launch.</li>
+  </ul>
+  <h3>15.3 Key person &mdash; integrality for the endorsement</h3>
+  <table>
+    <tr><th>Contribution</th><th>Why only the founder can do this now</th><th>Evidence</th></tr>
+    <tr><td>CEO &amp; technical founder &mdash; product, capital, partnerships</td><td>Build, integrations and corridor design are founder-led; no hired team exists around the product yet</td><td>github.com/modollarpo; directors&rsquo; record (Storegrill Inc Ltd &mdash; No. 14581073)</td></tr>
+    <tr><td>Relocation to the UK as the operating base</td><td>The UK HQ, UK hires and UK commercial launch depend on the founder&rsquo;s presence</td><td>Business plan Section 2 &amp; application Section 8</td></tr>
+    <tr><td>Institutional trust &amp; networks</td><td>MFS, Founder Institute, FRSA, VC4A and RSA panels open partner doors</td><td>Accreditation records (application E9/E10)</td></tr>
+  </table>
+  <div class="callout"><b>Integrality framing:</b> the founder&rsquo;s relocation is a precondition of the plan, not incidental &mdash; the UK job-creation and corridor-launch commitments in this document cannot begin without him on the ground in the West Midlands.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s16"><span class="num">16</span><h2>Appendices &amp; Evidence Index</h2><span class="tag">Files</span></div>
+  <h3>16.1 Business-plan support pack</h3>
+  <table>
+    <tr><th>Ref</th><th>Item</th><th>Status</th></tr>
+    <tr><td>A1</td><td>Cited market-sizing research (ONS PRS data, World Bank remittance statistics, PropTech market report)</td><td>[To complete]</td></tr>
+    <tr><td>A2</td><td>Product screenshots &amp; walkthrough recording (E3)</td><td>[Film &amp; attach]</td></tr>
+    <tr><td>A3</td><td>Technology architecture diagrams (Azure/NestJS/Postgres microservices)</td><td>[Produce]</td></tr>
+    <tr><td>A4</td><td>Partnership letters (GoCardless, Plaid / Open Banking, DPS)</td><td>[Request &amp; attach]</td></tr>
+    <tr><td>A5</td><td>Platform evidence: module counts, integrations, exports (E5/E6/E8)</td><td>Produce from staging</td></tr>
+    <tr><td>A6</td><td>Register &amp; directors&rsquo; record (Storegrill Inc Ltd &mdash; No. 14581073)</td><td>Confirm &amp; attach</td></tr>
+    <tr><td>A7</td><td>Financial model workbook (this plan&rsquo;s P&amp;L, pricing ladder, cash envelope)</td><td>[Produce xlsx]</td></tr>
+    <tr><td>A8</td><td>Compliance &amp; security documentation (KYC/AML, GDPR, MTD integration)</td><td>[Assemble]</td></tr>
+  </table>
+  <h3>16.2 How this plan meets the endorsement tests</h3>
+  <table>
+    <tr><th>Endorser test</th><th>Where the plan proves it</th><th>Honesty guard</th></tr>
+    <tr><td>Innovation</td><td>Sections 4, 5, 8 &mdash; shipped AI/compliance/corridor platform on real rails</td><td>Blockchain left as Y3+ roadmap</td></tr>
+    <tr><td>Viability</td><td>Sections 6, 11, 12 &mdash; monetisation, funnel, funding envelope, 4+ payment rails</td><td>Base case fully costed in the Financial Analysis, with a cash-generative downside scenario</td></tr>
+    <tr><td>Scalability</td><td>Sections 6, 13, 14 &mdash; corridor playbook, KPIs, 5-year jobs plan</td><td>Assumptions documented for quarterly refresh</td></tr>
+  </table>
+  <div class="blank" style="height:6mm"></div>
+  <div class="callout"><b>Closing statement.</b> NextRoof is a real, shipped product with real integrations, an honest corridor-focused business model and a founder whose relocation and UK hiring are the entire point of the endorsement. From a UK base the business turns a validated platform into a six-market operating company &mdash; creating net-new UK jobs, channelling diaspora capital productively, and strengthening UK property compliance. The financial base case (Section 11), reconciled to the Financial Analysis and workbook, is ambitious but fully costed and benchmarked to source, with a positive downside scenario. Where a number cannot yet be proven, it says so and names the evidence that will prove it.</div>
+  <table class="kv" style="margin-top:6mm;">
+    <tr><td style="width:42mm;">Prepared by</td><td>Dolapo Ariyo, FRSA &mdash; Founder &amp; CEO, NextRoof (via Storegrill Inc Ltd)</td></tr>
+    <tr><td>Signed</td><td>______________________</td></tr>
+    <tr><td>Date / Place</td><td>______________________ &nbsp;/&nbsp; ______________________</td></tr>
+  </table>
+</div>

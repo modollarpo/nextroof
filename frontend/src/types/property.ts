@@ -94,6 +94,8 @@ export interface Property {
     type: 'Point';
     coordinates: [number, number];
   };
+  latitude?: number;
+  longitude?: number;
   sqm?: number;
   floorAreaSqm?: number;
   yearBuilt?: number;

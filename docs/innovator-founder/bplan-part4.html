@@ -1,0 +1,82 @@
+<div class="page">
+  <div class="section-head" id="s07"><span class="num">07</span><h2>Operations Plan</h2><span class="tag">Ops</span></div>
+  <h3>7.1 Operating model &mdash; five workstreams</h3>
+  <div class="grid g4">
+    <div class="card"><h4>Platform &amp; trust</h4><p>24/7 SRE on Azure, escrow/settlement control room, fraud &amp; KYC operations, incident response.</p></div>
+    <div class="card"><h4>Compliance ops</h4><p>HMRC MTD filing service desk, certificate expiry monitoring, money-laundering suspensions &amp; reporting.</p></div>
+    <div class="card"><h4>Client &amp; corridor ops</h4><p>Onboarding, verification, FX execution, regional liaison for NG/GH/KE/ZA/AE &mdash; the &ldquo;human in the loop&rdquo;.</p></div>
+    <div class="card"><h4>Growth &amp; partnerships</h4><p>Partner enablement, pipeline, trials-to-paid conversion and retention (CS).</p></div>
+  </div>
+  <h3>7.2 Principles baked into daily operations</h3>
+  <ul>
+    <li><b>Fraud &amp; trust first:</b> every corridor payment and onboarding is risk-scored with escalation; escrow only releases on milestone/contract triggers.</li>
+    <li><b>Regulated by design:</b> money-laundering obligations, payment integrity and data protection are engineered into flows &mdash; with an outsourced compliance advisor budgeted (Section 12) until an in-house hire is warranted.</li>
+    <li><b>Repeatable playbook:</b> each new region (Section 13) follows the same runbook &mdash; compliance review, payment-rail onboarding, pricing, local partnership, launch, KPI dashboard.</li>
+    <li><b>Remote-first, UK-anchored:</b> the hub is the UK base (Coventry / West Midlands); corridor staff may be regional, reported and dashboards consolidated to the UK hub.</li>
+  </ul>
+  <h3>7.3 Support &amp; SLAs</h3>
+  <table>
+    <tr><th>Function</th><th>Channel</th><th>Target response</th></tr>
+    <tr><td>Escrow / payment support</td><td>In-app + priority</td><td>&le;2 working hours (business hours)</td></tr>
+    <tr><td>Compliance filing queries</td><td>In-app + email</td><td>&le;1 working day</td></tr>
+    <tr><td>Account &amp; onboarding</td><td>Concierge</td><td>&le;4 working hours</td></tr>
+    <tr><td>Incidents / security</td><td>24/7 on-call</td><td>Acknowledge &le;15 min; resolution per severity</td></tr>
+  </table>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s08"><span class="num">08</span><h2>Technology &amp; Product Roadmap</h2><span class="tag">Build</span></div>
+  <h3>8.1 Architecture in one line</h3>
+  <p>Multi-microservice platform &mdash; NestJS + PostgreSQL/PostGIS, Next.js front office, React Native mobile, on Azure Kubernetes Service (Terraform/Helm), with live integrations to GoCardless, Plaid / Open Banking, DPS and HMRC MTD, plus the AI layer (Kiki) over the operating core. Public source: github.com/modollarpo.</p>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 250" role="img" aria-label="5-year product roadmap">
+      <line x1="60" y1="30" x2="60" y2="212" stroke="#DBE7EC" stroke-width="2"/>
+      <line x1="200" y1="30" x2="200" y2="212" stroke="#DBE7EC" stroke-width="2" stroke-dasharray="3 3"/>
+      <line x1="350" y1="30" x2="350" y2="212" stroke="#DBE7EC" stroke-width="2" stroke-dasharray="3 3"/>
+      <line x1="500" y1="30" x2="500" y2="212" stroke="#DBE7EC" stroke-width="2" stroke-dasharray="3 3"/>
+      <line x1="640" y1="30" x2="640" y2="212" stroke="#DBE7EC" stroke-width="2"/>
+      <rect x="60" y="40" width="140" height="26" rx="5" fill="#0B1F33"/><text x="70" y="57" fill="#fff" font-size="9.5" font-weight="700">UK foundation &amp; launch</text>
+      <rect x="60" y="74" width="145" height="26" rx="5" fill="#0F2942"/><text x="70" y="91" fill="#fff" font-size="9.5" font-weight="700">Corridor NG &amp; GH live</text>
+      <rect x="60" y="108" width="260" height="26" rx="5" fill="#0E7490"/><text x="70" y="125" fill="#fff" font-size="9.5" font-weight="700">KE / ZA / AE + blockchain title module (Y3+)</text>
+      <rect x="60" y="142" width="250" height="26" rx="5" fill="#14B8A6"/><text x="70" y="159" fill="#fff" font-size="9.5" font-weight="700">Enterprise &amp; mortgage-grade integrations</text>
+      <rect x="60" y="176" width="180" height="26" rx="5" fill="#2DD4BF"/><text x="70" y="193" fill="#fff" font-size="9.5" font-weight="700">Scale &amp; platform API expansion</text>
+      <text x="60" y="28" font-size="9" fill="#5B7280" font-weight="700">Y1</text><text x="200" y="28" font-size="9" fill="#5B7280" font-weight="700">Y2</text><text x="350" y="28" font-size="9" fill="#5B7280" font-weight="700">Y3</text><text x="500" y="28" font-size="9" fill="#5B7280" font-weight="700">Y4</text><text x="640" y="28" font-size="9" fill="#5B7280" font-weight="700">Y5</text>
+      <text x="60" y="236" font-size="9" fill="#5B7280">Roadmap milestones are capacity- and revenue-linked; blockchain titles explicitly deferred to Y3+ and never presented as today&rsquo;s feature.</text>
+    </svg>
+    <div class="cap">Five-year product roadmap. Because launches are corridor-weighted (Section 13), the map is designed to re-plan quarterly on a KPI dashboard rather than as a fixed promise.</div>
+  </div>
+  <h3>8.2 Engineering sizing</h3>
+  <div class="grid g3">
+    <div class="card"><b>Platform teams</b><span class="num">1 core<small> + regional</small></span><p>Core UK engineering squad plus corridor-facing engineers for onboarding &amp; localisation.</p></div>
+    <div class="card"><b>AI &amp; data</b><span class="num">Kiki<small> concierge + ops</small></span><p>AI operating layer with humans-in-the-loop for compliance decisions &mdash; transparency over autonomy.</p></div>
+    <div class="card"><b>Reliability</b><span class="num">4 nines<small> target</small></span><p>Azure-based observability, escrow control room and payment-path stress testing before launch scale.</p></div>
+  </div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="s09"><span class="num">09</span><h2>Management, Team &amp; Organisation</h2><span class="tag">People</span></div>
+  <h3>9.1 Organising for speed and trust</h3>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 236" role="img" aria-label="Organisation chart">
+      <rect x="270" y="16" width="160" height="42" rx="7" fill="#0B1F33"/><text x="350" y="33" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">Founder &amp; CEO</text><text x="350" y="48" fill="#B9D2DE" font-size="8.5" text-anchor="middle">Dolapo Ariyo &mdash; product &amp; capital</text>
+      <line x1="350" y1="58" x2="350" y2="76" stroke="#5B7280" stroke-width="1.5"/>
+      <line x1="115" y1="76" x2="575" y2="76" stroke="#5B7280" stroke-width="1.5"/>
+      <line x1="115" y1="76" x2="115" y2="94" stroke="#5B7280" stroke-width="1.5"/>
+      <line x1="350" y1="76" x2="350" y2="94" stroke="#5B7280" stroke-width="1.5"/>
+      <line x1="575" y1="76" x2="575" y2="94" stroke="#5B7280" stroke-width="1.5"/>
+      <rect x="35" y="94" width="160" height="52" rx="7" fill="#0E7490"/><text x="115" y="111" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">Engineering &amp; AI (Kiki)</text><text x="115" y="124" fill="#E8F3F7" font-size="8" text-anchor="middle">UK core squad + platform</text><text x="115" y="137" fill="#E8F3F7" font-size="8" text-anchor="middle">reliability &amp; escrow control</text>
+      <rect x="270" y="94" width="160" height="52" rx="7" fill="#14B8A6"/><text x="350" y="111" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">Payments, Compliance &amp; Legal</text><text x="350" y="124" fill="#fff" font-size="8" text-anchor="middle">escrow, MTD, KYC/AML</text><text x="350" y="137" fill="#fff" font-size="8" text-anchor="middle">outsourced advisors early</text>
+      <rect x="505" y="94" width="160" height="52" rx="7" fill="#0C3B52"/><text x="585" y="111" fill="#fff" font-size="9.5" font-weight="700" text-anchor="middle">Growth, Partnerships &amp; CS</text><text x="585" y="124" fill="#E8F3F7" font-size="8" text-anchor="middle">partner-led GTM &amp; support</text><text x="585" y="137" fill="#E8F3F7" font-size="8" text-anchor="middle">retention &amp; onboarding</text>
+      <rect x="240" y="172" width="220" height="44" rx="7" fill="#F4F8FB" stroke="#DBE7EC"/><text x="350" y="188" fill="#0C3B52" font-size="9.5" font-weight="700" text-anchor="middle">Regional corridor leads (Y2+)</text><text x="350" y="203" fill="#5B7280" font-size="8" text-anchor="middle">NG &middot; GH &middot; KE &middot; ZA &middot; AE &mdash; to UK hub</text>
+    </svg>
+    <div class="cap">Year-1 team of 4 (Section 14) with outsourced legal/compliance advisors; regional leads come online in Years 2+ as corridors launch (Section 13).</div>
+  </div>
+  <h3>9.2 Governance &amp; decision-making</h3>
+  <ul>
+    <li><b>Board/advice:</b> founder-led with an advisory board forming from Microsoft for Startups, Founder Institute and VC4A networks.</li>
+    <li><b>Founder integrality:</b> the founder is day-to-day CEO &mdash; product, capital and partnerships &mdash; evidencing that the business cannot function without his relocation to the UK (E17).</li>
+    <li><b>Delegation:</b> engineering, compliance and growth leads given operating authority within published runbooks; founder retains escrow/risk sign-off.</li>
+    <li><b>Compliance governance:</b> money-laundering officer function and outsourced DPO retained until in-house hires pass the cost threshold.</li>
+  </ul>
+</div>
+<!--PART5-->

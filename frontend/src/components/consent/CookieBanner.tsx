@@ -41,7 +41,7 @@ export function CookieBanner() {
 
   return (
     <div className="fixed inset-x-0 bottom-0 z-[9999] p-4 sm:p-6 pointer-events-none" role="dialog" aria-label="Cookie consent" aria-modal="false">
-      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-slide-up pointer-events-auto">
+      <div className="max-w-4xl mx-auto bg-white rounded-2xl shadow-2xl border border-border overflow-hidden animate-slide-up pointer-events-auto">
         {/* Main banner */}
         <div className="p-5 sm:p-6">
           <div className="flex items-start gap-4">
@@ -49,8 +49,8 @@ export function CookieBanner() {
               <Shield className="w-5 h-5 text-teal-600" />
             </div>
             <div className="flex-1 min-w-0">
-              <h2 className="text-base font-semibold text-slate-900 mb-1">We value your privacy</h2>
-              <p className="text-sm text-slate-600 leading-relaxed">
+              <h2 className="text-base font-semibold text-txt mb-1">We value your privacy</h2>
+              <p className="text-sm text-txt-muted leading-relaxed">
                 We use cookies to provide core functionality, remember your preferences, and (with your consent) analyse usage to improve NextRoof. You can customise your choices below or{' '}
                 <Link href="/cookies" className="text-teal-600 font-medium hover:underline">read our Cookie Policy</Link>.
               </p>
@@ -67,7 +67,7 @@ export function CookieBanner() {
             </button>
             <button
               onClick={rejectAll}
-              className="px-5 py-2.5 min-h-[44px] rounded-lg bg-white text-slate-700 text-sm font-semibold border border-slate-200 hover:bg-slate-50 active:scale-95 transition-all cursor-pointer select-none"
+              className="px-5 py-2.5 min-h-[44px] rounded-lg bg-white text-txt-secondary text-sm font-semibold border border-border hover:bg-surface-muted active:scale-95 transition-all cursor-pointer select-none"
             >
               Reject Non-Essential
             </button>
@@ -83,12 +83,12 @@ export function CookieBanner() {
 
         {/* Expanded preferences panel */}
         {expanded && (
-          <div className="border-t border-slate-100 bg-slate-50 p-5 sm:p-6">
+          <div className="border-t border-surface-muted bg-surface-muted p-5 sm:p-6">
             <div className="space-y-4">
               {CATEGORIES.map(cat => {
                 const isEnabled = cat.required || (consent?.[cat.key] ?? false);
                 return (
-                  <div key={cat.key} className="flex items-start gap-4 p-4 rounded-xl bg-white border border-slate-200">
+                  <div key={cat.key} className="flex items-start gap-4 p-4 rounded-xl bg-white border border-border">
                     <div className="pt-0.5">
                       <label className="relative inline-flex items-center cursor-pointer">
                         <input
@@ -98,20 +98,20 @@ export function CookieBanner() {
                           onChange={e => setCategory(cat.key, e.target.checked)}
                           className="sr-only peer"
                         />
-                        <div className="w-9 h-5 bg-slate-200 peer-focus:ring-2 peer-focus:ring-teal/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal disabled:opacity-60 disabled:cursor-not-allowed" />
+                        <div className="w-9 h-5 bg-border peer-focus:ring-2 peer-focus:ring-teal/30 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-border-strong after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal disabled:opacity-60 disabled:cursor-not-allowed" />
                       </label>
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-slate-900">{cat.label}</h3>
+                        <h3 className="text-sm font-semibold text-txt">{cat.label}</h3>
                         {cat.required && (
                           <span className="text-[10px] font-bold uppercase tracking-wider text-green-700 bg-green-50 px-1.5 py-0.5 rounded">Always on</span>
                         )}
                       </div>
-                      <p className="text-xs text-slate-500 mt-0.5">{cat.desc}</p>
+                      <p className="text-xs text-txt-muted mt-0.5">{cat.desc}</p>
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         {cat.examples.map(ex => (
-                          <span key={ex} className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">{ex}</span>
+                          <span key={ex} className="text-[10px] px-2 py-0.5 rounded-full bg-surface-subtle text-txt-muted">{ex}</span>
                         ))}
                       </div>
                     </div>
@@ -120,8 +120,8 @@ export function CookieBanner() {
               })}
             </div>
 
-            <div className="flex items-center justify-between mt-5 pt-4 border-t border-slate-200">
-              <Link href="/cookies" className="text-xs text-slate-500 hover:text-teal-600 transition-colors">
+            <div className="flex items-center justify-between mt-5 pt-4 border-t border-border">
+              <Link href="/cookies" className="text-xs text-txt-muted hover:text-teal-600 transition-colors">
                 Full Cookie Policy
               </Link>
               <button

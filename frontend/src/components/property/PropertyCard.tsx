@@ -88,11 +88,11 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
   };
 
   return (
-    <div className={`card-hover group ${className}`}>
-      <Link href={detailPath || `/properties/${p.id}`} className="flex flex-col">
+    <div className={`card-hover group h-full ${className}`}>
+      <Link href={detailPath || `/properties/${p.id}`} className="flex flex-col h-full">
         {/* Photo carousel */}
         <div
-          className="relative aspect-[4/3] overflow-hidden rounded-t-xl bg-slate-100"
+          className="relative aspect-[4/3] overflow-hidden rounded-t-xl bg-surface-subtle"
           onTouchStart={onTouchStart}
           onTouchMove={onTouchMove}
           onTouchEnd={onTouchEnd}
@@ -117,7 +117,7 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
               ))}
             </div>
           ) : (
-            <div className="w-full h-full flex items-center justify-center text-slate-300">
+            <div className="w-full h-full flex items-center justify-center text-txt-faint">
               <Square className="w-12 h-12" />
             </div>
           )}
@@ -127,14 +127,14 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
             <>
               <button
                 onClick={prevPhoto}
-                className="absolute top-1/2 left-2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white text-slate-700 z-10"
+                className="absolute top-1/2 left-2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white text-txt-secondary z-10"
                 aria-label="Previous image"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={nextPhoto}
-                className="absolute top-1/2 right-2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white text-slate-700 z-10"
+                className="absolute top-1/2 right-2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 backdrop-blur shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white text-txt-secondary z-10"
                 aria-label="Next image"
               >
                 <ChevronRight className="w-4 h-4" />
@@ -168,7 +168,7 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
           >
             {isSaved
               ? <Heart className="w-4 h-4 text-red-500 fill-current" />
-              : <Heart className="w-4 h-4 text-slate-400" />}
+              : <Heart className="w-4 h-4 text-txt-faint" />}
           </button>
           {/* EPC */}
           {p.epcRating && (
@@ -186,9 +186,9 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
         {/* Content */}
         <div className="p-4 flex flex-col flex-1">
           <div className="flex items-start justify-between gap-2 mb-2">
-            <p className="font-bold text-lg text-slate-900 leading-tight">
+            <p className="font-bold text-lg text-txt leading-tight">
               {formatCurrency(Number(p.price), p.currency)}
-              {p.listingType === 'rental' && <span className="text-sm font-normal text-slate-500">/mo</span>}
+              {p.listingType === 'rental' && <span className="text-sm font-normal text-txt-muted">/mo</span>}
             </p>
             {p.aiScore && (
               <div className="flex items-center gap-1 text-xs text-blue-600 shrink-0">
@@ -198,14 +198,14 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
             )}
           </div>
 
-          <p className="text-sm font-medium text-slate-800 truncate">{p.addressLine1}</p>
-          <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5 mb-3">
+          <p className="text-sm font-medium text-txt truncate">{p.addressLine1}</p>
+          <p className="text-xs text-txt-muted flex items-center gap-1 mt-0.5 mb-3">
             <MapPin className="w-3 h-3 shrink-0" />
             {p.city}, {p.postcode}
           </p>
 
           {/* Price per sqm + specs */}
-          <div className="flex items-center gap-4 text-xs text-slate-600 mt-auto pt-3 border-t border-slate-50 flex-wrap">
+          <div className="flex items-center gap-4 text-xs text-txt-muted mt-auto pt-3 border-t border-surface-muted flex-wrap">
             <span className="flex items-center gap-1"><Bed className="w-3.5 h-3.5" />{p.bedrooms} bed</span>
             <span className="flex items-center gap-1"><Bath className="w-3.5 h-3.5" />{p.bathrooms} bath</span>
             {p.receptions != null && p.receptions > 0 && (
@@ -213,21 +213,21 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
             )}
             {p.sqm && <span className="flex items-center gap-1"><Square className="w-3.5 h-3.5" />{p.sqm}m²</span>}
             {p.propertyType && (
-              <span className={`text-[10px] font-medium text-slate-400 bg-slate-50 px-1.5 py-0.5 rounded capitalize ${!p.sqm ? 'ml-auto' : ''}`}>{p.propertyType}</span>
+              <span className={`text-[10px] font-medium text-txt-faint bg-surface-muted px-1.5 py-0.5 rounded capitalize ${!p.sqm ? 'ml-auto' : ''}`}>{p.propertyType}</span>
             )}
             {p.sqm && Number(p.price) > 0 && (
-              <span className="text-[11px] text-slate-400 ml-auto tabular-nums">
+              <span className="text-[11px] text-txt-faint ml-auto tabular-nums">
                 {formatCurrency(Math.round(Number(p.price) / Number(p.sqm)), p.currency)}/m²
               </span>
             )}
           </div>
 
           {showAgent && p.agent && (
-            <div className="mt-3 pt-3 border-t border-slate-50 flex items-center gap-2">
-              <div className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-xs flex items-center justify-center font-bold">
+            <div className="mt-3 pt-3 border-t border-surface-muted flex items-center gap-2">
+              <div className="w-5 h-5 rounded-full bg-info-light text-info-dark text-xs flex items-center justify-center font-bold">
                 {p.agent.firstName?.[0]}
               </div>
-              <p className="text-xs text-slate-500">{p.agent.firstName} {p.agent.lastName}</p>
+              <p className="text-xs text-txt-muted">{p.agent.firstName} {p.agent.lastName}</p>
             </div>
           )}
         </div>
@@ -239,7 +239,7 @@ export function PropertyCard({ property: p, saved = false, onSaveToggle, showAge
           <Link
             href={`/dashboard/properties/${p.id}/edit`}
             onClick={(e) => e.stopPropagation()}
-            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:border-slate-300 transition-colors"
+            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg border border-border text-xs font-medium text-txt-muted hover:bg-surface-muted hover:border-border-strong transition-colors"
           >
             <Pencil className="w-3 h-3" /> Edit
           </Link>
@@ -289,8 +289,8 @@ export function PropertyFilters({ filters, onChange }: PropertyFiltersProps) {
               onClick={() => update('listingType', lt.value)}
               className={`flex-1 py-2 rounded-lg border text-sm font-medium transition-colors ${
                 filters.listingType === lt.value
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-slate-700 border-slate-200 hover:border-blue-300'
+                  ? 'bg-teal-600 text-white border-teal-600'
+                  : 'bg-white text-txt-secondary border-border hover:border-teal-300'
               }`}
             >
               {lt.label}
@@ -321,8 +321,8 @@ export function PropertyFilters({ filters, onChange }: PropertyFiltersProps) {
               onClick={() => update('minBeds', b === '5+' ? 5 : b)}
               className={`flex-1 py-2 rounded-lg border text-sm font-medium ${
                 filters.minBeds === (b === '5+' ? 5 : b)
-                  ? 'bg-blue-600 text-white border-blue-600'
-                  : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
+                  ? 'bg-teal-600 text-white border-teal-600'
+                  : 'bg-white text-txt-muted border-border hover:border-teal-300'
               }`}
             >
               {b}
@@ -345,7 +345,7 @@ export function PropertyFilters({ filters, onChange }: PropertyFiltersProps) {
                   update('propertyTypes', selected ? current.filter((t: string) => t !== pt) : [...current, pt]);
                 }}
                 className={`px-3 py-1.5 rounded-full border text-xs font-medium capitalize transition-colors ${
-                  selected ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-slate-600 border-slate-200 hover:border-blue-300'
+                  selected ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-txt-muted border-border hover:border-teal-300'
                 }`}
               >
                 {pt}

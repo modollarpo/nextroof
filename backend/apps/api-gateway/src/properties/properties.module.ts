@@ -16,6 +16,7 @@ import { AiModule } from '../common/ai/ai.module';
 import { TokenUsage } from '../common/entities/entities';
 import { PostcodeModule } from '../postcode/postcode.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { RegionModule } from '../region/region.module';
 import { SavedSearchNotifierService } from './saved-search-notifier.service';
 
 @Module({
@@ -30,6 +31,7 @@ import { SavedSearchNotifierService } from './saved-search-notifier.service';
     forwardRef(() => PropertyMarketingModule),
     forwardRef(() => BillingModule),
     NotificationsModule,
+    RegionModule,
   ],
   controllers: [PropertiesController, PropertyCompareController],
   providers: [PropertiesService, AzureOpenAIClient, NeighborhoodService, SavedSearchNotifierService],

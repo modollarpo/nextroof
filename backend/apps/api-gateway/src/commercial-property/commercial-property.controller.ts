@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { Roles } from '../common/decorators/roles.decorator';
 import { AgencyId } from '../common/decorators/decorators';
+import { Public } from '../common/decorators/public.decorator';
 import { CreateCommercialPropertyDto, UpdateCommercialPropertyDto, CreateCommercialLeaseDto } from './dto/commercial-property.dto';
 
 @ApiTags('Commercial Property') @ApiBearerAuth()
@@ -15,6 +16,9 @@ export class CommercialPropertyController {
   create(@Body() dto: CreateCommercialPropertyDto, @AgencyId() a: string) { return this.svc.create(a, dto); }
   @Get('properties') @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord') @ApiOperation({ summary: 'List commercial properties' })
   list(@AgencyId() a: string, @Query() q: any) { return this.svc.list(a, q); }
+
+  @Get('public') @Public() @ApiOperation({ summary: 'Public list of commercial properties' })
+  publicList(@Query() q: any) { return this.svc.listPublic(q); }
   @Get('properties/stats') @Roles('agent','property_manager', 'admin', 'super_admin') @ApiOperation({ summary: 'Commercial property stats' })
   getStats(@AgencyId() a: string) { return this.svc.getStats(a); }
   @Get('properties/:id') @Roles('agent','property_manager', 'admin', 'super_admin', 'landlord') @ApiOperation({ summary: 'Get commercial property detail' })

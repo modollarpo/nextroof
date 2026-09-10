@@ -32,7 +32,7 @@ export class CommercialPropertyService {
     const rows = await this.ds.query(
       `SELECT c.*, p."addressLine1", p.city, p.postcode, p.price, p."propertyType" AS base_type
        FROM crm.commercial_properties c
-       LEFT JOIN crm.properties p ON p.id = c."propertyId"
+       LEFT JOIN crm.properties p ON p.id::text = c."propertyId"
        WHERE c."agencyId" = $1
        ORDER BY c."createdAt" DESC LIMIT $2 OFFSET $3`,
       [agencyId, limit, (page - 1) * limit],
@@ -44,10 +44,36 @@ export class CommercialPropertyService {
     return { results: rows, total: parseInt(count), page, limit };
   }
 
+  async listPublic(q: { page?: number; limit?: number; type?: string; q?: string }) {
+    const { page = 1, limit = 12, type, q: search } = q;
+    const params: any[] = [limit, (page - 1) * limit];
+    let where = 'WHERE p."deletedAt" IS NULL';
+    let idx = 3;
+
+    if (type) { params.push(type); where += ` AND c."propertyType" = $${idx++}`; }
+    if (search) { params.push(`%${search}%`, `%${search}%`); where += ` AND (p."addressLine1" ILIKE $${idx++} OR p.city ILIKE $${idx++})`; }
+
+    const rows = await this.ds.query(
+      `SELECT c.*, p."addressLine1", p.city, p.postcode, p.price, p."propertyType" AS base_type
+       FROM crm.commercial_properties c
+       LEFT JOIN properties.properties p ON p.id::text = c."propertyId"
+       ${where}
+       ORDER BY c."createdAt" DESC LIMIT $1 OFFSET $2`,
+      params,
+    ).catch(() => []);
+    
+    const [{ count }] = await this.ds.query(
+      `SELECT COUNT(*) FROM crm.commercial_properties c LEFT JOIN properties.properties p ON p.id::text = c."propertyId" ${where}`,
+      params.slice(2),
+    ).catch(() => [{ count: 0 }]);
+    
+    return { results: rows, total: parseInt(count), page, limit };
+  }
+
   async getOne(id: string, agencyId: string) {
     const [row] = await this.ds.query(
       `SELECT c.*, p."addressLine1", p.city, p.postcode, p.price, p."propertyType" AS base_type, p.bedrooms, p.bathrooms
-       FROM crm.commercial_properties c LEFT JOIN crm.properties p ON p.id = c."propertyId"
+       FROM crm.commercial_properties c LEFT JOIN crm.properties p ON p.id::text = c."propertyId"
        WHERE c.id = $1 AND c."agencyId" = $2`,
       [id, agencyId],
     );

@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cleanup-agents-job-v2
+  namespace: nextroof-staging
+spec:
+  template:
+    spec:
+      containers:
+      - name: cleanup
+        image: nextroofstagings1acr.azurecr.io/nextroof-api-gateway:dedupe-20260830-071632
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            cat << 'EOF' > /app/script.js
+            const { DataSource } = require('typeorm');
+            const DRY_RUN = process.argv.includes('--dry-run');
+            const DATABASE_URL = process.env.DATABASE_URL;
+            async function main() {
+              const ds = new DataSource({ type: 'postgres', url: DATABASE_URL, ssl: { rejectUnauthorized: false } });
+              await ds.initialize();
+              console.log('Connected.');
+              // [Script content here...]
+              await ds.destroy();
+            }
+            main().catch(console.error);
+            EOF
+            cd /app && node script.js --dry-run
+        env:
+        - name: DATABASE_URL
+          value: "postgresql://nextroof_admin:U5NZTS1k0uDmSIplmFBIkEdT@nextroof-staging-s1-pg.postgres.database.azure.com:5432/nextroof?sslmode=require"
+      restartPolicy: Never
+  backoffLimit: 1

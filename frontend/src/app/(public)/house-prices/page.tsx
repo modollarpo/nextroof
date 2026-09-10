@@ -287,8 +287,38 @@ export default function HousePricesPage() {
         }}
       />
       {/* Hero */}
-      <section className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-teal-950">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center">
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-[rgb(var(--nr-navy))]">
+          {/* Subtle geometric pattern overlay */}
+          <div className="absolute inset-0 opacity-[0.06]"
+            style={{
+              backgroundImage: `
+                linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px)
+              `,
+              backgroundSize: '60px 60px',
+            }}
+          />
+          {/* Radial glow */}
+          <div className="absolute inset-0"
+            style={{
+              background: 'radial-gradient(ellipse 80% 60% at 50% 50%, rgba(14,116,144,0.3) 0%, transparent 70%)',
+            }}
+          />
+          {/* Animated gradient orbs */}
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 rounded-full opacity-20 blur-3xl animate-pulse"
+            style={{
+              background: 'radial-gradient(circle, #14B8A6, transparent)',
+            }}
+          />
+          <div className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full opacity-15 blur-3xl animate-pulse"
+            style={{
+              background: 'radial-gradient(circle, #0E7490, transparent)',
+              animationDelay: '2s',
+            }}
+          />
+        </div>
+        <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center">
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-400/20 text-teal-300 text-xs font-medium mb-5">
             <BarChart3 className="w-3.5 h-3.5" /> Property market data
           </span>

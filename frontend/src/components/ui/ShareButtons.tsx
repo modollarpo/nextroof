@@ -34,7 +34,7 @@ export function ShareButtons({ url, title, variant = 'blog' }: ShareButtonsProps
 
   const baseClass = variant === 'property'
     ? 'btn btn-secondary btn-lg w-full gap-2'
-    : 'inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 transition-colors';
+    : 'inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border text-sm font-medium text-txt-muted hover:border-border-strong hover:bg-surface-muted transition-colors';
 
   return (
     <div className={variant === 'property' ? 'contents' : 'flex gap-2 flex-wrap'}>

@@ -65,7 +65,7 @@ export default function SellPage() {
   }
 
   return (
-    <div className="bg-slate-50 min-h-screen pt-0 pb-16">
+    <div className="bg-surface-muted min-h-screen pt-0 pb-16">
       <ServiceStructuredData
         name="Sell Your Property"
         description="List and sell your property with AI-powered valuation, marketing, and lead management. Connect with verified agents."
@@ -120,7 +120,7 @@ export default function SellPage() {
 
           {/* AVM widget */}
           <div className="bg-white rounded-2xl sm:rounded-3xl p-4 shadow-2xl text-left">
-            <p className="text-sm font-semibold text-slate-700 mb-3">Get your free property valuation</p>
+            <p className="text-sm font-semibold text-txt-secondary mb-3">Get your free property valuation</p>
             <div className="flex gap-2">
               <div className="flex-1">
                 <PropertySearchBar value={postcode} onChange={setPostcode} placeholder="Enter your postcode…" size="lg" />
@@ -136,7 +136,7 @@ export default function SellPage() {
                 {user ? (
                   <>
                     <p className="text-xs font-bold text-teal-700 uppercase tracking-wide mb-1">Kiki AI Estimate</p>
-                    <p className="text-2xl font-bold text-slate-900 tabular-nums">
+                    <p className="text-2xl font-bold text-txt tabular-nums">
                       £{avmResult.lowEstimate?.toLocaleString()} – £{avmResult.highEstimate?.toLocaleString()}
                     </p>
                     <p className="text-sm text-teal-600 mt-1">Confidence: {avmResult.confidence}%</p>
@@ -144,7 +144,7 @@ export default function SellPage() {
                 ) : (
                   <div className="text-center">
                     <div className="relative">
-                      <p className="text-2xl font-bold text-slate-900 blur-sm select-none tabular-nums" aria-hidden="true">
+                      <p className="text-2xl font-bold text-txt blur-sm select-none tabular-nums" aria-hidden="true">
                         £{avmResult.lowEstimate?.toLocaleString()} – £{avmResult.highEstimate?.toLocaleString()}
                       </p>
                     </div>
@@ -175,8 +175,8 @@ export default function SellPage() {
                 <div className="w-12 h-12 rounded-2xl bg-teal-50 flex items-center justify-center mx-auto mb-3">
                   <Icon className="w-6 h-6 text-teal-600" aria-hidden="true" />
                 </div>
-                <h3 className="font-bold text-slate-900 mb-1.5">{title}</h3>
-                <p className="text-sm text-slate-500">{desc}</p>
+                <h3 className="font-bold text-txt mb-1.5">{title}</h3>
+                <p className="text-sm text-txt-muted">{desc}</p>
               </div>
             ))}
           </div>
@@ -186,7 +186,7 @@ export default function SellPage() {
       {/* How it works */}
       <section className="sec sec-alt">
         <div className="w">
-          <h2 className="text-2xl font-bold text-slate-900 text-center mb-10">How selling works</h2>
+          <h2 className="text-2xl font-bold text-txt text-center mb-10">How selling works</h2>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {HOW_STEPS.map(({ step, title, desc }) => (
               <div key={step} className="text-center">
@@ -194,8 +194,8 @@ export default function SellPage() {
                   style={{ background: 'linear-gradient(135deg, #0F2942, #0E7490)' }}>
                   {step}
                 </div>
-                <h3 className="text-sm font-bold text-slate-900 mb-1.5">{title}</h3>
-                <p className="text-sm text-slate-500 leading-relaxed">{desc}</p>
+                <h3 className="text-sm font-bold text-txt mb-1.5">{title}</h3>
+                <p className="text-sm text-txt-muted leading-relaxed">{desc}</p>
               </div>
             ))}
           </div>
@@ -207,8 +207,8 @@ export default function SellPage() {
         <div className="w">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h2 className="text-2xl font-bold text-slate-900">Find a local agent</h2>
-              <p className="text-slate-500 mt-1">Verified agents ready to list your property.</p>
+              <h2 className="text-2xl font-bold text-txt">Find a local agent</h2>
+              <p className="text-txt-muted mt-1">Verified agents ready to list your property.</p>
             </div>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -221,18 +221,18 @@ export default function SellPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <p className="text-sm font-bold text-slate-900 truncate">
+                        <p className="text-sm font-bold text-txt truncate">
                           {agent.firstName} {agent.lastName}
                         </p>
                         {agent.verified && <span className="badge badge-teal text-[10px]">✓ Verified</span>}
                       </div>
                       {agent.agencyId ? (
                         <Link href={`/agencies/${agent.agencyId}`}
-                          className="text-xs text-slate-500 hover:text-[rgb(var(--nr-teal))] hover:underline">
+                          className="text-xs text-txt-muted hover:text-[rgb(var(--nr-teal))] hover:underline">
                           {agent.agencyName ?? 'View agency'}
                         </Link>
                       ) : (
-                        <p className="text-xs text-slate-500">
+                        <p className="text-xs text-txt-muted">
                           {agent.regionCode ?? 'GB'} · Independent agent
                         </p>
                       )}
@@ -262,12 +262,12 @@ export default function SellPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <p className="text-sm font-bold text-slate-900">
+                        <p className="text-sm font-bold text-txt">
                           {['James Whitfield', 'Sarah Adeyemi', 'Mike Chen'][i - 1]}
                         </p>
                         <span className="badge badge-teal text-[10px]">✓ Verified</span>
                       </div>
-                      <p className="text-xs text-slate-500 mb-2">
+                      <p className="text-xs text-txt-muted mb-2">
                         {['Whitfield & Co · London', 'Adeyemi Properties · Lagos', 'Chen Realty · Manchester'][i - 1]}
                       </p>
                       <div className="flex gap-0.5 mb-3" aria-label="5 stars">
@@ -288,8 +288,8 @@ export default function SellPage() {
       {/* CTA */}
       <section className="sec sec-alt">
         <div className="max-w-xl mx-auto px-4 text-center">
-          <h2 className="text-2xl font-bold text-slate-900 mb-3">Ready to sell?</h2>
-          <p className="text-slate-500 mb-6">List your property for free and reach thousands of verified buyers.</p>
+          <h2 className="text-2xl font-bold text-txt mb-3">Ready to sell?</h2>
+          <p className="text-txt-muted mb-6">List your property for free and reach thousands of verified buyers.</p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <button onClick={() => router.push('/register')} className="btn-teal btn-lg gap-2">
               Start selling <ArrowRight className="w-5 h-5" />

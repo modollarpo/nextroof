@@ -42,12 +42,12 @@ export function KikiInsightCard({ variant, title, body, confidence, expandedCont
               </button>
             )}
           </div>
-          <p className="text-xs text-slate-600 mt-1 leading-relaxed">{body}</p>
+          <p className="text-xs text-txt-muted mt-1 leading-relaxed">{body}</p>
 
           {confidence !== undefined && (
             <div className="mt-2.5">
               <div className="flex items-center justify-between mb-1">
-                <span className="text-xs text-slate-500 font-medium">Confidence</span>
+                <span className="text-xs text-txt-muted font-medium">Confidence</span>
                 <span className={`text-xs font-bold tabular-nums ${cfg.accent}`}>{confidence}%</span>
               </div>
               <ProgressBar value={confidence} color={cfg.bar} />
@@ -104,7 +104,7 @@ export function ContractPreviewCard({ contract, onSign, onDownload }: ContractPr
             <span className="badge badge-navy capitalize">{contract.type.replace(/_/g, ' ')}</span>
             {blockchainCfg && <span className={`badge ${blockchainCfg.badge}`}>{blockchainCfg.label}</span>}
           </div>
-          <p className="text-xs text-slate-400 mt-1.5">
+          <p className="text-xs text-txt-faint mt-1.5">
             Created {new Date(contract.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
           </p>
         </div>
@@ -125,7 +125,7 @@ export function ContractPreviewCard({ contract, onSign, onDownload }: ContractPr
             {party.signed && <span className="text-emerald-500 text-xs">✓</span>}
           </div>
         ))}
-        <span className="text-xs text-slate-500 ml-1">
+        <span className="text-xs text-txt-muted ml-1">
           {signedCount}/{contract.parties.length} signed
         </span>
       </div>

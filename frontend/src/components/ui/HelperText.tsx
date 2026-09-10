@@ -47,7 +47,7 @@ export function FieldHelp({
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}
         onClick={() => setOpen(v => !v)}
-        className="text-slate-400 hover:text-teal-600 transition-colors focus:outline-none"
+        className="text-txt-faint hover:text-teal-600 transition-colors focus:outline-none"
       >
         <HelpCircle className="w-3.5 h-3.5" />
       </button>
@@ -55,7 +55,7 @@ export function FieldHelp({
       {open && (
         <div
           className={`absolute z-[60] w-60 px-3 py-2.5 rounded-xl shadow-xl
-            text-xs text-white bg-slate-900 leading-relaxed
+            text-xs text-white bg-navy-dark leading-relaxed
             pointer-events-none ${pos}`}
           role="tooltip"
         >
@@ -180,7 +180,7 @@ export function KikiExplainer({
         {score !== undefined && (
           <span className="font-mono text-sm font-bold text-teal-700">{score}/100</span>
         )}
-        <span className="text-sm text-slate-700">{label}</span>
+        <span className="text-sm text-txt-secondary">{label}</span>
         <button
           onClick={() => setOpen(true)}
           className="text-xs text-teal-600 font-semibold hover:text-teal-700 underline underline-offset-2"
@@ -195,7 +195,7 @@ export function KikiExplainer({
           onClick={() => setOpen(false)}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 max-w-sm w-full"
+            className="bg-white rounded-2xl shadow-2xl border border-border p-6 max-w-sm w-full"
             onClick={e => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 mb-4">
@@ -203,17 +203,17 @@ export function KikiExplainer({
                 <span className="text-xs font-black text-teal-700">K</span>
               </div>
               <div>
-                <p className="font-bold text-sm text-slate-900">Kiki AI</p>
-                <p className="text-xs text-slate-500">{label}</p>
+                <p className="font-bold text-sm text-txt">Kiki AI</p>
+                <p className="text-xs text-txt-muted">{label}</p>
               </div>
               <button
                 onClick={() => setOpen(false)}
-                className="ml-auto text-slate-400 hover:text-slate-600"
+                className="ml-auto text-txt-faint hover:text-txt-muted"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-sm text-slate-600 leading-relaxed mb-4">{explanation}</p>
+            <p className="text-sm text-txt-muted leading-relaxed mb-4">{explanation}</p>
             {action && (
               <div className="flex items-start gap-2 bg-teal-50 rounded-xl px-3 py-2.5 text-sm text-teal-800">
                 <ChevronRight className="w-4 h-4 flex-shrink-0 mt-0.5 text-teal-500" />
@@ -242,7 +242,7 @@ export function FormLabel({
   return (
     <label
       htmlFor={htmlFor}
-      className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 mb-1.5"
+      className="flex items-center gap-1.5 text-sm font-semibold text-txt-secondary mb-1.5"
     >
       {children}
       {required && (

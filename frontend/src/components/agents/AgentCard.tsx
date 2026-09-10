@@ -57,11 +57,11 @@ export function AgentCard({ agent, variant = 'card' }: AgentCardProps) {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h3 className="text-sm font-semibold text-slate-900">
+              <h3 className="text-sm font-semibold text-txt">
                 {agent.firstName} {agent.lastName}
               </h3>
               {agent.agencyName && (
-                <p className="text-xs text-slate-500 mt-0.5">{agent.agencyName}</p>
+                <p className="text-xs text-txt-muted mt-0.5">{agent.agencyName}</p>
               )}
             </div>
             {agent.verified && (
@@ -73,7 +73,7 @@ export function AgentCard({ agent, variant = 'card' }: AgentCardProps) {
           {agent.rating != null && (
             <div className="flex items-center gap-1.5 mt-1.5">
               <StarRating value={Math.round(agent.rating)} size="sm" />
-              <span className="text-xs text-slate-500 tabular-nums">
+              <span className="text-xs text-txt-muted tabular-nums">
                 {agent.rating.toFixed(1)} {agent.reviewCount !== undefined && `(${agent.reviewCount})`}
               </span>
             </div>
@@ -82,9 +82,9 @@ export function AgentCard({ agent, variant = 'card' }: AgentCardProps) {
           {/* Regions */}
           {agent.regionCodes && agent.regionCodes.length > 0 && (
             <div className="flex items-center gap-1 mt-2 flex-wrap">
-              <MapPin className="w-3 h-3 text-slate-400" />
+              <MapPin className="w-3 h-3 text-txt-faint" />
               {agent.regionCodes.map(code => (
-                <span key={code} className="text-xs text-slate-500">
+                <span key={code} className="text-xs text-txt-muted">
                   {REGION_FLAGS[code]} {code}
                 </span>
               ))}
@@ -93,8 +93,8 @@ export function AgentCard({ agent, variant = 'card' }: AgentCardProps) {
 
           {/* Stats */}
           {agent.listingsCount !== undefined && (
-            <p className="text-xs text-slate-400 mt-1.5">
-              <span className="font-semibold text-slate-700">{agent.listingsCount}</span> active listings
+            <p className="text-xs text-txt-faint mt-1.5">
+              <span className="font-semibold text-txt-secondary">{agent.listingsCount}</span> active listings
             </p>
           )}
         </div>
@@ -102,7 +102,7 @@ export function AgentCard({ agent, variant = 'card' }: AgentCardProps) {
 
       {/* Bio */}
       {agent.bio && variant === 'card' && (
-        <p className="text-xs text-slate-500 mt-3 line-clamp-2 leading-relaxed">{agent.bio}</p>
+        <p className="text-xs text-txt-muted mt-3 line-clamp-2 leading-relaxed">{agent.bio}</p>
       )}
 
       {/* Actions */}

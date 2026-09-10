@@ -1966,7 +1966,9 @@ Write a 2-sentence screening summary for the agent. State the risk band and give
 
     // ── Step 4: Fallback if insufficient clean data ─────────
     if (clean.length < 5) {
-      return this.fallbackAvm(dto);
+      const result = await this.fallbackAvm(dto);
+      await this.redis.setex(cacheKey, 3600, JSON.stringify(result));
+      return result;
     }
 
     // ── Step 5: Build design matrix & fit hedonic regression ─

@@ -19,8 +19,8 @@ export default function RegisterPage() {
               <Image src="/logo.svg" alt="NextRoof" width={221} height={48} className="h-12 w-auto hover:opacity-90 transition-opacity" />
             </Link>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">Create your account</h1>
-          <p className="text-slate-500 mt-1 text-sm">Join NextRoof Today</p>
+          <h1 className="text-2xl font-bold text-txt">Create your account</h1>
+          <p className="text-txt-muted mt-1 text-sm">Join NextRoof Today</p>
         </div>
 
         <RegisterForm />
@@ -28,8 +28,8 @@ export default function RegisterPage() {
 
       {/* Footer */}
       <div className="mt-auto pt-8 pb-4">
-        <p className="text-center text-xs text-slate-400">
-          © {new Date().getFullYear()} NextRoof Ltd · <Link href="/privacy" className="hover:text-slate-600 transition-colors">Privacy</Link> · <Link href="/terms" className="hover:text-slate-600 transition-colors">Terms</Link>
+        <p className="text-center text-xs text-txt-faint">
+          © {new Date().getFullYear()} NextRoof Ltd · <Link href="/privacy" className="hover:text-txt-muted transition-colors">Privacy</Link> · <Link href="/terms" className="hover:text-txt-muted transition-colors">Terms</Link>
         </p>
       </div>
     </div>

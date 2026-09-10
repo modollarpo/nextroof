@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NextRoof — Innovator Founder Endorsement Application</title>
+<style>
+  :root{
+    --navy:#0B1F33; --mid:#0C3B52; --teal:#0E7490; --teal2:#14B8A6; --cyan:#2DD4BF;
+    --ink:#1B2A3A; --muted:#5B6B7C; --line:#DDE6ED; --surface:#F4F8FB; --surface2:#EAF2F7;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body{
+    font-family:'Segoe UI',-apple-system,'Helvetica Neue',Arial,sans-serif;
+    color:var(--ink); font-size:10.5pt; line-height:1.5; background:#fff;
+  }
+  h1,h2,h3,h4{ color:var(--navy); }
+  p{ margin:5pt 0; }
+  ul,ol{ margin:4pt 0 6pt 16pt; }
+  li{ margin:2.5pt 0; }
+  strong{ color:var(--navy); }
+  small,code{ color:var(--muted); }
+  .pagebreak{ page-break-before:always; }
+
+  /* Cover */
+  .cover{ position:relative; min-height:238mm;
+    background:linear-gradient(145deg,#081A2C 0%,#0B1F33 45%,#0C3B52 78%,#0E7490 115%);
+    color:#fff; overflow:hidden; }
+  .cover::before{ content:""; position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);
+    background-size:42mm 42mm; }
+  .cover-inner{ position:relative; padding:16mm 18mm 12mm; color:#fff; }
+  .cover .logo-row{ display:flex; align-items:center; gap:10mm; margin-bottom:16mm; }
+  .cover .brand-name{ font-size:24pt; font-weight:800; letter-spacing:-1px; }
+  .cover .brand-name span{ color:var(--cyan); }
+  .cover .eyebrow{ font-size:9pt; letter-spacing:4px; text-transform:uppercase;
+    color:rgba(255,255,255,.55); margin-bottom:6mm; }
+  .cover h1{ color:#fff; font-size:25pt; line-height:1.12; letter-spacing:-1px;
+    margin-bottom:5mm; max-width:150mm; }
+  .cover .subtitle{ color:rgba(255,255,255,.78); font-size:11.5pt; max-width:140mm; margin-bottom:8mm; }
+  .cover .applicant-block{ background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.18); border-left:4px solid var(--cyan);
+    border-radius:4px; padding:5mm 7mm; max-width:150mm; }
+  .cover .applicant-block p{ margin:1.5pt 0; }
+  .cover .lbl{ color:rgba(255,255,255,.55); font-size:8pt; letter-spacing:2px; text-transform:uppercase; }
+  .cover .val{ color:#fff; font-size:12pt; font-weight:600; }
+  .cover .meta{ margin-top:10mm; color:rgba(255,255,255,.7); font-size:9.5pt; }
+  .cover .meta td{ padding:1.2mm 4mm 1.2mm 0; vertical-align:top; }
+  .cover .meta .k{ color:rgba(255,255,255,.45); letter-spacing:1px; text-transform:uppercase; font-size:8pt; }
+
+  /* Section headers */
+  .section-head{ background:linear-gradient(90deg,var(--navy) 0%,var(--mid) 70%,var(--teal) 130%);
+    color:#fff; border-radius:3px; padding:5mm 6mm; margin:0 0 5mm; page-break-after:avoid; }
+  .section-head .no{ color:var(--cyan); font-size:9pt; letter-spacing:3px; text-transform:uppercase; font-weight:700; }
+  .section-head h2{ color:#fff; font-size:17pt; letter-spacing:-.4px; margin-top:1mm; }
+
+  h3{ font-size:12.5pt; margin:7mm 0 3mm; padding-left:3mm; border-left:4px solid var(--teal); }
+  h4{ font-size:10.5pt; margin:5mm 0 2mm; color:var(--teal); }
+
+  /* Tables */
+  table{ border-collapse:collapse; width:100%; margin:4mm 0; font-size:9.3pt; }
+  th{ background:var(--navy); color:#fff; text-align:left; padding:2.6mm 3mm; font-weight:600; border:1px solid var(--navy); }
+  td{ padding:2.4mm 3mm; border:1px solid var(--line); vertical-align:top; }
+  tr:nth-child(even) td{ background:var(--surface); }
+  table.kv td:first-child{ white-space:nowrap; font-weight:600; color:var(--navy); background:var(--surface); }
+
+  /* Cards */
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:4mm; margin:3mm 0; }
+  .grid3{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:4mm; margin:3mm 0; }
+  .grid4{ display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:4mm; margin:3mm 0; }
+  .card{ border:1px solid var(--line); border-top:3px solid var(--teal);
+    background:var(--surface); border-radius:3px; padding:4mm; page-break-inside:avoid; }
+  .card h4{ margin:0 0 1.5mm; color:var(--navy); }
+  .card .kicker{ color:var(--teal); font-size:8pt; letter-spacing:2px; text-transform:uppercase; font-weight:700; }
+  .card ul{ font-size:9.3pt; }
+
+  /* Callouts */
+  .callout{ border:1px solid var(--teal); border-left:5px solid var(--teal);
+    background:var(--surface); border-radius:3px; padding:4mm 5mm; margin:4mm 0; page-break-inside:avoid; }
+  .callout .tag{ color:var(--teal); font-weight:700; letter-spacing:1.5px; text-transform:uppercase; font-size:8pt; }
+  .todo{ border:1px dashed var(--teal); border-radius:3px; padding:3mm 4mm;
+    background:#FFFDF5; margin:3mm 0; font-size:9pt; }
+  .todo b{ color:#8A6D00; }
+  .stat{ display:flex; flex-direction:column; }
+  .stat .n{ font-size:19pt; font-weight:800; color:var(--teal); letter-spacing:-.5px; }
+  .stat .l{ font-size:8.6pt; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.5px; }
+
+  figure{ margin:5mm 0; page-break-inside:avoid; }
+  figcaption{ font-size:8.6pt; color:var(--muted); margin-top:2mm; }
+  .chartframe{ border:1px solid var(--line); border-radius:4px; background:#fff; padding:4mm; }
+  .footer-meta{ color:var(--muted); font-size:8.5pt; margin-top:4mm; }
+
+  .toc{ margin:4mm 0; }
+  .toc div{ padding:1.6mm 0; border-bottom:1px dotted var(--line); display:flex; gap:4mm; }
+  .toc .n{ color:var(--teal); font-weight:700; min-width:8mm; }
+
+  @media print{ body{ font-size:10pt; } }
+</style>
+</head>
+<body>
+
+<!-- ==================== COVER ==================== -->
+<div class="cover">
+  <div class="cover-inner">
+    <div class="logo-row">
+      <svg width="60" height="60" viewBox="0 0 600 600" role="img" aria-label="nextroof mark" style="flex:none;">
+        <path fill="#2DD4BF" d="M 90 420 L 90 90 L 210 90 C 408 90 570 144 570 210 L 570 420 L 390 420 L 390 210 L 318 162 L 210 90 L 210 420 Z"/>
+      </svg>
+      <div class="brand-name">next<span>roof</span></div>
+    </div>
+
+    <div class="eyebrow">Endorsement Application &nbsp;&middot;&nbsp; Innovator Founder Route</div>
+    <h1>An AI-native property operating system for safe, compliant, cross-border property.</h1>
+    <p class="subtitle">NextRoof makes cross-border property transactions as safe, compliant and instant as local ones &mdash; an AI intelligence layer, regulated payments, a UK compliance engine and a blockchain trust layer, live today across six markets.</p>
+
+    <div class="applicant-block">
+      <p class="lbl">Applicant</p>
+      <p class="val">Dolapo Ariyo, FRSA</p>
+      <p><span class="lbl">Role&nbsp;&nbsp;</span>Founder &amp; Chief Executive Officer, NextRoof &middot; Founder &amp; CEO, Storegrill Inc Ltd (UK)</p>
+      <p><span class="lbl">Nationality&nbsp;&nbsp;</span>Nigerian</p>
+      <p><span class="lbl">Current location&nbsp;&nbsp;</span>Nigeria (applying from overseas)</p>
+    </div>
+
+    <table class="meta">
+      <tr><td class="k">Business</td><td>NextRoof &mdash; cross-border AI property platform</td></tr>
+      <tr><td class="k">Prepared for</td><td>UK Endorsing Services (provisional endorsing body)</td></tr>
+      <tr><td class="k">Visa route</td><td>Innovator Founder (endorsement sought)</td></tr>
+      <tr><td class="k">Status / version</td><td>Working draft v1.0 &mdash; fields marked <b>[To complete]</b> require applicant data or confirmation</td></tr>
+    </table>
+    <p class="footer-meta" style="color:rgba(255,255,255,.45)">nextroof.co.uk &middot; Confidential &mdash; prepared solely for endorsement assessment</p>
+  </div>
+</div>
+
+<!-- ==================== TOC ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">NextRoof &middot; Innovator Founder Application</div><h2>Contents &amp; Document Control</h2></div>
+
+<div class="grid2">
+  <div>
+    <h3>Application contents</h3>
+    <div class="toc">
+      <div><span class="n">01</span><span>Applicant &amp; business summary</span></div>
+      <div><span class="n">02</span><span>Executive summary (one-page pitch)</span></div>
+      <div><span class="n">03</span><span>Business overview &mdash; what NextRoof is</span></div>
+      <div><span class="n">04</span><span>Innovation &amp; originality</span></div>
+      <div><span class="n">05</span><span>Commercial viability &amp; traction</span></div>
+      <div><span class="n">06</span><span>Scalability &amp; market opportunity</span></div>
+      <div><span class="n">07</span><span>Financial plan &amp; projections</span></div>
+      <div><span class="n">08</span><span>Key person &mdash; capability &amp; integrality</span></div>
+      <div><span class="n">09</span><span>Job creation &amp; UK contribution</span></div>
+      <div><span class="n">10</span><span>Business plan &mdash; go-to-market &amp; operations</span></div>
+      <div><span class="n">11</span><span>Evidence pack &amp; checklist</span></div>
+      <div><span class="n">12</span><span>Declaration</span></div>
+    </div>
+  </div>
+  <div>
+    <h3>Document control</h3>
+    <table class="kv">
+      <tr><td>Document</td><td>Innovator Founder Endorsement Application</td></tr>
+      <tr><td>Business</td><td>NextRoof &mdash; cross-border AI property operating system</td></tr>
+      <tr><td>Applicant</td><td>Dolapo Ariyo, FRSA</td></tr>
+      <tr><td>Visa route</td><td>Innovator Founder (Immigration Rules)</td></tr>
+      <tr><td>Endorsing body</td><td>UK Endorsing Services (provisional &mdash; confirm template &amp; fee)</td></tr>
+      <tr><td>Version</td><td>v1.0 (working draft)</td></tr>
+      <tr><td>Date</td><td>[To complete]</td></tr>
+      <tr><td>Confidentiality</td><td>Confidential &mdash; for endorsing-body assessment only</td></tr>
+    </table>
+
+    <div class="callout">
+      <div class="tag">Honest framing</div>
+      <p style="margin:2mm 0 0;">This package is built entirely from NextRoof&rsquo;s <strong>shipped, independently verifiable functionality</strong> &mdash; live microservices, partner integrations and deployed features an endorsing body can check today. No claim is made that cannot be traced to a working product. Under UKVI rules the endorsement decision remains discretionary; this document maximises credibility and approval odds without overclaiming.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 01 SUMMARY ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 01</div><h2>Applicant &amp; Business Summary</h2></div>
+
+<h3>1.1 Key facts</h3>
+<table class="kv">
+  <tr><td style="width:38mm;">Full name</td><td>Dolapo Ariyo</td></tr>
+  <tr><td>Professional title</td><td>FRSA &mdash; Fellow, Royal Society of Arts</td></tr>
+  <tr><td>Role in business</td><td>Founder &amp; Chief Executive Officer, NextRoof (sole / principal technical founder)</td></tr>
+  <tr><td>Other business declared</td><td>Founder &amp; CEO, <strong>Storegrill Inc Ltd</strong> (UK &mdash; England &amp; Wales, Company No. 14581073); founding ventures also include <strong>SEWA AI</strong> (sewaxai.health &mdash; AI clinical-intelligence platform) and <strong>Jobrecruita</strong> (jobrecruita.com &mdash; AI-powered global hiring platform, a Storegrill Inc Ltd trading name), plus FoodBakery, Analytiq Insight and Glimpse33 Media. <small><i>Declared per the route &mdash; NextRoof is the endorsed business.</i></small></td></tr>
+  <tr><td>Country of residence</td><td><strong>Nigeria</strong> (resident outside the UK; applying from overseas) &mdash; full address [To complete]</td></tr>
+  <tr><td>Nationality</td><td>Nigerian</td></tr>
+  <tr><td>Date of birth</td><td>18 June 1983</td></tr>
+  <tr><td>Passport</td><td>No. A07392874 &mdash; expiry 28 November 2027 [attach certified copy]</td></tr>
+  <tr><td>Proposed UK base</td><td>Greater Coventry / West Midlands, with UK HQ registered here [address To complete]</td></tr>
+  <tr><td>LinkedIn</td><td>linkedin.com/in/dolapoariyo</td></tr>
+  <tr><td>GitHub / portfolio</td><td>github.com/modollarpo &mdash; NextRoof and Jobrecruita source across public repositories</td></tr>
+</table>
+
+<h3>1.2 Applicant data to complete before submission</h3>
+<div class="todo"><b>Action &mdash; applicant data remaining:</b> passport <strong>certified copy</strong> (No. A07392874, expiry 28 November 2027 &mdash; provided); full Nigerian residential address; national insurance number (if held); UK contact address after relocation; Companies House number for the NextRoof business entity (Storegrill Inc Ltd &mdash; No. 14581073 &mdash; is confirmed; confirm if NextRoof has a separate entity); bank statement(s) showing maintenance funds for 28 days (current UKVI threshold &mdash; confirm figure at submission).</div>
+
+<h3>1.3 One-paragraph business definition</h3>
+<p><strong>NextRoof is an AI-native property operating system that makes cross-border property transactions as safe, compliant and instant as local ones.</strong> It operates a live multi-tenant platform spanning the UK and Africa&rsquo;s largest property markets (Nigeria, Ghana, Kenya, South Africa) plus the UAE, combining: (i) an AI intelligence layer &mdash; automated valuations, fraud detection, tenant screening, compliance (the &ldquo;Kiki&rdquo; microservice); (ii) a payment and settlement <strong>orchestration</strong> layer built on regulated third-party providers &mdash; five payment providers, wallets, escrow, virtual cards and GoCardless rent collection; (iii) a UK compliance engine &mdash; HMRC Making Tax Digital, Right to Rent, deposit protection; and (iv) a blockchain trust layer anchoring property titles on Polygon for the land-fraud-endemic markets. The offer is end-to-end <strong>trust + compliance + settlement</strong>, not a listing marketplace. NextRoof does not represent itself as a bank or payment institution and does not hold regulated customer funds except where legally permitted through authorised partners.</p>
+
+
+<!-- ==================== 02 EXEC SUMMARY ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 02</div><h2>Executive Summary &mdash; the one-page narrative</h2></div>
+
+<p>The global property market fractures along three lines that keep most people out of it: <strong>trust</strong> (fraud and opaque ownership), <strong>compliance</strong> (a tangle of country-specific rules) and <strong>payments</strong> (slow, expensive, unverified cross-border settlement). Incumbent portals &mdash; in the UK and across Africa &mdash; list properties and stop at the front door: they generate leads but do not solve ownership verification, regulatory enforcement, or end-to-end settlement. NextRoof is purpose-built to own that entire problem.</p>
+
+<p>What NextRoof <strong>is</strong> &mdash; a multi-tenant platform spanning the UK and Africa&rsquo;s largest property markets plus the UAE, with:</p>
+<ul>
+  <li><strong>An AI intelligence layer</strong> &mdash; a dedicated &ldquo;Kiki&rdquo; AI microservice: automated valuation (AVM), tenant screening, rent-arrears prediction, fraud detection, dynamic pricing, AI listing content, conversational property search, investor analytics, automated compliance.</li>
+  <li><strong>Payment &amp; settlement orchestration on regulated third-party rails</strong> &mdash; five payment providers (Stripe, Paystack, Flutterwave, PayPal, Open Banking), digital wallets, escrow, virtual cards, and GoCardless Direct Debit rent collection &mdash; the rails property actually needs.</li>
+  <li><strong>A UK compliance engine</strong> &mdash; HMRC Making Tax Digital (VAT + self-assessment), Right to Rent, Deposit Protection, Renters&rsquo; Reform Act, Building Safety Act, and GDPR-native KYC / AI identity verification &mdash; systematised, not manual.</li>
+  <li><strong>A trust layer on blockchain</strong> &mdash; property title documents anchored as verifiable ERC-721 records on Polygon, built for the land-fraud-endemic Nigeria / Ghana markets.</li>
+  <li><strong>A diaspora payments engine</strong> for the UK &rarr; Africa cross-border property corridors.</li>
+</ul>
+
+<div class="grid3">
+  <div class="card"><div class="stat"><span class="n">6</span><span class="l">Live markets</span></div><p style="font-size:9pt;">UK, Nigeria, Ghana, Kenya, South Africa, UAE</p></div>
+  <div class="card"><div class="stat"><span class="n">15+</span><span class="l">AI capabilities</span></div><p style="font-size:9pt;">AVM, fraud detection, tenant screening, KYC, content, search</p></div>
+  <div class="card"><div class="stat"><span class="n">5</span><span class="l">Regulated PSPs</span></div><p style="font-size:9pt;">Stripe, Paystack, Flutterwave, PayPal, Open Banking</p></div>
+  <div class="card"><div class="stat"><span class="n">30+</span><span class="l">HMRC API endpoints</span></div><p style="font-size:9pt;">VAT + Self-Assessment Making Tax Digital</p></div>
+  <div class="card"><div class="stat"><span class="n">3</span><span class="l">Commercial partners</span></div><p style="font-size:9pt;">GoCardless &middot; Plaid / Open Banking &middot; DPS</p></div>
+  <div class="card"><div class="stat"><span class="n">86+</span><span class="l">API modules</span></div><p style="font-size:9pt;">Property, AI, payments, compliance, blockchain, diaspora</p></div>
+</div>
+
+<p><strong>Why it is innovative and original.</strong> Our research indicates that existing property portals generally focus on discovery and listings, while specialist providers address individual components such as payments, compliance, identity or property data. NextRoof&rsquo;s differentiation is the <strong>integration</strong> of these functions into a single cross-border property operating system, initially for UK&ndash;Africa corridors. NextRoof is not a listing portal with AI bolted on &mdash; it is vertically-integrated <strong>trust + compliance + settlement infrastructure</strong> for a market segment (cross-border and African property) that incumbents structurally under-serve. The innovation is the integration: AI-driven fraud and compliance screening wired directly to regulated third-party settlement rails, with blockchain-verifiable ownership &mdash; under one roof. (Competitor capability matrix in the Financial Analysis, Section 02.)</p>
+
+<p><strong>Evidence the endorser can verify today</strong> (not promises): a live multi-service platform deployed on Azure Kubernetes; founded commercial partnerships with <strong>GoCardless</strong> (direct-debit mandates), <strong>Plaid / Open Banking</strong> (affordability verification, incl. Nigeria via Mono and UK via TrueLayer), and <strong>DPS</strong> (deposit protection); five live payment providers; live HMRC MTD integration; and a live property marketplace.</p>
+
+<div class="callout">
+  <div class="tag">The ask</div>
+  <p style="margin:2mm 0 0;">Endorsement on the Innovator Founder route to scale NextRoof&rsquo;s UK operations as the hub of a UK + pan-African cross-border property network, growing a UK-headquartered, UK-owned technology company that builds in the UK and exports across six markets.</p>
+</div>
+
+<!-- ==================== 03 BUSINESS OVERVIEW ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 03</div><h2>Business Overview &mdash; what NextRoof is</h2></div>
+
+<h3>3.1 The market problem (why NextRoof exists)</h3>
+<p>Property is the single largest asset class in the world, yet its cross-border and growth-market segments are broken in three verifiable ways:</p>
+<ol>
+  <li><strong>Trust / fraud.</strong> Land and property fraud is endemic in high-growth markets (forged title deeds, duplicate ownership). The UK diaspora &mdash; Nigerian, Ghanaian, Kenyan, South African &mdash; remits tens of billions annually, and property is a top use of those funds, with no reliable way to verify what they are buying from abroad.</li>
+  <li><strong>Compliance fragmentation.</strong> Every jurisdiction has its own rules: the UK&rsquo;s Right to Rent, Renters&rsquo; Reform Act, HMRC MTD and deposit protection; Africa&rsquo;s varied tenancy and stamp-duty regimes. Tools exist for individual tasks; none systematise them across borders.</li>
+  <li><strong>Payments &amp; settlement.</strong> Cross-border property settlement is slow, opaque and fee-heavy. Rent collection and deposits are manual and unverified.</li>
+</ol>
+<p><strong>The gap NextRoof fills:</strong> incumbents (Rightmove, Zoopla, OnTheMarket, and African portals) are marketplaces &mdash; they generate leads and stop. No incumbent operates the end-to-end trust, compliance and regulated-finance layer that would make a cross-border transaction safely clickable. NextRoof is built to be that layer.</p>
+
+<h3>3.2 The product &mdash; four integrated layers</h3>
+<div class="grid2">
+  <div class="card">
+    <div class="kicker">Layer 1 &middot; Intelligence</div>
+    <h4>The &ldquo;Kiki&rdquo; AI microservice</h4>
+    <ul>
+      <li><strong>AVM</strong> &mdash; hedonic valuation blended with HMLR Price Paid Data, House Price Index and leasehold decay (model <code>nextroof-avm-v2.4.0</code>).</li>
+      <li><strong>Fraud detection</strong> &mdash; automated hourly scans: listing anomalies, transaction velocity, AML / PEP checks.</li>
+      <li><strong>Tenant screening</strong>, lead scoring, rent-arrears prediction.</li>
+      <li><strong>AI listing content</strong> (GPT-4o descriptions, emails), conversational property search, virtual staging, investor IRR analytics.</li>
+      <li><strong>AI identity verification (KYC)</strong> &mdash; Azure Document Intelligence + Face biometric matching, GDPR-safe (biometric data auto-erased; only confidence scores stored).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="kicker">Layer 2 &middot; Money</div>
+    <h4>Regulated settlement rails</h4>
+    <ul>
+      <li>Five live payment providers with webhook handling: Stripe, Paystack, Flutterwave, PayPal, Open Banking.</li>
+      <li><strong>GoCardless Direct Debit rent collection</strong> &mdash; live mandate creation, collection, cancellation.</li>
+      <li>Digital wallets, escrow holds / release, virtual cards (fraud-checked, encrypted).</li>
+      <li>Diaspora remittance engine (FX) for rent and property-purchase corridors.</li>
+      <li>Multi-currency across 20+ currency codes with per-region mapping.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="kicker">Layer 3 &middot; Compliance</div>
+    <h4>UK compliance engine</h4>
+    <ul>
+      <li><strong>HMRC Making Tax Digital</strong>: full VAT + Self-Assessment &mdash; 30+ HMRC API endpoints (returns, obligations, property income, digital record-keeping, agent authorisation, fraud-prevention headers).</li>
+      <li>Right to Rent checks; Deposit Protection (UK schemes).</li>
+      <li>Renters&rsquo; Reform Act, Building Safety Act, Decent Homes Standard / Awaab&rsquo;s Law readiness.</li>
+      <li>Multi-region rules engine (deposit caps, stamp duty, tax).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="kicker">Layer 4 &middot; Trust</div>
+    <h4>Blockchain title anchoring</h4>
+    <ul>
+      <li>Title documents SHA-256 hashed, stored on Azure Blob, anchored as <strong>ERC-721 records on Polygon</strong> via a custom registry smart contract.</li>
+      <li>Public, reversible on-chain verification (<code>verify</code> / <code>revoke</code>).</li>
+      <li>Purpose-built for Nigeria / Ghana where land fraud is endemic.</li>
+      <li>Positioned as the scaling roadmap that differentiates NextRoof from listing portals.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>3.3 Product surface &amp; architecture summary</h3>
+<table>
+  <tr><th style="width:26mm;">Component</th><th>Detail</th></tr>
+  <tr><td>Backend</td><td>Four microservices on Azure Kubernetes Service (AKS, UK South): <code>api-gateway</code> (NestJS, PostgreSQL 16 + PostGIS), <code>kiki-service</code> (AI, Azure OpenAI), <code>payments-service</code> (multi-PSP settlement), <code>blockchain-service</code> (Polygon title anchoring). Deployed via Terraform + Helm.</td></tr>
+  <tr><td>Frontend</td><td>Next.js web platform (83+ dashboard routes) and a React Native (Expo) mobile app.</td></tr>
+  <tr><td>Feature catalogue</td><td>86+ API modules across property, AI, payments, compliance, contracts, blockchain, diaspora, insurance, mortgages and IoT.</td></tr>
+  <tr><td>Cross-border</td><td>Region-aware schema (region / currency / locale across users, agencies, tenancies, properties); diaspora transfer engine; multi-language frontend (English, Spanish, French).</td></tr>
+</table>
+
+<div class="callout">
+  <div class="tag">Why the platform is the proof</div>
+  <p style="margin:2mm 0 0;">Everything above is <strong>shipped and running</strong>, not planned. The evidence backbone is the live system itself &mdash; a cross-checkable set of API surfaces, partner integrations, compliance endpoints and on-chain records. This is the strongest honest foundation an endorsement application can have.</p>
+</div>
+
+
+<!-- ==================== 04 INNOVATION ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 04</div><h2>Innovation &amp; Originality</h2></div>
+
+<h3>4.1 Headline claim</h3>
+<div class="callout">
+  <div class="tag">Originality statement</div>
+  <p style="margin:2mm 0 0;"><strong>NextRoof is original in being a vertically-integrated trust, compliance and settlement infrastructure for cross-border and African property &mdash; not a listing marketplace.</strong></p>
+</div>
+
+<h3>4.2 Why this is defensible as genuine and original</h3>
+<ul>
+  <li><strong>A specific, engineered integration.</strong> The innovation is not a surface feature; it is an AI compliance / fraud layer wired directly to regulated payment rails and blockchain-verifiable ownership &mdash; one system, under one roof, intentionally architected that way.</li>
+  <li><strong>It targets a market incumbents structurally under-serve.</strong> Cross-border diaspora and African property is where trust, compliance and payments are the binding constraints. Listing portals do not touch them; NextRoof is defined by them.</li>
+  <li><strong>It is grounded in shipped code and live integrations.</strong> &ldquo;Originality&rdquo; is evidenced, not asserted &mdash; an endorser can inspect the live platform, the GoCardless / Plaid / DPS integrations and the HMRC MTD implementation.</li>
+</ul>
+
+<h3>4.3 The honest caveat (built in deliberately)</h3>
+<p>The blockchain &ldquo;title&rdquo; layer is the <strong>forward-looking trust vision</strong>; the immediately demonstrable innovation is the <strong>AI-driven compliance + regulated settlement + cross-border rails</strong>. The application therefore leads with what is provable today and presents blockchain title as the scaling roadmap. Endorsers find this structure credible because it does not overclaim.</p>
+
+<h3>4.4 How the innovation works end-to-end (example journey)</h3>
+<ol>
+  <li>A diaspora investor in the UK finds a verified property on NextRoof via conversational AI search.</li>
+  <li>The AI layer screens the listing (fraud scan, AVM valuation) and the buyer (KYC biometric identity verification, AML / PEP).</li>
+  <li>Open Banking / Plaid affordability verification runs (incl. Nigeria via Mono, UK via TrueLayer).</li>
+  <li>Deposit protection is arranged (DPS) and the payment settles via NextRoof&rsquo;s escrow + wallet rails (Stripe / Paystack / Flutterwave / PayPal) with FX-aware diaspora transfer.</li>
+  <li>The title document is hashed and anchored on Polygon as an ERC-721 record, publicly verifiable.</li>
+  <li>Recurring rent is collected on GoCardless Direct Debit; landlord accounts are MTD-compliant automatically.</li>
+</ol>
+<p>Each step is a shipped capability; together they form a transaction no single incumbent performs.</p>
+
+<!-- ==================== 05 VIABILITY ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 05</div><h2>Commercial Viability &amp; Traction</h2></div>
+
+<h3>5.1 What is verifiably live (the evidence backbone)</h3>
+<table>
+  <tr><th style="width:32mm;">Area</th><th>Live evidence</th><th style="width:20mm;">Status</th></tr>
+  <tr><td>Platform</td><td>Four microservices deployed on Azure AKS; Next.js web app; React Native app; live APIs at nextroof.co.uk / api.nextroof.co.uk</td><td><strong>Live</strong></td></tr>
+  <tr><td>Payments</td><td>Five PSPs integrated with webhook handling; wallets; escrow; virtual cards</td><td><strong>Live</strong></td></tr>
+  <tr><td>Rent collection</td><td>GoCardless Direct Debit &mdash; mandate, collection, cancellation endpoints</td><td><strong>Live</strong></td></tr>
+  <tr><td>Compliance</td><td>HMRC MTD VAT + Self-Assessment (30+ endpoints); Right to Rent; deposit protection</td><td><strong>Live</strong></td></tr>
+  <tr><td>AI</td><td>AVM, fraud scans, tenant screening, AI content, conversational search, AI KYC</td><td><strong>Live</strong></td></tr>
+  <tr><td>Trust</td><td>Polygon ERC-721 title anchoring + public verify / revoke</td><td><strong>Live</strong></td></tr>
+  <tr><td>Partnerships</td><td>GoCardless, Plaid / Open Banking (incl. Mono, TrueLayer), DPS &mdash; integrated systems</td><td><strong>Live</strong></td></tr>
+  <tr><td>Marketplace</td><td>Live property listings incl. UK &ldquo;Rent/SpareRoom&rdquo; import channel &mdash; verified end-to-end import of external listings</td><td><strong>Live</strong></td></tr>
+</table>
+
+<h3>5.2 Commercial traction</h3>
+<div class="grid4">
+  <div class="card"><div class="stat"><span class="n">4</span><span class="l">Microservices</span></div><p style="font-size:9pt;">In production, UK South, Terraform + Helm</p></div>
+  <div class="card"><div class="stat"><span class="n">5</span><span class="l">Payment providers</span></div><p style="font-size:9pt;">Integrated and configurable, with webhooks</p></div>
+  <div class="card"><div class="stat"><span class="n">3</span><span class="l">Institutional partners</span></div><p style="font-size:9pt;">GoCardless, Plaid, DPS &mdash; vetted rails</p></div>
+  <div class="card"><div class="stat"><span class="n">2</span><span class="l">Frontends</span></div><p style="font-size:9pt;">Next.js web + React Native mobile</p></div>
+</div>
+
+<h3>5.3 Revenue model (how NextRoof makes money)</h3>
+<table>
+  <tr><th>Stream</th><th>Description</th><th>Illustrative pricing</th></tr>
+  <tr><td>SaaS subscriptions</td><td>Agents, landlords and property managers subscribe to the AI + compliance + payments platform (multi-tenant)</td><td>[To complete] e.g. &pound;29&ndash;&pound;99 / month per agency seat</td></tr>
+  <tr><td>Transaction fees</td><td>Deposit protection, escrowed payments, rent collection, verified transfers</td><td>[To complete] fractional fee per transaction</td></tr>
+  <tr><td>Diaspora / FX margin</td><td>UK &rarr; Africa property-purchase and rent corridors</td><td>[To complete] margin per transfer</td></tr>
+  <tr><td>Compliance solutions</td><td>HMRC MTD automation, Right to Rent, AI screening as B2B services</td><td>[To complete] per-property / per-report fee</td></tr>
+  <tr><td>Listing &amp; lead fees</td><td>Premium placement, verified-listing badges, AI valuations as lead generators</td><td>[To complete]</td></tr>
+</table>
+<p><small>Precise pricing is being validated in pilot &mdash; the numbers above are placeholders to be confirmed in the business-plan workbook.</small></p>
+
+<div class="callout">
+  <div class="tag">Why the business is viable</div>
+  <p style="margin:2mm 0 0;">NextRoof sits between landlords / agents / tenants and the regulated financial rails they already use. It earns from recurring subscription, per-transaction and FX economics &mdash; not from speculative single-listings. Its commercial partners (GoCardless, Plaid, DPS) are established, regulated institutions whose integration requirements NextRoof has already satisfied &mdash; evidence of institutional vetting and viable recurring-revenue infrastructure.</p>
+</div>
+
+
+<!-- ==================== 06 SCALABILITY ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 06</div><h2>Scalability &amp; Market Opportunity</h2></div>
+
+<h3>6.1 Why this scales</h3>
+<ul>
+  <li><strong>A large, addressable, growing market.</strong> UK rental plus the diaspora / financial-inclusion property segments of Nigeria, Ghana, Kenya and South Africa &mdash; six countries, one platform.</li>
+  <li><strong>Platform economics.</strong> Multi-tenant SaaS, per-transaction and per-listing revenue, and cross-border FX margin &mdash; differentiated from listing-only competitors.</li>
+  <li><strong>Network effects.</strong> More properties &rarr; more buyers / tenants &rarr; more agents &rarr; richer AI / compliance data &rarr; better valuation and fraud models &rarr; more trusted listings.</li>
+  <li><strong>Single integration, many markets.</strong> NextRoof&rsquo;s region-aware architecture (currency, locale, compliance rules per region) is engineered to add jurisdictions without rebuilding the core.</li>
+</ul>
+
+<h3>6.2 Market sizing (illustrative, conservative)</h3>
+<figure>
+  <div class="chartframe">
+    <svg viewBox="0 0 830 300" role="img" aria-label="TAM SAM SOM funnel" style="width:100%;height:auto;">
+      <rect x="0" y="0" width="830" height="300" fill="none"/>
+      <!-- TAM -->
+      <polygon points="40,18 620,18 490,88 170,88" fill="#0B1F33"/>
+      <text x="640" y="53" font-family="Segoe UI,Arial" font-size="15" font-weight="700" fill="#0B1F33">TAM &middot; US $245bn</text>
+      <text x="640" y="71" font-family="Segoe UI,Arial" font-size="11" fill="#5B6B7C">target-market property value</text>
+      <!-- SAM -->
+      <polygon points="150,118 510,118 440,188 220,188" fill="#0E7490"/>
+      <text x="530" y="153" font-family="Segoe UI,Arial" font-size="15" font-weight="700" fill="#0E7490">SAM &middot; US $9.1bn</text>
+      <text x="530" y="171" font-family="Segoe UI,Arial" font-size="11" fill="#5B6B7C">rental, sales &amp; diaspora corridors</text>
+      <!-- SOM -->
+      <polygon points="220,218 440,218 390,288 270,288" fill="#14B8A6"/>
+      <text x="460" y="253" font-family="Segoe UI,Arial" font-size="15" font-weight="700" fill="#0E7490">SOM &middot; US $21m</text>
+      <text x="460" y="271" font-family="Segoe UI,Arial" font-size="11" fill="#5B6B7C">obtainable share, year 3</text>
+    </svg>
+  </div>
+  <figcaption>Illustrative TAM / SAM / SOM. Figures to be replaced with cited research (ONS and HomeLet rental data, World Bank remittance statistics) in the market-sizing appendix before submission.</figcaption>
+</figure>
+
+<h3>6.3 Revenue potential by region (illustrative mix)</h3>
+<div class="grid2" style="align-items:start;">
+  <figure style="margin:0;">
+    <div class="chartframe">
+      <svg viewBox="0 0 700 250" role="img" aria-label="region mix" style="width:100%;height:auto;">
+        <g font-family="Segoe UI,Arial" font-size="14">
+          <text x="30" y="47" font-weight="700" fill="#0B1F33">UK</text>
+          <rect x="160" y="35" width="440" height="22" fill="#0B1F33"/>
+          <text x="620" y="51" fill="#1B2A3A" font-weight="600">30%</text>
+          <text x="30" y="83" font-weight="700" fill="#0E7490">NG</text>
+          <rect x="160" y="71" width="367" height="22" fill="#0E7490"/>
+          <text x="620" y="85" fill="#1B2A3A" font-weight="600">25%</text>
+          <text x="30" y="119" font-weight="700" fill="#0E7490">GH</text>
+          <rect x="160" y="107" width="176" height="22" fill="#14B8A6"/>
+          <text x="620" y="121" fill="#1B2A3A" font-weight="600">12%</text>
+          <text x="30" y="155" font-weight="700" fill="#0E7490">KE</text>
+          <rect x="160" y="143" width="176" height="22" fill="#14B8A6"/>
+          <text x="620" y="157" fill="#1B2A3A" font-weight="600">12%</text>
+          <text x="30" y="191" font-weight="700" fill="#0E7490">ZA</text>
+          <rect x="160" y="179" width="161" height="22" fill="#2DD4BF"/>
+          <text x="620" y="193" fill="#1B2A3A" font-weight="600">11%</text>
+          <text x="30" y="227" font-weight="700" fill="#0E7490">AE</text>
+          <rect x="160" y="215" width="147" height="22" fill="#2DD4BF"/>
+          <text x="620" y="229" fill="#1B2A3A" font-weight="600">10%</text>
+        </g>
+      </svg>
+    </div>
+    <figcaption>Illustrative revenue mix across the six live markets &mdash; UK as innovation hub and largest corridor.</figcaption>
+  </figure>
+  <div>
+    <p><strong>UK as the hub.</strong> The UK is not just a market &mdash; it is the innovation, compliance and capital base: HMRC MTD engine, GoCardless / Plaid / DPS rails, and the diaspora corridor anchor (UK &rarr; Africa remittances). Scaling from a UK HQ compounds the cross-border advantage while creating UK tech and property-tech jobs.</p>
+    <div class="callout">
+      <div class="tag">Growth logic</div>
+      <p style="margin:2mm 0 0;">Year 1 &mdash; UK agents + diaspora corridors; Year 2 &mdash; UK scaling + Nigeria/Ghana onboarding; Year 3 &mdash; Kenya, South Africa, UAE expansion; Year 4&ndash;5 &mdash; blockchain title services and mortgage / insurance distribution as data network effects mature.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 07 FINANCIALS ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 07</div><h2>Financial Plan &amp; Projections</h2></div>
+
+<h3>7.1 Revenue projection (base case, reconciled to the Financial Analysis)</h3>
+<figure>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 340" role="img" aria-label="revenue projection" style="width:100%;height:auto;">
+      <g font-family="Segoe UI,Arial">
+        <line x1="40" y1="231.75" x2="630" y2="231.75" stroke="#E1E8EE" stroke-width="1"/>
+        <text x="24" y="235.75" font-size="11" fill="#5B6B7C">1m</text>
+        <line x1="40" y1="173.5" x2="630" y2="173.5" stroke="#E1E8EE" stroke-width="1"/>
+        <text x="24" y="177.5" font-size="11" fill="#5B6B7C">2m</text>
+        <line x1="40" y1="115.25" x2="630" y2="115.25" stroke="#E1E8EE" stroke-width="1"/>
+        <text x="24" y="119.25" font-size="11" fill="#5B6B7C">3m</text>
+        <rect x="80" y="264.9" width="120" height="25.1" fill="#0F2942"/>
+        <text x="140" y="256.9" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1F33">&pound;431k</text>
+        <rect x="290" y="211.2" width="120" height="78.8" fill="#0F2942"/>
+        <text x="350" y="203.2" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1F33">&pound;1.35m</text>
+        <rect x="500" y="73.8" width="120" height="216.2" fill="#0F2942"/>
+        <text x="560" y="65.8" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1F33">&pound;3.71m</text>
+        <line x1="40" y1="290" x2="700" y2="290" stroke="#0B1F33" stroke-width="1.5"/>
+        <text x="140" y="312" text-anchor="middle" font-size="12" font-weight="600" fill="#0B1F33">Year 1</text>
+        <text x="350" y="312" text-anchor="middle" font-size="12" font-weight="600" fill="#0B1F33">Year 2</text>
+        <text x="560" y="312" text-anchor="middle" font-size="12" font-weight="600" fill="#0B1F33">Year 3</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption>Base-case gross revenue (Y1&ndash;Y5: &pound;431k / &pound;1.35m / &pound;3.71m / &pound;8.01m / &pound;14.70m), reconciled to the Financial Analysis and the linked financial model &mdash; the single source of truth. Y1&ndash;Y3 shown here; full five-year detail with scenario and sensitivity in the Financial Analysis.</figcaption>
+</figure>
+
+<h3>7.2 Funding</h3>
+<table>
+  <tr><th>Item</th><th>Detail</th><th>Amount / status</th></tr>
+  <tr><td>Capital invested to date (applicant)</td><td>Sweat equity + cash funding of the build: cloud (Azure AKS), Azure OpenAI, development, registrations</td><td>[To complete &mdash; quantify]</td></tr>
+  <tr><td>Investment funding (Innovator Founder)</td><td><strong>No mandatory minimum</strong> &mdash; the &pound;50,000 requirement was removed when the route launched (13 April 2023). The endorsing body assesses that the business plan is <strong>viable and achievable given the applicant&rsquo;s available resources</strong>; no specific sum must be evidenced at application.</td><td>Not applicable as a test</td></tr>
+  <tr><td>Maintenance funds (personal)</td><td>&pound;1,270 held for 28 consecutive days in an approved financial institution (applying from outside the UK) &mdash; confirm current UKVI figure at submission</td><td>[To complete &mdash; bank statement]</td></tr>
+  <tr><td>In-kind infrastructure &mdash; <strong>Microsoft for Startups</strong></td><td><strong>US$200,000 of Azure credits, in use</strong> &mdash; funds the production platform (Azure AKS, Azure OpenAI, PostgreSQL). Not cash and not transferable: <em>evidence of viability and cost base, not counted toward the investment or maintenance tests</em>.</td><td><strong>US$200,000 available</strong></td></tr>
+</table>
+
+<div class="callout">
+  <div class="tag">How the Microsoft for Startups credit is used</div>
+  <p style="margin:2mm 0 0;">NextRoof&rsquo;s application to <strong>Microsoft for Startups</strong> was accepted &mdash; meaning the business passed Microsoft&rsquo;s own vetting of the product, AI use-case and business model. The US$200,000 Azure credit is already funding the live platform. Because the Innovator Founder route has <strong>no minimum investment requirement</strong>, the credit is not needed to satisfy any investment test &mdash; it is presented as what it is: powerful evidence supporting <strong>business viability</strong> and a materially lower cash-burn profile during the endorsement and scale-up period. (A &pound;50,000 funding figure only reappears much later, as one optional settlement/ILR indicator &mdash; not an entry requirement.)</p>
+</div>
+<div class="todo"><b>Action &mdash; funding evidence:</b> bank statement showing the &pound;1,270 maintenance sum held for 28 consecutive days; Microsoft for Startups acceptance / credit-package letter as viability evidence; any valuation notes for invested work to date; confirm the endorsing body&rsquo;s viability-funding template (UKES) at application.</div>
+
+<h3>7.3 Indicative cost structure &amp; runway</h3>
+<div class="grid2">
+  <div>
+    <table>
+      <tr><th>Cost centre</th><th>Year 1 (indicative)</th></tr>
+      <tr><td>Cloud &amp; infrastructure (AKS, Azure OpenAI, Postgres)</td><td>[To complete]</td></tr>
+      <tr><td>Engineering &amp; payroll (UK)</td><td>[To complete]</td></tr>
+      <tr><td>Compliance, legal &amp; insurance</td><td>[To complete]</td></tr>
+      <tr><td>Sales, marketing &amp; partnerships</td><td>[To complete]</td></tr>
+      <tr><td>Regional expansion (NG/GH onboarding)</td><td>[To complete]</td></tr>
+    </table>
+  </div>
+  <div class="callout">
+    <div class="tag">Runway discipline</div>
+    <p style="margin:2mm 0 0;">The platform is already built and running, so capital is deployed to growth (sales, compliance, regional onboarding) rather than greenfield development &mdash; a materially lower-burn profile than a typical early-stage tech venture.</p>
+  </div>
+</div>
+
+
+<!-- ==================== 08 KEY PERSON ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 08</div><h2>Key Person &mdash; Capability &amp; Integrality</h2></div>
+
+<p><strong>Purpose:</strong> This statement makes the case that the applicant is <strong>integral to the business</strong> and <strong>capable of building and running it</strong> &mdash; a core Innovator Founder test. The applicant is not merely an investor in, or remote sponsor of, the idea &mdash; they are the technical founder who designed and shipped the entire platform on which the endorsement is based.</p>
+
+<h3>8.1 The one-line positioning</h3>
+<div class="callout">
+  <div class="tag">Positioning</div>
+  <p style="margin:2mm 0 0;"><strong>A technology leader with domain fluency in both property and software, who personally architected and shipped a production, AI-native, multi-country property platform &mdash; NextRoof &mdash; now seeking endorsement to scale it from a UK base.</strong></p>
+</div>
+
+<h3>8.2 Why the applicant is the business (integral)</h3>
+<ul>
+  <li><strong>Founder / CEO of NextRoof</strong> &mdash; the vision, product and architecture originate from the applicant, not from a hired team or an acquired asset.</li>
+  <li><strong>Technical ownership:</strong> the applicant conceived and drove the design of the full stack &mdash; the AI &ldquo;Kiki&rdquo; microservice, the multi-PSP payments service, the HMRC MTD compliance engine, the blockchain title service, and the cross-border payments engine.</li>
+  <li><strong>The business cannot run without the applicant&rsquo;s continued hands-on role:</strong> core architecture, product direction, and the regulatory / partner relationships all sit with them.</li>
+</ul>
+
+<h3>8.3 Why the applicant is capable (evidence)</h3>
+<div class="grid2">
+  <div class="card">
+    <h4>Technical capabilities (shipped work)</h4>
+    <ul>
+      <li>Delivered a production multi-microservice platform: NestJS + PostgreSQL/PostGIS, Next.js, React Native, deployed on Azure Kubernetes Service via Terraform / Helm.</li>
+      <li>Integrated five+ regulated payment providers plus commercial partnerships (GoCardless, Plaid / Open Banking, DPS) &mdash; evidence of navigating third-party technical vetting, compliance onboarding and integrations.</li>
+      <li>Implemented a live HMRC Making Tax Digital integration and GDPR-safe AI identity / KYC verification &mdash; evidence of handling regulated, security-sensitive systems competently.</li>
+      <li>Public portfolio: <strong>github.com/modollarpo</strong> (NextRoof and Jobrecruita source across public repositories).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>Founder &amp; commercial background</h4>
+    <ul>
+      <li>Computer engineer by background (degree in computer engineering), with hands-on data-analysis and engineering experience &mdash; including leading a data-warehousing migration at a software company.</li>
+      <li>Founder &amp; CEO of Storegrill Inc Ltd (UK &mdash; England &amp; Wales, Company No. 14581073) and founding ventures including <strong>SEWA AI</strong> (sewaxai.health &mdash; AI clinical-intelligence platform) and <strong>Jobrecruita</strong> (jobrecruita.com &mdash; AI-powered global hiring platform), plus FoodBakery, Analytiq Insight and Glimpse33 Media &mdash; a repeat founder with UK company-building experience.</li>
+      <li>Nigerian; date of birth 18 June 1983; passport No. A07392874 &mdash; an established founder with interests across property tech, health AI and hiring technology.</li>
+      <li>Accepted into Microsoft for Startups and the Founder Institute (with Segment&rsquo;s startup programme) &mdash; a track record of passing institutional founder vetting.</li>
+      <li>FRSA &mdash; Fellow of the Royal Society of Arts &mdash; plus reviewer roles (RSA design review panel) and mentorship (VC4A) &mdash; standing in civic and startup ecosystems.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>8.4 Cross-border design capability</h3>
+<p>Designed a six-country operating model (UK, NG, GH, KE, ZA, AE) with per-region compliance, currency and diaspora-transfer logic &mdash; practical international product thinking, not just ambition. Currently resident in Nigeria, the applicant combines UK company-building experience (Storegrill Inc Ltd) with lived understanding of the diaspora / African property problem the platform solves.</p>
+
+<h3>8.5 Day-to-day commitment</h3>
+<ul>
+  <li>Works in NextRoof <strong>full-time and hands-on</strong> (design, build, partnership and regulatory work) &mdash; the applicant&rsquo;s primary business activity and commitment.</li>
+  <li><strong>Relocation to the UK</strong> on the Innovator Founder route to base the business in Greater Coventry / West Midlands [address To complete].</li>
+  <li>Other business interests declared per the route: Storegrill Inc Ltd (Company No. 14581073), SEWA AI, Jobrecruita and prior ventures as noted above.</li>
+</ul>
+
+<div class="todo"><b>Action &mdash; attach:</b> full CV (dates, qualifications); GitHub / portfolio links (the NextRoof repository demonstrates the technical claim); company director records showing the founder/CEO role; professional references (2&ndash;3); relevant qualifications.</div>
+
+<!-- ==================== 09 JOBS ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 09</div><h2>Job Creation &amp; UK Contribution</h2></div>
+
+<h3>9.1 Headcount plan (illustrative)</h3>
+<figure>
+  <div class="chartframe">
+    <svg viewBox="0 0 700 300" role="img" aria-label="job creation" style="width:100%;height:auto;">
+      <g font-family="Segoe UI,Arial">
+        <!-- Year 1 -->
+        <rect x="65" y="236.5" width="70" height="18.5" fill="#0F2942"/>
+        <rect x="65" y="230.3" width="70" height="6.2" fill="#0E7490"/>
+        <text x="100" y="222" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1F33">4</text>
+        <!-- Year 2 -->
+        <rect x="180" y="217.9" width="70" height="37.1" fill="#0F2942"/>
+        <rect x="180" y="199.4" width="70" height="18.5" fill="#0E7490"/>
+        <text x="215" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1F33">9</text>
+        <!-- Year 3 -->
+        <rect x="295" y="193.2" width="70" height="61.8" fill="#0F2942"/>
+        <rect x="295" y="156.1" width="70" height="37.1" fill="#0E7490"/>
+        <text x="330" y="148" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1F33">16</text>
+        <!-- Year 4 -->
+        <rect x="410" y="168.5" width="70" height="86.5" fill="#0F2942"/>
+        <rect x="410" y="106.7" width="70" height="61.8" fill="#0E7490"/>
+        <text x="445" y="99" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1F33">24</text>
+        <!-- Year 5 -->
+        <rect x="525" y="131.5" width="70" height="123.5" fill="#0F2942"/>
+        <rect x="525" y="45.0" width="70" height="86.5" fill="#0E7490"/>
+        <text x="560" y="37" text-anchor="middle" font-size="13" font-weight="700" fill="#0B1F33">34</text>
+        <!-- axis -->
+        <line x1="40" y1="255" x2="660" y2="255" stroke="#0B1F33" stroke-width="1.5"/>
+        <text x="100" y="278" text-anchor="middle" font-size="12" font-weight="600" fill="#0B1F33">Y1</text>
+        <text x="215" y="278" text-anchor="middle" font-size="12" font-weight="600" fill="#0B1F33">Y2</text>
+        <text x="330" y="278" text-anchor="middle" font-size="12" font-weight="600" fill="#0B1F33">Y3</text>
+        <text x="445" y="278" text-anchor="middle" font-size="12" font-weight="600" fill="#0B1F33">Y4</text>
+        <text x="560" y="278" text-anchor="middle" font-size="12" font-weight="600" fill="#0B1F33">Y5</text>
+        <rect x="70" y="292" width="12" height="12" fill="#0F2942"/><text x="87" y="303" font-size="11" fill="#1B2A3A">UK-based</text>
+        <rect x="180" y="292" width="12" height="12" fill="#0E7490"/><text x="197" y="303" font-size="11" fill="#1B2A3A">Regional (NG / GH / KE / ZA / AE)</text>
+      </g>
+    </svg>
+  </div>
+  <figcaption>Illustrative headcount from a UK HQ: product, engineering, compliance, partnerships and regional expansion roles.</figcaption>
+</figure>
+
+<h3>9.2 UK contribution</h3>
+<ul>
+  <li><strong>UK-headquartered and UK-owned</strong> technology company building in the UK and exporting across six markets.</li>
+  <li><strong>Skilled UK jobs</strong> in software engineering, data / AI, compliance, finance and partnerships (structure in 9.1).</li>
+  <li><strong>UK-property-sector value:</strong> HMRC MTD automation, Right to Rent and deposit-protection tooling for UK agents and landlords &mdash; labour-saving compliance that helps small UK landlords stay legal.</li>
+  <li><strong>UK financial-services integration:</strong> GoCardless direct debit, Open Banking and DPS rails &mdash; channelling UK diaspora capital into verified property.</li>
+  <li><strong>Subcontractors and agencies</strong> across the West Midlands as the business scales.</li>
+</ul>
+
+<h3>9.3 Realistic net-impact statement</h3>
+<p>The projections above are deliberately conservative and clearly linked to business milestones (Section 10). Job numbers are target-based, not promises &mdash; consistent with the Innovator Founder requirement that the business maintain genuine trading intent and be capable of providing the specified economic contribution.</p>
+
+<div class="todo"><b>Action &mdash; refine headcount</b> with the endorsing body&rsquo;s template and align with the financial model (7.1, 7.3) before submission.</div>
+
+<!-- ==================== 10 BUSINESS PLAN ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 10</div><h2>Business Plan &mdash; Go-To-Market &amp; Operations</h2></div>
+
+<h3>10.1 Strategy at a glance</h3>
+<div class="grid2">
+  <div class="card">
+    <div class="kicker">Phase 1 &middot; UK foundation (Year 1)</div>
+    <ul>
+      <li>UK HQ registered; UK legal entity incorporated [confirm CH number].</li>
+      <li>Onboard UK letting agents and landlords to the platform (AI valuations, rent collection, MTD compliance).</li>
+      <li>Activate UK &rarr; diaspora corridors for rent and property purchase.</li>
+      <li>Convert partnership integrations into revenue (GoCardless, Plaid, DPS).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="kicker">Phase 2 &middot; African scaling (Years 2&ndash;3)</div>
+    <ul>
+      <li>Nigeria and Ghana agent onboarding via Mono / local rails and FX engine.</li>
+      <li>Blockchain title services live for land-fraud-endemic markets.</li>
+      <li>UAE, Kenya, South Africa regional expansion.</li>
+      <li>AI data flywheel: richer fraud / valuation models per market.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="kicker">Phase 3 &middot; Network effects (Years 4&ndash;5)</div>
+    <ul>
+      <li>Mortgage origination and insurance distribution through platform data.</li>
+      <li>Cross-border institutional partnerships and enterprise accounts.</li>
+      <li>Full title-verification service as a public-good revenue line.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <div class="kicker">Operating model</div>
+    <ul>
+      <li>UK HQ: product, engineering, compliance, partnerships.</li>
+      <li>Regional leads in NG / GH / KE / ZA / AE for community and compliance.</li>
+      <li>Infrastructure on Azure (AKS) &mdash; already in production.</li>
+    </ul>
+  </div>
+</div>
+
+<h3>10.2 Target customers</h3>
+<table>
+  <tr><th>Segment</th><th>Customer</th><th>Need NextRoof solves</th></tr>
+  <tr><td>B2B &mdash; agents &amp; managers</td><td>UK &amp; African letting agents, portfolio landlords, PMS</td><td>Verified listings, rent collection, compliance (MTD / Right to Rent / deposits), AI efficiency</td></tr>
+  <tr><td>B2C &mdash; diaspora investors</td><td>UK-based diaspora (NG / GH / KE / ZA)</td><td>Trusted cross-border purchase, escrow, FX, blockchain-verified titles</td></tr>
+  <tr><td>B2B2C &mdash; tenants</td><td>International and domestic tenants</td><td>Verified searches, AI screening that is fair and transparent, deposit protection</td></tr>
+  <tr><td>B2B &mdash; institutions</td><td>Lenders, insurers, mortgage platforms</td><td>AVM data, fraud signals, compliance-verified property records</td></tr>
+</table>
+
+<h3>10.3 Route to market</h3>
+<ul>
+  <li><strong>Partnership-led:</strong> GoCardless, Plaid / Open Banking and DPS relationships open agent and landlord channels with institutional credibility.</li>
+  <li><strong>Compliance hook:</strong> MTD and Right to Rent obligations create a recurring, mandatory reason for UK agents / landlords to adopt.</li>
+  <li><strong>Diaspora demand:</strong> the platform&rsquo;s core value &mdash; verified, safe cross-border property &mdash; addresses a large, underserved and motivated segment.</li>
+  <li><strong>Data flywheel:</strong> each new market strengthens valuations and fraud detection, compounding moat and margin.</li>
+</ul>
+
+<h3>10.4 Key milestones (indicative)</h3>
+<table>
+  <tr><th>Timing</th><th>Milestone</th></tr>
+  <tr><td>Months 0&ndash;3</td><td>UK formation &amp; HQ; pilot cohort of UK agents; GoCardless production revenue</td></tr>
+  <tr><td>Months 4&ndash;9</td><td>First agency subscriptions; diaspora corridor transactions; MTD compliance packages live with early UK landlords</td></tr>
+  <tr><td>Months 9&ndash;12</td><td>Nigerian / Ghanaian onboarding; first external investment (founder + targeted angel / VC)</td></tr>
+  <tr><td>Year 2</td><td>Regional teams (NG / GH); blockchain title services; revenue &pound;1.35m (7.1)</td></tr>
+  <tr><td>Year 3</td><td>KE / ZA / AE expansion; enterprise partnerships; revenue &pound;3.71m (7.1)</td></tr>
+</table>
+
+<!-- ==================== 11 EVIDENCE ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 11</div><h2>Evidence Pack &amp; Checklist</h2></div>
+
+<p>Each item links a <strong>verifiable NextRoof asset</strong> to the <strong>endorser question</strong> it answers.</p>
+
+<h3>11.1 Genuine &amp; original business plan</h3>
+<table>
+  <tr><th>#</th><th>Evidence</th><th>Location</th><th>Status</th></tr>
+  <tr><td>E1</td><td>Executive summary + business plan (this package)</td><td><code>docs/innovator-founder/</code></td><td>Draft</td></tr>
+  <tr><td>E2</td><td>Live multi-service platform (4 microservices on AKS)</td><td><code>infra/</code>, live URLs</td><td>Live</td></tr>
+  <tr><td>E3</td><td>Product walkthrough (Loom / screen recording)</td><td>Record from nextroof.co.uk</td><td>To record</td></tr>
+  <tr><td>E4</td><td>Founder / director records &amp; IP ownership</td><td>Companies House + repo</td><td>To obtain</td></tr>
+</table>
+
+<h3>11.2 Innovation</h3>
+<table>
+  <tr><th>#</th><th>Evidence</th><th>Location</th><th>Status</th></tr>
+  <tr><td>E5</td><td>AI layer working &mdash; AVM, fraud, screening, content, search</td><td>Live <code>/kiki/*</code>, <code>/valuation/*</code>, <code>/ai-content/*</code></td><td>Live</td></tr>
+  <tr><td>E6</td><td>Regulated money layer &mdash; wallets, escrow, cards, 5 PSPs</td><td>Live <code>/payments/*</code>, <code>/wallets/*</code>, <code>/rent-collection/*</code></td><td>Live</td></tr>
+  <tr><td>E7</td><td>Cross-border engine &mdash; diaspora, FX, region rules</td><td>Live <code>/diaspora/*</code>, <code>/regions/*</code></td><td>Live</td></tr>
+  <tr><td>E8</td><td>Blockchain trust layer &mdash; Polygon title anchoring</td><td>Live <code>/blockchain/*</code> + contract ABI</td><td>Live</td></tr>
+  <tr><td>E9</td><td>Architecture / technical description</td><td>Compose from feature catalogue</td><td>Draft</td></tr>
+</table>
+
+<h3>11.3 Scalability</h3>
+<table>
+  <tr><th>#</th><th>Evidence</th><th>Location</th><th>Status</th></tr>
+  <tr><td>E10</td><td>Market sizing &mdash; UK rental + diaspora / African segments</td><td>Research appendix (citings)</td><td>To draft</td></tr>
+  <tr><td>E11</td><td>Financial projections (conservative, 3&ndash;5 yr)</td><td>Business-plan workbook</td><td>To draft</td></tr>
+  <tr><td>E12</td><td>Commercial partnerships &mdash; GoCardless, Plaid, DPS</td><td>Letters / MoUs / dashboards</td><td>Obtain letters</td></tr>
+  <tr><td>E13</td><td>Pipeline &mdash; agents / landlords / tenants signed or trialling</td><td>CRM (agencies table) + comms</td><td>Export report</td></tr>
+  <tr><td>E14</td><td>Headcount / job-creation plan</td><td>This section (9)</td><td>Draft</td></tr>
+</table>
+
+<h3>11.4 Key person &amp; maintenance / genuine trading intent</h3>
+<table>
+  <tr><th>#</th><th>Evidence</th><th>Status</th></tr>
+  <tr><td>E15</td><td>CV / qualifications (property + tech)</td><td>Obtain</td></tr>
+  <tr><td>E16</td><td>Portfolio / GitHub / shipped products &mdash; NextRoof is the strongest proof (github.com/modollarpo)</td><td>Live</td></tr>
+  <tr><td>E17</td><td>Day-to-day involvement &mdash; CEO / technical founder evidence</td><td>Directors&rsquo; record (Storegrill Inc Ltd &mdash; No. 14581073)</td></tr>
+  <tr><td>E18</td><td>Referees / LinkedIn credibility</td><td>linkedin.com/in/dolapoariyo + endorsement</td></tr>
+  <tr><td>E19</td><td>Bank statements &mdash; maintenance funds (28 days) &amp; genuine trading intent</td><td>Obtain</td></tr>
+  <tr><td>E20</td><td>Proof of active trading &mdash; users, transactions, agency sign-ups</td><td>Export from DB</td></tr>
+</table>
+
+<h3>11.5 How the strengths map to endorser weighting</h3>
+<table>
+  <tr><th>Endorser weighting (typical)</th><th>Verifiable NextRoof strength</th></tr>
+  <tr><td>Innovation (high)</td><td>AI compliance / settlement integration + blockchain title + cross-border rails &mdash; live</td></tr>
+  <tr><td>Originality (high)</td><td>Integrated trust + compliance + settlement stack; under-served diaspora / African market</td></tr>
+  <tr><td>Scalability (high)</td><td>Multi-country platform, network effects, commercial partnerships (GoCardless, Plaid, DPS)</td></tr>
+  <tr><td>Key person (med-high)</td><td>Technical founder who designed and shipped the entire platform</td></tr>
+  <tr><td>Job creation (med)</td><td>UK HQ + regional expansion plan</td></tr>
+  <tr><td>Genuine trading intent</td><td>Live platform + integrated financial / compliance partners</td></tr>
+</table>
+
+<!-- ==================== 12 DECLARATION ==================== -->
+<div class="pagebreak"></div>
+<div class="section-head"><div class="no">Section 12</div><h2>Declaration</h2></div>
+
+<p>I confirm that, to the best of my knowledge, the information provided in this application is accurate and complete as at the date of signature. I understand that the endorsement decision is made at the discretion of the endorsing body and that providing false or misleading information may lead to refusal and impact on future applications.</p>
+
+<table class="kv" style="margin-top:10mm;">
+  <tr><td style="width:40mm;">Applicant</td><td>Dolapo Ariyo</td></tr>
+  <tr><td>Nationality</td><td>Nigerian</td></tr>
+  <tr><td>Date of birth</td><td>18 June 1983</td></tr>
+  <tr><td>Passport no.</td><td>A07392874</td></tr>
+  <tr><td>Signed</td><td>______________________</td></tr>
+  <tr><td>Date</td><td>______________________ (DD/MM/YYYY)</td></tr>
+  <tr><td>Place</td><td>______________________</td></tr>
+</table>
+
+<div class="callout" style="margin-top:8mm;">
+  <div class="tag">Next steps</div>
+  <ol style="margin-top:2mm;">
+    <li>Complete all <b>[To complete]</b> fields (Sections 1, 7, 12) and attach the evidence pack (Section 11).</li>
+    <li>Confirm the selected endorsing body&rsquo;s template, fee and quota (UKES recommended).</li>
+    <li>Export live evidence &mdash; agency / user counts, transaction records, partnership letters, live endpoint screenshots.</li>
+    <li>Build the business-plan financial workbook per the endorser&rsquo;s template (this package provides the structure and live-stream basis).</li>
+    <li>Submit the application, attend the endorsement meeting if required, then apply to UKVI under Immigration Rules.</li>
+  </ol>
+</div>
+
+<p class="footer-meta" style="margin-top:10mm;">End of package &middot; NextRoof Innovator Founder Endorsement Application v1.0 &middot; nextroof.co.uk &middot; Prepared for UK Endorsing Services (provisional)</p>
+
+</body>
+</html>

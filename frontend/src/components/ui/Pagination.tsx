@@ -28,26 +28,26 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
   }
 
   return (
-    <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-100">
-      <p className="text-sm text-slate-500">{start}–{end} of {total.toLocaleString()}</p>
+    <div className="flex items-center justify-between mt-4 pt-4 border-t border-surface-muted">
+      <p className="text-sm text-txt-muted">{start}–{end} of {total.toLocaleString()}</p>
       <div className="flex items-center gap-1">
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
-          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 disabled:opacity-40 disabled:pointer-events-none"
+          className="p-1.5 rounded-lg hover:bg-surface-subtle text-txt-muted disabled:opacity-40 disabled:pointer-events-none"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
         {pages.map((p, i) =>
           p === '…' ? (
-            <span key={`ellipsis-${i}`} className="px-2 text-slate-400 text-sm">…</span>
+            <span key={`ellipsis-${i}`} className="px-2 text-txt-faint text-sm">…</span>
           ) : (
             <button
               key={p}
               onClick={() => onPageChange(p as number)}
               className={cn(
                 'w-8 h-8 rounded-lg text-sm font-medium transition-colors',
-                page === p ? 'bg-navy text-white' : 'text-slate-600 hover:bg-slate-100',
+                page === p ? 'bg-navy text-white' : 'text-txt-muted hover:bg-surface-subtle',
               )}
             >
               {p}
@@ -57,7 +57,7 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
-          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 disabled:opacity-40 disabled:pointer-events-none"
+          className="p-1.5 rounded-lg hover:bg-surface-subtle text-txt-muted disabled:opacity-40 disabled:pointer-events-none"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

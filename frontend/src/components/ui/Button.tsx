@@ -16,9 +16,9 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:   'bg-navy text-white hover:bg-navy-mid focus-visible:ring-teal shadow-sm disabled:opacity-50',
-  secondary: 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 focus-visible:ring-slate-400',
-  danger:    'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600',
-  ghost:     'text-slate-600 hover:bg-slate-100 focus-visible:ring-slate-400',
+  secondary: 'bg-white text-txt-secondary border border-border hover:bg-surface-muted focus-visible:ring-border-strong',
+  danger:    'bg-danger text-white hover:bg-danger-dark focus-visible:ring-danger',
+  ghost:     'text-txt-muted hover:bg-surface-subtle focus-visible:ring-border-strong',
   link:      'text-teal hover:text-teal-light hover:underline p-0 h-auto',
 };
 

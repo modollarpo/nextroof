@@ -24,7 +24,7 @@ interface TenancyStatusCardProps {
 const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
   active:   { bg: 'bg-emerald-50 border-emerald-200', text: 'text-emerald-700', label: 'Active' },
   ending:   { bg: 'bg-amber-50 border-amber-200',   text: 'text-amber-700',   label: 'Ending Soon' },
-  expired:  { bg: 'bg-slate-50 border-slate-200',   text: 'text-slate-600',   label: 'Expired' },
+  expired:  { bg: 'bg-surface-muted border-border',   text: 'text-txt-muted',   label: 'Expired' },
   pending:  { bg: 'bg-blue-50 border-blue-200',     text: 'text-blue-700',    label: 'Pending' },
 };
 
@@ -40,13 +40,13 @@ export function TenancyStatusCard({ tenancy, onMessage, onEnd }: TenancyStatusCa
   return (
     <div className="card overflow-hidden">
       {/* Property thumbnail strip */}
-      <div className="relative h-24 bg-slate-100 overflow-hidden">
+      <div className="relative h-24 bg-surface-subtle overflow-hidden">
         {primaryPhoto ? (
           <Image src={primaryPhoto.url} alt={tenancy.property?.addressLine1 ?? 'Property'}
             fill className="object-cover" sizes="(max-width: 768px) 100vw, 400px" unoptimized />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200">
-            <Building2 className="w-8 h-8 text-slate-300" />
+            <Building2 className="w-8 h-8 text-txt-faint" />
           </div>
         )}
         {/* Status badge */}
@@ -58,10 +58,10 @@ export function TenancyStatusCard({ tenancy, onMessage, onEnd }: TenancyStatusCa
       <div className="p-4">
         {/* Address */}
         <div>
-          <p className="text-sm font-semibold text-slate-900 truncate">
+          <p className="text-sm font-semibold text-txt truncate">
             {tenancy.property?.addressLine1 ?? 'Unknown address'}
           </p>
-          <p className="text-xs text-slate-500">{tenancy.property?.city}</p>
+          <p className="text-xs text-txt-muted">{tenancy.property?.city}</p>
         </div>
 
         {/* Tenant */}
@@ -76,10 +76,10 @@ export function TenancyStatusCard({ tenancy, onMessage, onEnd }: TenancyStatusCa
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-800 truncate">
+              <p className="text-xs font-medium text-txt truncate">
                 {tenancy.tenant.firstName} {tenancy.tenant.lastName}
               </p>
-              <p className="text-xs text-slate-400 truncate">{tenancy.tenant.email}</p>
+              <p className="text-xs text-txt-faint truncate">{tenancy.tenant.email}</p>
             </div>
           </div>
         )}
@@ -88,14 +88,14 @@ export function TenancyStatusCard({ tenancy, onMessage, onEnd }: TenancyStatusCa
         <div className="flex items-center gap-3 mt-3">
           {tenancy.rentAmount !== undefined && (
             <div className="flex items-center gap-1.5">
-              <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-              <span className="text-xs font-semibold text-slate-700 tabular-nums">
+              <CreditCard className="w-3.5 h-3.5 text-txt-faint" />
+              <span className="text-xs font-semibold text-txt-secondary tabular-nums">
                 {tenancy.currency ?? DEFAULT_CURRENCY} {Number(tenancy.rentAmount).toLocaleString()}/mo
               </span>
             </div>
           )}
           {daysLeft !== null && (
-            <div className={`flex items-center gap-1.5 ${daysLeft <= 30 ? 'text-amber-600' : 'text-slate-500'}`}>
+            <div className={`flex items-center gap-1.5 ${daysLeft <= 30 ? 'text-amber-600' : 'text-txt-muted'}`}>
               <Clock className="w-3.5 h-3.5" />
               <span className="text-xs font-medium">
                 {daysLeft > 0 ? `${daysLeft}d left` : 'Ended'}
@@ -106,7 +106,7 @@ export function TenancyStatusCard({ tenancy, onMessage, onEnd }: TenancyStatusCa
 
         {/* Next payment */}
         {tenancy.nextPaymentDate && (
-          <div className="flex items-center gap-1.5 mt-2 text-xs text-slate-500">
+          <div className="flex items-center gap-1.5 mt-2 text-xs text-txt-muted">
             <Calendar className="w-3.5 h-3.5" />
             Next rent: {new Date(tenancy.nextPaymentDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
           </div>
@@ -170,12 +170,12 @@ export function RentPaymentRow({ payment }: RentPaymentRowProps) {
   return (
     <tr>
       <td>
-        <p className="text-sm font-medium text-slate-900">
+        <p className="text-sm font-medium text-txt">
           {new Date(payment.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
         </p>
       </td>
       <td>
-        <span className="text-sm font-semibold tabular-nums text-slate-900">
+        <span className="text-sm font-semibold tabular-nums text-txt">
           {payment.currency ?? DEFAULT_CURRENCY} {Number(payment.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}
         </span>
         {payment.lateFee && payment.lateFee > 0 && (
@@ -191,7 +191,7 @@ export function RentPaymentRow({ payment }: RentPaymentRowProps) {
       </td>
       <td>
         {payment.paymentMethod && (
-          <span className="text-sm text-slate-500" title={payment.paymentMethod}>
+          <span className="text-sm text-txt-muted" title={payment.paymentMethod}>
             {METHOD_ICON[payment.paymentMethod] ?? ''}
           </span>
         )}
@@ -199,7 +199,7 @@ export function RentPaymentRow({ payment }: RentPaymentRowProps) {
       <td>
         {payment.transactionId && (
           <div className="flex items-center gap-1">
-            <span className="text-xs font-mono text-slate-400 truncate max-w-[80px]">
+            <span className="text-xs font-mono text-txt-faint truncate max-w-[80px]">
               {payment.transactionId.slice(-8)}
             </span>
             <CopyButton text={payment.transactionId} />

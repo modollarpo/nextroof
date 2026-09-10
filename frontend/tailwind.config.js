@@ -4,12 +4,12 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        /* ── Core brand palette (unchanged) ────────────────────── */
+        /* ── Core brand palette ─────────────────────────────── */
         navy:  { DEFAULT: '#0B1F33', mid: '#0C3B52', dark: '#081624', light: '#1A4A7A' },
         teal:  { DEFAULT: '#0E7490', light: '#14B8A6', lighter: '#2DD4BF', dark: '#0A5A73' },
         brand: { DEFAULT: '#0E7490', 50: '#F0FDFA', 100: '#CCFBF1', 500: '#14B8A6', 600: '#0E7490', 700: '#0A5A73', 900: '#0B1F33' },
 
-        /* ── Semantic surfaces ──────────────────────────────────── */
+        /* ── Semantic surfaces ──────────────────────────────── */
         surface: {
           DEFAULT:  '#FFFFFF',
           raised:   '#FAFBFC',
@@ -18,28 +18,39 @@ module.exports = {
           sunken:   '#E8EDF2',
           overlay:  'rgba(15,23,42,0.45)',
         },
-        /* ── Semantic borders ───────────────────────────────────── */
+        /* ── Semantic borders ───────────────────────────────── */
         border: {
           DEFAULT:  '#E2E8F0',
           strong:   '#CBD5E1',
           focus:    '#0E7490',
           danger:   '#EF4444',
+          muted:    '#F1F5F9',
         },
-        /* ── Semantic text ──────────────────────────────────────── */
+        /* ── Semantic text ──────────────────────────────────── */
         txt: {
           DEFAULT:  '#0F172A',
           secondary:'#334155',
           muted:    '#64748B',
           faint:    '#94A3B8',
           inverse:  '#FFFFFF',
+          light:    '#CBD5E1',
         },
-        /* ── Status / feedback ──────────────────────────────────── */
+        /* ── Status / feedback ──────────────────────────────── */
         success:   { DEFAULT: '#10B981', light: '#D1FAE5', dark: '#065F46' },
         warning:   { DEFAULT: '#F59E0B', light: '#FEF3C7', dark: '#92400E' },
         danger:    { DEFAULT: '#EF4444', light: '#FEE2E2', dark: '#991B1B' },
         info:      { DEFAULT: '#3B82F6', light: '#DBEAFE', dark: '#1E40AF' },
         purple:    { DEFAULT: '#8B5CF6', light: '#EDE9FE', dark: '#5B21B6' },
         orange:    { DEFAULT: '#F97316', light: '#FFEDD5', dark: '#9A3412' },
+        /* ── Chart / muted ──────────────────────────────────── */
+        chart: {
+          DEFAULT: '#94A3B8',
+          green: '#10B981',
+          blue: '#3B82F6',
+          teal: '#0E7490',
+          amber: '#F59E0B',
+          red: '#EF4444',
+        },
       },
 
       fontFamily: {
@@ -49,7 +60,7 @@ module.exports = {
       },
 
       boxShadow: {
-        /* ── Elevation scale (subtle → dramatic) ────────────────── */
+        /* ── Elevation scale (subtle → dramatic) ────────────── */
         xs:     '0 1px 2px rgb(15 23 42 / 0.05)',
         sm:     '0 1px 3px rgb(15 23 42 / 0.06), 0 1px 2px rgb(15 23 42 / 0.04)',
         card:   '0 0 0 1px rgb(15 41 66 / 0.04), 0 2px 8px rgb(15 41 66 / 0.06)',
@@ -60,7 +71,7 @@ module.exports = {
         '2xl':  '0 20px 60px rgb(15 23 42 / 0.15)',
         modal:  '0 20px 60px rgb(0 0 0 / 0.15)',
         'inner-glow': 'inset 0 1px 0 rgb(255 255 255 / 0.08)',
-        /* ── Teal accent glow (for focused / active states) ─────── */
+        /* ── Teal accent glow (for focused / active states) ─── */
         'teal-sm':  '0 0 0 3px rgb(14 116 144 / 0.12)',
         'teal-md':  '0 0 0 4px rgb(14 116 144 / 0.18)',
         'teal-glow':'0 0 20px rgb(14 116 144 / 0.25)',
@@ -108,7 +119,7 @@ module.exports = {
         'xs': '390px',
       },
 
-      /* ── Typography scale ─────────────────────────────────────── */
+      /* ── Typography scale ─────────────────────────────────── */
       fontSize: {
         '2xs':  ['0.625rem', { lineHeight: '0.875rem', letterSpacing: '0.04em' }],
         'xs':   ['0.875rem',{ lineHeight: '1.25rem' }],

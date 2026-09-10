@@ -181,6 +181,25 @@ export class PropertiesController {
     return { total: dto.listings?.length || 0, imported: results.filter(r => r.success).length, failed: results.filter(r => !r.success).length, results };
   }
 
+  @Get('agency-import/agencies') @Public()
+  @ApiOperation({ summary: 'List agencies/portals available for Agency Import' })
+  importableAgencies() {
+    return this.props.getImportableAgencies();
+  }
+
+  @Post('agency-import') @ApiBearerAuth() @Roles('admin','super_admin')
+  @ApiOperation({ summary: 'Bulk import agency listings in a postcode area into a target agency' })
+  async agencyImport(@Body() dto: {
+    portals?: string[];
+    postcode: string;
+    listingType?: 'rent' | 'sale';
+    agencyId?: string;
+    limit?: number;
+  }, @AgencyId() aid: string, @CurrentUser() user: any) {
+    const agencyId = this.resolveImportAgency((dto as any).agencyId, aid, user);
+    return this.props.agencyImport({ ...dto, agencyId }, user);
+  }
+
   @Patch(':id') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePropertyDto, @AgencyId() aid: string, @CurrentUser('sub') uid: string) { return this.props.updateProperty(id, dto as any, aid, uid); }
 
@@ -197,8 +216,8 @@ export class PropertiesController {
   }
 
   @Delete(':id') @ApiBearerAuth() @Roles('agent','property_manager','admin','super_admin','landlord') @HttpCode(204)
-  delete(@Param('id', ParseUUIDPipe) id: string, @AgencyId() aid: string) {
-    return this.props.deleteProperty(id, aid);
+  delete(@Param('id', ParseUUIDPipe) id: string, @AgencyId() aid: string, @CurrentUser() user: any) {
+    return this.props.deleteProperty(id, aid, user);
   }
 
   @Post(':id/save') @ApiBearerAuth() @HttpCode(204)

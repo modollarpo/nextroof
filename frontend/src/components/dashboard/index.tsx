@@ -130,8 +130,8 @@ export function ActivityFeed() {
   if (!events.length) {
     return (
       <div className="text-center py-8">
-        <Bell className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-        <p className="text-sm text-slate-400">No recent activity</p>
+        <Bell className="w-8 h-8 text-txt-faint mx-auto mb-2" />
+        <p className="text-sm text-txt-faint">No recent activity</p>
       </div>
     );
   }
@@ -141,17 +141,17 @@ export function ActivityFeed() {
       {events.map(event => {
         const cfg = EVENT_CONFIG[event.type] ?? EVENT_CONFIG.lead_created;
         return (
-          <div key={event.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 group transition-colors">
+          <div key={event.id} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-surface-muted group transition-colors">
             <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${cfg.color}`}>
               {cfg.icon}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-slate-800 truncate">{event.description}</p>
-              <p className="text-xs text-slate-400">{relativeTime(event.timestamp)}</p>
+              <p className="text-xs font-medium text-txt truncate">{event.description}</p>
+              <p className="text-xs text-txt-faint">{relativeTime(event.timestamp)}</p>
             </div>
             {event.href && (
               <a href={event.href} aria-label="View event"
-                className="opacity-0 group-hover:opacity-100 p-1 rounded text-slate-400 hover:text-slate-600 transition-all">
+                className="opacity-0 group-hover:opacity-100 p-1 rounded text-txt-faint hover:text-txt-muted transition-all">
                 <ChevronRight className="w-3.5 h-3.5" />
               </a>
             )}

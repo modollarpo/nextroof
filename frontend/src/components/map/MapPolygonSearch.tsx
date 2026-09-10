@@ -175,7 +175,7 @@ export default function MapPolygonSearch({
             <button
               type="button"
               onClick={startPolygon}
-              className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow hover:bg-slate-100"
+              className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-txt-secondary shadow hover:bg-surface-subtle"
             >
               Draw area
             </button>
@@ -183,7 +183,7 @@ export default function MapPolygonSearch({
               <button
                 type="button"
                 onClick={clearAll}
-                className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow hover:bg-slate-100"
+                className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-txt-secondary shadow hover:bg-surface-subtle"
               >
                 Clear area
               </button>
@@ -204,7 +204,7 @@ export default function MapPolygonSearch({
             <button
               type="button"
               onClick={cancel}
-              className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow hover:bg-slate-100"
+              className="rounded-md bg-white px-3 py-1.5 text-sm font-medium text-txt-secondary shadow hover:bg-surface-subtle"
             >
               Cancel
             </button>
@@ -239,12 +239,15 @@ export default function MapPolygonSearch({
         )}
 
         {results.map((p) => {
-          if (p.lat == null || p.lng == null) return null;
+          // Accept both API shapes: `latitude`/`longitude` (search) and `lat`/`lng` (older maps).
+          const lat = Number(p.latitude ?? p.lat);
+          const lng = Number(p.longitude ?? p.lng);
+          if (lat == null || lng == null) return null;
           const isActive = p.id === activeId;
           return (
             <Marker
               key={p.id}
-              position={[p.lat, p.lng]}
+              position={[lat, lng]}
               icon={isActive ? activeIcon : dotIcon}
               eventHandlers={{ click: () => onMarkerClick?.(p.id) }}
             >

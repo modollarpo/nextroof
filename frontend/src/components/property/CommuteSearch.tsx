@@ -63,19 +63,19 @@ export function CommuteSearch({ propertyLat, propertyLng, propertyAddress }: Com
   if (!propertyLat || !propertyLng) return null;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-      <div className="px-4 py-3 bg-slate-50 border-b border-slate-200">
-        <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+    <div className="rounded-2xl border border-border bg-white overflow-hidden">
+      <div className="px-4 py-3 bg-surface-muted border-b border-border">
+        <h3 className="text-sm font-bold text-txt flex items-center gap-2">
           <Clock className="w-4 h-4 text-teal-500" />
           Commute Times
         </h3>
-        <p className="text-[11px] text-slate-400 mt-0.5">Powered by OSRM (free routing)</p>
+        <p className="text-[11px] text-txt-faint mt-0.5">Powered by OSRM (free routing)</p>
       </div>
 
       <div className="p-4 space-y-3">
         {/* Destination input */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-txt-faint" />
           <input
             type="text"
             value={destination}
@@ -95,7 +95,7 @@ export function CommuteSearch({ propertyLat, propertyLng, propertyAddress }: Com
               className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors border ${
                 destination === dest
                   ? 'bg-teal-50 border-teal-200 text-teal-700'
-                  : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                  : 'bg-surface-muted border-border text-txt-muted hover:bg-surface-subtle'
               }`}
             >
               {dest.split(',')[0]}
@@ -104,7 +104,7 @@ export function CommuteSearch({ propertyLat, propertyLng, propertyAddress }: Com
         </div>
 
         {/* Profile toggle */}
-        <div className="flex gap-1 p-1 bg-slate-100 rounded-xl">
+        <div className="flex gap-1 p-1 bg-surface-subtle rounded-xl">
           {PROFILES.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
@@ -112,7 +112,7 @@ export function CommuteSearch({ propertyLat, propertyLng, propertyAddress }: Com
               className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 profile === key
                   ? 'bg-white text-teal-700 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                  : 'text-txt-muted hover:text-txt-secondary'
               }`}
             >
               <Icon className="w-3.5 h-3.5" /> {label}
@@ -122,7 +122,7 @@ export function CommuteSearch({ propertyLat, propertyLng, propertyAddress }: Com
 
         {/* Result */}
         {isLoading && (
-          <div className="flex items-center gap-2 py-3 text-slate-500">
+          <div className="flex items-center gap-2 py-3 text-txt-muted">
             <Loader2 className="w-4 h-4 animate-spin text-teal-500" />
             <span className="text-sm">Calculating route…</span>
           </div>
@@ -150,7 +150,7 @@ export function CommuteSearch({ propertyLat, propertyLng, propertyAddress }: Com
         )}
 
         {!destCoords && !isLoading && !error && (
-          <p className="text-[11px] text-slate-400 text-center py-2">
+          <p className="text-[11px] text-txt-faint text-center py-2">
             Type a destination above or pick one to see commute times
           </p>
         )}

@@ -206,7 +206,7 @@ export class DirectoryService {
     );
 
     return {
-      results: rows.map((r) => this.mapAgency(r)),
+      results: this.deduplicateAgencies(rows).map((r) => this.mapAgency(r)),
       total,
     };
   }
@@ -362,6 +362,43 @@ export class DirectoryService {
       agentModel: market?.allowsIndependentAgents ? 'independent_allowed' : 'agency_required',
       createdAt: r.createdAt,
     };
+  }
+
+  /**
+   * Collapse a brand name to its core key so that "Your Move" and
+   * "Your Move Bedforth" both key to "your move". Same algorithm used
+   * by the properties import upsertBrandAgency — keep the two-significant-
+   * token brand core and strip common legal suffixes.
+   */
+  private normaliseAgencyName(name: string): string {
+    const cleaned = String(name || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .replace(/\b(ltd|limited|llp|llc|plc|inc|incorporated|pty|associates?|estates?|auctioneers|uk)\b/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleaned) return '';
+    const tokens = cleaned.split(' ');
+    return tokens.slice(0, Math.min(2, tokens.length)).join(' ');
+  }
+
+  /** De-duplicate agencies that normalise to the same brand key. Keeps the
+   *  oldest agency per group (lowest createdAt) and sums listing counts. */
+  private deduplicateAgencies(rows: any[]): any[] {
+    const groups = new Map<string, { agency: any; listingCount: number }>();
+    for (const r of rows) {
+      const key = this.normaliseAgencyName(r.name);
+      const existing = groups.get(key);
+      if (existing) {
+        existing.listingCount += Number(r.listing_count ?? 0);
+      } else {
+        groups.set(key, { agency: r, listingCount: Number(r.listing_count ?? 0) });
+      }
+    }
+    return Array.from(groups.values()).map(g => {
+      g.agency.listing_count = g.listingCount;
+      return g.agency;
+    });
   }
 
   private mapAgency(r: any) {

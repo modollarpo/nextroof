@@ -1,0 +1,88 @@
+<div class="page">
+  <div class="section-head" id="fa09"><span class="num">09</span><h2>Scenario &amp; sensitivity analysis</h2><span class="tag">Stress</span></div>
+  <h3>9.1 Revenue by scenario (&pound;m)</h3>
+  <table>
+    <tr><th>Scenario</th><th>Y1</th><th>Y2</th><th>Y3</th><th>Y4</th><th>Y5</th><th>Basis</th></tr>
+    <tr><td><b>Downside</b> (conservative)</td><td>0.30</td><td>0.85</td><td>2.00</td><td>4.20</td><td>7.50</td><td>Plan pricing &amp; ~30% fewer conversions</td></tr>
+    <tr><td><b>Base</b> (this document)</td><td>0.43</td><td>1.35</td><td>3.71</td><td>8.01</td><td>14.70</td><td>Benchmarked drivers; Sec 04</td></tr>
+    <tr><td><b>Upside</b> (strong corridor adoption)</td><td>0.55</td><td>1.90</td><td>5.20</td><td>11.50</td><td>21.00</td><td>Higher take-rate licensing + 2 corridors</td></tr>
+  </table>
+  <h3>9.2 One-factor sensitivities on the Y5 base case</h3>
+  <table>
+    <tr><th>Variate</th><th>&minus;20%</th><th>Base</th><th>+20%</th></tr>
+    <tr><td>Blended SaaS ARPU</td><td>11.76</td><td>14.70</td><td>17.64</td></tr>
+    <tr><td>Corridor GMV (diaspora/FX)</td><td>14.48</td><td>14.70</td><td>14.92</td></tr>
+    <tr><td>Paying clients</td><td>11.76</td><td>14.70</td><td>17.64</td></tr>
+    <tr><td>Compliance units</td><td>13.84</td><td>14.70</td><td>15.56</td></tr>
+  </table>
+  <p class="small" style="color:var(--muted)">Sensitivities in &pound;m (Y5 revenue). The model is most sensitive to client count and ARPU (SaaS volume) &mdash; expected for a subscription-first business. Fee streams are natural hedges: even a 20% miss in corridor GMV moves Y5 revenue by only ~1.5%.</p>
+  <h3>9.3 Key risks to the numbers &amp; controls</h3>
+  <table>
+    <tr><th>Risk</th><th>Impact on forecast</th><th>Control</th></tr>
+    <tr><td>Trial&rarr;paid conversion below grid</td><td>Lowers SaaS + compliance revenue</td><td>Concierge onboarding, weekly conversion review, price ladder</td></tr>
+    <tr><td>Regulated FX/escrow approval lag</td><td>Defers diaspora GMV upside</td><td>Use licensed PSP rails first; direct licensing at scale</td></tr>
+    <tr><td>Compliance renewal churn</td><td>Caps the annuity engine</td><td>Annual-regulation stickiness; GRR tracked &gt;90%</td></tr>
+    <tr><td>Cloud/AI compute cost rise</td><td>Compresses margin</td><td>MFS credits, autoscaling, spend control</td></tr>
+  </table>
+  <div class="callout hot"><b>Honesty note.</b> The Downside scenario is materially positive and cash-generative because the core unit economics (high gross margin, cheap infrastructure, recurring compliance) hold even when volumes miss. Any responsible adviser would still verify pricing against live partner agreements before submission.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="fa10"><span class="num">10</span><h2>KPI dashboard &amp; Rule of 40</h2><span class="tag">&amp; Governance</span></div>
+  <h3>10.1 Headline KPIs (5-year)</h3>
+  <table>
+    <tr><th>KPI</th><th>Y1</th><th>Y2</th><th>Y3</th><th>Y4</th><th>Y5</th></tr>
+    <tr><td>Revenue (&pound;000)</td><td>431</td><td>1,352</td><td>3,712</td><td>8,010</td><td>14,700</td></tr>
+    <tr><td>YoY growth %</td><td>&mdash;</td><td>214%</td><td>175%</td><td>116%</td><td>84%</td></tr>
+    <tr><td>Gross margin %</td><td>88%</td><td>88%</td><td>88%</td><td>88%</td><td>88%</td></tr>
+    <tr><td>EBITDA margin %</td><td>32%</td><td>36%</td><td>45%</td><td>49%</td><td>52%</td></tr>
+    <tr><td>Paying clients</td><td>80</td><td>240</td><td>600</td><td>1,200</td><td>2,000</td></tr>
+    <tr><td>NRR %</td><td>&mdash;</td><td>110%</td><td>113%</td><td>115%</td><td>115%</td></tr>
+    <tr><td>CAC payback (months)</td><td>~6</td><td>~5</td><td>~6</td><td>~7</td><td>~8</td></tr>
+    <tr><td>Rule of 40 (growth + EBITDA margin)</td><td>~200</td><td>250</td><td>220</td><td>165</td><td>136</td></tr>
+  </table>
+  <h3>10.2 How we will run the numbers</h3>
+  <ul class="small">
+    <li>Monthly cash &amp; burn review against the workbook; quarterly re-forecast on the live dashboard (reconciles to NextRoof-Financial-Model.xlsx &ldquo;Dashboard&rdquo; sheet).</li>
+    <li>North-star metric: <b>NRR</b> &mdash; if it dips below 100% two consecutive quarters, expand compliance attach before chasing new logos.</li>
+    <li>Rule of 40 is a monthly read: growth + EBITDA margin, with a &ge;40 gate before any discretionary spend increase.</li>
+    <li>All key assumptions (ARPU, take rates, GMV grids, churn) stored in one place and versioned so the endorser can audit any number back to its input.</li>
+  </ul>
+</div>
+
+<div class="page">
+  <div class="section-head" id="fa11"><span class="num">11</span><h2>Indicative valuation range</h2><span class="tag">Scaling</span></div>
+  <p class="small" style="color:var(--muted)">Indicative internal valuation to evidence scalability. For an early-stage business this is directional, not a committed raise pitch. SaaS ARR multiples in 2025&ndash;26 run <b>3.3x (sub-$5m ARR) to 6.2x ($500m+ ARR)</b>, with top-quartile (NRR &gt;120%, Rule of 40 &gt;50) vertical/fintech assets at <b>7&ndash;9x</b>.</p>
+  <table>
+    <tr><th>Y5 metric</th><th>Value</th><th>Multiple applied</th><th>Indicative EV</th></tr>
+    <tr><td>Revenue &asymp; ARR (base case)</td><td>&pound;14.7m</td><td>4x (mid / defensible)</td><td>&pound;59m</td></tr>
+    <tr><td>&nbsp;</td><td>&pound;14.7m</td><td>6x (top-quartile profile)</td><td>&pound;88m</td></tr>
+    <tr><td>&nbsp;</td><td>&pound;14.7m</td><td>7&ndash;9x (NRR &gt;120% + Rule of 40 &gt;50)</td><td>&pound;103&ndash;132m</td></tr>
+    <tr><td>&nbsp;</td><td>EBITDA &pound;7.6m</td><td>8&ndash;12x EV/EBITDA (fintech/vertical SaaS)</td><td>&pound;61&ndash;91m</td></tr>
+  </table>
+  <div class="grid g2">
+    <div class="card"><h4>What drives the top of range</h4><p>NRR above 120%, Rule of 40 above 50, credible AI + compliance moat, and corridor liquidity &mdash; the exact profile the market currently rewards (per Aventis / SaaS Capital 2026). These are achievable outcomes the plan is designed to hit, not guaranteed.</p></div>
+    <div class="card"><h4>What this means for the endorsement case</h4><p>The Innovator Founder route requires no minimum investment; valuation here is proof of <b>scalability</b> &mdash; a business capable of growing from a UK base into a multi-market platform with a credible multi-&pound;10m exit runway. Figures are directional and to be ratified.</p></div>
+  </div>
+  <div class="callout"><b>Honest framing:</b> early-stage valuations are volatile and 2026 multiples have compressed (median ARR multiple ~3.8x, down from ~7x). The range above is a strategic planning tool, not a promise &mdash; endorsers value a founder who shows both ambition and calibration.</div>
+</div>
+
+<div class="page">
+  <div class="section-head" id="fa12"><span class="num">12</span><h2>Sources &amp; basis of figures</h2><span class="tag">A4.1</span></div>
+  <p class="small" style="color:var(--muted)">Every material input maps to a public source below or to the formula-linked workbook. Where sources differ, the model uses the lowest credible figure for revenue and a conservative cost line, so the base case is not overstated.</p>
+  <table>
+    <tr><th>#</th><th>Data point</th><th>Source (basis)</th></tr>
+    <tr><td>S1</td><td>UK PropTech US$2.49bn (2024) &rarr; US$13.1bn (2035), 16.3% CAGR; residential US$996m</td><td>Market Research Future, UK PropTech Report 2025&ndash;2035</td></tr>
+    <tr><td>S2</td><td>UK Property-Management software US$281m (2025) &rarr; US$537m (2033), 8.5% CAGR; cloud-dominant</td><td>Grand View Research, UK Property Management Software Outlook</td></tr>
+    <tr><td>S3</td><td>UK PropTech revenue US$3,350m (2025), 11.2% CAGR 2026&ndash;33</td><td>Grand View Research, UK PropTech Outlook</td></tr>
+    <tr><td>S4</td><td>Nigeria diaspora remittances ~US$26bn (2025); UK corridor ~US$6.8bn; US ~US$7.4bn; global ~US$905bn</td><td>Agusto &amp; Co (2025) / World Bank / CBN Report (Q4 2025)</td></tr>
+    <tr><td>S5</td><td>Fintech-propTech payments take rate 2.8&ndash;3.2% median, 3.5&ndash;4.0% top quartile; mandatory payments lift attach 40&ndash;60%</td><td>Tidemark, Vertical SaaS Benchmark 2024</td></tr>
+    <tr><td>S6</td><td>SaaS gross margin median ~79&ndash;80%, top-quartile 85%+; NRR median 101%, top-quartile 111%+ ($25&ndash;50k ACV)</td><td>SaaS Capital 2025 Benchmarks; RockingWeb/Blossom Street</td></tr>
+    <tr><td>S7</td><td>SaaS ARPU (vertical) $250&ndash;$500/mo; duplicate vertical SaaS ~1.5&ndash;3.3x more likely to be outliers</td><td>OpenView, Vertical SaaS Benchmarks</td></tr>
+    <tr><td>S8</td><td>ARR multiples 3.3x (sub-$5m) &rarr; 6.2x ($500m+); top-quartile 7&ndash;9x at NRR &gt;120% &amp; Rule of 40 &gt;50; median ~3.8x 2026</td><td>SaaS Capital Index / Aventis Advisors / Fungies.io 2026</td></tr>
+    <tr><td>S9</td><td>Median landlord portfolio &pound;450k; mean value/property; rent trends; HMO/MTD/DPS compliance duties</td><td>GOV.UK English Private Landlord Survey 2024; ONS private-rent statistics</td></tr>
+    <tr><td>S10</td><td>Median SaaS ARR growth 19&ndash;21%; &lt;$1m-ARR startups rebounded ~100% growth; Rule of 40</td><td>High Alpha / OpenView / SaaS Capital 2025 benchmarks</td></tr>
+  </table>
+  <div class="callout"><b>A4.1 cross-reference.</b> This section supports evidence item A4.1 (market-research basis for the financials) in the Evidence Pack. The workbook reproduces the model with live formulas so every figure squares with the P&amp;L, cash flow and balance sheet.</div>
+</div>
+<!--PARTEND-->

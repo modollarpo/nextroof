@@ -1,5 +1,5 @@
 import {
-  IsString, IsEmail, IsOptional, IsIn, IsNotEmpty,
+  IsString, IsEmail, IsOptional, IsIn, IsNotEmpty, IsArray, IsUUID,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PartialType } from '@nestjs/mapped-types';
@@ -77,6 +77,8 @@ export class InviteTeamMemberDto {
 
 export class BulkRoleChangeDto {
   @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  @IsArray()
+  @IsUUID('4', { each: true })
   ids: string[];
 
   @ApiProperty({ example: 'agent' })
@@ -86,6 +88,8 @@ export class BulkRoleChangeDto {
 
 export class BulkStatusChangeDto {
   @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  @IsArray()
+  @IsUUID('4', { each: true })
   ids: string[];
 
   @ApiProperty({ example: 'active', enum: ['active', 'suspended', 'disabled'] })
@@ -95,16 +99,22 @@ export class BulkStatusChangeDto {
 
 export class BulkDeleteDto {
   @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  @IsArray()
+  @IsUUID('4', { each: true })
   ids: string[];
 }
 
 export class BulkPublishDto {
   @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  @IsArray()
+  @IsUUID('4', { each: true })
   ids: string[];
 }
 
 export class BulkModerateDto {
   @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  @IsArray()
+  @IsUUID('4', { each: true })
   ids: string[];
 
   @ApiProperty({ example: 'approve', enum: ['approve', 'reject', 'flag', 'archive'] })
@@ -118,6 +128,8 @@ export class BulkModerateDto {
 
 export class BulkSuspendDto {
   @ApiProperty({ example: ['uuid1', 'uuid2'] })
+  @IsArray()
+  @IsUUID('4', { each: true })
   ids: string[];
 
   @ApiProperty({ example: 'Admin bulk action' })

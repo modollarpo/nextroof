@@ -223,7 +223,7 @@ export class PricePaidService {
     if (!outcode) return [];
 
     const months = params.months ?? 36;
-    const limit = Math.min(params.limit ?? 100, 250);
+    const limit = Math.min(params.limit ?? 100, 1000);
     const propertyType = params.propertyType ? this.mapPropertyType(params.propertyType) : null;
 
     // Build the postcode predicate so a bare outcode (e.g. "SE1") still matches
@@ -249,6 +249,30 @@ export class PricePaidService {
       LIMIT $${limitIdx}
     `;
     return this.ds.query(query, args);
+  }
+
+  async getRecentTransactionCount(params: { postcode: string; months?: number }): Promise<number> {
+    const raw = (params.postcode || '').replace(/\s+/g, '').toUpperCase();
+    const normalized = this.normalizePostcode(params.postcode);
+    const outcode = normalized ? normalized.split(' ')[0] : /^[A-Z]{1,2}\d[A-Z\d]?$/.test(raw) ? raw : '';
+    if (!outcode) return 0;
+
+    const months = params.months ?? 12;
+    const idx = 0;
+    const conds: string[] = [];
+    const args: (string | number)[] = [];
+    if (normalized) { conds.push('postcode = $1'); args.push(normalized); }
+    if (outcode) { conds.push('postcode LIKE $' + (conds.length + 1)); args.push(outcode + '%'); }
+    const monthsIdx = conds.length + 1;
+    args.push(months);
+
+    const result = await this.ds.query(`
+      SELECT count(*) AS n
+      FROM land_registry_price_paid
+      WHERE (${conds.join(' OR ')})
+        AND transfer_date >= (CURRENT_DATE - INTERVAL '1 month' * $${monthsIdx})
+    `, args);
+    return parseInt(result.rows?.[0]?.n ?? '0', 10);
   }
 
   async getPriceHistory(params: { postcode: string; street?: string; paon?: string }): Promise<PricePaidRecord[]> {

@@ -68,8 +68,11 @@ export class ValuationService {
     bedrooms?: number;
     radius?: number;
     months?: number;
+    limit?: number;
   }): Promise<ComparableSale[]> {
-    const cacheKey = `valuation:comparables:${params.postcode}:${params.propertyType || 'all'}:${params.bedrooms || 'any'}`;
+    const months = params.months ?? 24;
+    const limit = params.limit ?? 100;
+    const cacheKey = `valuation:comparables:${params.postcode}:${params.propertyType || 'all'}:${params.bedrooms || 'any'}:${months}:${limit}`;
     const cached = await this.redis.get(cacheKey);
     if (cached) return JSON.parse(cached);
 
@@ -78,8 +81,8 @@ export class ValuationService {
       const localRows = await this.pricePaidService.getComparables({
         postcode: params.postcode,
         propertyType: params.propertyType,
-        months: params.months || 24,
-        limit: 100,
+        months,
+        limit,
       });
 
 const localComparables: ComparableSale[] = localRows
@@ -257,33 +260,49 @@ const localComparables: ComparableSale[] = localRows
     if (cached) return JSON.parse(cached);
 
     try {
-      const comparables = await this.getUKComparables({ postcode, months: 24 });
-      if (comparables.length < 5) return null;
+      const comparables = await this.getUKComparables({ postcode, months: 36, limit: 750 });
+      if (comparables.length < 10) return null;
 
-      const byMonth = new Map<string, number[]>();
-      for (const c of comparables) {
-        const month = c.date.substring(0, 7);
-        if (!byMonth.has(month)) byMonth.set(month, []);
-        byMonth.get(month)!.push(c.price);
+      const isIn = (c: ComparableSale, lo: number, hi: number) => {
+        const m = this.monthsSince(c.date);
+        return m >= lo && m < hi;
+      };
+      const median = (prices: number[]) => {
+        if (prices.length === 0) return 0;
+        const s = [...prices].sort((a, b) => a - b);
+        const n = s.length;
+        return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+      };
+
+      // Robust: median of the latest 3 months vs the prior 3 months
+      const latestPrices = comparables.filter(c => isIn(c, 0, 3)).map(c => c.price);
+      const prevPrices   = comparables.filter(c => isIn(c, 3, 6)).map(c => c.price);
+      if (latestPrices.length < 3 || prevPrices.length < 3) return null;
+
+      const latestAvg = median(latestPrices);
+      const prevAvg   = median(prevPrices);
+      if (prevAvg <= 0) return null;
+
+      const monthlyChange = ((latestAvg - prevAvg) / prevAvg) * 100;
+
+      // Annual: same month window a year ago; annualize from monthly if unavailable
+      const yearAgoPrices = comparables.filter(c => isIn(c, 12, 15)).map(c => c.price);
+      let annualChange: number;
+      if (yearAgoPrices.length >= 3) {
+        const yearAgoAvg = median(yearAgoPrices);
+        annualChange = yearAgoAvg > 0 ? ((latestAvg - yearAgoAvg) / yearAgoAvg) * 100 : 0;
+      } else {
+        annualChange = monthlyChange !== 0 ? (Math.pow(1 + monthlyChange / 100, 12) - 1) * 100 : 0;
       }
 
-      const months = Array.from(byMonth.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-      if (months.length < 2) return null;
-
-      const mean       = (arr: number[]) => arr.reduce((a, b) => a + b, 0) / arr.length;
-      const latestAvg  = mean(months[months.length - 1][1]);
-      const prevAvg    = mean(months[months.length - 2][1]);
-      const yearAgoAvg = months.length >= 13 ? mean(months[months.length - 13][1]) : prevAvg;
-
-      const monthlyChange = prevAvg > 0 ? ((latestAvg - prevAvg) / prevAvg) * 100 : 0;
-      const annualChange  = yearAgoAvg > 0 ? ((latestAvg - yearAgoAvg) / yearAgoAvg) * 100 : 0;
+      const transactionsLast12Months = await this.pricePaidService.getRecentTransactionCount({ postcode, months: 12 });
 
       const trend: MarketTrend = {
         area:                    postcode,
         averagePrice:            Math.round(latestAvg),
         monthlyChange:           Math.round(monthlyChange * 10) / 10,
         annualChange:            Math.round(annualChange * 10) / 10,
-        transactionsLast12Months: comparables.filter(c => this.monthsSince(c.date) <= 12).length,
+        transactionsLast12Months,
         trend:                   annualChange > 2 ? 'rising' : annualChange < -2 ? 'falling' : 'stable',
       };
 

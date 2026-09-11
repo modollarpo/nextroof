@@ -82,11 +82,13 @@ export class ValuationService {
         limit: 100,
       });
 
-      const localComparables: ComparableSale[] = localRows
+const localComparables: ComparableSale[] = localRows
         .map((r: any) => ({
           address: [r.paon, r.saon, r.street, r.locality, r.town].filter(Boolean).join(', '),
           price: parseInt(r.price, 10),
-          date: this.formatDate(r.transfer_date),
+          date: r.transfer_date instanceof Date
+            ? r.transfer_date.toISOString().substring(0, 10)
+            : String(r.transfer_date).substring(0, 10),
           propertyType: this.mapPropertyType(r.property_type),
           bedrooms: 0,
           postcode: r.postcode,

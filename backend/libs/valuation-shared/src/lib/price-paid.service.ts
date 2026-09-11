@@ -272,7 +272,7 @@ export class PricePaidService {
       WHERE (${conds.join(' OR ')})
         AND transfer_date >= (CURRENT_DATE - INTERVAL '1 month' * $${monthsIdx})
     `, args);
-    return parseInt(result.rows?.[0]?.n ?? '0', 10);
+    return parseInt(result?.[0]?.n ?? '0', 10);
   }
 
   async getPriceHistory(params: { postcode: string; street?: string; paon?: string }): Promise<PricePaidRecord[]> {

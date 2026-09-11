@@ -19,7 +19,7 @@ import {
   scheduleViewing, submitOffer, calculateStampDuty, getValuation,
   calculateAVM, getMarketTrend, kikiListingIntelligence,
   getPropertyNeighborhood, getPropertyEpcInsights, requestBrochure,
-  submitContactMessage,
+  submitContactMessage, api,
 } from '@/lib/api/index';
 import { Modal, Badge, Spinner, Alert, EmptyState } from '@/components/ui/index';
 import { HeroGallery } from '@/components/hero-gallery';
@@ -240,16 +240,29 @@ function OfferModal({ open, onClose, propertyId, askingPrice }: {
 function KikiAvmPanel({ property }: { property: Property }) {
   const [expanded, setExpanded] = useState(false);
   const price = Number(property.price);
+  const isRental = ['lettings', 'rent', 'rental'].includes(String(property.listingType || '').toLowerCase());
 
-  // Real AVM call via public /valuation/avm
+  // Real AVM call: /valuation/avm (sale) or /kiki/avm (rent)
   const { data: valuation, isLoading: avmLoading, error: avmError } = useQuery({
-    queryKey: ['kiki-avm', property.postcode, property.propertyType, property.bedrooms],
-    queryFn: () => calculateAVM({
-      postcode: property.postcode || '',
-      propertyType: property.propertyType || 'house',
-      bedrooms: property.bedrooms || 3,
-      squareFootage: property.floorAreaSqm ? property.floorAreaSqm * 10.764 : undefined,
-    }),
+    queryKey: ['kiki-avm', property.postcode, property.propertyType, property.bedrooms, isRental],
+    queryFn: async () => {
+      if (isRental) {
+        const r = await api.post('/kiki/avm', {
+          postcode: property.postcode || '',
+          bedrooms: property.bedrooms || 3,
+          propertyType: property.propertyType || 'house',
+          condition: 'good',
+          furnished: 'unfurnished',
+        }, { timeout: 60000 });
+        return r.data;
+      }
+      return calculateAVM({
+        postcode: property.postcode || '',
+        propertyType: property.propertyType || 'house',
+        bedrooms: property.bedrooms || 3,
+        squareFootage: property.floorAreaSqm ? property.floorAreaSqm * 10.764 : undefined,
+      });
+    },
     enabled: !!property.postcode,
     staleTime: 300_000,
     retry: 1,
@@ -273,13 +286,14 @@ function KikiAvmPanel({ property }: { property: Property }) {
   });
 
   // Fallback estimate derived from price if real AVM is unavailable / empty
-  const avmLow  = Number(valuation?.lowEstimate ?? valuation?.estimatedValueLow  ?? valuation?.low  ?? 0) || Math.round(price * 0.94);
-  const avmHigh = Number(valuation?.highEstimate ?? valuation?.estimatedValueHigh ?? valuation?.high ?? 0) || Math.round(price * 1.06);
-  const avmMid  = Number(valuation?.estimatedValue     ?? valuation?.mid  ?? 0) || Math.round((avmLow + avmHigh) / 2);
-  const confidence = valuation?.confidence ?? valuation?.confidenceScore ?? 87;
+  const rawAvm = valuation as any;
+  const avmLow  = Number(rawAvm?.lowEstimate ?? rawAvm?.lowEnd ?? rawAvm?.low ?? 0) || Math.round(price * 0.94);
+  const avmHigh = Number(rawAvm?.highEstimate ?? rawAvm?.highEnd ?? rawAvm?.high ?? 0) || Math.round(price * 1.06);
+  const avmMid  = Number(rawAvm?.estimatedValue ?? rawAvm?.estimatedRent ?? rawAvm?.mid ?? 0) || Math.round((avmLow + avmHigh) / 2);
+  const confidence = rawAvm?.confidence ?? rawAvm?.confidenceScore ?? 87;
   const isDataReal  = !!valuation && !avmError &&
     valuation.methodology != null && valuation.methodology !== 'no_data' &&
-    Number(valuation.estimatedValue) > 0;
+    Number(avmMid) > 0;
 
   // Gauge colour based on mid vs. asking
   const diff = avmMid - price;
@@ -342,11 +356,14 @@ function KikiAvmPanel({ property }: { property: Property }) {
           <>
             {/* Valuation range */}
             <div>
-              <p className="text-xs text-slate-500 font-medium mb-1.5">Estimated Market Value</p>
+              <p className="text-xs text-slate-500 font-medium mb-1.5">
+                {isRental ? 'Estimated Monthly Rent' : 'Estimated Market Value'}
+              </p>
               <div className="flex items-baseline gap-1.5 mb-2">
                 <span className="text-2xl font-bold text-slate-900 tabular-nums">
                   {formatCurrency(avmMid, property.currency)}
                 </span>
+                {isRental && <span className="text-xs text-slate-400 font-medium">/mo</span>}
                 <span className="text-xs text-slate-400 font-medium">mid-point</span>
               </div>
               {/* Range track */}

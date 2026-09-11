@@ -291,7 +291,7 @@ jobs:
                 containers:
                 - name: migrate
                   image: ${IMAGE}
-                  command: ["node", "dist/apps/api-gateway/scripts/run-migrations.js"]
+                  command: ["node", "dist/apps/api-gateway/apps/api-gateway/src/scripts/run-migrations.js"]
                   env:
                   - name: DATABASE_URL
                     value: "${DB_URL}"

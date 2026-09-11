@@ -260,36 +260,21 @@ const localComparables: ComparableSale[] = localRows
     if (cached) return JSON.parse(cached);
 
     try {
-      const comparables = await this.getUKComparables({ postcode, months: 36, limit: 750 });
-      if (comparables.length < 10) return null;
+      const toNum = (v: unknown) => (typeof v === 'number' ? v : parseFloat(String(v)));
+      const latest = await this.pricePaidService.getWindowMedian({ postcode, monthsFrom: 3, monthsTo: 0 });
+      const prev   = await this.pricePaidService.getWindowMedian({ postcode, monthsFrom: 6, monthsTo: 3 });
+      if (!latest || !prev || latest.count < 3 || prev.count < 3) return null;
 
-      const isIn = (c: ComparableSale, lo: number, hi: number) => {
-        const m = this.monthsSince(c.date);
-        return m >= lo && m < hi;
-      };
-      const median = (prices: number[]) => {
-        if (prices.length === 0) return 0;
-        const s = [...prices].sort((a, b) => a - b);
-        const n = s.length;
-        return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
-      };
-
-      // Robust: median of the latest 3 months vs the prior 3 months
-      const latestPrices = comparables.filter(c => isIn(c, 0, 3)).map(c => c.price);
-      const prevPrices   = comparables.filter(c => isIn(c, 3, 6)).map(c => c.price);
-      if (latestPrices.length < 3 || prevPrices.length < 3) return null;
-
-      const latestAvg = median(latestPrices);
-      const prevAvg   = median(prevPrices);
+      const latestAvg = toNum(latest.median);
+      const prevAvg   = toNum(prev.median);
       if (prevAvg <= 0) return null;
 
       const monthlyChange = ((latestAvg - prevAvg) / prevAvg) * 100;
 
-      // Annual: same month window a year ago; annualize from monthly if unavailable
-      const yearAgoPrices = comparables.filter(c => isIn(c, 12, 15)).map(c => c.price);
+      const yearAgo = await this.pricePaidService.getWindowMedian({ postcode, monthsFrom: 15, monthsTo: 12 });
       let annualChange: number;
-      if (yearAgoPrices.length >= 3) {
-        const yearAgoAvg = median(yearAgoPrices);
+      if (yearAgo && yearAgo.count >= 3) {
+        const yearAgoAvg = toNum(yearAgo.median);
         annualChange = yearAgoAvg > 0 ? ((latestAvg - yearAgoAvg) / yearAgoAvg) * 100 : 0;
       } else {
         annualChange = monthlyChange !== 0 ? (Math.pow(1 + monthlyChange / 100, 12) - 1) * 100 : 0;

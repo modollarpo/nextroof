@@ -275,6 +275,39 @@ export class PricePaidService {
     return parseInt(result?.[0]?.n ?? '0', 10);
   }
 
+  async getWindowMedian(params: {
+    postcode: string;
+    monthsFrom: number;
+    monthsTo: number;
+  }): Promise<{ median: number; count: number } | null> {
+    const raw = (params.postcode || '').replace(/\s+/g, '').toUpperCase();
+    const normalized = this.normalizePostcode(params.postcode);
+    const outcode = normalized ? normalized.split(' ')[0] : /^[A-Z]{1,2}\d[A-Z\d]?$/.test(raw) ? raw : '';
+    if (!outcode) return null;
+
+    const conds: string[] = [];
+    const args: (string | number)[] = [];
+    if (normalized) { conds.push('postcode = $' + (conds.length + 1)); args.push(normalized); }
+    if (outcode) { conds.push('postcode LIKE $' + (conds.length + 1)); args.push(outcode + '%'); }
+    const fromIdx = conds.length + 1;
+    const toIdx = conds.length + 2;
+    args.push(params.monthsFrom, params.monthsTo);
+
+    const rows = await this.ds.query(`
+      SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY price) AS med,
+             count(*) AS n
+      FROM land_registry_price_paid
+      WHERE (${conds.join(' OR ')})
+        AND transfer_date >= (CURRENT_DATE - INTERVAL '1 month' * $${fromIdx})
+        AND transfer_date <  (CURRENT_DATE - INTERVAL '1 month' * $${toIdx})
+    `, args);
+    if (!rows?.[0]) return null;
+    return {
+      median: parseFloat(rows[0].med ?? '0'),
+      count: parseInt(rows[0].n ?? '0', 10),
+    };
+  }
+
   async getPriceHistory(params: { postcode: string; street?: string; paon?: string }): Promise<PricePaidRecord[]> {
     const normalized = this.normalizePostcode(params.postcode);
     if (!normalized) return [];

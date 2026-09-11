@@ -176,6 +176,7 @@ jobs:
             --build-arg GIT_SHA="${TAG}" \
             --build-arg BUILD_DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --platform linux/amd64 \
+            --timeout 1800 \
             --no-logs \
             ./backend
 
@@ -217,6 +218,7 @@ jobs:
             --build-arg NEXT_PUBLIC_ENVIRONMENT="production" \
             --build-arg NEXT_TELEMETRY_DISABLED=1 \
             --platform linux/amd64 \
+            --timeout 1800 \
             --no-logs \
             ./frontend
 

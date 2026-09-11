@@ -344,36 +344,36 @@ jobs:
             --name "${{ env.AKS_CLUSTER }}" \
             --overwrite-existing
 
-      - name: Roll deployments
+      - name: Deploy exact build (kubectl set image)
         env:
           SERVICE: ${{ needs.context.outputs.service }}
+          TAG:     ${{ needs.context.outputs.tag }}
         run: |
           set -euo pipefail
           NS="${{ env.NAMESPACE }}"
+          ACR="${{ env.ACR_LOGIN_SERVER }}"
+          TAG="$TAG"
 
-          DEPLOYS=""
+          deploy_one() {
+            local app="$1" container="$2"
+            echo "Deploying deployment/nextroof-$app → ${ACR}/nextroof-$app:${TAG}"
+            kubectl -n "$NS" set image "deployment/nextroof-$app" "${container}=${ACR}/nextroof-${app}:${TAG}"
+            kubectl -n "$NS" rollout status "deployment/nextroof-$app" --timeout=300s
+          }
+
           if [[ "$SERVICE" == "all" || "$SERVICE" == "backend" ]]; then
-            DEPLOYS="$DEPLOYS nextroof-api-gateway nextroof-payments-service nextroof-blockchain-service nextroof-kiki-service"
+            deploy_one "api-gateway"      "api-gateway"
+            deploy_one "payments-service" "payments-service"
+            deploy_one "blockchain-service" "blockchain-service"
+            deploy_one "kiki-service"     "kiki-service"
           fi
           if [[ "$SERVICE" == "all" || "$SERVICE" == "frontend" ]]; then
-            DEPLOYS="$DEPLOYS nextroof-frontend"
+            echo "Deploying deployment/nextroof-frontend → ${ACR}/nextroof-frontend:${TAG}"
+            kubectl -n "$NS" set image "deployment/nextroof-frontend" "nextroof-frontend=${ACR}/nextroof-frontend:${TAG}"
+            kubectl -n "$NS" rollout status "deployment/nextroof-frontend" --timeout=300s
           fi
 
-          if [[ -z "$DEPLOYS" ]]; then
-            echo "Nothing to deploy"; exit 0
-          fi
-
-          for D in $DEPLOYS; do
-            echo "Restarting deployment/$D"
-            kubectl -n "$NS" rollout restart "deployment/$D"
-          done
-
-          for D in $DEPLOYS; do
-            echo "Waiting for deployment/$D"
-            kubectl -n "$NS" rollout status "deployment/$D" --timeout=300s
-          done
-
-          echo "✅ Deployed:${DEPLOYS}"
+          echo "✅ Deployed tag ${TAG}"
 
   # ── 7. SMOKE TESTS ──────────────────────────────────────────
   smoke:

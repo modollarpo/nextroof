@@ -231,8 +231,8 @@ export class PricePaidService {
     let idx = 0;
     const conds: string[] = [];
     const args: (string | number)[] = [];
-    if (normalized) { idx++; conds.push(`postcode LIKE $${idx}`); args.push(normalized.replace(' ', '')); }
-    if (outcode) { idx++; conds.push(`postcode LIKE $${idx}`); args.push(outcode); }
+    if (normalized) { idx++; conds.push(`postcode = $${idx}`); args.push(normalized); }
+    if (outcode && outcode !== normalized) { idx++; conds.push(`postcode LIKE $${idx}`); args.push(outcode + '%'); }
     idx++; const monthsIdx = idx; args.push(months);
     let propIdx = 0;
     if (propertyType) { idx++; propIdx = idx; args.push(propertyType); }

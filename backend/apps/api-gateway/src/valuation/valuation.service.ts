@@ -86,7 +86,7 @@ export class ValuationService {
         .map((r: any) => ({
           address: [r.paon, r.saon, r.street, r.locality, r.town].filter(Boolean).join(', '),
           price: parseInt(r.price, 10),
-          date: String(r.transfer_date).substring(0, 10),
+          date: this.formatDate(r.transfer_date),
           propertyType: this.mapPropertyType(r.property_type),
           bedrooms: 0,
           postcode: r.postcode,
@@ -372,6 +372,12 @@ export class ValuationService {
   private mapPropertyType(type: string): string {
     const mapping: Record<string, string> = { F: 'flat', T: 'house', S: 'semi-detached', D: 'detached' };
     return mapping[type] || 'house';
+  }
+
+  private formatDate(raw: string | Date): string {
+    const d = raw instanceof Date ? raw : new Date(raw);
+    if (isNaN(d.getTime())) return String(raw).slice(0, 10);
+    return d.toISOString().slice(0, 10);
   }
 
   private monthsSince(dateStr: string): number {

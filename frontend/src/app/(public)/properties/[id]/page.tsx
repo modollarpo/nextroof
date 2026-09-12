@@ -12,14 +12,14 @@ import {
   BarChart2, AlertTriangle, ChevronDown, ChevronUp, Sparkles,
   Home, Car, Wifi, Wind, Thermometer, Trees, Building2, Info, Sofa,
   ExternalLink, Download, Eye, Clock, Award, Wrench, Calculator,
-  Scale, Truck,
+  Scale, Truck, Languages as LanguagesIcon,
 } from 'lucide-react';
 import {
   getProperty, saveProperty, unsaveProperty, searchProperties,
   scheduleViewing, submitOffer, calculateStampDuty, getValuation,
   calculateAVM, getMarketTrend, kikiListingIntelligence,
   getPropertyNeighborhood, getPropertyEpcInsights, requestBrochure,
-  submitContactMessage, api,
+  submitContactMessage, api, translateTexts,
 } from '@/lib/api/index';
 import { Modal, Badge, Spinner, Alert, EmptyState } from '@/components/ui/index';
 import { HeroGallery } from '@/components/hero-gallery';
@@ -31,6 +31,7 @@ import { DepositCalculator } from '@/components/property/DepositCalculator';
 import { TrustedTrades } from '@/components/property/TrustedTrades';
 import { PropertyRatingWidget } from '@/components/property/PropertyRatingWidget';
 import { useAuthStore } from '@/stores/auth.store';
+import { useLocale } from '@/i18n/context';
 import { SITE_URL } from '@/lib/config';
 import { formatCurrency } from '@/lib/currency';
 import { toast } from 'react-hot-toast';
@@ -40,6 +41,22 @@ import dynamic from 'next/dynamic';
 
 const SinglePropertyMap = dynamic(() => import('@/components/property/SinglePropertyMap'), { ssr: false });
 const PropertyLocationMap = dynamic(() => import('@/components/property/PropertyLocationMap'), { ssr: false });
+
+// ── Languages supported for description translation ───────────
+const MARKET_LANGUAGES: Array<{ code: string; label: string; flag: string; market: string }> = [
+  { code: 'es',  label: 'Spanish',     flag: '\uD83C\uDDEA\uD83C\uDDF8', market: 'Spain / LatAm' },
+  { code: 'fr',  label: 'French',      flag: '\uD83C\uDDEB\uD83C\uDDF7', market: 'Francophone Africa' },
+  { code: 'yo',  label: 'Yoruba',      flag: '\uD83C\uDDF3\uD83C\uDDEC', market: 'Nigeria' },
+  { code: 'ig',  label: 'Igbo',        flag: '\uD83C\uDDF3\uD83C\uDDEC', market: 'Nigeria' },
+  { code: 'ha',  label: 'Hausa',       flag: '\uD83C\uDDF3\uD83C\uDDEC', market: 'Nigeria' },
+  { code: 'pcm', label: 'Pidgin',      flag: '\uD83C\uDDF3\uD83C\uDDEC', market: 'Nigeria' },
+  { code: 'tw',  label: 'Twi',         flag: '\uD83C\uDDEC\uD83C\uDDED', market: 'Ghana' },
+  { code: 'sw',  label: 'Swahili',     flag: '\uD83C\uDDF0\uD83C\uDDEA', market: 'Kenya · Tanzania' },
+  { code: 'af',  label: 'Afrikaans',   flag: '\uD83C\uDDFF\uD83C\uDDE6', market: 'South Africa' },
+  { code: 'zu',  label: 'Zulu',        flag: '\uD83C\uDDFF\uD83C\uDDE6', market: 'South Africa' },
+  { code: 'xh',  label: 'Xhosa',       flag: '\uD83C\uDDFF\uD83C\uDDE6', market: 'South Africa' },
+  { code: 'ar',  label: 'Arabic',      flag: '\uD83C\uDDE6\uD83C\uDDEA', market: 'UAE' },
+];
 
 // ── Confetti burst ─────────────────────────────────────────────
 function ConfettiBurst() {
@@ -801,6 +818,10 @@ export default function PublicPropertyDetailPage() {
   const [fpViewerOpen, setFpViewerOpen] = useState(false);
   const [fpViewerIdx, setFpViewerIdx] = useState(0);
   const similarRef = useRef<HTMLDivElement>(null);
+  const [translatedDesc, setTranslatedDesc] = useState<string | null>(null);
+  const [translatedLang, setTranslatedLang] = useState<string | null>(null);
+  const [transLangs, setTransLangs] = useState(false);
+  const { locale } = useLocale();
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 80);
@@ -1140,9 +1161,57 @@ export default function PublicPropertyDetailPage() {
 
                 {/* Description */}
                 <div className={activeTab !== 'description' ? 'hidden' : ''}>
-                  <h2 className="text-base font-bold text-slate-900 mb-3">About this property</h2>
+                  <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                    <h2 className="text-base font-bold text-slate-900">About this property</h2>
+                    {p.description && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          onClick={() => setTransLangs(v => !v)}
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-800 bg-teal-50 border border-teal-100 hover:border-teal-200 rounded-lg px-2.5 py-1.5 transition-colors"
+                        >
+                          <LanguagesIcon className="w-3.5 h-3.5" />
+                          {translatedLang ? `Translated — ${translatedLang}` : 'Translate'}
+                        </button>
+                        {translatedDesc && (
+                          <button
+                            onClick={() => { setTranslatedDesc(null); setTranslatedLang(null); }}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-700 rounded-lg px-1.5 py-1 transition-colors"
+                          >
+                            <X className="w-3.5 h-3.5" /> Reset
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {p.description && transLangs && (
+                    <div className="mb-3 grid grid-cols-2 sm:grid-cols-3 gap-1.5 animate-fade-in">
+                      {MARKET_LANGUAGES.map(l => (
+                        <button
+                          key={l.code}
+                          disabled={l.code === locale}
+                          onClick={async () => {
+                            if (!p.description) return;
+                            try {
+                              setTransLangs(false);
+                              const res = await translateTexts([p.description], l.code, 'en');
+                              setTranslatedDesc(res.translations?.[0] ?? null);
+                              setTranslatedLang(l.label);
+                            } catch {
+                              toast.error('Translation unavailable right now');
+                            }
+                          }}
+                          className={`text-left rounded-lg px-2.5 py-2 border text-xs font-medium transition-all ${l.code === locale
+                            ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                            : 'border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-700'}`}
+                        >
+                          <span className="mr-1.5">{l.flag}</span>{l.label}
+                          <span className="block text-[10px] text-slate-400 font-normal mt-0.5">{l.market}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <div className={`relative text-sm text-slate-600 leading-relaxed ${!descExpanded ? 'max-h-40 overflow-hidden' : ''}`}>
-                    <p className="whitespace-pre-line">{p.description ?? 'No description provided.'}</p>
+                    <p className="whitespace-pre-line">{translatedDesc ?? p.description ?? 'No description provided.'}</p>
                     {!descExpanded && (
                       <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white to-transparent" aria-hidden="true" />
                     )}

@@ -96,6 +96,7 @@ import { GuestyModule } from './integrations/portals/guesty.module';
 import { MewsModule } from './integrations/portals/mews.module';
 import { RootInsuranceModule } from './root-insurance/root-insurance.module';
 import { HousePricesModule } from './house-prices/house-prices.module';
+import { I18nModule } from './i18n/i18n.module';
 
 @Module({
   imports: [
@@ -226,6 +227,7 @@ import { HousePricesModule } from './house-prices/house-prices.module';
     MewsModule,
     RootInsuranceModule,
     HousePricesModule,
+    I18nModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Bell, CheckCheck, Trash2, Filter, Home, CreditCard, FileText,
@@ -9,8 +9,105 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Spinner, EmptyState, PageHeader } from '@/components/ui/index';
-import { getNotifications, markNotificationRead, markAllNotificationsRead } from '@/lib/api/index';
+import { getNotifications, markNotificationRead, markAllNotificationsRead, getPushVapidPublicKey, registerPushSubscription, unregisterPushSubscription } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
+
+function urlBase64ToUint8Array(base64: string): Uint8Array {
+  const padding = '='.repeat((4 - (base64.length % 4)) % 4);
+  const b64 = (base64 + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(b64);
+  const arr = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+
+async function subscribeToPush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    throw new Error('Web Push is not supported in this browser');
+  }
+  const reg = await navigator.serviceWorker.ready;
+  const vapid = await getPushVapidPublicKey();
+  if (!vapid?.publicKey) throw new Error('Push is not configured yet');
+  const sub = await reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(vapid.publicKey) as unknown as BufferSource,
+  });
+  return {
+    endpoint: sub.endpoint,
+    p256dh: btoa(String.fromCharCode(...new Uint8Array(sub.getKey('p256dh')!))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    auth: btoa(String.fromCharCode(...new Uint8Array(sub.getKey('auth')!))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    platform: 'browser' as const,
+  };
+}
+
+function PushToggle() {
+  const [state, setState] = useState<'unknown' | 'allowed' | 'denied'>('unknown');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if ('Notification' in window) setState(Notification.permission as any);
+  }, []);
+
+  async function enable() {
+    setBusy(true);
+    try {
+      const perm = await Notification.requestPermission();
+      setState(perm as any);
+      if (perm !== 'granted') { toast.error('Notifications are blocked — check your browser settings'); return; }
+      const sub = await subscribeToPush();
+      await registerPushSubscription(sub);
+      toast.success('Browser notifications enabled');
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || e?.message || 'Could not enable push notifications');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disable() {
+    setBusy(true);
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        await unregisterPushSubscription(sub.endpoint);
+        await sub.unsubscribe();
+      }
+      setState('denied');
+      toast.success('Browser notifications disabled');
+    } catch (e: any) {
+      toast.error(e?.message || 'Could not disable push notifications');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const enabled = state === 'allowed';
+  return (
+    <div className={`card p-5 ${enabled ? 'border-teal-200 bg-teal-50/40' : 'border-slate-200'}`}>
+      <div className="flex items-center gap-4">
+        <div className={`w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 ${enabled ? 'bg-teal-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
+          <Bell className="w-5 h-5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-bold text-slate-900">Browser notifications</p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {enabled
+              ? 'Enabled — you\u2019ll get alerts right in your browser.'
+              : 'Get property and platform alerts even when this tab is closed.'}
+          </p>
+        </div>
+        <button
+          onClick={enabled ? disable : enable}
+          disabled={busy}
+          className={`${enabled ? 'btn-ghost btn-sm' : 'btn-teal btn-sm'} gap-2 flex-shrink-0`}
+        >
+          {busy ? <Spinner size="sm" /> : enabled ? 'Disable' : 'Enable'}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 type NotifType = 'payment' | 'maintenance' | 'compliance' | 'lead' | 'contract' | 'arrears' | 'blockchain' | 'iot' | 'system';
 
@@ -99,6 +196,8 @@ export default function NotificationsPage() {
         <PageHeader actions={unreadCount > 0 ? <button onClick={markAllRead} className="btn-ghost btn-sm gap-2 text-teal-600 hover:bg-teal-50"><CheckCheck className="w-4 h-4" /> Mark all read</button> : undefined}>
           {unreadCount > 0 && <span className="badge badge-teal">{unreadCount} new</span>}
         </PageHeader>
+
+        <div className="mb-4"><PushToggle /></div>
 
         {/* Filter tabs */}
         <div className="tabs-scroll mb-4">

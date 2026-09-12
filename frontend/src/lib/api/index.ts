@@ -503,6 +503,26 @@ export async function markAllNotificationsRead() {
   return r.data;
 }
 
+export async function translateTexts(texts: string[], to: string, from?: string) {
+  const r = await api.post('/i18n/translate', { texts, to, from });
+  return r.data as { translations: string[] };
+}
+
+export async function getPushVapidPublicKey() {
+  const r = await api.get('/notifications/push/vapid-public-key');
+  return r.data as { publicKey: string };
+}
+
+export async function registerPushSubscription(sub: { endpoint: string; p256dh: string; auth: string; platform?: 'browser' }) {
+  const r = await api.post('/notifications/push/register', sub);
+  return r.data;
+}
+
+export async function unregisterPushSubscription(endpoint: string) {
+  const r = await api.delete('/notifications/push/register', { data: { endpoint } });
+  return r.data;
+}
+
 export async function getDiasporaRates(baseCurrency = 'GBP') {
   const r = await api.get(`/diaspora/rates?base=${baseCurrency}`);
   return r.data;

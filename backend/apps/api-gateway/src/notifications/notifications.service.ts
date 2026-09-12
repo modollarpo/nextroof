@@ -47,6 +47,9 @@ export class NotificationsService {
   private readonly acsConnectionString: string;
   private readonly nhConnectionString: string;
   private readonly nhHubName: string;
+  private readonly nhHubNsHost: string;
+  private readonly nhKeyName: string;
+  private readonly nhKey: string;
 
   constructor(
     @InjectRedis() private redis: Redis,
@@ -57,6 +60,106 @@ export class NotificationsService {
     this.acsConnectionString = config.get('ACS_CONNECTION_STRING', '');
     this.nhConnectionString = config.get('NOTIFICATION_HUB_CONNECTION_STRING', '');
     this.nhHubName = config.get('NOTIFICATION_HUB_NAME', 'nextroof-hub');
+    this.nhHubNsHost = this.nhConnectionString.match(/Endpoint=sb:\/\/([^/]+)/)?.[1] ?? '';
+    this.nhKeyName = this.nhConnectionString.match(/SharedAccessKeyName=([^;]+)/)?.[1] ?? 'RootManageSharedAccessKey';
+    this.nhKey = this.nhConnectionString.match(/SharedAccessKey=([^;]+)/)?.[1] ?? '';
+  }
+
+  getVapidPublicKey(): string {
+    return this.config.get('VAPID_PUBLIC_KEY', '');
+  }
+
+  // ── Web Push subscription registry (persisted on auth.users.fcmTokens) ──
+  async registerPushDevice(uid: string, sub: { endpoint: string; p256dh: string; auth: string; platform: string }): Promise<boolean> {
+    if (!this.nhHubNsHost) {
+      this.logger.warn('Notification Hub connection string not configured');
+      return false;
+    }
+
+    const installId = this.installationId(uid, sub.endpoint);
+    try {
+      // Upsert a Notification Hubs installation — honest push until PNS credentials are attached
+      await this.upsertNhInstallation(installId, sub);
+    } catch (err) {
+      this.logger.warn(`NH installation upsert failed (non-fatal): ${err instanceof Error ? err.message : err}`);
+    }
+
+    const stored = await this.getUserInfo(uid);
+    const tokens = stored?.fcmTokens ?? [];
+    const subJson = JSON.stringify({ endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth, platform: sub.platform });
+    if (!tokens.includes(subJson)) {
+      tokens.push(subJson);
+      await this.updateUserTokens(uid, tokens);
+    }
+
+    await this.redis.setex(`push:sub:${uid}:${this.hashEndpoint(sub.endpoint)}`, 604800, subJson);
+    await this.redis.del(`user:info:${uid}`);
+    return true;
+  }
+
+  async unregisterPushDevice(uid: string, endpoint?: string): Promise<void> {
+    if (!endpoint) return;
+    const info = await this.getUserInfo(uid);
+    const stored = info?.fcmTokens ?? [];
+    const tokens = stored.filter(t => {
+      try { const o = JSON.parse(t); return o.endpoint !== endpoint; }
+      catch { return t !== endpoint; }
+    });
+    await this.updateUserTokens(uid, tokens);
+    await this.redis.del(`user:info:${uid}`);
+    await this.redis.del(`push:sub:${uid}:${this.hashEndpoint(endpoint)}`);
+    try {
+      await this.deleteNhInstallation(this.installationId(uid, endpoint));
+    } catch (err) {
+      this.logger.warn(`NH installation delete failed (non-fatal): ${err instanceof Error ? err.message : err}`);
+    }
+  }
+
+  private installationId(uid: string, endpoint: string): string {
+    return `nextroof:${uid}:${this.hashEndpoint(endpoint).slice(0, 16)}`;
+  }
+
+  private hashEndpoint(endpoint: string): string {
+    let h = 0;
+    for (let i = 0; i < endpoint.length; i++) h = ((h << 5) - h + endpoint.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(16);
+  }
+
+  private async updateUserTokens(uid: string, tokens: string[]): Promise<void> {
+    await this.dataSource.query(
+      `UPDATE auth.users SET "fcmTokens" = $1::text[] WHERE id = $2`,
+      [tokens, uid],
+    );
+  }
+
+  // ── Notification Hubs REST helpers ─────────────────────────
+  private async upsertNhInstallation(installId: string, sub: { endpoint: string; p256dh: string; auth: string; platform: string }): Promise<void> {
+    const body = {
+      installationId: installId,
+      platform: sub.platform === 'browser' ? 'browser' : 'gcm',
+      pushChannel: sub.platform === 'browser'
+        ? { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth }
+        : sub.endpoint,
+      tags: ['nextroof'],
+    } as any;
+    const resp = await fetch(`https://${this.nhHubNsHost}/${this.nhHubName}/installations/${encodeURIComponent(installId)}?api-version=2015-01`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: await this.getNhAccessToken() },
+      body: JSON.stringify(body),
+    });
+    if (!resp.ok && resp.status !== 201) {
+      this.logger.warn(`NH installation PUT ${resp.status}: ${(await resp.text()).slice(0, 200)}`);
+    }
+  }
+
+  private async deleteNhInstallation(installId: string): Promise<void> {
+    const resp = await fetch(`https://${this.nhHubNsHost}/${this.nhHubName}/installations/${encodeURIComponent(installId)}?api-version=2015-01`, {
+      method: 'DELETE',
+      headers: { Authorization: await this.getNhAccessToken() },
+    });
+    if (!resp.ok && resp.status !== 200 && resp.status !== 404) {
+      this.logger.warn(`NH installation DELETE ${resp.status}: ${(await resp.text()).slice(0, 200)}`);
+    }
   }
 
   async send(payload: NotificationPayload): Promise<void> {
@@ -170,46 +273,79 @@ export class NotificationsService {
 
   // ── Push via Azure Notification Hubs ───────────────────────
   private async sendPush(payload: NotificationPayload, tokens: string[]): Promise<void> {
-    if (!this.nhConnectionString || !tokens.length) return;
+    if (!this.nhHubNsHost || !tokens.length) return;
 
+    const browserSubs = this.loadBrowserSubscriptions(tokens);
+    const firebaseTokens = tokens.filter(t => !t.startsWith('{') && !t.startsWith('https://'));
+
+    const tasks: Promise<void>[] = [];
+    for (const sub of browserSubs) {
+      tasks.push(this.sendBrowserPush(payload, sub));
+    }
+    if (firebaseTokens.length) {
+      tasks.push(this.sendFirebasePush(payload, firebaseTokens));
+    }
+    await Promise.allSettled(tasks);
+  }
+
+  private loadBrowserSubscriptions(tokens: string[]): Array<{ endpoint: string; p256dh: string; auth: string }> {
+    const subs: Array<{ endpoint: string; p256dh: string; auth: string }> = [];
+    for (const t of tokens) {
+      if (!t.startsWith('{')) continue;
+      try {
+        const o = JSON.parse(t);
+        if (o?.endpoint) subs.push({ endpoint: o.endpoint, p256dh: o.p256dh ?? '', auth: o.auth ?? '' });
+      } catch { /* ignore malformed */ }
+    }
+    return subs;
+  }
+
+  // Browser (Web Push) — direct send via NH with P256DH/Auth headers when available
+  private async sendBrowserPush(payload: NotificationPayload, sub: { endpoint: string; p256dh: string; auth: string }): Promise<void> {
     try {
-      const nhEndpoint = this.nhConnectionString.match(/Endpoint=sb:\/\/([^/]+)/)?.[1] ?? '';
-      const nhNamespace = this.nhConnectionString.match(/Endpoint=sb:\/\/([^/]+\.servicebus)/)?.[1] ?? '';
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Authorization: await this.getNhAccessToken(),
+        'ServiceBusNotification-Format': 'browser',
+        'ServiceBusNotification-DeviceHandle': sub.endpoint,
+      };
+      if (sub.p256dh) headers['P256DH'] = sub.p256dh;
+      if (sub.auth) headers['Auth'] = sub.auth;
 
-      // Send via FCM platform (Android + Web) and APNs (iOS)
-      // Notification Hubs handles platform routing automatically
-      const url = `https://${nhNamespace}.servicebus.windows.net/${this.nhHubName}/messages/?api-version=2015-01`;
-
-      const body = JSON.stringify({
-        data: {
-          title: payload.title,
-          body: payload.body,
-          type: payload.type,
-          ...payload.data,
-        },
-        notification: {
-          title: payload.title,
-          body: payload.body,
-        },
-        tags: tokens, // Direct tag expression for device tokens
+      const body = JSON.stringify({ title: payload.title, body: payload.body, data: payload.data ?? {} });
+      const resp = await fetch(`https://${this.nhHubNsHost}/${this.nhHubName}/messages/?api-version=2015-01`, {
+        method: 'POST', headers, body,
       });
+      if (!resp.ok) {
+        const err = await resp.text();
+        this.logger.error(`NH web push #${resp.status}: ${err.slice(0, 220)}`);
+      }
+    } catch (err) {
+      this.logger.error(`Web push failed: ${err instanceof Error ? err.message : err}`);
+    }
+  }
 
-      const response = await fetch(url, {
+  // Android (FCM) — sends via NH gcm format (fails gracefully until FCM creds attached)
+  private async sendFirebasePush(payload: NotificationPayload, tokens: string[]): Promise<void> {
+    try {
+      const resp = await fetch(`https://${this.nhHubNsHost}/${this.nhHubName}/messages/?api-version=2015-01`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': await this.getNhAccessToken(),
-          'ServiceBusNotification-Format': 'gcm', // FCM format
+          Authorization: await this.getNhAccessToken(),
+          'ServiceBusNotification-Format': 'gcm',
         },
-        body,
+        body: JSON.stringify({
+          data: { title: payload.title, body: payload.body, type: payload.type, ...payload.data },
+          registration_ids: tokens,
+        }),
       });
-
-      if (!response.ok) {
-        const err = await response.text();
-        this.logger.error(`Notification Hub push failed: ${response.status} ${err}`);
+      if (!resp.ok) {
+        const err = await resp.text();
+        this.logger.error(`NH gcm push #${resp.status}: ${err.slice(0, 220)}`);
       }
     } catch (err) {
-      this.logger.error('Push notification failed:', err);
+      this.logger.error(`gcm push failed: ${err instanceof Error ? err.message : err}`);
     }
   }
 

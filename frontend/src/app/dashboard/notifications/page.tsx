@@ -12,15 +12,6 @@ import { Spinner, EmptyState, PageHeader } from '@/components/ui/index';
 import { getNotifications, markNotificationRead, markAllNotificationsRead, getPushVapidPublicKey, registerPushSubscription, unregisterPushSubscription } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 
-function urlBase64ToUint8Array(base64: string): Uint8Array {
-  const padding = '='.repeat((4 - (base64.length % 4)) % 4);
-  const b64 = (base64 + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const raw = atob(b64);
-  const arr = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-  return arr;
-}
-
 async function subscribeToPush() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     throw new Error('Web Push is not supported in this browser');
@@ -30,7 +21,7 @@ async function subscribeToPush() {
   if (!vapid?.publicKey) throw new Error('Push is not configured yet');
   const sub = await reg.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(vapid.publicKey) as unknown as BufferSource,
+    applicationServerKey: vapid.publicKey,
   });
   return {
     endpoint: sub.endpoint,

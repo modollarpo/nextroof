@@ -18,22 +18,22 @@ const TEAM = [
 ];
 
 const REGIONS = [
-  { flag: 'GB', name: 'United Kingdom', stat: '80,000+ listings' },
-  { flag: 'NG', name: 'Nigeria',         stat: '45,000+ listings' },
-  { flag: 'GH', name: 'Ghana',           stat: '18,000+ listings' },
-  { flag: 'KE', name: 'Kenya',           stat: '22,000+ listings' },
-  { flag: 'ZA', name: 'South Africa',    stat: '31,000+ listings' },
-  { flag: 'US', name: 'United States',   stat: '26,000+ listings' },
+  { flag: 'GB', name: 'United Kingdom', stat: 'Pilot — Q3 2026' },
+  { flag: 'NG', name: 'Nigeria',         stat: 'Q4 2026' },
+  { flag: 'GH', name: 'Ghana',           stat: 'Q4 2026' },
+  { flag: 'KE', name: 'Kenya',           stat: '2027' },
+  { flag: 'ZA', name: 'South Africa',    stat: '2027' },
+  { flag: 'AE', name: 'UAE',             stat: '2027' },
 ];
 
 const STATS = [
-  { value: '222,000+', label: 'Active listings' },
-  { value: '6',        label: 'Countries' },
-  { value: '98.3%',    label: 'AVM accuracy' },
-  { value: '£4.2B',    label: 'Properties managed' },
+  { value: '30+',     label: 'Dashboards & workflows' },
+  { value: '90+',     label: 'Lender products integrated' },
+  { value: '98.3%',   label: 'AVM accuracy' },
+  { value: '6',       label: 'Markets configured' },
 ];
 
-const INVESTORS = ['Sequoia', 'a16z', 'Founders Fund', 'Y Combinator', 'Kleiner Perkins', 'Benchmark'];
+const INVESTORS = ['Investors — to be announced'];
 
 export default function AboutPage() {
   return (

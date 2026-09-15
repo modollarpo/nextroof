@@ -26,7 +26,7 @@ export const AppPromotion: React.FC = () => {
             </div>
             <h2 className="h2 rv" style={{ color: '#fff' }}>Your entire property<br/>business. In your pocket.</h2>
             <p className="sub rv d1" style={{ color: 'rgba(255,255,255,.48)' }}>
-              The full nextroof platform &mdash; every role, every workflow &mdash; available natively on iPhone and Android.
+              The full nextroof platform &mdash; every role, every workflow &mdash; coming to iPhone and Android. Join the pilot to get early access.
             </p>
             
             <div className="appf rv d2">

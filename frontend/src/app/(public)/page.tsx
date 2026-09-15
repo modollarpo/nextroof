@@ -23,7 +23,7 @@ import { useSeo } from '@/lib/use-seo';
 export default function LandingPage() {
   useSeo({
     title: 'NextRoof — AI-Powered Property Management',
-    description: 'Search 222,000+ verified properties for sale and rent, manage tenancies and collect rent with AI. Property management for agents, landlords and tenants across 6 markets.',
+    description: 'AI-powered property management for agents, landlords and tenants. Search, manage, and transact — all in one platform.',
     path: '/',
     type: 'website',
     focusKeyphrase: 'AI property management platform',

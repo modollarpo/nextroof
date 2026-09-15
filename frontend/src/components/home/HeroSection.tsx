@@ -58,19 +58,19 @@ export const HeroSection: React.FC = () => (
               <Shield size={14} strokeWidth={2.5} /> UK GDPR compliant
             </div>
             <div className="ti">
-              <Star size={14} strokeWidth={2.5} /> 4.9 &middot; 2,400+ reviews
+              <Star size={14} strokeWidth={2.5} /> 30+ dashboards built
             </div>
           </div>
 
           {/* Stats */}
           <div className="hstats hero-stats-right">
             <div className="hs">
-              <div className="hs-v">48<s>k</s></div>
-              <div className="hs-l">Properties managed</div>
+              <div className="hs-v">30<s>+</s></div>
+              <div className="hs-l">Dashboards &amp; workflows</div>
             </div>
             <div className="hs">
-              <div className="hs-v">12<s>k</s></div>
-              <div className="hs-l">Active users</div>
+              <div className="hs-v">90<s>+</s></div>
+              <div className="hs-l">Lender products integrated</div>
             </div>
             <div className="hs">
               <div className="hs-v">6</div>

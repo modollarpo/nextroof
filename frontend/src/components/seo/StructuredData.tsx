@@ -323,7 +323,6 @@ export function LocalBusinessStructuredData() {
     url: SITE_URL,
     logo: `${SITE_URL}/logo.svg`,
     image: `${SITE_URL}/og-image.svg`,
-    telephone: '+44 20 1234 5678',
     email: 'support@nextroof.co.uk',
     address: {
       '@type': 'PostalAddress',
@@ -333,7 +332,6 @@ export function LocalBusinessStructuredData() {
       addressCountry: 'GB',
     },
     openingHours: 'Mo-Fr 09:00-17:30',
-    priceRange: '££',
     areaServed: [
       { '@type': 'Country', name: 'United Kingdom' },
       { '@type': 'Country', name: 'Nigeria' },
@@ -398,12 +396,6 @@ export function SoftwareAppStructuredData() {
         description: 'Professional plan from £49/month.',
       },
     ],
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.8',
-      ratingCount: '1200',
-      bestRating: '5',
-    },
     featureList: 'AI Valuation, Blockchain Contracts, Tenant Screening, Rent Collection, Maintenance Tracking, CRM, Open Banking, Kiki AI Assistant',
     screenshot: `${SITE_URL}/screenshots/desktop.png`,
   };

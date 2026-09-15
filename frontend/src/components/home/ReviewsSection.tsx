@@ -1,32 +1,28 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
+import { ArrowRight, Users, Home, Wrench } from 'lucide-react';
 
-const REVIEWS = [
+const PILOT_ROLES = [
   {
-    initials: 'SC',
-    name: 'Sarah Chen',
-    role: 'Senior Agent & Midfield & Co, London',
-    text: '“Kiki flagged an arrears risk three weeks before the tenant missed a payment. I had the conversation early and avoided the whole formal notice process. Nothing else does that.”',
+    icon: Users,
+    title: 'Founding Agent',
+    description: 'Pilot the full platform: CRM pipeline, Kiki AI lead scoring, one-click tenancy documents, compliance engine.',
     grad: 'linear-gradient(135deg, #0B1F33, #0E7490)',
-    delay: '0s'
   },
   {
-    initials: 'AO',
-    name: 'Amara Okonkwo',
-    role: 'Landlord & Lagos & Manchester',
-    text: '“I manage 14 properties across Lagos and Manchester. Before nextroof it was spreadsheets and WhatsApp groups. Now it’s one screen, and the payments work in both currencies.”',
+    icon: Home,
+    title: 'Founding Landlord',
+    description: 'Portfolio dashboard, arrears prediction 30 days early, Open Banking rent collection.',
     grad: 'linear-gradient(135deg, #7C3AED, #8B5CF6)',
-    delay: '0.1s'
   },
   {
-    initials: 'DT',
-    name: 'David Torres',
-    role: 'Plumber & Gas Engineer & Bristol',
-    text: '“Job at 8:30am, on site at 10, invoice at 11:45, payment in my account two days later. It used to take weeks chasing people. The contractor experience is genuinely different.”',
+    icon: Wrench,
+    title: 'Founding Contractor',
+    description: 'Matched maintenance jobs, e-signed invoices, fast digital payment.',
     grad: 'linear-gradient(135deg, #059669, #10B981)',
-    delay: '0.2s'
-  }
+  },
 ];
 
 export const ReviewsSection: React.FC = () => {
@@ -34,24 +30,32 @@ export const ReviewsSection: React.FC = () => {
     <section className="sec">
       <div className="w">
         <div className="rv">
-          <div className="lbl">What our users say</div>
-          <h2 className="h2">Trusted by property<br/>professionals worldwide.</h2>
+          <div className="lbl">Founding Pilot Programme</div>
+          <h2 className="h2">Join the founding pilot cohort.</h2>
+          <p className="sub mt-3">
+            A limited number of UK agencies, landlords and contractors get founding
+            terms &mdash; locked for life &mdash; in exchange for structured feedback.
+          </p>
         </div>
         
         <div className="g3 mt-10">
-          {REVIEWS.map((r, i) => (
-            <div key={i} className={`rvcard rv ${r.delay !== '0s' ? `d${i}` : ''}`}>
-              <div className="stars">★★★★★</div>
-              <p className="rvtxt">{r.text}</p>
-              <div className="rvau">
-                <div className="rvav" style={{ background: r.grad }}>{r.initials}</div>
-                <div>
-                  <div className="rvn">{r.name}</div>
-                  <div className="rvr">{r.role}</div>
-                </div>
+          {PILOT_ROLES.map((role, i) => (
+            <div key={i} className={`rvcard rv ${i > 0 ? `d${i}` : ''}`}>
+              <div className="w-12 h-12 rounded-2xl flex items-center justify-center mb-4"
+                style={{ background: role.grad }}>
+                <role.icon size={24} className="text-white" />
               </div>
+              <h3 className="text-lg font-bold text-slate-900 mb-2">{role.title}</h3>
+              <p className="text-sm text-slate-600 leading-relaxed">{role.description}</p>
             </div>
           ))}
+        </div>
+
+        <div className="text-center mt-10 rv d3">
+          <Link href="/register" className="btn-hp inline-flex items-center gap-2">
+            Apply for the pilot <ArrowRight size={18} strokeWidth={2.5} />
+          </Link>
+          <p className="text-xs text-slate-400 mt-3">No card required</p>
         </div>
       </div>
     </section>

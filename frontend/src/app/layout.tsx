@@ -34,7 +34,7 @@ const dmMono = DM_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'NextRoof — AI-Powered Property Management', template: '%s · NextRoof' },
-  description: 'Enterprise property management platform for agents, landlords & tenants across the UK, Nigeria, Ghana, Kenya, South Africa and US. AI-powered search, blockchain contracts, and integrated payments.',
+  description: 'Enterprise property management platform for agents, landlords & tenants across the UK, Nigeria, Ghana, Kenya, South Africa and UAE. AI-powered search, blockchain contracts, and integrated payments.',
   applicationName: 'NextRoof',
   keywords: [
     'property management', 'estate agent software', 'lettings platform', 'real estate', 'proptech',
@@ -202,12 +202,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   description: 'Professional plan from £49/month.',
                 },
               ],
-              aggregateRating: {
-                '@type': 'AggregateRating',
-                ratingValue: '4.8',
-                ratingCount: '1200',
-                bestRating: '5',
-              },
               featureList: 'AI Valuation, Blockchain Contracts, Tenant Screening, Rent Collection, Maintenance Tracking, CRM, Open Banking, Kiki AI Assistant',
             }),
           }}

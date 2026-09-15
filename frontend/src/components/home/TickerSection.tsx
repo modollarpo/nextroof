@@ -8,7 +8,7 @@ const TICKER_ITEMS = [
   "OPEN BANKING · STRIPE · PAYSTACK",
   "KIKI AI · AUTOMATED MAINTENANCE",
   "E-SIGNING · BLOCKCHAIN VERIFIED",
-  "IOS & ANDROID APPS"
+  "IOS & ANDROID IN TESTING"
 ];
 
 export const TickerSection: React.FC = () => {

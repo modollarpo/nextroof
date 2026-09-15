@@ -13,7 +13,7 @@ const TABS = [
 ] as const;
 
 const TRUST_SIGNALS = [
-  { icon: Database,    label: '222,000+ listings' },
+  { icon: Database,    label: '30+ dashboards built' },
   { icon: Globe,       label: '6 countries' },
   { icon: ShieldCheck, label: 'SOC 2 certified' },
   { icon: Link2,       label: 'Blockchain contracts' },

@@ -11,7 +11,7 @@ export const CTASection: React.FC = () => {
       <div className="w ctac">
         <h2 className="ctah rv">Ready to upgrade your<br />property experience?</h2>
         <p className="ctasub rv d1">
-          Join thousands of agents, landlords, and tenants using nextroof across the UK and Africa.
+          Join the founding pilot cohort &mdash; agencies, landlords, and contractors welcome.
         </p>
         <div className="ctabtns rv d2">
           <Link href="/register" className="btn-cp">

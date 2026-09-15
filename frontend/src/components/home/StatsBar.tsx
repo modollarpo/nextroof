@@ -58,9 +58,9 @@ export const StatsBar: React.FC = () => {
     <section className="sec sec-dark">
       <div className="w">
         <div className="sbg">
-          <StatItem id="sb-p" target={48} suffix="k" label="Properties on platform" />
-          <StatItem id="sb-a" target={3} suffix="k" label="Active estate agents" delay="0.1s" />
-          <StatItem id="sb-r" target={4} prefix="£" suffix="M" label="Rent processed monthly" delay="0.2s" />
+          <StatItem id="sb-p" target={30} suffix="+" label="Dashboards & workflows" />
+          <StatItem id="sb-a" target={90} suffix="+" label="Lender products integrated" delay="0.1s" />
+          <StatItem id="sb-r" target={30} suffix="+" label="Currencies supported" delay="0.2s" />
           <StatItem id="sb-m" target={6} label="Global markets" delay="0.3s" />
         </div>
       </div>

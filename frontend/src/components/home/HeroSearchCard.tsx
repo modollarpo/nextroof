@@ -98,7 +98,7 @@ export function HeroSearchCard() {
           </p>
           <div className="flex items-center justify-center gap-2 text-[11px] text-white/45">
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-teal-400" aria-hidden="true" />
-            Blockchain-verified · 222,000+ listings · 6 markets
+            AI-powered (Kiki) · 6 markets · 30+ currencies
           </div>
         </div>
       </div>

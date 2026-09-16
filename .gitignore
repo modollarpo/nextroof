@@ -83,6 +83,10 @@ docs/business/*.prj
 docs/business/*.shp
 docs/business/*.shx
 
+# ── Media / binary assets (keep out of git) ──────────────────
+video/
+docs/business/pdfs/
+
 # ── Gap / scan scripts ───────────────────────────────────────
 dashboard-gaps.json
 gaps-report.json

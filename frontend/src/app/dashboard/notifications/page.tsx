@@ -255,7 +255,7 @@ export default function NotificationsPage() {
                       </div>
                       <p className="text-xs text-slate-500 mt-0.5 line-clamp-2">{notif.body}</p>
                       <div className="flex items-center gap-3 mt-2">
-                        <span className="text-[11px] text-slate-400">{notif.time}</span>
+                        <span className="text-[11px] text-slate-500">{notif.time}</span>
                         {notif.actionLabel && (
                           <span className="text-[11px] font-semibold text-teal-600">{notif.actionLabel} →</span>
                         )}
@@ -284,9 +284,9 @@ export default function NotificationsPage() {
                 ); })()}
                 <div className="flex-1 min-w-0">
                   <h2 className="font-bold text-slate-900 text-base">{selected.title}</h2>
-                  <p className="text-xs text-slate-400 mt-0.5">{selected.time}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{selected.time}</p>
                 </div>
-                <button onClick={() => setSelected(null)} className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100">
+                <button onClick={() => setSelected(null)} className="p-1.5 text-slate-500 hover:text-slate-700 rounded-lg hover:bg-slate-100">
                   <X className="w-4 h-4" />
                 </button>
               </div>

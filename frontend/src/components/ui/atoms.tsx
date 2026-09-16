@@ -245,7 +245,7 @@ export function TagInput({ tags, onChange, placeholder = 'Add tag…' }: TagInpu
       {tags.map(t => (
         <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 bg-surface-subtle text-txt-secondary text-xs font-medium rounded-md">
           {t}
-          <button onClick={() => onChange(tags.filter(x => x !== t))} aria-label={`Remove ${t}`}>
+          <button onClick={() => onChange(tags.filter(x => x !== t))} aria-label={`Remove ${t}`} className="p-1.5 rounded-md -m-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">
             <X className="w-3 h-3" />
           </button>
         </span>

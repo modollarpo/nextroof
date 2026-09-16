@@ -65,7 +65,7 @@ export default function CalendarPage() {
     onError: (e: any) => toast.error(e?.message || 'Failed to disconnect calendar provider'),
   });
 
-  if (eventsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(eventsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (eventsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(eventsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   const EVENT_COLORS: Record<string, string> = {
     viewing: 'bg-blue-50 border-l-4 border-blue-500',

@@ -395,7 +395,7 @@ export default function PropertyIncomePage() {
                         <DetailRow label="Allowable Expenses" value={fmtMoney(annualData.allowableExpenses)} />
                       </div>
                     ) : (
-                      <p className="text-xs text-slate-400 py-4 text-center">No annual data available for {annualTaxYear}</p>
+                      <p className="text-xs text-slate-500 py-4 text-center">No annual data available for {annualTaxYear}</p>
                     )}
                   </div>
                 )}
@@ -447,7 +447,7 @@ export default function PropertyIncomePage() {
                               </span>
                             </div>
                           </div>
-                          <ChevronRight className={`w-4 h-4 text-slate-400 shrink-0 transition-transform ${selectedPeriod === p ? 'rotate-90' : ''}`} />
+                          <ChevronRight className={`w-4 h-4 text-slate-500 shrink-0 transition-transform ${selectedPeriod === p ? 'rotate-90' : ''}`} />
                         </div>
 
                         {/* Expanded Detail */}
@@ -517,7 +517,7 @@ export default function PropertyIncomePage() {
                           </p>
                         )}
                       </div>
-                      <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" />
                     </div>
                   </div>
                 ))}

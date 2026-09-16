@@ -38,7 +38,7 @@ export default function PassportPage() {
     s >= 90 ? { label: 'Excellent', color: 'text-green-400', bg: 'bg-green-500/20' } :
     s >= 75 ? { label: 'Good',      color: 'text-teal-400',  bg: 'bg-teal-500/20' } :
     s >= 60 ? { label: 'Fair',      color: 'text-amber-400', bg: 'bg-amber-500/20' } :
-              { label: 'Building',  color: 'text-slate-400', bg: 'bg-slate-500/20' };
+              { label: 'Building',  color: 'text-slate-500', bg: 'bg-slate-500/20' };
 
   const grade = scoreGrade(passport?.score ?? 0);
 

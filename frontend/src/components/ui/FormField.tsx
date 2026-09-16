@@ -2,6 +2,8 @@
 
 interface FormFieldProps {
   label?: string;
+  /** id of the form control the label points to (HTML for). Pass when the child input can carry it. */
+  htmlFor?: string;
   error?: string;
   hint?: string;
   required?: boolean;
@@ -9,11 +11,11 @@ interface FormFieldProps {
   className?: string;
 }
 
-export function FormField({ label, error, hint, required, children, className = '' }: FormFieldProps) {
+export function FormField({ label, htmlFor, error, hint, required, children, className = '' }: FormFieldProps) {
   return (
     <div className={`w-full ${className}`}>
       {label && (
-        <label className="label">
+        <label className="label" htmlFor={htmlFor}>
           {label}
           {required && <span className="text-red-500 ml-0.5">*</span>}
         </label>

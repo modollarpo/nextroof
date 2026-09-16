@@ -49,7 +49,7 @@ function FAQItem({ q, a }: { q: string; a: string }) {
         <span className="text-sm font-medium text-slate-800 group-hover:text-[rgb(var(--nr-teal))] transition-colors">{q}</span>
         {open
           ? <ChevronUp className="w-4 h-4 text-[rgb(var(--nr-teal))] flex-shrink-0 mt-0.5" />
-          : <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />}
+          : <ChevronDown className="w-4 h-4 text-slate-500 flex-shrink-0 mt-0.5" />}
       </button>
       {open && (
         <div className="pb-4 animate-fade-in">
@@ -120,7 +120,7 @@ export default function HelpPage() {
           <h1 className="text-3xl font-bold mb-3">How can we help?</h1>
           <p className="text-white/60 mb-6">Search our knowledge base or browse by category</p>
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
@@ -135,7 +135,7 @@ export default function HelpPage() {
       <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16">
         {filtered.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-slate-400">No results for &quot;{search}&quot;</p>
+            <p className="text-slate-500">No results for &quot;{search}&quot;</p>
           </div>
         ) : (
           <div className="space-y-10">

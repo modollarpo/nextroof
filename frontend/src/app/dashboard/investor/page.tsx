@@ -64,7 +64,7 @@ export default function InvestorPage() {
     finally { setCalcLoading(false); }
   };
 
-  if (user?.role !== 'investor') return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (user?.role !== 'investor') return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   const analyses: any[] = portfolio?.analyses ?? [];
 
@@ -128,7 +128,7 @@ export default function InvestorPage() {
                         </div>
                       )}
                     </div>
-                    <button onClick={() => deleteAnalysis.mutate(a.id)} className="p-2 text-slate-400 hover:text-red-500 transition-colors">
+                    <button onClick={() => deleteAnalysis.mutate(a.id)} className="p-2 text-slate-500 hover:text-red-500 transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -232,7 +232,7 @@ export default function InvestorPage() {
                 )}
               </div>
             ) : (
-              <div className="card p-5 flex flex-col items-center justify-center text-center gap-4 text-slate-400 min-h-[400px]">
+              <div className="card p-5 flex flex-col items-center justify-center text-center gap-4 text-slate-500 min-h-[400px]">
                 <TrendingUp className="w-12 h-12 opacity-30" />
                 <div>
                   <p className="font-semibold text-slate-600">Fill in the details</p>

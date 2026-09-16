@@ -84,7 +84,7 @@ export default function AdminContentPage() {
   });
 
   if (!['admin', 'super_admin'].includes(user?.role ?? '')) {
-    return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+    return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
   }
 
   const results: any[] = data?.results ?? [];
@@ -117,7 +117,7 @@ export default function AdminContentPage() {
           ].map(s => (
             <div key={s.label} className="card p-4 flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center">
-                <s.icon className="w-5 h-5 text-slate-400" />
+                <s.icon className="w-5 h-5 text-slate-500" />
               </div>
               <div>
                 <p className="text-2xl font-bold text-slate-900">{s.value}</p>
@@ -150,7 +150,7 @@ export default function AdminContentPage() {
 
         {/* Search */}
         <div className="relative max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
           <input type="text" placeholder="Search posts..."
             value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="input pl-10" />
@@ -163,7 +163,7 @@ export default function AdminContentPage() {
           <div className="card p-12 text-center">
             <BookOpen className="w-12 h-12 text-slate-300 mx-auto mb-4" />
             <p className="text-slate-500 text-lg">No posts found</p>
-            <p className="text-slate-400 text-sm mt-1">
+            <p className="text-slate-500 text-sm mt-1">
               {search ? 'Try a different search term' : 'Click "New Post" to create your first post'}
             </p>
           </div>
@@ -189,7 +189,7 @@ export default function AdminContentPage() {
                           {post.featured && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400 flex-shrink-0" />}
                           <div className="min-w-0">
                             <p className="font-medium text-slate-900 truncate max-w-[280px]">{post.title}</p>
-                            <p className="text-xs text-slate-400 truncate max-w-[280px]">{post.excerpt || 'No excerpt'}</p>
+                            <p className="text-xs text-slate-500 truncate max-w-[280px]">{post.excerpt || 'No excerpt'}</p>
                           </div>
                         </div>
                       </td>
@@ -210,7 +210,7 @@ export default function AdminContentPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1">
                           <button onClick={() => router.push(`/dashboard/admin/content/${post.id}`)}
-                            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-600 transition-colors"
                             title="Edit">
                             <Edit3 className="w-4 h-4" />
                           </button>
@@ -222,26 +222,26 @@ export default function AdminContentPage() {
                           </button>
                           {post.status !== 'published' ? (
                             <button onClick={() => publishMut.mutate(post.id)}
-                              className="p-1.5 rounded-lg hover:bg-emerald-50 text-slate-400 hover:text-emerald-600 transition-colors"
+                              className="p-1.5 rounded-lg hover:bg-emerald-50 text-slate-500 hover:text-emerald-600 transition-colors"
                               title="Publish now">
                               <Send className="w-4 h-4" />
                             </button>
                           ) : (
                             <button onClick={() => unpublishMut.mutate(post.id)}
-                              className="p-1.5 rounded-lg hover:bg-amber-50 text-slate-400 hover:text-amber-600 transition-colors"
+                              className="p-1.5 rounded-lg hover:bg-amber-50 text-slate-500 hover:text-amber-600 transition-colors"
                               title="Unpublish">
                               <RotateCcw className="w-4 h-4" />
                             </button>
                           )}
                           {post.status !== 'archived' && (
                             <button onClick={() => archiveMut.mutate(post.id)}
-                              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+                              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-600 transition-colors"
                               title="Archive">
                               <Archive className="w-4 h-4" />
                             </button>
                           )}
                           <button onClick={() => { if (confirm('Delete this post permanently?')) deleteMut.mutate(post.id); }}
-                            className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
+                            className="p-1.5 rounded-lg hover:bg-red-50 text-slate-500 hover:text-red-500 transition-colors"
                             title="Delete">
                             <Trash2 className="w-4 h-4" />
                           </button>

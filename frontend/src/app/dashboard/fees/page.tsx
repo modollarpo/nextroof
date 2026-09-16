@@ -54,7 +54,7 @@ export default function FeesPage() {
     enabled: tab === 'invoices',
   });
 
-  if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   return (
     <DashboardShell title="Fee Management" subtitle="Fee structures, agreements, and invoicing">
@@ -148,7 +148,7 @@ export default function FeesPage() {
                           <Badge color={s.active ? 'green' : 'slate'}>{s.active ? 'Active' : 'Inactive'}</Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">{s.description}</p>
-                        <p className="text-xs text-slate-400 mt-1">Type: {s.type} · Rate: {s.rate}</p>
+                        <p className="text-xs text-slate-500 mt-1">Type: {s.type} · Rate: {s.rate}</p>
                       </div>
                       <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}
                         onClick={() => { setDetailStructure(s); setDetailOpen(true); }}>View</Button>
@@ -185,7 +185,7 @@ export default function FeesPage() {
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-sm font-bold text-slate-900">{a.rate}</p>
-                        <p className="text-xs text-slate-400">Since {a.startDate}</p>
+                        <p className="text-xs text-slate-500">Since {a.startDate}</p>
                       </div>
                     </div>
                   </div>
@@ -217,7 +217,7 @@ export default function FeesPage() {
                       </div>
                       <div className="text-right shrink-0">
                         <p className="text-sm font-bold text-slate-900">£{inv.amount.toLocaleString()}</p>
-                        <p className="text-xs text-slate-400">Due: {inv.dueDate}</p>
+                        <p className="text-xs text-slate-500">Due: {inv.dueDate}</p>
                       </div>
                     </div>
                   </div>
@@ -230,12 +230,12 @@ export default function FeesPage() {
         {/* Structure detail modal */}
         <Modal open={detailOpen} onClose={() => setDetailOpen(false)} title={detailStructure?.name ?? 'Fee Structure'} size="md">
           <div className="space-y-3 text-sm">
-            <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Description</p><p>{detailStructure?.description || '—'}</p></div>
+            <div><p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Description</p><p>{detailStructure?.description || '—'}</p></div>
             <div className="grid grid-cols-2 gap-3">
-              <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Type</p><p className="capitalize">{detailStructure?.type || detailStructure?.feeType || '—'}</p></div>
-              <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Rate</p><p>{detailStructure?.rate ?? (detailStructure?.baseRate != null ? `${detailStructure.baseRate}${detailStructure?.currency ?? ''}` : '—')}</p></div>
-              <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Status</p><p>{detailStructure?.active ? 'Active' : 'Inactive'}</p></div>
-              <div><p className="text-xs text-slate-400 uppercase tracking-wide mb-1">Frequency</p><p className="capitalize">{detailStructure?.frequency || 'one-off'}</p></div>
+              <div><p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Type</p><p className="capitalize">{detailStructure?.type || detailStructure?.feeType || '—'}</p></div>
+              <div><p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Rate</p><p>{detailStructure?.rate ?? (detailStructure?.baseRate != null ? `${detailStructure.baseRate}${detailStructure?.currency ?? ''}` : '—')}</p></div>
+              <div><p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Status</p><p>{detailStructure?.active ? 'Active' : 'Inactive'}</p></div>
+              <div><p className="text-xs text-slate-500 uppercase tracking-wide mb-1">Frequency</p><p className="capitalize">{detailStructure?.frequency || 'one-off'}</p></div>
             </div>
             <div className="flex justify-end pt-2">
               <Button variant="secondary" onClick={() => setDetailOpen(false)}>Close</Button>

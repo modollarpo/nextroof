@@ -57,9 +57,9 @@ function NumberInput({ label, hint, value, onChange, disabled, prefix }: {
   return (
     <div className={`p-4 rounded-xl border ${disabled ? 'bg-slate-50 border-slate-200' : 'bg-white border-slate-200 focus-within:border-teal-400 focus-within:ring-2 focus-within:ring-teal-100'} transition-all`}>
       <label className="block text-sm font-medium text-slate-700 mb-1">{label}</label>
-      <p className="text-xs text-slate-400 mb-2">{hint}</p>
+      <p className="text-xs text-slate-500 mb-2">{hint}</p>
       <div className="flex items-center gap-2">
-        {prefix && <span className="text-lg font-semibold text-slate-400">{prefix}</span>}
+        {prefix && <span className="text-lg font-semibold text-slate-500">{prefix}</span>}
         <input
           type="number"
           step="0.01"
@@ -169,7 +169,7 @@ export default function VatReturnWizardPage() {
               }`}>
                 {step > s.n ? <CheckCircle className="w-4 h-4" /> : s.n}
               </div>
-              <span className={`text-sm font-medium ${step === s.n ? 'text-teal-600' : 'text-slate-400'}`}>{s.label}</span>
+              <span className={`text-sm font-medium ${step === s.n ? 'text-teal-600' : 'text-slate-500'}`}>{s.label}</span>
               {i < 3 && <div className={`w-8 h-0.5 ${step > s.n ? 'bg-teal-400' : 'bg-slate-200'}`} />}
             </div>
           ))}
@@ -207,7 +207,7 @@ export default function VatReturnWizardPage() {
                             : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
                         }`}
                       >
-                        <span className="font-mono text-xs text-slate-400 block">{p.key}</span>
+                        <span className="font-mono text-xs text-slate-500 block">{p.key}</span>
                         {p.label}
                       </button>
                     ))}

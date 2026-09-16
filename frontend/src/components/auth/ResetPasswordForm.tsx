@@ -87,10 +87,12 @@ export function ResetPasswordForm() {
             <div>
               <label className="label" htmlFor="password">New password</label>
               <div className="relative">
-                <input id="password" type={showPw ? 'text' : 'password'} className="input pr-11"
-                  placeholder="••••••••••••" value={password} onChange={e => setPassword(e.target.value)} required />
+                <input id="password" type={showPw ? 'text' : 'password'} className="input pr-12"
+                  placeholder="••••••••••••" value={password} onChange={e => setPassword(e.target.value)}
+                  autoComplete="new-password" required />
                 <button type="button" onClick={() => setShowPw(v => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600">
+                  aria-label={showPw ? 'Hide password' : 'Show password'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-slate-700 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg">
                   {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
@@ -101,7 +103,7 @@ export function ResetPasswordForm() {
                   {REQUIREMENTS.map(req => {
                     const pass = req.test(password);
                     return (
-                      <div key={req.label} className={`flex items-center gap-2 text-xs ${pass ? 'text-emerald-600' : 'text-slate-400'}`}>
+                      <div key={req.label} className={`flex items-center gap-2 text-xs ${pass ? 'text-emerald-600' : 'text-slate-500'}`}>
                         <div className={`w-1.5 h-1.5 rounded-full ${pass ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                         {req.label}
                       </div>
@@ -115,7 +117,8 @@ export function ResetPasswordForm() {
               <label className="label" htmlFor="confirm">Confirm password</label>
               <input id="confirm" type={showPw ? 'text' : 'password'}
                 className={`input ${confirm.length > 0 && !matches ? 'input-error' : ''}`}
-                placeholder="••••••••••••" value={confirm} onChange={e => setConfirm(e.target.value)} required />
+                placeholder="••••••••••••" value={confirm} onChange={e => setConfirm(e.target.value)}
+                autoComplete="new-password" required />
               {confirm.length > 0 && !matches && (
                 <p className="input-error-msg">Passwords do not match</p>
               )}

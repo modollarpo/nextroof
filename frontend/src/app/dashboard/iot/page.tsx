@@ -117,7 +117,7 @@ export default function IoTPage() {
             Load
           </button>
         </div>
-        {lastRefresh && <p className="text-xs text-slate-400 mt-2">Last refreshed: {lastRefresh.toLocaleTimeString()} · Auto-refreshes every 30s</p>}
+        {lastRefresh && <p className="text-xs text-slate-500 mt-2">Last refreshed: {lastRefresh.toLocaleTimeString()} · Auto-refreshes every 30s</p>}
       </div>
 
       {devices.length > 0 && (
@@ -194,7 +194,7 @@ export default function IoTPage() {
                         <p className="text-xs font-medium text-slate-900 capitalize leading-tight">
                           {device.deviceType.replace(/_/g, ' ')}
                         </p>
-                        <p className="text-xs text-slate-400 font-mono">{device.deviceId.slice(0, 12)}…</p>
+                        <p className="text-xs text-slate-500 font-mono">{device.deviceId.slice(0, 12)}…</p>
                       </div>
                     </div>
                     <span className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full ${stCfg.bg} ${stCfg.color}`}>
@@ -216,7 +216,7 @@ export default function IoTPage() {
                     </div>
                   )}
 
-                  <div className="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-slate-100">
+                  <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
                     <span>Last seen {device.lastSeen ? new Date(device.lastSeen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—'}</span>
                     {device.alertCount > 0 && (
                       <span className="flex items-center gap-1 text-red-600 font-medium">

@@ -196,7 +196,7 @@ export default function MtdPage() {
                 <p className="font-semibold text-slate-800">VAT Return</p>
                 <p className="text-xs text-slate-500">9-box wizard & submit</p>
               </div>
-              <ExternalLink className="w-4 h-4 text-slate-400 ml-auto group-hover:text-teal-500 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-slate-500 ml-auto group-hover:text-teal-500 transition-colors" />
             </div>
           </Link>
           <Link href="/dashboard/mtd/self-assessment" className="card p-5 hover:border-teal-300 hover:shadow-md transition-all group">
@@ -208,7 +208,7 @@ export default function MtdPage() {
                 <p className="font-semibold text-slate-800">Self-Assessment</p>
                 <p className="text-xs text-slate-500">Businesses, income, calculations</p>
               </div>
-              <ExternalLink className="w-4 h-4 text-slate-400 ml-auto group-hover:text-teal-500 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-slate-500 ml-auto group-hover:text-teal-500 transition-colors" />
             </div>
           </Link>
           <Link href="/dashboard/mtd/property" className="card p-5 hover:border-teal-300 hover:shadow-md transition-all group">
@@ -220,7 +220,7 @@ export default function MtdPage() {
                 <p className="font-semibold text-slate-800">Property Income</p>
                 <p className="text-xs text-slate-500">UK & foreign property</p>
               </div>
-              <ExternalLink className="w-4 h-4 text-slate-400 ml-auto group-hover:text-teal-500 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-slate-500 ml-auto group-hover:text-teal-500 transition-colors" />
             </div>
           </Link>
           <Link href="/dashboard/mtd/losses" className="card p-5 hover:border-teal-300 hover:shadow-md transition-all group">
@@ -232,7 +232,7 @@ export default function MtdPage() {
                 <p className="font-semibold text-slate-800">Tax Losses</p>
                 <p className="text-xs text-slate-500">Losses, carry-forward, relief</p>
               </div>
-              <ExternalLink className="w-4 h-4 text-slate-400 ml-auto group-hover:text-teal-500 transition-colors" />
+              <ExternalLink className="w-4 h-4 text-slate-500 ml-auto group-hover:text-teal-500 transition-colors" />
             </div>
           </Link>
         </div>
@@ -394,7 +394,7 @@ export default function MtdPage() {
                     </div>
                     <div className="text-right shrink-0">
                       <p className={`text-sm font-bold ${d.urgent ? 'text-red-600' : 'text-slate-900'}`}>{d.date}</p>
-                      <p className="text-xs text-slate-400">{d.daysLeft} days left</p>
+                      <p className="text-xs text-slate-500">{d.daysLeft} days left</p>
                     </div>
                   </div>
                 ))}
@@ -417,7 +417,7 @@ export default function MtdPage() {
                 <div className="text-3xl font-bold text-red-600">£{(stats?.estimatedTax ?? 0).toLocaleString()}</div>
               </div>
             </div>
-            <p className="text-xs text-slate-400 mt-4">Based on rental income data. Always verify with a qualified accountant.</p>
+            <p className="text-xs text-slate-500 mt-4">Based on rental income data. Always verify with a qualified accountant.</p>
           </div>
         )}
       </div>

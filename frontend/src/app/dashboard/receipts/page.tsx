@@ -50,7 +50,7 @@ export default function ReceiptsPage() {
       <div className="page-container space-y-6">
         <div className="flex flex-wrap gap-3 items-center">
           <div className="relative flex-1 min-w-52">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search receipts..." className="input w-full pl-9" />
           </div>
           <select value={type} onChange={e => setType(e.target.value)} className="select">
@@ -69,7 +69,7 @@ export default function ReceiptsPage() {
             <table className="w-full text-sm">
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>{['Document','Type','Date','Amount','Status',''].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-400">{h}</th>
+                  <th key={h} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-500">{h}</th>
                 ))}</tr>
               </thead>
               <tbody>
@@ -85,7 +85,7 @@ export default function ReceiptsPage() {
                           </div>
                           <div>
                             <p className="font-semibold text-slate-900">{r.reference ?? r.id}</p>
-                            <p className="text-xs text-slate-400">{r.description}</p>
+                            <p className="text-xs text-slate-500">{r.description}</p>
                           </div>
                         </div>
                       </td>

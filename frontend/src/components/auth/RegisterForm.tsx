@@ -81,8 +81,9 @@ export function RegisterForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label">First name</label>
+              <label className="label" htmlFor="firstName">First name</label>
               <input
+                id="firstName"
                 className="input"
                 value={firstName}
                 onChange={e => setFirstName(e.target.value)}
@@ -91,8 +92,9 @@ export function RegisterForm() {
               />
             </div>
             <div>
-              <label className="label">Last name</label>
+              <label className="label" htmlFor="lastName">Last name</label>
               <input
+                id="lastName"
                 className="input"
                 value={lastName}
                 onChange={e => setLastName(e.target.value)}
@@ -102,8 +104,9 @@ export function RegisterForm() {
             </div>
           </div>
           <div>
-            <label className="label">Email address</label>
+            <label className="label" htmlFor="email">Email address</label>
             <input
+              id="email"
               type="email"
               className="input"
               value={email}
@@ -113,8 +116,9 @@ export function RegisterForm() {
             />
           </div>
           <div>
-            <label className="label">Password</label>
+            <label className="label" htmlFor="password">Password</label>
             <input
+              id="password"
               type="password"
               className="input"
               value={password}

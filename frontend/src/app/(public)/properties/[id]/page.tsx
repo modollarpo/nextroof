@@ -380,8 +380,8 @@ function KikiAvmPanel({ property }: { property: Property }) {
                 <span className="text-2xl font-bold text-slate-900 tabular-nums">
                   {formatCurrency(avmMid, property.currency)}
                 </span>
-                {isRental && <span className="text-xs text-slate-400 font-medium">/mo</span>}
-                <span className="text-xs text-slate-400 font-medium">mid-point</span>
+                {isRental && <span className="text-xs text-slate-500 font-medium">/mo</span>}
+                <span className="text-xs text-slate-500 font-medium">mid-point</span>
               </div>
               {/* Range track */}
               <div className="relative h-2 bg-slate-100 rounded-full overflow-hidden mb-1">
@@ -399,7 +399,7 @@ function KikiAvmPanel({ property }: { property: Property }) {
                     }} />
                 )}
               </div>
-              <div className="flex justify-between text-[11px] text-slate-400 font-medium tabular-nums">
+              <div className="flex justify-between text-[11px] text-slate-500 font-medium tabular-nums">
                 <span>{formatCurrency(avmLow, property.currency)}</span>
                 <span>{formatCurrency(avmHigh, property.currency)}</span>
               </div>
@@ -426,7 +426,7 @@ function KikiAvmPanel({ property }: { property: Property }) {
                 <div className="h-full rounded-full transition-all duration-700"
                   style={{ width: `${confPct}%`, background: confColor }} />
               </div>
-              <p className="text-[10px] text-slate-400 mt-1">
+              <p className="text-[10px] text-slate-500 mt-1">
                 Based on {comparables.length > 0 ? comparables.length : '12+'} comparable sales
               </p>
             </div>
@@ -435,19 +435,19 @@ function KikiAvmPanel({ property }: { property: Property }) {
             <div className="grid grid-cols-2 gap-2">
               {rentalYield != null && (
                 <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wide font-semibold mb-0.5">Gross Yield</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide font-semibold mb-0.5">Gross Yield</p>
                   <p className="text-sm font-bold text-slate-900 tabular-nums">{Number(rentalYield).toFixed(1)}%</p>
                 </div>
               )}
               {dom != null && (
                 <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wide font-semibold mb-0.5">Days on Market</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide font-semibold mb-0.5">Days on Market</p>
                   <p className="text-sm font-bold text-slate-900 tabular-nums">{dom}d</p>
                 </div>
               )}
               {trend?.percentChange != null && (
                 <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wide font-semibold mb-0.5">Area Trend (12m)</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide font-semibold mb-0.5">Area Trend (12m)</p>
                   <p className={`text-sm font-bold tabular-nums ${trend.percentChange >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                     {trend.percentChange >= 0 ? '+' : ''}{Number(trend.percentChange).toFixed(1)}%
                   </p>
@@ -455,7 +455,7 @@ function KikiAvmPanel({ property }: { property: Property }) {
               )}
               {trend?.medianPrice != null && (
                 <div className="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wide font-semibold mb-0.5">Area Median</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide font-semibold mb-0.5">Area Median</p>
                   <p className="text-sm font-bold text-slate-900 tabular-nums">
                     {formatCurrency(Number(trend.medianPrice), property.currency)}
                   </p>
@@ -480,7 +480,7 @@ function KikiAvmPanel({ property }: { property: Property }) {
                   <div key={i} className="flex items-center justify-between text-xs py-1.5 border-b border-slate-100 last:border-0">
                     <div className="min-w-0">
                       <p className="font-medium text-slate-800 truncate">{c.address ?? c.postcode ?? 'Nearby property'}</p>
-                      <p className="text-slate-400">{c.soldDate ?? c.date ?? c.year ?? ''} · {c.bedrooms ?? '—'}bed {c.propertyType ?? ''}</p>
+                      <p className="text-slate-500">{c.soldDate ?? c.date ?? c.year ?? ''} · {c.bedrooms ?? '—'}bed {c.propertyType ?? ''}</p>
                     </div>
                     <span className="font-bold text-slate-900 tabular-nums ml-2 flex-shrink-0">
                       {formatCurrency(Number(c.price ?? c.salePrice ?? 0), property.currency)}
@@ -497,7 +497,7 @@ function KikiAvmPanel({ property }: { property: Property }) {
                 <div className="space-y-1">
                   {priceHistory.slice(0, 3).map((h, i: number) => (
                     <div key={i} className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400">{h.date ?? h.year ?? `${i + 1} change`}</span>
+                      <span className="text-slate-500">{h.date ?? h.year ?? `${i + 1} change`}</span>
                       <span className="font-semibold text-slate-800 tabular-nums">
                         {formatCurrency(Number(h.price ?? 0), property.currency)}
                       </span>
@@ -507,7 +507,7 @@ function KikiAvmPanel({ property }: { property: Property }) {
               </div>
             )}
 
-            <p className="text-[10px] text-slate-400 leading-relaxed">
+            <p className="text-[10px] text-slate-500 leading-relaxed">
               Kiki AVM uses comparable sales, local market trends and property attributes. Not a formal valuation.
             </p>
           </>
@@ -1044,7 +1044,7 @@ export default function PublicPropertyDetailPage() {
         {/* ── Desktop Floating Sidebar — overlaps bottom of the joined hero card ── */}
         <div className="hidden lg:block absolute bottom-0 right-8 w-[380px] z-30 translate-y-1/4">
           <div className="card p-6 shadow-2xl shadow-slate-900/10 border border-slate-100 bg-white rounded-2xl">
-            <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Contact the agent</p>
+            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Contact the agent</p>
             <div className="flex items-center gap-4 mb-5">
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center text-white font-bold flex-shrink-0 text-xl shadow-lg"
                 style={{ background: 'linear-gradient(135deg, #0F2942, #0E7490)' }}>
@@ -1146,7 +1146,7 @@ export default function PublicPropertyDetailPage() {
                       ...(p.evCharging ? [['EV charging', 'Available', ''] as const] : []),
                     ].map(([label, value]) => (
                       <div key={label as string} className="flex flex-col gap-0.5 p-3 rounded-xl bg-slate-50/80 border border-slate-100 hover:border-teal-200 hover:bg-teal-50/30 transition-all">
-                        <dt className="text-[11px] text-slate-400 uppercase tracking-wide font-semibold">{label}</dt>
+                        <dt className="text-[11px] text-slate-500 uppercase tracking-wide font-semibold">{label}</dt>
                         <dd className="text-sm font-bold text-slate-900 capitalize">{value as string}</dd>
                       </div>
                     ))}
@@ -1201,11 +1201,11 @@ export default function PublicPropertyDetailPage() {
                             }
                           }}
                           className={`text-left rounded-lg px-2.5 py-2 border text-xs font-medium transition-all ${l.code === locale
-                            ? 'border-slate-200 bg-slate-50 text-slate-400 cursor-not-allowed'
+                            ? 'border-slate-200 bg-slate-50 text-slate-500 cursor-not-allowed'
                             : 'border-slate-200 hover:border-teal-300 hover:bg-teal-50 text-slate-700'}`}
                         >
                           <span className="mr-1.5">{l.flag}</span>{l.label}
-                          <span className="block text-[10px] text-slate-400 font-normal mt-0.5">{l.market}</span>
+                          <span className="block text-[10px] text-slate-500 font-normal mt-0.5">{l.market}</span>
                         </button>
                       ))}
                     </div>
@@ -1264,13 +1264,13 @@ export default function PublicPropertyDetailPage() {
                           </div>
                           <div className="grid grid-cols-3 gap-3 text-xs">
                             {room.lengthM && room.widthM && (
-                              <div><span className="text-slate-400">Dimensions</span><p className="font-medium text-slate-700">{room.lengthM} × {room.widthM} m</p></div>
+                              <div><span className="text-slate-500">Dimensions</span><p className="font-medium text-slate-700">{room.lengthM} × {room.widthM} m</p></div>
                             )}
                             {room.condition && (
-                              <div><span className="text-slate-400">Condition</span><p className="font-medium text-slate-700 capitalize">{room.condition}</p></div>
+                              <div><span className="text-slate-500">Condition</span><p className="font-medium text-slate-700 capitalize">{room.condition}</p></div>
                             )}
                             {room.confidence != null && (
-                              <div><span className="text-slate-400">Confidence</span><p className="font-medium text-slate-700">{(room.confidence * 100).toFixed(0)}%</p></div>
+                              <div><span className="text-slate-500">Confidence</span><p className="font-medium text-slate-700">{(room.confidence * 100).toFixed(0)}%</p></div>
                             )}
                           </div>
                           {room.features && room.features.length > 0 && (
@@ -1370,7 +1370,7 @@ export default function PublicPropertyDetailPage() {
                       {/* Current vs Potential ratings */}
                       <div className="grid grid-cols-2 gap-3">
                         <div className="p-4 rounded-xl border border-slate-200 bg-slate-50">
-                          <p className="text-[10px] text-slate-400 uppercase font-semibold mb-2">Current Rating</p>
+                          <p className="text-[10px] text-slate-500 uppercase font-semibold mb-2">Current Rating</p>
                           <EpcBadge rating={epcData.currentRating} />
                           <p className="text-xs text-slate-500 mt-2">Score: {epcData.currentScore}/100</p>
                         </div>
@@ -1384,16 +1384,16 @@ export default function PublicPropertyDetailPage() {
                       {/* Property details */}
                       <div className="grid grid-cols-2 gap-3">
                         <div className="p-3.5 rounded-xl border border-slate-200">
-                          <p className="text-[10px] text-slate-400 uppercase font-semibold mb-1">Heating</p>
+                          <p className="text-[10px] text-slate-500 uppercase font-semibold mb-1">Heating</p>
                           <p className="text-sm font-medium text-slate-900">{epcData.heatingType}</p>
                         </div>
                         <div className="p-3.5 rounded-xl border border-slate-200">
-                          <p className="text-[10px] text-slate-400 uppercase font-semibold mb-1">Glazing</p>
+                          <p className="text-[10px] text-slate-500 uppercase font-semibold mb-1">Glazing</p>
                           <p className="text-sm font-medium text-slate-900">{epcData.glazingType}</p>
                         </div>
                         {epcData.co2Emissions && (
                           <div className="p-3.5 rounded-xl border border-slate-200">
-                            <p className="text-[10px] text-slate-400 uppercase font-semibold mb-1">CO₂ Emissions</p>
+                            <p className="text-[10px] text-slate-500 uppercase font-semibold mb-1">CO₂ Emissions</p>
                             <p className="text-sm font-medium text-slate-900">{epcData.co2Emissions}</p>
                           </div>
                         )}
@@ -1421,7 +1421,7 @@ export default function PublicPropertyDetailPage() {
                       )}
 
                       {epcData.validUntil && (
-                        <p className="text-[11px] text-slate-400 flex items-center gap-1">
+                        <p className="text-[11px] text-slate-500 flex items-center gap-1">
                           <Clock className="w-3 h-3" /> EPC valid until {new Date(epcData.validUntil).toLocaleDateString('en-GB', { year: 'numeric', month: 'long' })}
                           {epcData.cached && <span className="ml-1 text-teal-500">· Cached</span>}
                         </p>
@@ -1487,14 +1487,14 @@ export default function PublicPropertyDetailPage() {
                                 <Icon className="w-3.5 h-3.5" />
                               </div>
                               {label}
-                              <span className="text-[10px] text-slate-400 font-normal ml-auto">{places.length} found nearby</span>
+                              <span className="text-[10px] text-slate-500 font-normal ml-auto">{places.length} found nearby</span>
                             </h3>
                             <div className="space-y-1.5">
                               {places.map((place, i: number) => (
                                 <div key={i} className="flex justify-between items-center p-3 rounded-lg border border-slate-100 hover:bg-slate-50 transition-colors">
                                   <div className="min-w-0">
                                     <p className="text-sm font-medium text-slate-700 truncate">{place.name}</p>
-                                    <p className="text-[11px] text-slate-400">{place.type}</p>
+                                    <p className="text-[11px] text-slate-500">{place.type}</p>
                                   </div>
                                   <span className="text-xs font-semibold text-slate-500 ml-3 flex-shrink-0">{place.distanceMiles} mi</span>
                                 </div>
@@ -1504,7 +1504,7 @@ export default function PublicPropertyDetailPage() {
                         );
                       })}
 
-                      <p className="text-[10px] text-slate-400 flex items-center gap-1">
+                      <p className="text-[10px] text-slate-500 flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> Data sourced from OpenStreetMap contributors.
                         {neighborhoodData.cached && <span className="ml-1 text-teal-500">· Cached</span>}
                       </p>
@@ -1531,7 +1531,7 @@ export default function PublicPropertyDetailPage() {
                       <div className="space-y-2">
                         {p.documents.map((doc) => (
                           <div key={doc.id} className="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all">
-                            <FileText className="w-5 h-5 text-slate-400 flex-shrink-0" aria-hidden="true" />
+                            <FileText className="w-5 h-5 text-slate-500 flex-shrink-0" aria-hidden="true" />
                             <span className="text-sm font-medium text-slate-700 flex-1">{doc.name}</span>
                             <a href={doc.url} download className="btn btn-secondary btn-sm gap-1.5">
                               <Download className="w-3.5 h-3.5" /> Download
@@ -1547,7 +1547,7 @@ export default function PublicPropertyDetailPage() {
                     )
                   ) : (
                     <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-4">
-                      <Shield className="w-6 h-6 text-slate-400 flex-shrink-0" aria-hidden="true" />
+                      <Shield className="w-6 h-6 text-slate-500 flex-shrink-0" aria-hidden="true" />
                       <div>
                         <p className="text-sm font-semibold text-slate-800">Sign in to view documents</p>
                         <p className="text-xs text-slate-500 mt-0.5">EPC certificates, legal packs and more are available to registered users.</p>
@@ -1626,7 +1626,7 @@ export default function PublicPropertyDetailPage() {
               {/* Mobile Agent card (Desktop has it floating in Hero) */}
               {p.agent && (
                 <div className="card p-6 lg:hidden">
-                  <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-4">Contact the agent</p>
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-4">Contact the agent</p>
                   <div className="flex items-center gap-4 mb-5">
                     <div className="w-14 h-14 rounded-full flex items-center justify-center text-white font-bold flex-shrink-0 text-xl shadow-inner"
                       style={{ background: 'linear-gradient(135deg, #0F2942, #0E7490)' }}>
@@ -1663,7 +1663,7 @@ export default function PublicPropertyDetailPage() {
                 <button
                   onClick={() => { if (p.floorPlans?.length) { setFpViewerIdx(0); setFpViewerOpen(true); } else { toast.error('No floor plans available'); } }}
                   className="btn btn-secondary w-full gap-2 text-sm justify-start">
-                  <FileText className="w-4 h-4 text-slate-400" /> Floor plans
+                  <FileText className="w-4 h-4 text-slate-500" /> Floor plans
                 </button>
                 <button
                   onClick={async () => {
@@ -1672,12 +1672,12 @@ export default function PublicPropertyDetailPage() {
                     catch { toast.error('Failed to request brochure'); }
                   }}
                   className="btn btn-secondary w-full gap-2 text-sm justify-start">
-                  <FileText className="w-4 h-4 text-slate-400" /> Request brochure
+                  <FileText className="w-4 h-4 text-slate-500" /> Request brochure
                 </button>
                 <button
                   onClick={() => window.print()}
                   className="btn btn-secondary w-full gap-2 text-sm justify-start">
-                  <Download className="w-4 h-4 text-slate-400" /> Save as PDF
+                  <Download className="w-4 h-4 text-slate-500" /> Save as PDF
                 </button>
               </div>
 
@@ -1783,7 +1783,7 @@ export default function PublicPropertyDetailPage() {
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center gap-3">
           <div className="hidden sm:block mr-auto">
-            <p className="text-[11px] text-slate-400 uppercase tracking-wide font-semibold">{isRental ? 'To rent' : 'For sale'}</p>
+            <p className="text-[11px] text-slate-500 uppercase tracking-wide font-semibold">{isRental ? 'To rent' : 'For sale'}</p>
             <p className="text-lg font-bold text-slate-900 tabular-nums">
               {formatCurrency(price, p.currency)}{isRental ? '/mo' : ''}
             </p>

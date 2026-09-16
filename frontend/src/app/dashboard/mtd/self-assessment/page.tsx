@@ -100,7 +100,7 @@ function NinoInput({ nino, onNinoChange }: { nino: string; onNinoChange: (v: str
               onChange={(e) => onNinoChange(e.target.value.toUpperCase())}
               placeholder="QQ 12 34 56 C"
               className="w-56 px-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-mono
-                placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500
+                placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500
                 transition-colors"
               maxLength={14}
             />
@@ -153,7 +153,7 @@ function BusinessCard({ business, isSelected, onToggle, details, detailsLoading 
                   {business.type}
                 </Badge>
                 {business.tradingName && (
-                  <span className="text-xs text-slate-400">({business.tradingName})</span>
+                  <span className="text-xs text-slate-500">({business.tradingName})</span>
                 )}
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -162,9 +162,9 @@ function BusinessCard({ business, isSelected, onToggle, details, detailsLoading 
             </div>
           </div>
           {isSelected ? (
-            <ChevronDown className="w-4 h-4 text-slate-400" />
+            <ChevronDown className="w-4 h-4 text-slate-500" />
           ) : (
-            <ChevronRight className="w-4 h-4 text-slate-400" />
+            <ChevronRight className="w-4 h-4 text-slate-500" />
           )}
         </div>
       </button>
@@ -478,7 +478,7 @@ export default function SelfAssessmentPage() {
                         </div>
                         {annual.incomeTaxPaid && (
                           <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
-                            <PoundSterling className="w-4 h-4 text-slate-400" />
+                            <PoundSterling className="w-4 h-4 text-slate-500" />
                             <span className="text-xs text-slate-500">Income Tax Paid:</span>
                             <span className="text-sm font-medium text-slate-900">{fmtMoney(annual.incomeTaxPaid)}</span>
                           </div>
@@ -661,7 +661,7 @@ export default function SelfAssessmentPage() {
                             </div>
                             <div className="text-right shrink-0">
                               <p className="text-sm font-bold text-slate-900">{fmtMoney(e.grossPay)}</p>
-                              <p className="text-xs text-slate-400">Gross Pay</p>
+                              <p className="text-xs text-slate-500">Gross Pay</p>
                             </div>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3 pt-3 border-t border-slate-50">
@@ -724,7 +724,7 @@ export default function SelfAssessmentPage() {
                             </div>
                             <div className="text-right shrink-0">
                               <p className="text-sm font-bold text-slate-900">{fmtMoney(se.income)}</p>
-                              <p className="text-xs text-slate-400">Income</p>
+                              <p className="text-xs text-slate-500">Income</p>
                             </div>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-3 pt-3 border-t border-slate-50">
@@ -785,7 +785,7 @@ export default function SelfAssessmentPage() {
                             </div>
                             <div className="text-right shrink-0">
                               <p className="text-sm font-bold text-slate-900">{fmtMoney(prop.income)}</p>
-                              <p className="text-xs text-slate-400">Income</p>
+                              <p className="text-xs text-slate-500">Income</p>
                             </div>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-3 pt-3 border-t border-slate-50">

@@ -146,7 +146,7 @@ export default function MarketingPage() {
                           <Badge color="slate">{c.type}</Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">{c.description}</p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
+                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
                           <span>Views: {c.views ?? 0}</span>
                           <span>Clicks: {c.clicks ?? 0}</span>
                           <span>CTR: {c.ctr ?? '0%'}</span>

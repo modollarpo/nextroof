@@ -126,7 +126,7 @@ export default function OffersPage() {
                       <p className="text-2xl font-bold text-slate-900">{sym}{Number(offer.amount).toLocaleString()}</p>
                       <p className="text-xs text-slate-500 mt-0.5">{offer.offerType === 'rental' ? 'per month' : 'purchase price'}</p>
                     </div>
-                    <p className="text-xs text-slate-400">{new Date(offer.createdAt).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</p>
+                    <p className="text-xs text-slate-500">{new Date(offer.createdAt).toLocaleString('en-GB', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</p>
                   </div>
                   {offer.message && (<div className="bg-slate-50 rounded-xl p-3 border border-slate-100"><p className="text-sm text-slate-700">{offer.message}</p></div>)}
                   {isAgent && offer.status === 'submitted' && (

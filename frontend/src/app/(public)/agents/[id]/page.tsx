@@ -188,7 +188,7 @@ export default function AgentProfilePage() {
           <div>
             <h2 className="section-title mb-4">
               Active listings
-              {listings.length > 0 && <span className="text-slate-400 font-normal ml-2">({listings.length})</span>}
+              {listings.length > 0 && <span className="text-slate-500 font-normal ml-2">({listings.length})</span>}
             </h2>
             {listings.length === 0 ? (
               <EmptyState title="No active listings" description="This agent has no active listings right now." />
@@ -210,12 +210,12 @@ export default function AgentProfilePage() {
                   <div key={i} className="border-b border-slate-100 last:border-0 pb-4 last:pb-0">
                     <div className="flex items-center gap-2 mb-2">
                       <StarRating value={review.rating} size="sm" />
-                      <span className="text-xs text-slate-400">
+                      <span className="text-xs text-slate-500">
                         {new Date(review.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
                       </span>
                     </div>
                     <p className="text-sm text-slate-600 leading-relaxed">{review.comment}</p>
-                    <p className="text-xs text-slate-400 mt-1 font-medium">{review.reviewerName}</p>
+                    <p className="text-xs text-slate-500 mt-1 font-medium">{review.reviewerName}</p>
                   </div>
                 ))}
               </div>

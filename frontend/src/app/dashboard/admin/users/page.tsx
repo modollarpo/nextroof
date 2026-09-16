@@ -114,7 +114,7 @@ export default function AdminUsersPage() {
   };
 
   if (!['admin', 'super_admin'].includes(user?.role ?? '')) {
-    return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+    return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
   }
 
   const results: any[] = data?.results ?? [];
@@ -134,7 +134,7 @@ export default function AdminUsersPage() {
           ].map(stat => (
             <div key={stat.label} className="bg-white rounded-xl border border-slate-200 p-3">
               <div className="flex items-center gap-2 mb-1">
-                <stat.icon className="w-3.5 h-3.5 text-slate-400" />
+                <stat.icon className="w-3.5 h-3.5 text-slate-500" />
                 <p className="text-[11px] text-slate-500 uppercase font-medium">{stat.label}</p>
               </div>
               <p className={`text-xl font-bold ${stat.color}`}>{stat.value}</p>
@@ -145,7 +145,7 @@ export default function AdminUsersPage() {
         {/* Filters */}
         <div className="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <input
               className="pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm w-full focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
               placeholder="Search name or email…"
@@ -171,7 +171,7 @@ export default function AdminUsersPage() {
             <option value="inactive">Inactive</option>
             <option value="suspended">Suspended</option>
           </select>
-          <span className="text-xs text-slate-400 ml-auto">{total} users</span>
+          <span className="text-xs text-slate-500 ml-auto">{total} users</span>
         </div>
 
         {/* Bulk Action Bar */}
@@ -217,7 +217,7 @@ export default function AdminUsersPage() {
             {/* Table header */}
             <div className="hidden lg:grid grid-cols-[40px_2fr_2fr_100px_90px_120px_100px_120px] gap-3 items-center px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
               <div className="flex items-center justify-center">
-                <button onClick={toggleSelectAll} className="text-slate-400 hover:text-teal-600">
+                <button onClick={toggleSelectAll} className="text-slate-500 hover:text-teal-600">
                   {selected.size === results.length && results.length > 0 ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
                 </button>
               </div>
@@ -237,7 +237,7 @@ export default function AdminUsersPage() {
                 <div key={u.id} className="group grid grid-cols-1 lg:grid-cols-[40px_2fr_2fr_100px_90px_120px_100px_120px] gap-3 items-center px-4 py-3 border-b border-slate-100 hover:bg-slate-50/80 transition-colors">
                   {/* Checkbox */}
                   <div className="flex items-center justify-center">
-                    <button onClick={() => toggleSelect(u.id)} className="text-slate-400 hover:text-teal-600">
+                    <button onClick={() => toggleSelect(u.id)} className="text-slate-500 hover:text-teal-600">
                       {selected.has(u.id) ? <CheckSquare className="w-4 h-4 text-teal-600" /> : <Square className="w-4 h-4" />}
                     </button>
                   </div>
@@ -277,7 +277,7 @@ export default function AdminUsersPage() {
                   <p className="text-xs text-slate-600 truncate">{u.agency?.name || '—'}</p>
 
                   {/* Date */}
-                  <p className="text-[11px] text-slate-400">{formatDate(u.createdAt)}</p>
+                  <p className="text-[11px] text-slate-500">{formatDate(u.createdAt)}</p>
 
                   {/* Actions */}
                   <div className="flex items-center justify-end gap-1">
@@ -292,7 +292,7 @@ export default function AdminUsersPage() {
                       </select>
                     )}
                     <button
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-colors"
                       title="Reset password"
                       onClick={() => resetPw.mutate(u.id)}
                     >
@@ -300,7 +300,7 @@ export default function AdminUsersPage() {
                     </button>
                     {u.status === 'active' ? (
                       <button
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                         title="Suspend"
                         onClick={() => changeStatus.mutate({ id: u.id, status: 'suspended' })}
                       >
@@ -308,7 +308,7 @@ export default function AdminUsersPage() {
                       </button>
                     ) : (
                       <button
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-green-600 hover:bg-green-50 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-green-600 hover:bg-green-50 transition-colors"
                         title="Reactivate"
                         onClick={() => changeStatus.mutate({ id: u.id, status: 'active' })}
                       >
@@ -317,7 +317,7 @@ export default function AdminUsersPage() {
                     )}
                     {isSuperAdmin && (
                       <button
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                         title="Delete"
                         onClick={() => { if (confirm('Delete this user permanently?')) deleteUser.mutate(u.id); }}
                       >

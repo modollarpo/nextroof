@@ -119,13 +119,13 @@ export default function KikiChatPage() {
             <span className="text-sm font-medium text-slate-700">
               Sessions {stats ? `(${stats.active})` : ''}
             </span>
-            <button onClick={() => setCreateOpen(true)} className="p-1.5 rounded text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-colors" title="New session">
+            <button onClick={() => setCreateOpen(true)} className="p-1.5 rounded text-slate-500 hover:text-blue-500 hover:bg-blue-50 transition-colors" title="New session">
               <Plus className="w-4 h-4" />
             </button>
           </div>
           <div className="flex-1 overflow-y-auto">
             {sessionsLoading ? <Spinner className="my-8" /> : sessions.length === 0 ? (
-              <div className="text-center text-xs text-slate-400 py-8">No sessions yet</div>
+              <div className="text-center text-xs text-slate-500 py-8">No sessions yet</div>
             ) : sessions.map((s: any) => (
               <button
                 key={s.id}
@@ -136,8 +136,8 @@ export default function KikiChatPage() {
                   <span className="text-xs font-medium text-slate-700 truncate">{s.tenant_name || `Session ${s.id.slice(0, 8)}`}</span>
                   <Badge color={s.status === 'active' ? 'green' : 'slate'}>{s.status}</Badge>
                 </div>
-                {s.tenant_email && <span className="text-[10px] text-slate-400 block truncate">{s.tenant_email}</span>}
-                <span className="text-[10px] text-slate-400 mt-1 block">{s.message_count} messages &middot; {new Date(s.updated_at).toLocaleDateString()}</span>
+                {s.tenant_email && <span className="text-[10px] text-slate-500 block truncate">{s.tenant_email}</span>}
+                <span className="text-[10px] text-slate-500 mt-1 block">{s.message_count} messages &middot; {new Date(s.updated_at).toLocaleDateString()}</span>
               </button>
             ))}
           </div>
@@ -152,15 +152,15 @@ export default function KikiChatPage() {
                   <Bot className="w-5 h-5 text-blue-500" />
                   <span className="text-sm font-medium text-slate-700">{session?.tenant_name || `Chat ${activeSession.slice(0, 8)}`}</span>
                   <Badge color={session?.status === 'active' ? 'green' : 'slate'}>{session?.status}</Badge>
-                  {session?.message_count && <span className="text-xs text-slate-400">{session.message_count} msgs</span>}
+                  {session?.message_count && <span className="text-xs text-slate-500">{session.message_count} msgs</span>}
                 </div>
                 <div className="flex items-center gap-1">
                   {session?.status === 'active' && (
-                    <button onClick={() => closeMut.mutate()} className="p-1.5 rounded text-slate-400 hover:text-amber-500 hover:bg-amber-50 transition-colors text-xs" title="Close session">
+                    <button onClick={() => closeMut.mutate()} className="p-1.5 rounded text-slate-500 hover:text-amber-500 hover:bg-amber-50 transition-colors text-xs" title="Close session">
                       <CheckCircle className="w-3.5 h-3.5" />
                     </button>
                   )}
-                  <button onClick={() => { if (confirm('Delete this session?')) deleteMut.mutate(activeSession); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Delete">
+                  <button onClick={() => { if (confirm('Delete this session?')) deleteMut.mutate(activeSession); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors" title="Delete">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -173,7 +173,7 @@ export default function KikiChatPage() {
                   <div className="flex flex-col items-center justify-center h-full text-center">
                     <Bot className="w-10 h-10 text-slate-300 mb-2" />
                     <p className="text-sm text-slate-500">Send a message to start chatting with Kiki</p>
-                    <p className="text-xs text-slate-400 mt-1">Kiki can answer questions about rent, leases, maintenance, and more</p>
+                    <p className="text-xs text-slate-500 mt-1">Kiki can answer questions about rent, leases, maintenance, and more</p>
                   </div>
                 ) : messages.map((msg: any, i: number) => (
                   <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
@@ -184,7 +184,7 @@ export default function KikiChatPage() {
                       <div className={`rounded-lg px-3 py-2 text-sm ${msg.role === 'user' ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-800'}`}>
                         <p className="whitespace-pre-wrap">{msg.content}</p>
                         {msg.tokensUsed && msg.role === 'assistant' && (
-                          <span className="text-[10px] text-slate-400 mt-1 block">{msg.tokensUsed} tokens{msg.cached ? ' (cached)' : ''}</span>
+                          <span className="text-[10px] text-slate-500 mt-1 block">{msg.tokensUsed} tokens{msg.cached ? ' (cached)' : ''}</span>
                         )}
                       </div>
                     </div>
@@ -208,7 +208,7 @@ export default function KikiChatPage() {
                     </Button>
                   </div>
                 ) : (
-                  <div className="text-center text-sm text-slate-400 py-2">Session is closed. <button onClick={() => reopenMut.mutate()} className="text-blue-500 hover:underline">Reopen?</button></div>
+                  <div className="text-center text-sm text-slate-500 py-2">Session is closed. <button onClick={() => reopenMut.mutate()} className="text-blue-500 hover:underline">Reopen?</button></div>
                 )}
               </div>
             </>
@@ -217,7 +217,7 @@ export default function KikiChatPage() {
               <div className="text-center">
                 <Bot className="w-16 h-16 text-slate-200 mx-auto mb-4" />
                 <h3 className="text-lg font-medium text-slate-600 mb-1">Kiki AI Chat</h3>
-                <p className="text-sm text-slate-400 mb-4">Select a session or create a new one to start</p>
+                <p className="text-sm text-slate-500 mb-4">Select a session or create a new one to start</p>
                 <Button variant="primary" onClick={() => setCreateOpen(true)} leftIcon={<Plus className="w-4 h-4" />}>New Session</Button>
               </div>
             </div>

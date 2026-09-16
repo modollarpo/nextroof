@@ -228,7 +228,7 @@ export default function IntegrationsPage() {
                   {CATEGORY_LABELS[key] ?? key}
                 </h2>
                 <div className="h-px flex-1 bg-slate-200" />
-                <span className="text-xs text-slate-400">
+                <span className="text-xs text-slate-500">
                   {items.filter((i) => connectedIds.has(i.id)).length}/{items.length} connected
                 </span>
               </div>
@@ -245,7 +245,7 @@ export default function IntegrationsPage() {
                           </div>
                           <div>
                             <h3 className="font-bold text-slate-900 text-sm">{item.name}</h3>
-                            <p className="text-[11px] text-slate-400">
+                            <p className="text-[11px] text-slate-500">
                               {item.authType === 'oauth2' ? 'OAuth 2.0' : item.authType}
                             </p>
                           </div>

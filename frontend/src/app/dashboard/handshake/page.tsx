@@ -107,7 +107,7 @@ export default function HandshakePage() {
                           {new Date(h.createdAt).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' })}
                         </span>
                         {h.blockchainHash && (
-                          <span className="flex items-center gap-1.5 font-mono text-xs text-slate-400">
+                          <span className="flex items-center gap-1.5 font-mono text-xs text-slate-500">
                             <Link className="w-3.5 h-3.5"/>{h.blockchainHash.slice(0,16)}…
                           </span>
                         )}

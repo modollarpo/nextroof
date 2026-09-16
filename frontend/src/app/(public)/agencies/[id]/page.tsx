@@ -31,7 +31,7 @@ function MarketPanel({ market }: { market: any }) {
 
       <div className="space-y-4 text-sm">
         <div className="flex gap-3">
-          <Landmark className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+          <Landmark className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Regulator</p>
             <p className="text-slate-700 mt-0.5">{market.regulator}</p>
@@ -40,9 +40,9 @@ function MarketPanel({ market }: { market: any }) {
 
         <div className="flex gap-3">
           {allowsIndependent ? (
-            <Users className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+            <Users className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
           ) : (
-            <Building2 className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+            <Building2 className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
           )}
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">How agents operate</p>
@@ -51,7 +51,7 @@ function MarketPanel({ market }: { market: any }) {
         </div>
 
         <div className="flex gap-3">
-          <Scale className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+          <Scale className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Key legislation</p>
             <p className="text-slate-700 mt-0.5">{market.keyStatutes}</p>
@@ -59,7 +59,7 @@ function MarketPanel({ market }: { market: any }) {
         </div>
 
         <div className="flex gap-3">
-          <Banknote className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+          <Banknote className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Deposit & payment norms</p>
             <p className="text-slate-700 mt-0.5">{market.depositRule}</p>
@@ -264,12 +264,12 @@ export default function AgencyProfilePage() {
                 <div key={review.id} className="card p-5">
                   <div className="flex items-center gap-2 mb-2">
                     <StarRating value={review.rating} size="sm" />
-                    <span className="text-xs text-slate-400">
+                    <span className="text-xs text-slate-500">
                       {new Date(review.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
                     </span>
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed">{review.comment}</p>
-                  <p className="text-xs text-slate-400 mt-2 font-medium">{review.reviewerName}</p>
+                  <p className="text-xs text-slate-500 mt-2 font-medium">{review.reviewerName}</p>
                 </div>
               ))}
             </div>

@@ -29,7 +29,7 @@ function StepBar({ step }: { step: number }) {
         return (
           <div key={i} className="flex items-center flex-1 last:flex-none">
             <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
-              current ? 'text-white' : done ? 'text-teal-600' : 'text-slate-400'
+              current ? 'text-white' : done ? 'text-teal-600' : 'text-slate-500'
             }`}
               style={current ? { background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)))' } : {}}>
               {done ? <Check className="w-4 h-4 flex-shrink-0" /> : <s.icon className="w-4 h-4 flex-shrink-0" />}
@@ -248,7 +248,7 @@ export default function NewContractPage() {
                           ? 'border-[rgb(var(--nr-teal))] bg-teal-50'
                           : 'border-slate-200 hover:border-slate-300'
                       }`}>
-                      <FileText className={`w-5 h-5 mt-0.5 flex-shrink-0 ${form.contractType === t.value ? 'text-teal-600' : 'text-slate-400'}`} />
+                      <FileText className={`w-5 h-5 mt-0.5 flex-shrink-0 ${form.contractType === t.value ? 'text-teal-600' : 'text-slate-500'}`} />
                       <div>
                         <p className={`text-sm font-semibold ${form.contractType === t.value ? 'text-teal-800' : 'text-slate-900'}`}>{t.label}</p>
                         <p className="text-xs text-slate-500 mt-0.5">{t.desc}</p>
@@ -281,7 +281,7 @@ export default function NewContractPage() {
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-slate-500 uppercase tracking-wide">Party {i + 1}</span>
                     {i >= 2 && (
-                      <button onClick={() => removeParty(i)} className="p-1 text-slate-400 hover:text-red-500 transition-colors">
+                      <button onClick={() => removeParty(i)} className="p-1 text-slate-500 hover:text-red-500 transition-colors">
                         <X className="w-4 h-4" />
                       </button>
                     )}
@@ -422,7 +422,7 @@ export default function NewContractPage() {
               <div className={`rounded-2xl border-2 p-4 transition-all ${form.mintOnChain ? 'border-teal-400 bg-teal-50' : 'border-slate-200'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex gap-3">
-                    <Link2 className={`w-5 h-5 mt-0.5 flex-shrink-0 ${form.mintOnChain ? 'text-teal-600' : 'text-slate-400'}`} />
+                    <Link2 className={`w-5 h-5 mt-0.5 flex-shrink-0 ${form.mintOnChain ? 'text-teal-600' : 'text-slate-500'}`} />
                     <div>
                       <p className="text-sm font-semibold text-slate-900">Mint on blockchain</p>
                       <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">

@@ -54,7 +54,7 @@ export default function DepositProtectionPage() {
     onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to release deposit'),
   });
 
-  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   return (
     <DashboardShell title="Deposit Protection" subtitle="Manage tenancy deposit protection across all schemes">
@@ -83,8 +83,8 @@ export default function DepositProtectionPage() {
                 <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center flex-shrink-0"><User className="w-5 h-5 text-teal-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium">{d.tenant_name || d.tenantName || 'N/A'}</span><Badge color={STATUS_COLORS[d.status] ?? 'slate'}>{d.status}</Badge></div>
-                  <div className="text-xs text-slate-400"><Building2 className="w-3 h-3 inline mr-1" />{d.property_address || d.propertyAddress || [d.addressLine1, d.city, d.postcode].filter(Boolean).join(', ') || 'N/A'}</div>
-                  <div className="text-xs text-slate-400"><Banknote className="w-3 h-3 inline mr-1" />\u00a3{Number(d.amount ?? d.depositAmount ?? 0).toLocaleString()} &middot; {SCHEME_LABELS[d.scheme] ?? d.scheme ?? 'N/A'} &middot; <Calendar className="w-3 h-3 inline mr-1" />{new Date(d.protected_at || d.protectedAt || d.created_at).toLocaleDateString()}</div>
+                  <div className="text-xs text-slate-500"><Building2 className="w-3 h-3 inline mr-1" />{d.property_address || d.propertyAddress || [d.addressLine1, d.city, d.postcode].filter(Boolean).join(', ') || 'N/A'}</div>
+                  <div className="text-xs text-slate-500"><Banknote className="w-3 h-3 inline mr-1" />\u00a3{Number(d.amount ?? d.depositAmount ?? 0).toLocaleString()} &middot; {SCHEME_LABELS[d.scheme] ?? d.scheme ?? 'N/A'} &middot; <Calendar className="w-3 h-3 inline mr-1" />{new Date(d.protected_at || d.protectedAt || d.created_at).toLocaleDateString()}</div>
                 </div>
               </div>
               {isAgency && (

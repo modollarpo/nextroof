@@ -26,7 +26,7 @@ export default function LandlordPage() {
     staleTime: 300_000,
   });
 
-  if (error) return <DashboardShell title="Landlord" subtitle="Portfolio overview and property performance"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (error) return <DashboardShell title="Landlord" subtitle="Portfolio overview and property performance"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   const stats = summary?.stats ?? {};
   const arrears: any[] = summary?.arrears ?? [];
@@ -35,7 +35,7 @@ export default function LandlordPage() {
 
   const fmt = (v: number) => formatCurrency(v, userCurrency);
 
-  if (user?.role !== 'landlord') return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (user?.role !== 'landlord') return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   return (
     <DashboardShell
@@ -71,7 +71,7 @@ export default function LandlordPage() {
                       </div>
                     </div>
                     {properties.length === 0 ? (
-                      <p className="text-sm text-slate-400 py-4 text-center">No properties in portfolio</p>
+                      <p className="text-sm text-slate-500 py-4 text-center">No properties in portfolio</p>
                     ) : (
                       <div className="space-y-2 max-h-80 overflow-y-auto">
                         {properties.slice(0, 15).map((p: any) => (

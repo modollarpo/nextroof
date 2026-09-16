@@ -75,7 +75,7 @@ export default function BuildingSafetyPage() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['building-safety'] }); qc.invalidateQueries({ queryKey: ['building-safety-stats'] }); qc.invalidateQueries({ queryKey: ['building-safety-dashboard'] }); toast.success('Deleted'); },
   });
 
-  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   return (
     <DashboardShell title="Building Safety Act" subtitle="Compliance management for UK Building Safety Act 2022">
@@ -127,14 +127,14 @@ export default function BuildingSafetyPage() {
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-slate-800">{b.building_name || b.buildingName}</span>
                       <Badge color={STATUS_COLORS[b.registration_status ?? b.registrationStatus] ?? 'slate'}>{b.registration_status || b.registrationStatus || 'Not started'}</Badge>
-                      {(b.registration_number || b.registrationNumber) && <span className="text-xs text-slate-400">Reg: {b.registration_number || b.registrationNumber}</span>}
+                      {(b.registration_number || b.registrationNumber) && <span className="text-xs text-slate-500">Reg: {b.registration_number || b.registrationNumber}</span>}
                     </div>
-                    <div className="text-xs text-slate-400 truncate">
+                    <div className="text-xs text-slate-500 truncate">
                       {b.building_address || b.buildingAddress || `${b.address_line1 || b.addressLine1 || ''}, ${b.city || ''}`}
                       {b.building_height || b.buildingHeight ? ` · ${b.building_height || b.buildingHeight}` : ''}
                       {b.building_stories || b.buildingStories ? ` · ${b.building_stories || b.buildingStories} storeys` : ''}
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-500">
                       {b.responsible_person || b.responsiblePerson ? `RP: ${b.responsible_person || b.responsiblePerson}` : ''}
                       {(b.next_assessment_date || b.nextAssessmentDate) ? ` · Next: ${new Date(b.next_assessment_date || b.nextAssessmentDate).toLocaleDateString()}` : ''}
                     </div>
@@ -143,8 +143,8 @@ export default function BuildingSafetyPage() {
                 {isAgency && (
                 <div className="flex items-center gap-2">
                   <Button variant="secondary" size="sm" onClick={() => setDetailId(b.id)}>Details</Button>
-                  <button onClick={() => { setForm(b); setEditId(b.id); }} className="p-1.5 rounded text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
-                  <button onClick={() => { if (confirm('Delete this registration?')) deleteMut.mutate(b.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => { setForm(b); setEditId(b.id); }} className="p-1.5 rounded text-slate-500 hover:text-blue-500 hover:bg-blue-50 transition-colors"><Pencil className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => { if (confirm('Delete this registration?')) deleteMut.mutate(b.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
                 )}
               </div>

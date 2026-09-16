@@ -30,8 +30,9 @@ export const metadata: Metadata = {
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
+      <a href="#main-content" className="skip-link">Skip to content</a>
       <PublicHeader />
-      <main className="min-h-screen pt-16 sm:pt-20">
+      <main id="main-content" tabIndex={-1} className="min-h-screen pt-16 sm:pt-20 focus:outline-none">
         {children}
       </main>
       <PublicFooter />

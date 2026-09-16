@@ -102,13 +102,13 @@ export function CookiesClient() {
               <div key={item.label} className="flex items-center gap-2 text-xs">
                 <span className={`w-2 h-2 rounded-full ${item.value ? 'bg-green-500' : 'bg-slate-300'}`} />
                 <span className="text-slate-600">{item.label}:</span>
-                <span className={`font-semibold ${item.value ? 'text-green-700' : 'text-slate-400'}`}>
+                <span className={`font-semibold ${item.value ? 'text-green-700' : 'text-slate-500'}`}>
                   {item.value ? 'On' : 'Off'}
                 </span>
               </div>
             ))}
           </div>
-          <p className="text-xs text-slate-400 mt-3">
+          <p className="text-xs text-slate-500 mt-3">
             Last updated: {new Date(consent.timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
           </p>
           <Link href="/cookies/preferences" className="inline-block mt-3 text-xs text-teal-600 font-semibold hover:underline">
@@ -126,7 +126,7 @@ export function CookiesClient() {
             <thead className="bg-slate-50 border-b border-slate-200">
               <tr>
                 {['Cookie', 'Category', 'Duration', 'Purpose', 'Source'].map(h => (
-                  <th key={h} className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-400 whitespace-nowrap">{h}</th>
+                  <th key={h} className="px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wide text-slate-500 whitespace-nowrap">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -139,7 +139,7 @@ export function CookiesClient() {
                   </td>
                   <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{c.duration}</td>
                   <td className="px-4 py-3 text-slate-600 text-xs leading-relaxed max-w-xs">{c.purpose}</td>
-                  <td className="px-4 py-3 text-slate-400 text-xs whitespace-nowrap">{c.source}</td>
+                  <td className="px-4 py-3 text-slate-500 text-xs whitespace-nowrap">{c.source}</td>
                 </tr>
               ))}
             </tbody>

@@ -78,10 +78,10 @@ export default function DeveloperUnitsPage() {
             <p className="text-xl font-bold text-slate-900">{sym}{(totalValue - soldValue).toLocaleString()}</p>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setViewMode('grid')} className={`p-2 rounded-lg ${viewMode === 'grid' ? 'bg-teal-100 text-teal-700' : 'text-slate-400 hover:bg-slate-100'}`}>
+            <button onClick={() => setViewMode('grid')} className={`p-2 rounded-lg ${viewMode === 'grid' ? 'bg-teal-100 text-teal-700' : 'text-slate-500 hover:bg-slate-100'}`}>
               <Grid className="w-4 h-4" />
             </button>
-            <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg ${viewMode === 'list' ? 'bg-teal-100 text-teal-700' : 'text-slate-400 hover:bg-slate-100'}`}>
+            <button onClick={() => setViewMode('list')} className={`p-2 rounded-lg ${viewMode === 'list' ? 'bg-teal-100 text-teal-700' : 'text-slate-500 hover:bg-slate-100'}`}>
               <List className="w-4 h-4" />
             </button>
           </div>

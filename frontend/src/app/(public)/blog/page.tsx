@@ -51,7 +51,7 @@ function FeaturedHero({ post }: { post: BlogPost }) {
           </div>
           <h2 className="text-2xl md:text-3xl font-extrabold text-white leading-tight mb-3 group-hover:text-[#2DD4BF] transition-colors">{post.title}</h2>
           {post.excerpt && <p className="text-slate-300 leading-relaxed mb-4 line-clamp-3">{post.excerpt}</p>}
-          <div className="flex items-center gap-4 text-sm text-slate-400">
+          <div className="flex items-center gap-4 text-sm text-slate-500">
             {post.readingTime && <span>{post.readingTime} min read</span>}
             {post.viewCount > 0 && <span>{post.viewCount} views</span>}
           </div>
@@ -232,7 +232,7 @@ export default function BlogPage() {
           ))}
         </div>
       ) : posts.length === 0 ? (
-        <div className="text-center py-20 text-slate-400">
+        <div className="text-center py-20 text-slate-500">
           <p className="text-lg">No posts found.</p>
         </div>
       ) : (

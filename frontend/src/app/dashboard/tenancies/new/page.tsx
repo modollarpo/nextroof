@@ -17,7 +17,7 @@ function StepBar({ step, total }: { step: number; total: number }) {
         return (
           <div key={s} className="flex items-center gap-2 flex-1">
             <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 transition-all ${
-              s < step ? 'bg-teal-500 text-white' : s === step ? 'bg-navy text-white ring-2 ring-offset-2 ring-teal-400' : 'bg-slate-100 text-slate-400'
+              s < step ? 'bg-teal-500 text-white' : s === step ? 'bg-navy text-white ring-2 ring-offset-2 ring-teal-400' : 'bg-slate-100 text-slate-500'
             }`}>
               {s < step ? <Check className="w-4 h-4" /> : s}
             </div>
@@ -122,7 +122,7 @@ export default function NewTenancyPage() {
             <div>
               <label className="label" htmlFor="tenant-email">Tenant Email</label>
               <div className="flex gap-2">
-                <input id="tenant-email" type="email" className="input flex-1" placeholder="tenant@example.com"
+                <input id="tenant-email" type="email" className="input flex-1" placeholder="tenant@example.com" autoComplete="email"
                   value={tenantEmail} onChange={e => setTenantEmail(e.target.value)} />
                 <button onClick={lookupTenant} disabled={tenantLoading || !tenantEmail.trim()} className="btn-primary btn-sm flex-shrink-0">
                   {tenantLoading ? <Spinner size="sm" /> : 'Find'}

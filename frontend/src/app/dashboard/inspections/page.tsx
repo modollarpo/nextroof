@@ -35,7 +35,7 @@ export default function InspectionsPage() {
     onError: (e: any) => toast.error(e.response?.data?.message ?? 'Failed'),
   });
 
-  if (error) return <DashboardShell title="Inspections" subtitle="Schedule and track property condition inspections"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (error) return <DashboardShell title="Inspections" subtitle="Schedule and track property condition inspections"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   return (
     <DashboardShell title="Inspections" subtitle="Schedule and track property condition inspections">

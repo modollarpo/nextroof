@@ -160,13 +160,13 @@ export default function PricingPage() {
               <p className={`text-sm font-bold uppercase tracking-wide mb-1 ${tier.highlight ? 'text-white/60' : 'text-slate-500'}`}>
                 {tier.name}
               </p>
-              <p className={`text-xs mb-4 ${tier.highlight ? 'text-white/50' : 'text-slate-400'}`}>{tier.desc}</p>
+              <p className={`text-xs mb-4 ${tier.highlight ? 'text-white/50' : 'text-slate-500'}`}>{tier.desc}</p>
               <div className="mb-6">
                 <span className={`text-4xl font-bold tabular-nums ${tier.highlight ? 'text-white' : 'text-slate-900'}`}>
                   £{annual ? tier.annualPrice : tier.monthlyPrice}
                 </span>
                 {(tier.monthlyPrice > 0) && (
-                  <span className={`text-sm ml-1 ${tier.highlight ? 'text-white/50' : 'text-slate-400'}`}>/mo</span>
+                  <span className={`text-sm ml-1 ${tier.highlight ? 'text-white/50' : 'text-slate-500'}`}>/mo</span>
                 )}
               </div>
               <a href={tier.ctaHref} className={`btn w-full justify-center mb-6 ${tier.highlight ? 'bg-white text-[rgb(var(--nr-navy))] hover:bg-white/90' : 'btn-primary'}`}>

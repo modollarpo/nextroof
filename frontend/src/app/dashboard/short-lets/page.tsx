@@ -76,13 +76,13 @@ export default function ShortLetsPage() {
                 <div className="w-10 h-10 rounded-full bg-teal-50 flex items-center justify-center flex-shrink-0"><Home className="w-5 h-5 text-teal-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium">{s.listing_name || s.address_line1}</span><Badge color={s.status === 'active' ? 'green' : 'slate'}>{s.status}</Badge></div>
-                  <div className="text-xs text-slate-400">{s.address_line1 && `${s.address_line1}, ${s.city || ''}`}</div>
-                  <div className="text-xs text-slate-400">\u00a3{Number(s.night_rate).toLocaleString()}/night · {s.bedrooms || s.prop_bed} bed · max {s.max_guests} guests · min {s.min_nights || 1}nt</div>
+                  <div className="text-xs text-slate-500">{s.address_line1 && `${s.address_line1}, ${s.city || ''}`}</div>
+                  <div className="text-xs text-slate-500">\u00a3{Number(s.night_rate).toLocaleString()}/night · {s.bedrooms || s.prop_bed} bed · max {s.max_guests} guests · min {s.min_nights || 1}nt</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setDetailId(s.id)}>View</Button>
-                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(s.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(s.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}</div>
@@ -93,8 +93,8 @@ export default function ShortLetsPage() {
                 <div className="w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center flex-shrink-0"><Calendar className="w-5 h-5 text-orange-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium">{b.guest_name}</span><Badge color={b.status === 'confirmed' ? 'green' : b.status === 'cancelled' ? 'red' : 'slate'}>{b.status}</Badge></div>
-                  <div className="text-xs text-slate-400">{b.listing_name || b.address_line1} · {b.guests} guests</div>
-                  <div className="text-xs text-slate-400">{new Date(b.check_in).toLocaleDateString()} - {new Date(b.check_out).toLocaleDateString()} · \u00a3{Number(b.total_amount).toLocaleString()}</div>
+                  <div className="text-xs text-slate-500">{b.listing_name || b.address_line1} · {b.guests} guests</div>
+                  <div className="text-xs text-slate-500">{new Date(b.check_in).toLocaleDateString()} - {new Date(b.check_out).toLocaleDateString()} · \u00a3{Number(b.total_amount).toLocaleString()}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">

@@ -194,7 +194,7 @@ export default function LeadDetailPage() {
             <div className="flex items-center gap-3 flex-shrink-0">
               <div className="text-center">
                 <ScoreRing score={l.score ?? 0} />
-                <p className="text-[10px] text-slate-400 mt-0.5">Score</p>
+                <p className="text-[10px] text-slate-500 mt-0.5">Score</p>
               </div>
 
               <div className="flex flex-col gap-2">
@@ -309,10 +309,10 @@ export default function LeadDetailPage() {
                       <div className="card p-3.5">
                         <div className="flex items-center justify-between gap-2 mb-1">
                           <span className="text-xs font-semibold text-slate-700 capitalize">{a.type?.replace(/_/g, ' ')}</span>
-                          <span className="text-[10px] text-slate-400">{a.createdAt ? new Date(a.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                          <span className="text-[10px] text-slate-500">{a.createdAt ? new Date(a.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}</span>
                         </div>
                         {a.content && <p className="text-sm text-slate-600 leading-relaxed">{a.content}</p>}
-                        {a.agentName && <p className="text-xs text-slate-400 mt-1">by {a.agentName}</p>}
+                        {a.agentName && <p className="text-xs text-slate-500 mt-1">by {a.agentName}</p>}
                       </div>
                     </div>
                   );
@@ -341,11 +341,11 @@ export default function LeadDetailPage() {
                       <p className="text-sm font-semibold text-slate-900">
                         {v.date ? new Date(v.date).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '—'}
                       </p>
-                      <span className="text-xs text-slate-400">{v.date ? new Date(v.date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
+                      <span className="text-xs text-slate-500">{v.date ? new Date(v.date).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : ''}</span>
                       <span className={`badge ${v.status === 'completed' ? 'badge-green' : v.status === 'cancelled' ? 'badge-red' : 'badge-blue'} capitalize`}>{v.status ?? 'scheduled'}</span>
                     </div>
                     <p className="text-xs text-slate-500 mt-0.5 capitalize">{v.type?.replace(/_/g, ' ') ?? 'In person'}</p>
-                    {v.propertyAddress && <p className="text-xs text-slate-400 mt-0.5">{v.propertyAddress}</p>}
+                    {v.propertyAddress && <p className="text-xs text-slate-500 mt-0.5">{v.propertyAddress}</p>}
                     {v.notes && <p className="text-xs text-slate-500 mt-1">{v.notes}</p>}
                   </div>
                 </div>

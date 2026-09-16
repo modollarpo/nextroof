@@ -81,7 +81,7 @@ export default function ReportsPage() {
         <div className="card p-5">
           <h3 className="font-bold text-slate-900 mb-5">{report} — {range === '12m' ? 'Last 12 Months' : range.toUpperCase()}</h3>
           {isLoading ? <div className="skeleton h-64 rounded-xl" /> : chart.length === 0 ? (
-            <div className="h-64 flex items-center justify-center text-sm text-slate-400">No report data available yet.</div>
+            <div className="h-64 flex items-center justify-center text-sm text-slate-500">No report data available yet.</div>
           ) : (
             <ResponsiveContainer width="100%" height={260}>
               <BarChart data={chart} barSize={28}>

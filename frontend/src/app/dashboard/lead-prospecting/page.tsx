@@ -164,7 +164,7 @@ export default function LeadProspectingPage() {
             {/* Search + filter */}
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
                   className="input pl-9"
                   placeholder="Search by owner or address…"
@@ -209,7 +209,7 @@ export default function LeadProspectingPage() {
                           </Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1 truncate">{lead.address}</p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-400">
+                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
                           {lead.lastSaleDate && <span>Sold: {lead.lastSaleDate}</span>}
                           {lead.estimatedValue && <span>Est: £{lead.estimatedValue.toLocaleString()}</span>}
                         </div>
@@ -265,12 +265,12 @@ export default function LeadProspectingPage() {
                 <div className="text-3xl font-bold text-slate-900">
                   {stats?.totalLeads ? Math.round((stats?.converted / stats?.totalLeads) * 100) : 0}%
                 </div>
-                <p className="text-xs text-slate-400 mt-1">{stats?.converted ?? 0} of {stats?.totalLeads ?? 0} leads</p>
+                <p className="text-xs text-slate-500 mt-1">{stats?.converted ?? 0} of {stats?.totalLeads ?? 0} leads</p>
               </div>
               <div>
                 <p className="text-sm text-slate-500 mb-2">Avg Response Time</p>
                 <div className="text-3xl font-bold text-slate-900">{stats?.avgResponseTime ?? '—'}</div>
-                <p className="text-xs text-slate-400 mt-1">From first contact</p>
+                <p className="text-xs text-slate-500 mt-1">From first contact</p>
               </div>
             </div>
           </div>

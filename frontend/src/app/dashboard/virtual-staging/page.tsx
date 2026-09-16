@@ -113,9 +113,9 @@ export default function VirtualStagingPage() {
                   {job.staged_image_url ? (
                       <Image src={job.staged_image_url} alt="Staged" fill className="object-cover" sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw" unoptimized />
                   ) : job.status === 'failed' ? (
-                    <div className="flex items-center justify-center h-full text-slate-400"><AlertTriangle className="w-8 h-8" /></div>
+                    <div className="flex items-center justify-center h-full text-slate-500"><AlertTriangle className="w-8 h-8" /></div>
                   ) : (
-                    <div className="flex items-center justify-center h-full text-slate-400"><Spinner size="sm" /></div>
+                    <div className="flex items-center justify-center h-full text-slate-500"><Spinner size="sm" /></div>
                   )}
                   <div className="absolute top-2 right-2 flex gap-1">
                     <Badge color={STATUS_COLORS[job.status] ?? 'slate'}>{job.status}</Badge>
@@ -135,16 +135,16 @@ export default function VirtualStagingPage() {
                     <span className="text-xs text-slate-500 truncate">{job.address_line1 || job.property_id?.substring(0, 8)}</span>
                     <div className="flex items-center gap-1">
                       {job.status === 'failed' && (
-                        <button onClick={() => retryMut.mutate(job.id)} className="p-1.5 rounded text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-colors" title="Retry">
+                        <button onClick={() => retryMut.mutate(job.id)} className="p-1.5 rounded text-slate-500 hover:text-blue-500 hover:bg-blue-50 transition-colors" title="Retry">
                           <RefreshCw className="w-3.5 h-3.5" />
                         </button>
                       )}
-                      <button onClick={() => { if (confirm('Delete this staging?')) deleteMut.mutate(job.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Delete">
+                      <button onClick={() => { if (confirm('Delete this staging?')) deleteMut.mutate(job.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors" title="Delete">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                  <div className="text-xs text-slate-400 mt-1">
+                  <div className="text-xs text-slate-500 mt-1">
                     {job.room_type} &middot; {new Date(job.created_at).toLocaleDateString()}
                   </div>
                 </div>
@@ -206,7 +206,7 @@ export default function VirtualStagingPage() {
                   {preview.staged_image_url ? (
                     <Image src={preview.staged_image_url} alt="Staged" fill className="object-cover" sizes="50vw" unoptimized />
                   ) : (
-                    <div className="flex items-center justify-center h-full text-slate-400">
+                    <div className="flex items-center justify-center h-full text-slate-500">
                       {preview.status === 'failed' ? 'Failed' : <Spinner size="sm" />}
                     </div>
                   )}

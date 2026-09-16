@@ -42,7 +42,7 @@ export default function DownloadsPage() {
       <div className="page-container">
         <div className="flex gap-4 mb-6 flex-wrap items-center">
           <div className="relative flex-1 min-w-52">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400"/>
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500"/>
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search files…" className="input w-full pl-9"/>
           </div>
         </div>
@@ -77,11 +77,11 @@ export default function DownloadsPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-slate-900 text-sm truncate">{f.name ?? f.documentType}</p>
-                      <p className="text-xs text-slate-400 mt-0.5">{f.size ? fmtSize(f.size) : ''} · {new Date(f.createdAt).toLocaleDateString('en-GB')}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">{f.size ? fmtSize(f.size) : ''} · {new Date(f.createdAt).toLocaleDateString('en-GB')}</p>
                     </div>
                   </div>
                   {f.blockchainHash && (
-                    <p className="text-xs font-mono text-slate-400 truncate mb-3" title={f.blockchainHash}>
+                    <p className="text-xs font-mono text-slate-500 truncate mb-3" title={f.blockchainHash}>
                       {f.blockchainHash.slice(0,24)}…
                     </p>
                   )}

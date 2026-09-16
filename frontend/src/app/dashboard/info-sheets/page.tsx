@@ -161,7 +161,7 @@ export default function InfoSheetsPage() {
                           </Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">{sheet.propertyAddress}</p>
-                        <p className="text-xs text-slate-400 mt-1">Generated: {sheet.generatedAt ? new Date(sheet.generatedAt).toLocaleDateString() : '—'}</p>
+                        <p className="text-xs text-slate-500 mt-1">Generated: {sheet.generatedAt ? new Date(sheet.generatedAt).toLocaleDateString() : '—'}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <Button variant="ghost" size="sm" leftIcon={<Eye className="w-3.5 h-3.5" />}

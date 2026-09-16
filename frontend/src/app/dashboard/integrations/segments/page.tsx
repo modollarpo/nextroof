@@ -158,8 +158,8 @@ export default function SegmentsPage() {
                     <Icon className="w-5 h-5 text-white" />
                   </div>
                   <div className="flex items-center gap-1">
-                    <span className="text-xs text-slate-400">{connectedCount}/{segmentPartners.length}</span>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                    <span className="text-xs text-slate-500">{connectedCount}/{segmentPartners.length}</span>
+                    <ChevronRight className="w-4 h-4 text-slate-500" />
                   </div>
                 </div>
                 <h3 className="font-bold text-slate-900 text-sm">{segment.name}</h3>

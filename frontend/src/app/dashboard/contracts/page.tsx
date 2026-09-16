@@ -17,7 +17,7 @@ export default function ContractsPage() {
     queryFn: () => getContracts({ page }),
   });
 
-  if (error) return <DashboardShell title="Contracts"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (error) return <DashboardShell title="Contracts"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   const contracts = data?.results ?? [];
 

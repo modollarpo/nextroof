@@ -56,7 +56,7 @@ function MetricCard({ label, value, sub, icon: Icon, highlight }: any) {
         <div>
           <p className={`stat-value ${highlight ? 'text-teal-700' : ''}`}>{value}</p>
           <p className="stat-label">{label}</p>
-          {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+          {sub && <p className="text-xs text-slate-500 mt-0.5">{sub}</p>}
         </div>
         <div className={`p-2 rounded-xl ${highlight ? 'bg-teal-100' : 'bg-slate-100'}`}>
           <Icon className={`w-4 h-4 ${highlight ? 'text-teal-600' : 'text-slate-500'}`} />
@@ -187,7 +187,7 @@ export default function OpenBankingPage() {
                 <button onClick={() => setConnecting(true)} className="btn btn-primary gap-2">
                   <Building className="w-4 h-4" /> Connect Bank Account
                 </button>
-                <p className="text-xs text-slate-400 mt-3 flex items-center justify-center gap-1">
+                <p className="text-xs text-slate-500 mt-3 flex items-center justify-center gap-1">
                   <Lock className="w-3 h-3" /> 256-bit TLS encryption · Read-only access · GDPR compliant
                 </p>
               </div>

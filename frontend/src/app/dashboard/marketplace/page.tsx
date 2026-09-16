@@ -28,7 +28,7 @@ export default function MarketplacePage() {
         {/* Search bar */}
         <div className="flex gap-3 flex-wrap">
           <div className="relative flex-1 min-w-60">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search contractors by name or service..." className="input w-full pl-9" />
           </div>
           <select value={radius} onChange={e => setRadius(Number(e.target.value))} className="select">
@@ -74,7 +74,7 @@ export default function MarketplacePage() {
                           <span className="text-xs text-slate-500 ml-1">{Number(c.rating).toFixed(1)} ({c.reviewCount ?? 0})</span>
                         </>
                       ) : (
-                        <span className="text-xs text-slate-400 font-medium">New contractor</span>
+                        <span className="text-xs text-slate-500 font-medium">New contractor</span>
                       )}
                     </div>
                   </div>

@@ -106,7 +106,7 @@ export default function AboutPage() {
       {/* Investors */}
       <section className="sec">
         <div className="w text-center">
-          <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-8">Backed by world-class investors</p>
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mb-8">Backed by world-class investors</p>
           <div className="flex flex-wrap items-center justify-center gap-8">
             {INVESTORS.map(name => (
               <p key={name} className="text-lg font-bold text-slate-300 hover:text-slate-500 transition-colors">{name}</p>

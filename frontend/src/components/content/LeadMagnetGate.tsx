@@ -97,7 +97,7 @@ export function LeadMagnetGate({ source, title, description, icon, children }: L
             >
               {status === 'loading' ? 'Sending...' : 'Get the free download'}
             </button>
-            <p className="text-xs text-slate-400 text-center">No spam. Unsubscribe anytime.</p>
+            <p className="text-xs text-slate-500 text-center">No spam. Unsubscribe anytime.</p>
           </form>
         </div>
         <div className="mt-6">

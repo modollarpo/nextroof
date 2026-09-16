@@ -115,7 +115,7 @@ export default function AdminPropertiesPage() {
   };
 
   if (!['admin', 'super_admin'].includes(user?.role ?? '')) {
-    return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+    return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
   }
 
   const results: any[] = data?.results ?? [];
@@ -142,7 +142,7 @@ export default function AdminPropertiesPage() {
         {/* Filters */}
         <div className="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
             <input
               className="pl-9 pr-3 py-2 rounded-lg border border-slate-200 text-sm w-full focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500"
               placeholder="Search address, city, or postcode…"
@@ -178,7 +178,7 @@ export default function AdminPropertiesPage() {
             <option value="">All Categories</option>
             {PROPERTY_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
-          <span className="text-xs text-slate-400 ml-auto">{total} properties</span>
+          <span className="text-xs text-slate-500 ml-auto">{total} properties</span>
         </div>
 
         {/* Bulk Action Bar */}
@@ -220,7 +220,7 @@ export default function AdminPropertiesPage() {
             {/* Table header */}
             <div className="hidden lg:grid grid-cols-[40px_80px_1fr_100px_120px_100px_120px_100px_90px] gap-3 items-center px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
               <div className="flex items-center justify-center">
-                <button onClick={toggleSelectAll} className="text-slate-400 hover:text-teal-600">
+                <button onClick={toggleSelectAll} className="text-slate-500 hover:text-teal-600">
                   {selected.size === results.length && results.length > 0 ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
                 </button>
               </div>
@@ -248,7 +248,7 @@ export default function AdminPropertiesPage() {
                 >
                   {/* Checkbox */}
                   <div className="flex items-center justify-center">
-                    <button onClick={() => toggleSelect(p.id)} className="text-slate-400 hover:text-teal-600">
+                    <button onClick={() => toggleSelect(p.id)} className="text-slate-500 hover:text-teal-600">
                       {selected.has(p.id) ? <CheckSquare className="w-4 h-4 text-teal-600" /> : <Square className="w-4 h-4" />}
                     </button>
                   </div>
@@ -268,7 +268,7 @@ export default function AdminPropertiesPage() {
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-800 truncate">{p.addressLine1}</p>
                     <p className="text-xs text-slate-500 truncate">{p.city}{p.postcode ? `, ${p.postcode}` : ''}</p>
-                    <span className="text-[10px] text-slate-400 uppercase font-medium">{p.listingType} · {p.propertyType}</span>
+                    <span className="text-[10px] text-slate-500 uppercase font-medium">{p.listingType} · {p.propertyType}</span>
                   </div>
 
                   {/* Status */}
@@ -282,7 +282,7 @@ export default function AdminPropertiesPage() {
                   {/* Price */}
                   <div className="hidden lg:block">
                     <p className="text-sm font-bold text-slate-800">{formatCurrency(Number(p.price), p.currency)}</p>
-                    {p.listingType === 'rental' && <p className="text-[10px] text-slate-400">/mo</p>}
+                    {p.listingType === 'rental' && <p className="text-[10px] text-slate-500">/mo</p>}
                   </div>
 
                   {/* Specs */}
@@ -299,7 +299,7 @@ export default function AdminPropertiesPage() {
 
                   {/* Date */}
                   <div className="hidden lg:block">
-                    <p className="text-[11px] text-slate-400">{formatDate(p.createdAt)}</p>
+                    <p className="text-[11px] text-slate-500">{formatDate(p.createdAt)}</p>
                   </div>
 
                   {/* Actions */}
@@ -307,7 +307,7 @@ export default function AdminPropertiesPage() {
                     <Link
                       href={`/properties/${p.id}`}
                       target="_blank"
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                       title="View public page"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -316,7 +316,7 @@ export default function AdminPropertiesPage() {
                       <button
                         onClick={() => publishMut.mutate(p.id)}
                         disabled={publishMut.isPending}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-50"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition-colors disabled:opacity-50"
                         title="Publish"
                       >
                         <Globe className="w-3.5 h-3.5" />
@@ -325,7 +325,7 @@ export default function AdminPropertiesPage() {
                       <button
                         onClick={() => unpublishMut.mutate(p.id)}
                         disabled={unpublishMut.isPending}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-amber-600 hover:bg-amber-50 transition-colors disabled:opacity-50"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-amber-600 hover:bg-amber-50 transition-colors disabled:opacity-50"
                         title="Unpublish"
                       >
                         <Ban className="w-3.5 h-3.5" />
@@ -334,7 +334,7 @@ export default function AdminPropertiesPage() {
                     {user?.role === 'super_admin' && (
                       <button
                         onClick={() => { if (confirm(`Delete ${p.addressLine1}?`)) deleteMut.mutate(p.id); }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors"
                         title="Delete"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

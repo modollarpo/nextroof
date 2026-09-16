@@ -86,8 +86,8 @@ export default function PublicApiPage() {
                       <span className="text-sm font-medium">{k.name}</span>
                       <Badge color={k.status === 'active' ? 'green' : 'red'}>{k.status}</Badge>
                     </div>
-                    <div className="text-xs font-mono text-slate-400 mt-0.5">{k.maskedKey || k.key}</div>
-                    <div className="flex items-center gap-3 text-xs text-slate-400 mt-1">
+                    <div className="text-xs font-mono text-slate-500 mt-0.5">{k.maskedKey || k.key}</div>
+                    <div className="flex items-center gap-3 text-xs text-slate-500 mt-1">
                       {k.scopes && k.scopes.length > 0 && <span>{k.scopes.join(', ')}</span>}
                       <span>Created {new Date(k.createdAt).toLocaleDateString()}</span>
                       <span>Last used {k.lastUsedAt ? new Date(k.lastUsedAt).toLocaleDateString() : 'Never'}</span>
@@ -97,7 +97,7 @@ export default function PublicApiPage() {
                 <div className="flex items-center gap-2 flex-shrink-0">
                   <Button variant="secondary" size="sm" onClick={() => setDetailId(k.id)}>Details</Button>
                   {k.status === 'active' && <Button variant="ghost" size="sm" onClick={() => setConfirmRevoke(k.id)}>Revoke</Button>}
-                  <button onClick={() => setConfirmDelete(k.id)} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => setConfirmDelete(k.id)} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
             ))}

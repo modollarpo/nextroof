@@ -90,7 +90,7 @@ export function CookieBanner() {
                 return (
                   <div key={cat.key} className="flex items-start gap-4 p-4 rounded-xl bg-white border border-border">
                     <div className="pt-0.5">
-                      <label className="relative inline-flex items-center cursor-pointer">
+                      <label className="relative inline-flex items-center cursor-pointer p-1.5 -m-1.5">
                         <input
                           type="checkbox"
                           checked={isEnabled}

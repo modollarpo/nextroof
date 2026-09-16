@@ -89,8 +89,8 @@ export default function ReferralProgramPage() {
                       <span className="text-sm font-mono font-medium">{c.code}</span>
                       <Badge color={c.status === 'active' ? 'green' : 'slate'}>{c.status}</Badge>
                     </div>
-                    <div className="text-xs text-slate-400">{c.referrer_name || c.referrer_id} · {c.referrer_type?.replace('_', ' ')}</div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-500">{c.referrer_name || c.referrer_id} · {c.referrer_type?.replace('_', ' ')}</div>
+                    <div className="text-xs text-slate-500">
                       {c.commission_percent ? `${c.commission_percent}%` : ''}{c.commission_percent && c.commission_flat ? ' + ' : ''}{c.commission_flat ? `\u00a3${Number(c.commission_flat).toLocaleString()}` : ''}
                       {!c.commission_percent && !c.commission_flat ? 'No commission set' : ''}
                       {' · '}{c.uses ?? 0}/{c.max_uses || '\u221e'} uses{c.expires_at ? ` · expires ${new Date(c.expires_at).toLocaleDateString()}` : ''}
@@ -98,9 +98,9 @@ export default function ReferralProgramPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => copyCode(c.code)} className="p-1.5 rounded text-slate-400 hover:text-teal-500 hover:bg-teal-50"><Copy className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => copyCode(c.code)} className="p-1.5 rounded text-slate-500 hover:text-teal-500 hover:bg-teal-50"><Copy className="w-3.5 h-3.5" /></button>
                   <Button variant="secondary" size="sm" onClick={() => setDetailId(c.id)}>View</Button>
-                  <button onClick={() => { if (confirm('Deactivate this code?')) deleteMut.mutate(c.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => { if (confirm('Deactivate this code?')) deleteMut.mutate(c.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
             ))}</div>
@@ -118,8 +118,8 @@ export default function ReferralProgramPage() {
                       <span className="text-sm font-medium">\u00a3{Number(e.amount).toLocaleString()}</span>
                       <Badge color={e.status === 'paid' ? 'green' : e.status === 'pending' ? 'amber' : 'slate'}>{e.status}</Badge>
                     </div>
-                    <div className="text-xs text-slate-400">{e.type?.replace('_', ' ')} · code: {e.code}</div>
-                    <div className="text-xs text-slate-400">{e.paid_at ? `Paid ${new Date(e.paid_at).toLocaleDateString()}` : ''}{e.referred_tenancy_id ? ` · tenancy ${e.referred_tenancy_id}` : ''}{e.referred_property_id ? ` · property ${e.referred_property_id}` : ''}</div>
+                    <div className="text-xs text-slate-500">{e.type?.replace('_', ' ')} · code: {e.code}</div>
+                    <div className="text-xs text-slate-500">{e.paid_at ? `Paid ${new Date(e.paid_at).toLocaleDateString()}` : ''}{e.referred_tenancy_id ? ` · tenancy ${e.referred_tenancy_id}` : ''}{e.referred_property_id ? ` · property ${e.referred_property_id}` : ''}</div>
                   </div>
                 </div>
               </div>

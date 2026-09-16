@@ -157,7 +157,7 @@ export default function ContractorDetailPage() {
                   <span className="text-xs font-semibold text-slate-900 uppercase tracking-wide">Insurance</span>
                 </div>
                 <p className="text-sm text-slate-700">Ref: {c.insuranceRef}</p>
-                {c.insuranceExpiry && <p className="text-xs text-slate-400">Expires {new Date(c.insuranceExpiry).toLocaleDateString('en-GB')}</p>}
+                {c.insuranceExpiry && <p className="text-xs text-slate-500">Expires {new Date(c.insuranceExpiry).toLocaleDateString('en-GB')}</p>}
               </div>
             )}
 
@@ -203,7 +203,7 @@ export default function ContractorDetailPage() {
                           <td className="capitalize text-xs text-slate-500">{job.category?.replace('_', ' ')}</td>
                           <td><span className={`badge capitalize ${URGENCY_BADGE[job.urgency] ?? 'badge-slate'}`}>{job.urgency}</span></td>
                           <td><span className={`badge capitalize ${STATUS_BADGE[job.status] ?? 'badge-slate'}`}>{job.status?.replace('_', ' ')}</span></td>
-                          <td className="text-xs text-slate-400">{new Date(job.reportedAt ?? job.createdAt).toLocaleDateString('en-GB')}</td>
+                          <td className="text-xs text-slate-500">{new Date(job.reportedAt ?? job.createdAt).toLocaleDateString('en-GB')}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -220,7 +220,7 @@ export default function ContractorDetailPage() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-slate-900">Verified Contractor</p>
-                  <p className="text-xs text-slate-400">Verified on {new Date(c.verifiedAt).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                  <p className="text-xs text-slate-500">Verified on {new Date(c.verifiedAt).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
                 </div>
               </div>
             )}

@@ -119,7 +119,7 @@ export default function MortgagePage() {
                 </button>
               </div>
             ) : (
-              <div className="card p-5 flex items-center justify-center text-center text-slate-400 min-h-[300px]">
+              <div className="card p-5 flex items-center justify-center text-center text-slate-500 min-h-[300px]">
                 <div><Calculator className="w-10 h-10 mx-auto mb-3 opacity-30" />
                 <p className="font-semibold text-slate-600">Results will appear here</p></div>
               </div>
@@ -154,12 +154,12 @@ export default function MortgagePage() {
                       <div>
                         <p className="font-bold text-slate-900">{p.lenderName}</p>
                         <p className="text-sm text-slate-600">{p.productName}</p>
-                        <p className="text-xs text-slate-400 mt-1">{p.representative}</p>
+                        <p className="text-xs text-slate-500 mt-1">{p.representative}</p>
                       </div>
                       <div className="text-right">
                         <p className="text-xl font-bold text-teal-700">{formatCurrency(p.monthlyPayment ?? 0, userCurrency)}<span className="text-sm font-normal text-slate-500">/mo</span></p>
                         <p className="text-xs text-slate-500">{p.rate}% {p.rateType}</p>
-                        <p className="text-xs text-slate-400">Fee: {formatCurrency(p.arrangementFee ?? 0, userCurrency)}</p>
+                        <p className="text-xs text-slate-500">Fee: {formatCurrency(p.arrangementFee ?? 0, userCurrency)}</p>
                       </div>
                     </div>
                   </div>

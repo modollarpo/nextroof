@@ -112,7 +112,7 @@ export default function RraCompliancePage() {
                       Tenancy: {n.tenancyId} · Period: {n.noticePeriodDays ?? '—'} days
                     </p>
                   </div>
-                  <div className="text-xs text-slate-400 flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
+                  <div className="text-xs text-slate-500 flex items-center gap-3 sm:flex-col sm:items-end sm:gap-1">
                     {n.servedAt && <span>Served: {new Date(n.servedAt).toLocaleDateString()}</span>}
                     {n.validUntil && <span>Valid until: {new Date(n.validUntil).toLocaleDateString()}</span>}
                   </div>

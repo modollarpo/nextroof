@@ -158,7 +158,7 @@ export default function SelfServePortalPage() {
                 </div>
                 <p className="text-sm font-bold text-slate-900 mb-1">{label}</p>
                 <p className="text-xs text-slate-500">{desc}</p>
-                <ArrowRight className="w-4 h-4 text-slate-400 mt-2 group-hover:text-teal-600 transition-colors" />
+                <ArrowRight className="w-4 h-4 text-slate-500 mt-2 group-hover:text-teal-600 transition-colors" />
               </Link>
             ))}
           </div>
@@ -274,19 +274,19 @@ export default function SelfServePortalPage() {
                 {/* Rent info */}
                 <div className="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-4">
                   <div>
-                    <p className="text-[10px] text-slate-400 uppercase tracking-wide">Monthly Rent</p>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wide">Monthly Rent</p>
                     <p className="text-sm font-bold text-slate-900">£{Number(t.rentAmount ?? 0).toLocaleString()}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400 uppercase tracking-wide">Next Payment</p>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wide">Next Payment</p>
                     <p className="text-sm font-bold text-slate-900">{new Date(t.nextPaymentDate ?? Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400 uppercase tracking-wide">Tenancy Start</p>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wide">Tenancy Start</p>
                     <p className="text-sm font-bold text-slate-900">{new Date(t.startDate ?? Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400 uppercase tracking-wide">End Date</p>
+                    <p className="text-[10px] text-slate-500 uppercase tracking-wide">End Date</p>
                     <p className="text-sm font-bold text-slate-900">{t.endDate ? new Date(t.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Periodic'}</p>
                   </div>
                 </div>

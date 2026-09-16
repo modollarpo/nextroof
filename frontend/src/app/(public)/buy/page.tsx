@@ -147,8 +147,8 @@ export default function BuyPage() {
                     <span className="text-sm font-semibold text-slate-900">{title}</span>
                   </div>
                   {openStep === i
-                    ? <ChevronUp className="w-4 h-4 text-slate-400 flex-shrink-0" />
-                    : <ChevronDown className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                    ? <ChevronUp className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                    : <ChevronDown className="w-4 h-4 text-slate-500 flex-shrink-0" />
                   }
                 </button>
                 {openStep === i && (

@@ -29,7 +29,7 @@ function StepBar({ step }: { step: number }) {
           <div key={i} className="flex items-center flex-1 last:flex-none">
             <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition-all ${
               current ? 'text-white'          :
-              done    ? 'text-teal-600'       : 'text-slate-400'
+              done    ? 'text-teal-600'       : 'text-slate-500'
             }`}
               style={current ? { background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)))' } : {}}>
               {done
@@ -185,14 +185,14 @@ export default function NewLeadPage() {
                 <div>
                   <label className="label">Email</label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <input type="email" className="input pl-9" value={form.email} onChange={set('email')} placeholder="ada@example.com" />
                   </div>
                 </div>
                 <div>
                   <label className="label">Phone</label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <input type="tel" className="input pl-9" value={form.phone} onChange={set('phone')} placeholder="+44 7700 000000" />
                   </div>
                 </div>
@@ -344,7 +344,7 @@ export default function NewLeadPage() {
                 <input type="range" min={0} max={100} step={5} value={form.score}
                   onChange={e => setForm(p => ({ ...p, score: Number(e.target.value) }))}
                   className="w-full accent-teal-500" />
-                <div className="flex justify-between text-xs text-slate-400 mt-1">
+                <div className="flex justify-between text-xs text-slate-500 mt-1">
                   <span>Cold</span><span>Warm</span><span>Hot </span>
                 </div>
               </div>

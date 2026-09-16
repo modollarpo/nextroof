@@ -72,7 +72,7 @@ export default function PublicVirtualTourPage() {
                     className="h-64 w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-64 items-center justify-center bg-slate-100 text-slate-400">
+                  <div className="flex h-64 items-center justify-center bg-slate-100 text-slate-500">
                     No image
                   </div>
                 )}

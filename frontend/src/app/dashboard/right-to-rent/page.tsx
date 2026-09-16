@@ -99,9 +99,9 @@ export default function RightToRentPage() {
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-slate-800">{c.tenant_name}</span>
                       <Badge color={STATUS_COLORS[c.status] ?? 'slate'}>{c.status}</Badge>
-                      <span className="text-xs text-slate-400">{c.check_type === 'share_code' ? 'Share Code' : c.document_type}</span>
+                      <span className="text-xs text-slate-500">{c.check_type === 'share_code' ? 'Share Code' : c.document_type}</span>
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-500">
                       {c.tenant_email} · {c.checked_at ? `Checked ${new Date(c.checked_at).toLocaleDateString()}` : 'Pending review'}
                       {c.result && ` · ${c.result}`}
                     </div>
@@ -110,7 +110,7 @@ export default function RightToRentPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Button variant="secondary" size="sm" onClick={() => setDetailId(c.id)}>Details</Button>
-                  <button onClick={() => { if (confirm('Delete this check?')) deleteMut.mutate(c.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <button onClick={() => { if (confirm('Delete this check?')) deleteMut.mutate(c.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
             ))}

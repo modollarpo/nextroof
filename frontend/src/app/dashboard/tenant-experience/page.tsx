@@ -99,15 +99,15 @@ export default function TenantExperiencePage() {
                 <div className="w-10 h-10 rounded-full bg-amber-50 flex items-center justify-center flex-shrink-0"><Wrench className="w-5 h-5 text-amber-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium">{m.title}</span><Badge color={m.status === 'completed' ? 'green' : m.status === 'in_progress' ? 'blue' : m.priority === 'urgent' ? 'red' : 'amber'}>{m.status || m.priority}</Badge></div>
-                  <div className="text-xs text-slate-400">{m.category} · {m.property_id?.slice(0,8)} · {m.tenant_id?.slice(0,8)}</div>
-                  <div className="text-xs text-slate-400">{m.description?.slice(0, 80)}{m.description?.length > 80 ? '...' : ''}</div>
+                  <div className="text-xs text-slate-500">{m.category} · {m.property_id?.slice(0,8)} · {m.tenant_id?.slice(0,8)}</div>
+                  <div className="text-xs text-slate-500">{m.description?.slice(0, 80)}{m.description?.length > 80 ? '...' : ''}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setDetailId(m.id)}>View</Button>
                 {m.status !== 'completed' && <Button variant="secondary" size="sm" onClick={() => { setCompleteOpen(m.id); setCompleteForm({}); }}>Complete</Button>}
                 {m.status === 'completed' && !m.tenant_rating && <Button variant="secondary" size="sm" onClick={() => { setRateOpen(m.id); setRateForm({ rating: 5 }); }}>Rate</Button>}
-                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(m.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(m.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}</div>
@@ -118,12 +118,12 @@ export default function TenantExperiencePage() {
                 <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0"><FileText className="w-5 h-5 text-blue-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium">{d.name}</span><Badge color="blue">{d.type}</Badge></div>
-                  <div className="text-xs text-slate-400">{d.tenant_id?.slice(0,8)} · {d.file_size ? `${(d.file_size / 1024).toFixed(0)}KB` : ''} · {d.shared_with_tenant ? 'Shared' : 'Not shared'}</div>
+                  <div className="text-xs text-slate-500">{d.tenant_id?.slice(0,8)} · {d.file_size ? `${(d.file_size / 1024).toFixed(0)}KB` : ''} · {d.shared_with_tenant ? 'Shared' : 'Not shared'}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 {!d.shared_with_tenant && <Button variant="secondary" size="sm" leftIcon={<Share2 className="w-3.5 h-3.5" />} onClick={() => shareMut.mutate(d.id)}>Share</Button>}
-                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(d.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(d.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}</div>
@@ -134,13 +134,13 @@ export default function TenantExperiencePage() {
                 <div className="w-10 h-10 rounded-full bg-purple-50 flex items-center justify-center flex-shrink-0"><Star className="w-5 h-5 text-purple-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span><Badge color={r.is_published ? 'green' : 'amber'}>{r.is_published ? 'Published' : 'Draft'}</Badge></div>
-                  <div className="text-xs text-slate-400">{r.category || 'General'} · {r.property_id?.slice(0,8)}</div>
-                  {r.review_text && <div className="text-xs text-slate-400 mt-1">&ldquo;{r.review_text.slice(0, 100)}&rdquo;</div>}
+                  <div className="text-xs text-slate-500">{r.category || 'General'} · {r.property_id?.slice(0,8)}</div>
+                  {r.review_text && <div className="text-xs text-slate-500 mt-1">&ldquo;{r.review_text.slice(0, 100)}&rdquo;</div>}
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 {!r.is_published && <Button variant="secondary" size="sm" onClick={() => publishMut.mutate(r.id)}>Publish</Button>}
-                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(r.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(r.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}</div>

@@ -157,17 +157,17 @@ function ProfileCard({ profile }: { profile: any }) {
         <div className="flex items-center gap-4 text-center">
           <div>
             <p className="text-xl font-bold text-slate-900">{profile.rating ? Number(profile.rating).toFixed(1) : '—'}</p>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wide flex items-center gap-0.5 justify-center">
+            <p className="text-[10px] text-slate-500 uppercase tracking-wide flex items-center gap-0.5 justify-center">
               <Star className="w-3 h-3 text-amber-400 fill-amber-400" /> Rating
             </p>
           </div>
           <div>
             <p className="text-xl font-bold text-slate-900">{profile.jobsCompleted ?? 0}</p>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wide">Jobs done</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wide">Jobs done</p>
           </div>
           <div>
             <p className="text-xl font-bold text-slate-900">{profile.hourlyRate ? `£${profile.hourlyRate}` : '—'}</p>
-            <p className="text-[10px] text-slate-400 uppercase tracking-wide">Hourly</p>
+            <p className="text-[10px] text-slate-500 uppercase tracking-wide">Hourly</p>
           </div>
         </div>
       </div>
@@ -230,10 +230,10 @@ function JobsSection() {
                 </div>
                 <p className="text-sm text-slate-500 mt-1 line-clamp-2">{job.description}</p>
                 <div className="mt-2 flex flex-wrap gap-3 text-xs text-slate-500">
-                  <span className="flex items-center gap-1"><Wrench className="w-3.5 h-3.5 text-slate-400" /> {job.category}</span>
-                  <span className="flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5 text-slate-400" /> {job.urgency}</span>
+                  <span className="flex items-center gap-1"><Wrench className="w-3.5 h-3.5 text-slate-500" /> {job.category}</span>
+                  <span className="flex items-center gap-1"><CalendarClock className="w-3.5 h-3.5 text-slate-500" /> {job.urgency}</span>
                   {job.budgetMax != null && (
-                    <span className="flex items-center gap-1"><Banknote className="w-3.5 h-3.5 text-slate-400" /> Budget up to £{Number(job.budgetMax).toLocaleString()}</span>
+                    <span className="flex items-center gap-1"><Banknote className="w-3.5 h-3.5 text-slate-500" /> Budget up to £{Number(job.budgetMax).toLocaleString()}</span>
                   )}
                   {job.preferredDate && (
                     <span>Preferred: {new Date(job.preferredDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
@@ -285,7 +285,7 @@ export default function ContractorDashboardPage() {
   });
 
   if (user?.role !== 'contractor') {
-    return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+    return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
   }
 
   if (isLoading) {

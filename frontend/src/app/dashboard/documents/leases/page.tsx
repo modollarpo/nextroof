@@ -124,11 +124,11 @@ export default function LeasesPage() {
                   </div>
                   <div className="flex items-center gap-1 shrink-0 ml-3">
                     {lease.status === 'failed' && (
-                      <button onClick={e => { e.stopPropagation(); reparseMut.mutate(lease.id); }} className="p-2 rounded-lg text-slate-400 hover:text-blue-500 hover:bg-blue-50 transition-colors" title="Reparse">
+                      <button onClick={e => { e.stopPropagation(); reparseMut.mutate(lease.id); }} className="p-2 rounded-lg text-slate-500 hover:text-blue-500 hover:bg-blue-50 transition-colors" title="Reparse">
                         <RefreshCw className="w-4 h-4" />
                       </button>
                     )}
-                    <button onClick={e => { e.stopPropagation(); if (confirm('Delete this lease record?')) deleteMut.mutate(lease.id); }} className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Delete">
+                    <button onClick={e => { e.stopPropagation(); if (confirm('Delete this lease record?')) deleteMut.mutate(lease.id); }} className="p-2 rounded-lg text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors" title="Delete">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -153,13 +153,13 @@ export default function LeasesPage() {
                 <div className="flex items-center justify-center gap-2 text-sm text-slate-700">
                   <FileText className="w-5 h-5 text-blue-500" />
                   <span className="font-medium">{file.name}</span>
-                  <span className="text-slate-400">({(file.size / 1024 / 1024).toFixed(1)} MB)</span>
+                  <span className="text-slate-500">({(file.size / 1024 / 1024).toFixed(1)} MB)</span>
                 </div>
               ) : (
                 <div className="text-sm text-slate-500">
                   <Upload className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                   <span className="font-medium text-blue-600">Click to upload</span> or drag and drop
-                  <p className="text-xs mt-1 text-slate-400">PDF, PNG, JPEG, TIFF or WebP (max 20 MB)</p>
+                  <p className="text-xs mt-1 text-slate-500">PDF, PNG, JPEG, TIFF or WebP (max 20 MB)</p>
                 </div>
               )}
             </div>
@@ -241,7 +241,7 @@ export default function LeasesPage() {
                   </div>
                 )}
 
-                <div className="text-xs text-slate-400 flex items-center gap-4 pt-2 border-t border-slate-100">
+                <div className="text-xs text-slate-500 flex items-center gap-4 pt-2 border-t border-slate-100">
                   <span>Confidence: {(detail.confidence * 100).toFixed(0)}%</span>
                   <span>Parsed: {detail.parsed_at ? new Date(detail.parsed_at).toLocaleString() : '-'}</span>
                   <span>Uploaded: {new Date(detail.created_at).toLocaleDateString()}</span>

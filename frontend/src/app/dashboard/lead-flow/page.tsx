@@ -129,7 +129,7 @@ export default function LeadFlowPage() {
           <div className="section-gap">
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input className="input pl-9" placeholder="Search leads…" value={search} onChange={e => setSearch(e.target.value)} />
               </div>
               <div className="flex gap-2 flex-wrap">
@@ -162,7 +162,7 @@ export default function LeadFlowPage() {
                           <Badge color="slate">{lead.source}</Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1 truncate">{lead.message ?? lead.description}</p>
-                        <p className="text-xs text-slate-400 mt-1">{lead.createdAt ? new Date(lead.createdAt).toLocaleString() : ''}</p>
+                        <p className="text-xs text-slate-500 mt-1">{lead.createdAt ? new Date(lead.createdAt).toLocaleString() : ''}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         {lead.status === 'unassigned' && (

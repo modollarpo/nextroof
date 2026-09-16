@@ -47,7 +47,7 @@ export default function BuyerPage() {
 
   const results: any[] = searchData?.results ?? [];
 
-  if (searchError) return <DashboardShell title="Buyer" subtitle="Search properties, check affordability, track activity"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(searchError as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (searchError) return <DashboardShell title="Buyer" subtitle="Search properties, check affordability, track activity"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(searchError as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   const calcAffordability = async () => {
     setMortLoading(true);
@@ -70,7 +70,7 @@ export default function BuyerPage() {
     } catch {} finally { setMortLoading(false); }
   };
 
-  if (user?.role !== 'buyer') return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (user?.role !== 'buyer') return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   return (
     <DashboardShell title="Buyer" subtitle="Search properties, check affordability, track activity">
@@ -88,7 +88,7 @@ export default function BuyerPage() {
           <div>
             <div className="flex gap-3 mb-4">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input className="input pl-9" placeholder="Search by city, postcode, address..." value={q} onChange={e => setQ(e.target.value)} />
               </div>
               <input className="input w-32" placeholder="Max price" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} />
@@ -184,7 +184,7 @@ export default function BuyerPage() {
                 <Clock className="w-4 h-4" /> Upcoming Viewings
               </h3>
               {!viewings?.length ? (
-                <p className="text-sm text-slate-400 py-4 text-center">No upcoming viewings</p>
+                <p className="text-sm text-slate-500 py-4 text-center">No upcoming viewings</p>
               ) : (
                 <div className="space-y-2">
                   {viewings.map((v: any) => (
@@ -207,7 +207,7 @@ export default function BuyerPage() {
                 <Heart className="w-4 h-4" /> My Offers
               </h3>
               {!offers?.results?.length ? (
-                <p className="text-sm text-slate-400 py-4 text-center">No offers made yet</p>
+                <p className="text-sm text-slate-500 py-4 text-center">No offers made yet</p>
               ) : (
                 <div className="space-y-2">
                   {offers.results.map((o: any) => (

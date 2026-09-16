@@ -26,7 +26,7 @@ export default function DocumentsPage() {
     staleTime: 60_000,
   });
 
-  if (error) return <DashboardShell title="Documents" subtitle="Blockchain-verified document centre"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (error) return <DashboardShell title="Documents" subtitle="Blockchain-verified document centre"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   const docs: any[] = data?.results ?? [];
 
@@ -34,7 +34,7 @@ export default function DocumentsPage() {
     if (s === 'signed' || s === 'verified') return <CheckCircle className="w-4 h-4 text-green-500" />;
     if (s === 'pending') return <Clock className="w-4 h-4 text-amber-500" />;
     if (s === 'expired') return <AlertTriangle className="w-4 h-4 text-red-500" />;
-    return <FileText className="w-4 h-4 text-slate-400" />;
+    return <FileText className="w-4 h-4 text-slate-500" />;
   };
 
   return (
@@ -48,7 +48,7 @@ export default function DocumentsPage() {
               return (
                 <button key={f.id} onClick={() => setFolder(f.id)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all text-left ${folder === f.id ? `${f.bg} ${f.color} ${f.border} border` : 'text-slate-600 hover:bg-slate-50'}`}>
-                  <Icon className={`w-4 h-4 ${folder === f.id ? f.color : 'text-slate-400'}`} />
+                  <Icon className={`w-4 h-4 ${folder === f.id ? f.color : 'text-slate-500'}`} />
                   {f.label}
                 </button>
               );
@@ -59,7 +59,7 @@ export default function DocumentsPage() {
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 mb-5">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search documents..." className="input w-full pl-9" />
               </div>
             </div>
@@ -73,18 +73,18 @@ export default function DocumentsPage() {
                 {docs.map((doc: any) => (
                   <div key={doc.id} className="flex items-center gap-4 p-4 bg-white rounded-xl border border-slate-200 hover:border-teal-200 hover:shadow-sm transition-all group">
                     <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-center flex-shrink-0">
-                      <FileText className="w-5 h-5 text-slate-400" />
+                      <FileText className="w-5 h-5 text-slate-500" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-slate-900 truncate">{doc.name ?? doc.documentType}</p>
-                      <p className="text-xs text-slate-400 mt-0.5 font-mono">{doc.blockchainHash?.slice(0, 20)}…</p>
+                      <p className="text-xs text-slate-500 mt-0.5 font-mono">{doc.blockchainHash?.slice(0, 20)}…</p>
                     </div>
                     <div className="flex items-center gap-3">
                       {statusIcon(doc.status)}
                       <Badge color={doc.status === 'signed' ? 'green' : doc.status === 'pending' ? 'amber' : 'slate'}>
                         {doc.status}
                       </Badge>
-                      <p className="text-xs text-slate-400">{new Date(doc.createdAt).toLocaleDateString('en-GB')}</p>
+                      <p className="text-xs text-slate-500">{new Date(doc.createdAt).toLocaleDateString('en-GB')}</p>
                     </div>
                     <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
                       {doc.url && <a href={doc.url} target="_blank" rel="noopener noreferrer" aria-label="View document" className="p-2 rounded-lg hover:bg-slate-100"><Eye className="w-4 h-4 text-slate-500" /></a>}

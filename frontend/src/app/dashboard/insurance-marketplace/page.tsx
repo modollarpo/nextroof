@@ -69,13 +69,13 @@ export default function InsuranceMarketplacePage() {
                 <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0"><Shield className="w-5 h-5 text-blue-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium">{p.provider_name || p.provider}</span><Badge color={p.status === 'active' ? 'green' : p.status === 'expired' ? 'red' : 'slate'}>{p.status}</Badge></div>
-                  <div className="text-xs text-slate-400">{p.policy_type} · \u00a3{Number(p.premium).toLocaleString()}/{p.premium_frequency || 'year'}</div>
-                  <div className="text-xs text-slate-400">{new Date(p.start_date).toLocaleDateString()} – {new Date(p.end_date).toLocaleDateString()}</div>
+                  <div className="text-xs text-slate-500">{p.policy_type} · \u00a3{Number(p.premium).toLocaleString()}/{p.premium_frequency || 'year'}</div>
+                  <div className="text-xs text-slate-500">{new Date(p.start_date).toLocaleDateString()} – {new Date(p.end_date).toLocaleDateString()}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setDetailId(p.id)}><Eye className="w-3.5 h-3.5" /></Button>
-                <button onClick={() => { if (confirm('Delete this policy?')) deleteMut.mutate(p.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => { if (confirm('Delete this policy?')) deleteMut.mutate(p.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}</div>
@@ -93,11 +93,11 @@ export default function InsuranceMarketplacePage() {
                   <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center flex-shrink-0"><Building2 className="w-5 h-5 text-indigo-500" /></div>
                   <div>
                     <div className="text-sm font-medium">{pr.name}</div>
-                    <div className="text-xs text-slate-400">{pr.rating && `Rating: ${pr.rating}`}</div>
+                    <div className="text-xs text-slate-500">{pr.rating && `Rating: ${pr.rating}`}</div>
                   </div>
                 </div>
                 <div className="text-xs text-slate-500">{pr.description || pr.email}</div>
-                <div className="text-xs text-slate-400 mt-2">{pr.phone && `Tel: ${pr.phone}`}</div>
+                <div className="text-xs text-slate-500 mt-2">{pr.phone && `Tel: ${pr.phone}`}</div>
               </div>
             ))}
           </div>
@@ -116,11 +116,11 @@ export default function InsuranceMarketplacePage() {
                       <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0"><DollarSign className="w-5 h-5 text-green-500" /></div>
                       <div className="min-w-0">
                         <div className="text-sm font-medium">{q.providerName}</div>
-                        <div className="text-xs text-slate-400">{q.coverageTypes?.join(', ') || 'Standard'} · \u00a3{Number(q.annualPremium).toLocaleString()}/year</div>
-                        <div className="text-xs text-slate-400">Excess: \u00a3{Number(q.estimatedExcess || 0).toLocaleString()}</div>
+                        <div className="text-xs text-slate-500">{q.coverageTypes?.join(', ') || 'Standard'} · \u00a3{Number(q.annualPremium).toLocaleString()}/year</div>
+                        <div className="text-xs text-slate-500">Excess: \u00a3{Number(q.estimatedExcess || 0).toLocaleString()}</div>
                       </div>
                     </div>
-                    <div className="text-xs text-slate-400">{q.validUntil ? `Valid until ${new Date(q.validUntil).toLocaleDateString()}` : ''}</div>
+                    <div className="text-xs text-slate-500">{q.validUntil ? `Valid until ${new Date(q.validUntil).toLocaleDateString()}` : ''}</div>
                   </div>
                 ))}</div>
               ) : quotes && quotes.quotes ? (

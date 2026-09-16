@@ -223,7 +223,7 @@ export default function ContractorsMarketplacePage() {
               <div className="sm:col-span-2">
                 <label className="label">Postcode Area</label>
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                   <input className="input pl-9" placeholder="e.g. SW1A" value={postcode}
                     onChange={e => setPostcode(e.target.value.toUpperCase())} />
                 </div>
@@ -265,7 +265,7 @@ export default function ContractorsMarketplacePage() {
                     <div className="flex items-center gap-1 shrink-0">
                       <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                       <span className="text-sm font-medium text-slate-900">{c.rating?.toFixed(1)}</span>
-                      <span className="text-xs text-slate-400">({c.reviewCount})</span>
+                      <span className="text-xs text-slate-500">({c.reviewCount})</span>
                     </div>
                   </div>
 

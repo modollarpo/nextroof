@@ -134,8 +134,8 @@ export default function EditPropertyPage() {
               </div>
             ))}
             <label className="aspect-square rounded-lg border-2 border-dashed border-slate-300 hover:border-teal-400 flex flex-col items-center justify-center cursor-pointer transition-colors">
-              <Upload className="w-5 h-5 text-slate-400 mb-1" />
-              <span className="text-[10px] text-slate-400">Add Photos</span>
+              <Upload className="w-5 h-5 text-slate-500 mb-1" />
+              <span className="text-[10px] text-slate-500">Add Photos</span>
               <input type="file" multiple accept="image/*" className="hidden" onChange={handleImageUpload} />
             </label>
           </div>

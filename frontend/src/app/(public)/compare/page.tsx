@@ -129,7 +129,7 @@ export default function ComparePage() {
                 )}
               </div>
               {selectedIds.length === 0 ? (
-                <p className="text-xs text-slate-400">Search and select properties to compare</p>
+                <p className="text-xs text-slate-500">Search and select properties to compare</p>
               ) : (
                 <div className="space-y-2">
                   {selectedIds.map(id => {
@@ -137,7 +137,7 @@ export default function ComparePage() {
                     return (
                       <div key={id} className="flex items-center justify-between p-2 rounded-lg bg-slate-50">
                         <span className="text-xs text-slate-700 truncate">{p?.title ?? id}</span>
-                        <button onClick={() => toggleProperty(id)} className="text-slate-400 hover:text-red-500">
+                        <button onClick={() => toggleProperty(id)} className="text-slate-500 hover:text-red-500">
                           <X className="w-3 h-3" />
                         </button>
                       </div>
@@ -224,7 +224,7 @@ export default function ComparePage() {
                       <div className="flex items-center gap-1 mb-3">
                         <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
                         <span className="text-xs font-bold text-slate-700">{p.valueScore}/100</span>
-                        <span className="text-[10px] text-slate-400 ml-1">value score</span>
+                        <span className="text-[10px] text-slate-500 ml-1">value score</span>
                       </div>
 
                       {/* Stats */}
@@ -264,13 +264,13 @@ export default function ComparePage() {
                       {/* Features */}
                       {p.features.length > 0 && (
                         <div className="mt-3 pt-3 border-t border-slate-200">
-                          <p className="text-[10px] font-semibold text-slate-400 uppercase mb-1.5">Features</p>
+                          <p className="text-[10px] font-semibold text-slate-500 uppercase mb-1.5">Features</p>
                           <div className="flex flex-wrap gap-1">
                             {p.features.slice(0, 6).map((f: string) => (
                               <span key={f} className="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">{f}</span>
                             ))}
                             {p.features.length > 6 && (
-                              <span className="text-[10px] text-slate-400">+{p.features.length - 6}</span>
+                              <span className="text-[10px] text-slate-500">+{p.features.length - 6}</span>
                             )}
                           </div>
                         </div>

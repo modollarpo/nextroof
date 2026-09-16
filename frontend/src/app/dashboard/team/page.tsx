@@ -76,7 +76,7 @@ export default function TeamPage() {
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
                   {['Member', 'Role', 'Status', 'Listings', 'Joined', ''].map(h => (
-                    <th key={h} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-400">{h}</th>
+                    <th key={h} className="px-4 py-3 text-left text-xs font-bold uppercase tracking-wide text-slate-500">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -90,7 +90,7 @@ export default function TeamPage() {
                         </div>
                         <div>
                           <p className="font-semibold text-slate-900">{m.firstName ? `${m.firstName} ${m.lastName}` : m.email}</p>
-                          <p className="text-xs text-slate-400">{m.email}</p>
+                          <p className="text-xs text-slate-500">{m.email}</p>
                         </div>
                       </div>
                     </td>
@@ -101,9 +101,9 @@ export default function TeamPage() {
                     </td>
                     <td className="px-4 py-3"><Badge color={m.status === 'active' ? 'green' : m.status === 'invited' ? 'amber' : 'slate'}>{m.status}</Badge></td>
                     <td className="px-4 py-3 font-mono text-slate-600">{m.listingCount ?? 0}</td>
-                    <td className="px-4 py-3 text-slate-400 text-xs">{m.createdAt ? new Date(m.createdAt).toLocaleDateString('en-GB') : '—'}</td>
+                    <td className="px-4 py-3 text-slate-500 text-xs">{m.createdAt ? new Date(m.createdAt).toLocaleDateString('en-GB') : '—'}</td>
                     <td className="px-4 py-3">
-                      <button onClick={() => { if (confirm('Remove this team member?')) remove.mutate(m.id); }} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors">
+                      <button onClick={() => { if (confirm('Remove this team member?')) remove.mutate(m.id); }} className="p-1.5 rounded-lg hover:bg-red-50 text-slate-500 hover:text-red-500 transition-colors">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </td>

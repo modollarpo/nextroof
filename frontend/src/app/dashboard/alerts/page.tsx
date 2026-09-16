@@ -72,7 +72,7 @@ export default function PropertyAlertsPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['alert-unread'] }),
   });
 
-  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   function resetForm() {
     setName(''); setAlertType('price_drop'); setFrequency('instant');
@@ -131,7 +131,7 @@ export default function PropertyAlertsPage() {
             {alerts.map((alert: any) => (
               <div key={alert.id} className="card card-hover p-4 flex items-center justify-between">
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${alert.is_active ? 'bg-blue-50 text-blue-600' : 'bg-slate-50 text-slate-400'}`}>
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${alert.is_active ? 'bg-blue-50 text-blue-600' : 'bg-slate-50 text-slate-500'}`}>
                     {alert.alert_type === 'price_drop' ? <TrendingDown className="w-5 h-5" /> :
                      alert.alert_type === 'new_listing' ? <Home className="w-5 h-5" /> :
                      alert.alert_type === 'status_change' ? <AlertTriangle className="w-5 h-5" /> :
@@ -153,14 +153,14 @@ export default function PropertyAlertsPage() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => toggleMut.mutate({ id: alert.id, isActive: !alert.is_active })}
-                    className={`p-2 rounded-lg transition-colors ${alert.is_active ? 'text-slate-400 hover:text-amber-500 hover:bg-amber-50' : 'text-green-500 hover:text-slate-600 hover:bg-slate-100'}`}
+                    className={`p-2 rounded-lg transition-colors ${alert.is_active ? 'text-slate-500 hover:text-amber-500 hover:bg-amber-50' : 'text-green-500 hover:text-slate-600 hover:bg-slate-100'}`}
                     title={alert.is_active ? 'Pause alert' : 'Activate alert'}
                   >
                     {alert.is_active ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                   <button
                     onClick={() => { if (confirm('Delete this alert?')) deleteMut.mutate(alert.id); }}
-                    className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                    className="p-2 rounded-lg text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>

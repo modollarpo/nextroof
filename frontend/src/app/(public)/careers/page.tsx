@@ -57,7 +57,7 @@ function ApplyModal({ role, onClose }: ApplyModalProps) {
             <h2 className="text-base font-semibold text-slate-900">Apply: {role.title}</h2>
             <p className="text-xs text-slate-500 mt-0.5">{role.dept} · {role.location}</p>
           </div>
-          <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400">
+          <button onClick={onClose} aria-label="Close" className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -89,7 +89,7 @@ function ApplyModal({ role, onClose }: ApplyModalProps) {
                 <input className="input" value={form.linkedin} onChange={e => setForm(f => ({ ...f, linkedin: e.target.value }))} placeholder="https://linkedin.com/in/…" />
               </div>
               <div>
-                <label className="label">Why NextRoof? <span className="text-slate-400 font-normal">(optional)</span></label>
+                <label className="label">Why NextRoof? <span className="text-slate-500 font-normal">(optional)</span></label>
                 <textarea className="textarea" rows={3} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} placeholder="Tell us why you'd be a great fit…" />
               </div>
               <button

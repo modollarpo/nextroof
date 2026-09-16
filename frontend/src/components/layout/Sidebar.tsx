@@ -622,13 +622,14 @@ export function DashboardShell({ children, title, subtitle, actions }: {
 }) {
   return (
     <div className="flex min-h-screen bg-[rgb(var(--surface-subtle))]">
+      <a href="#main-content" className="skip-link z-50">Skip to content</a>
       <aside className="hidden lg:flex flex-shrink-0 sticky top-0 h-screen flex-col overflow-hidden"
         style={{ width: 'var(--sidebar-w)' }}>
         <SidebarContent />
       </aside>
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <Topbar title={title} subtitle={subtitle} actions={actions} />
-        <main className="flex-1 overflow-auto has-bottom-nav lg:pb-0">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto focus:outline-none has-bottom-nav lg:pb-0">
           {children}
         </main>
       </div>

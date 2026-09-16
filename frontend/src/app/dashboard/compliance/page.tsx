@@ -30,7 +30,7 @@ const REGION_NAMES: Record<RegionCode, string> = {
 const STATUS_CONFIG: Record<DocStatus, { color: string; icon: React.ComponentType<any>; label: string; badge: any }> = {
   verified:  { color: 'text-green-600', icon: CheckCircle,    label: 'Verified',  badge: 'green' },
   uploaded:  { color: 'text-blue-600',  icon: Clock,          label: 'In Review', badge: 'blue'  },
-  pending:   { color: 'text-slate-400', icon: AlertTriangle,  label: 'Required',  badge: 'slate' },
+  pending:   { color: 'text-slate-500', icon: AlertTriangle,  label: 'Required',  badge: 'slate' },
   expired:   { color: 'text-red-600',   icon: XCircle,        label: 'Expired',   badge: 'red'   },
   rejected:  { color: 'text-red-600',   icon: XCircle,        label: 'Rejected',  badge: 'red'   },
 };
@@ -102,7 +102,7 @@ export default function CompliancePage() {
     onError: () => toast.error('Upload failed'),
   });
 
-  if (reqError) return <DashboardShell title="Compliance Centre"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(reqError as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (reqError) return <DashboardShell title="Compliance Centre"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(reqError as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   const currency = { GB:'GBP', NG:'NGN', GH:'GHS', KE:'KES', ZA:'ZAR', US:'USD' }[region];
   const totalTax = taxes?.reduce((s, t) => s + (t.payer === 'buyer' ? t.amountDue : 0), 0) ?? 0;
@@ -271,7 +271,7 @@ export default function CompliancePage() {
                               <span className="text-xs bg-red-50 text-red-700 px-1.5 py-0.5 rounded font-medium">Required</span>
                             )}
                             {doc.expiryMonths && (
-                              <span className="text-xs text-slate-400">Expires every {doc.expiryMonths >= 12 ? `${doc.expiryMonths/12}yr` : `${doc.expiryMonths}mo`}</span>
+                              <span className="text-xs text-slate-500">Expires every {doc.expiryMonths >= 12 ? `${doc.expiryMonths/12}yr` : `${doc.expiryMonths}mo`}</span>
                             )}
                           </div>
                           <p className="text-xs text-slate-500 mt-0.5 truncate">{doc.authority}</p>
@@ -281,7 +281,7 @@ export default function CompliancePage() {
                           {propDoc?.daysUntilExpiry !== undefined && propDoc.daysUntilExpiry < 60 && (
                             <Badge color="amber">{propDoc.daysUntilExpiry}d left</Badge>
                           )}
-                          {isExpanded ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
+                          {isExpanded ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
                         </div>
                       </button>
 
@@ -389,14 +389,14 @@ export default function CompliancePage() {
                     <p className="stat-value text-blue-600">
                       {currency} {taxes.filter(t => t.payer === 'buyer').reduce((s, t) => s + t.amountDue, 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </p>
-                    <p className="text-xs text-slate-400 mt-1">on top of purchase price</p>
+                    <p className="text-xs text-slate-500 mt-1">on top of purchase price</p>
                   </div>
                   <div className="stat-card border-2 border-amber-100">
                     <p className="stat-label">Total Seller Taxes</p>
                     <p className="stat-value text-amber-600">
                       {currency} {taxes.filter(t => t.payer === 'seller').reduce((s, t) => s + t.amountDue, 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </p>
-                    <p className="text-xs text-slate-400 mt-1">deducted from proceeds</p>
+                    <p className="text-xs text-slate-500 mt-1">deducted from proceeds</p>
                   </div>
                 </div>
 
@@ -446,7 +446,7 @@ export default function CompliancePage() {
 
                       {tax.notes && (
                         <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2 flex items-start gap-2">
-                          <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />{tax.notes}
+                          <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-500" />{tax.notes}
                         </p>
                       )}
                     </div>
@@ -537,7 +537,7 @@ function UploadDocumentForm({ documentKey, onSubmit, loading }: {
       <div>
         <label className="label">Document URL</label>
         <input className="input" placeholder="https://storage.nextroof.co.uk/docs/..." value={url} onChange={e => setUrl(e.target.value)} />
-        <p className="text-xs text-slate-400 mt-1">Upload the file via the media uploader first, then paste the URL here.</p>
+        <p className="text-xs text-slate-500 mt-1">Upload the file via the media uploader first, then paste the URL here.</p>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>

@@ -177,7 +177,7 @@ export default function AdminContentEditPage() {
   }, []);
 
   if (!['admin', 'super_admin'].includes(user?.role ?? '')) {
-    return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+    return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
   }
 
   if (!isNew && loadingExisting) {
@@ -268,7 +268,7 @@ export default function AdminContentEditPage() {
               className="btn-primary text-sm">
               {scheduleMut.isPending ? 'Scheduling...' : 'Confirm Schedule'}
             </button>
-            <button onClick={() => setShowSchedule(false)} className="text-slate-400 hover:text-slate-600 text-sm">
+            <button onClick={() => setShowSchedule(false)} className="text-slate-500 hover:text-slate-600 text-sm">
               Cancel
             </button>
           </div>
@@ -307,7 +307,7 @@ export default function AdminContentEditPage() {
               <div className="flex items-center gap-2 mb-3 p-2 bg-slate-50 rounded-lg border border-slate-200">
                 <span className="text-xs text-slate-500 font-medium mr-1">Insert:</span>
                 <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md bg-white border border-slate-200 hover:border-teal-400 hover:bg-teal-50 cursor-pointer transition-colors">
-                  <Image className="w-3.5 h-3.5 text-teal-600" />
+                  <Image className="w-3.5 h-3.5 text-teal-600" aria-hidden="true" />
                   Image
                   <input type="file" accept="image/*" className="hidden"
                     onChange={(e) => { const f = e.target.files?.[0]; if (f) handleMediaUpload(f, 'image'); e.target.value = ''; }} />
@@ -347,7 +347,7 @@ export default function AdminContentEditPage() {
                   rows={20}
                   className="input resize-y min-h-[400px] font-mono text-sm leading-relaxed" />
               </div>
-              <p className="text-xs text-slate-400 mt-2">
+              <p className="text-xs text-slate-500 mt-2">
                 Use blank lines for paragraphs. Embed images with <code>![alt text](image-url)</code> and videos with <code>[video](video-url)</code>. Or use the buttons above to upload directly.
               </p>
             </div>
@@ -368,7 +368,7 @@ export default function AdminContentEditPage() {
                   {form.status.charAt(0).toUpperCase() + form.status.slice(1)}
                 </span>
                 {existing?.publishedAt && (
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-slate-500">
                     Published {new Date(existing.publishedAt).toLocaleDateString('en-GB')}
                   </span>
                 )}
@@ -378,7 +378,7 @@ export default function AdminContentEditPage() {
             {/* Cover Image */}
             <div className="card p-5">
               <label className="block text-sm font-medium text-slate-700 mb-2">
-                <Image className="w-4 h-4 inline mr-1" />
+                <Image className="w-4 h-4 inline mr-1" aria-hidden="true" />
                 Cover Image
               </label>
               {form.coverImageUrl ? (
@@ -419,12 +419,12 @@ export default function AdminContentEditPage() {
                       finally { setUploading(false); }
                     }} />
                   {uploading ? (
-                    <span className="text-sm text-slate-400">Uploading...</span>
+                    <span className="text-sm text-slate-500">Uploading...</span>
                   ) : (
                     <>
-                      <Image className="w-8 h-8 text-slate-300 mb-2" />
+                      <Image className="w-8 h-8 text-slate-300 mb-2" aria-hidden="true" />
                       <span className="text-sm text-slate-500 font-medium">Click to upload cover image</span>
-                      <span className="text-xs text-slate-400 mt-1">JPG, PNG, WebP or MP4 — max 20 MB</span>
+                      <span className="text-xs text-slate-500 mt-1">JPG, PNG, WebP or MP4 — max 20 MB</span>
                     </>
                   )}
                 </label>
@@ -470,7 +470,7 @@ export default function AdminContentEditPage() {
                 {form.tags.map((t: string, i: number) => (
                   <span key={i} className="inline-flex items-center gap-1 text-xs bg-slate-100 text-slate-600 px-2 py-1 rounded-full">
                     {t}
-                    <button onClick={() => removeTag('tags', i)} className="text-slate-400 hover:text-red-500">&times;</button>
+                    <button onClick={() => removeTag('tags', i)} className="text-slate-500 hover:text-red-500">&times;</button>
                   </span>
                 ))}
               </div>
@@ -484,7 +484,7 @@ export default function AdminContentEditPage() {
                   className="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
                 <span className="text-sm font-medium text-slate-700">Featured Post</span>
               </label>
-              <p className="text-xs text-slate-400 mt-1">Featured posts appear at the top of the blog</p>
+              <p className="text-xs text-slate-500 mt-1">Featured posts appear at the top of the blog</p>
             </div>
 
             {/* SEO */}

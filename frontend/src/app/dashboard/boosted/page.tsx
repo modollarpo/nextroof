@@ -62,7 +62,7 @@ export default function BoostedPage() {
     onSuccess: () => { toast.success('Boost cancelled'); qc.invalidateQueries({ queryKey: ['active-boosts'] }); },
   });
 
-  if (error) return <DashboardShell title="Boosted Listings" subtitle="Promote your properties for maximum visibility"><div className="page-container max-w-5xl"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (error) return <DashboardShell title="Boosted Listings" subtitle="Promote your properties for maximum visibility"><div className="page-container max-w-5xl"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   const sym = prices?.currency === 'NGN' ? '₦' : prices?.currency === 'GHS' ? '₵' : prices?.currency === 'ZAR' ? 'R' : prices?.currency === 'AED' ? 'AED ' : '£';
   const selectedPrice = prices?.durations?.find((d: any) => d.key === duration)?.price ?? 0;
@@ -131,11 +131,11 @@ export default function BoostedPage() {
                       <p className="text-xs text-slate-500 mb-2">{b.city} · {daysLeft} day{daysLeft !== 1 ? 's' : ''} remaining</p>
                       <div className="flex items-center gap-5 flex-wrap">
                         <span className="flex items-center gap-1.5 text-xs text-slate-600">
-                          <Eye className="w-3.5 h-3.5 text-slate-400" />
+                          <Eye className="w-3.5 h-3.5 text-slate-500" />
                           <strong>{b.impressions?.toLocaleString() ?? 0}</strong> impressions
                         </span>
                         <span className="flex items-center gap-1.5 text-xs text-slate-600">
-                          <MousePointer className="w-3.5 h-3.5 text-slate-400" />
+                          <MousePointer className="w-3.5 h-3.5 text-slate-500" />
                           <strong>{b.clicks?.toLocaleString() ?? 0}</strong> clicks
                         </span>
                         <span className="text-xs text-slate-500">CTR: <strong className="text-teal-600">{ctr}%</strong></span>
@@ -190,14 +190,14 @@ export default function BoostedPage() {
               <div className="px-5 pb-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-lg text-slate-900">Boost a Listing</h3>
-                  <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400"><X className="w-4 h-4" /></button>
+                  <button onClick={() => setShowModal(false)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><X className="w-4 h-4" /></button>
                 </div>
 
                 {/* Property search */}
                 <div>
                   <label className="label">Search your properties</label>
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <input className="input w-full pl-9" placeholder="Address or postcode…"
                       value={propertySearch} onChange={e => setPropertySearch(e.target.value)} />
                   </div>

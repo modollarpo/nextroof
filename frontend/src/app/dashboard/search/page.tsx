@@ -88,7 +88,7 @@ export default function ConversationalSearchPage() {
                           <p className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
                             <BedDouble className="w-3 h-3" /> {p.bedrooms}bed {p.propertyType}
                           </p>
-                          <p className="text-xs text-slate-400 flex items-center gap-1">
+                          <p className="text-xs text-slate-500 flex items-center gap-1">
                             <MapPin className="w-3 h-3" /> {p.city} {p.postcode}
                           </p>
                         </div>
@@ -134,13 +134,13 @@ export default function ConversationalSearchPage() {
       <div className="p-4 border-t border-slate-100 bg-white">
         <div className="flex gap-3 items-end">
           <div className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-4 py-3 flex items-center gap-3 focus-within:border-blue-400 focus-within:ring-1 focus-within:ring-blue-400 transition-all">
-            <Search className="w-4 h-4 text-slate-400 flex-shrink-0" />
+            <Search className="w-4 h-4 text-slate-500 flex-shrink-0" />
             <textarea
               value={input} onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
               placeholder="Describe the property you're looking for…"
               rows={1}
-              className="flex-1 bg-transparent text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none resize-none"
+              className="flex-1 bg-transparent text-sm text-slate-800 placeholder:text-slate-500 focus:outline-none resize-none"
             />
           </div>
           <button onClick={() => send()} disabled={loading || !input.trim()}

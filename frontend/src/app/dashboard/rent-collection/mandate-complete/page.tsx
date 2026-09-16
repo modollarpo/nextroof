@@ -38,7 +38,7 @@ export default function MandateCompletePage() {
             <><Loader2 className="w-12 h-12 text-blue-500 mx-auto mb-4 animate-spin" /><p className="text-slate-600">Completing mandate setup...</p></>
           )}
           {status === 'success' && (
-            <><CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" /><p className="text-green-600 font-medium">{message}</p><p className="text-xs text-slate-400 mt-2">Redirecting...</p></>
+            <><CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" /><p className="text-green-600 font-medium">{message}</p><p className="text-xs text-slate-500 mt-2">Redirecting...</p></>
           )}
           {status === 'error' && (
             <><XCircle className="w-12 h-12 text-red-500 mx-auto mb-4" /><p className="text-red-600 font-medium">{message}</p><button onClick={() => router.push('/dashboard/rent-collection')} className="text-blue-500 text-sm mt-4 hover:underline">Back to Rent Collection</button></>

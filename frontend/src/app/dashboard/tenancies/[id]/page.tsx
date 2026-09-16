@@ -193,7 +193,7 @@ export default function TenancyDetailPage() {
                   {sLoading ? (
                     <tr><td colSpan={5} className="text-center py-8"><Spinner /></td></tr>
                   ) : entries.length === 0 ? (
-                    <tr><td colSpan={5} className="text-center py-8 text-slate-400">No payment entries</td></tr>
+                    <tr><td colSpan={5} className="text-center py-8 text-slate-500">No payment entries</td></tr>
                   ) : (
                     entries.map((entry: any) => (
                       <tr key={entry.id}>
@@ -214,7 +214,7 @@ export default function TenancyDetailPage() {
                           } capitalize`}>{entry.status}</span>
                         </td>
                         <td className="text-slate-500 capitalize">{entry.method ?? '—'}</td>
-                        <td className="font-mono text-xs text-slate-400">
+                        <td className="font-mono text-xs text-slate-500">
                           {entry.transactionId
                             ? <span title={entry.transactionId}>{entry.transactionId.slice(0, 8)}…</span>
                             : '—'}
@@ -243,7 +243,7 @@ export default function TenancyDetailPage() {
               <div className="space-y-2">
                 {t.documents.map((doc: any) => (
                   <div key={doc.id} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
-                    <FileText className="w-5 h-5 text-slate-400 flex-shrink-0" />
+                    <FileText className="w-5 h-5 text-slate-500 flex-shrink-0" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-slate-900 truncate">{doc.name}</p>
                       <p className="text-xs text-slate-500">{new Date(doc.uploadedAt).toLocaleDateString('en-GB')}</p>

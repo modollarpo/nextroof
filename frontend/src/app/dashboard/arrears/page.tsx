@@ -149,7 +149,7 @@ export default function ArrearsPage() {
                     <div className={`h-full rounded-full ${signal.score > 0.7 ? 'bg-red-500' : signal.score > 0.4 ? 'bg-amber-500' : 'bg-emerald-500'}`}
                       style={{ width: `${signal.score * 100}%` }} />
                   </div>
-                  <ChevronRight className={`w-4 h-4 text-slate-400 transition-transform ${selectedSignal?.type === signal.type ? 'rotate-90' : ''}`} />
+                  <ChevronRight className={`w-4 h-4 text-slate-500 transition-transform ${selectedSignal?.type === signal.type ? 'rotate-90' : ''}`} />
                 </button>
               ))}
             </div>

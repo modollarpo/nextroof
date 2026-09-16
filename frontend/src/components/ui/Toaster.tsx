@@ -86,7 +86,7 @@ export function Toaster() {
             </div>
             <button
               onClick={() => remove(t.id)}
-              className="flex-shrink-0 p-0.5 text-slate-300 hover:text-slate-600 transition-colors rounded-md"
+              className="flex-shrink-0 p-1.5 rounded-md text-slate-500 hover:text-slate-700 transition-colors"
               aria-label="Dismiss"
             >
               <X className="w-4 h-4" />

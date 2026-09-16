@@ -16,9 +16,9 @@ export default function AdminDashboardPage() {
   const isSuperAdmin = user?.role === 'super_admin';
   const { data, isLoading, error } = useQuery({ queryKey: ['admin-dashboard'], queryFn: getAdminDashboard, refetchInterval: 120_000 });
 
-  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   const cards = [
     { label: 'Users', icon: Users, href: '/dashboard/admin/users', color: 'blue', count: data?.users?.total },
@@ -53,7 +53,7 @@ export default function AdminDashboardPage() {
                     <div>
                       <p className="stat-value">{k.value?.toLocaleString() ?? '—'}</p>
                       <p className="stat-label">{k.label}</p>
-                      <p className="text-[10px] text-slate-400 mt-0.5">{k.sub}</p>
+                      <p className="text-[10px] text-slate-500 mt-0.5">{k.sub}</p>
                     </div>
                     <div className="p-2 rounded-lg bg-slate-50" style={{ color: k.color }}><k.icon className="w-4 h-4" /></div>
                   </div>
@@ -74,12 +74,12 @@ export default function AdminDashboardPage() {
                         <div key={i} className="flex-1 flex flex-col items-center gap-1">
                           <span className="text-[10px] font-medium text-slate-700">{d.count}</span>
                           <div className="w-full bg-teal-100 rounded-t" style={{ height: `${Math.max(h, 4)}%` }} />
-                          <span className="text-[8px] text-slate-400 -rotate-45 origin-left">{d.date?.slice(5)}</span>
+                          <span className="text-[8px] text-slate-500 -rotate-45 origin-left">{d.date?.slice(5)}</span>
                         </div>
                       );
                     })}
                   </div>
-                ) : <p className="text-sm text-slate-400 py-8 text-center">No data</p>}
+                ) : <p className="text-sm text-slate-500 py-8 text-center">No data</p>}
               </div>
               <div className="card p-5">
                 <h3 className="text-sm font-semibold text-slate-900 mb-3">New Property Listings (14 days)</h3>
@@ -92,12 +92,12 @@ export default function AdminDashboardPage() {
                         <div key={i} className="flex-1 flex flex-col items-center gap-1">
                           <span className="text-[10px] font-medium text-slate-700">{d.count}</span>
                           <div className="w-full bg-blue-100 rounded-t" style={{ height: `${Math.max(h, 4)}%` }} />
-                          <span className="text-[8px] text-slate-400 -rotate-45 origin-left">{d.date?.slice(5)}</span>
+                          <span className="text-[8px] text-slate-500 -rotate-45 origin-left">{d.date?.slice(5)}</span>
                         </div>
                       );
                     })}
                   </div>
-                ) : <p className="text-sm text-slate-400 py-8 text-center">No data</p>}
+                ) : <p className="text-sm text-slate-500 py-8 text-center">No data</p>}
               </div>
             </div>
 

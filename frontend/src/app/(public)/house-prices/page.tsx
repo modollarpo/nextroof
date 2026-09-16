@@ -149,7 +149,7 @@ function StatCard({
         <span className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</span>
       </div>
       <p className={`text-xl font-bold ${valueColor}`}>{value}</p>
-      {sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}
+      {sub && <p className="text-xs text-slate-500 mt-1">{sub}</p>}
     </div>
   );
 }
@@ -335,14 +335,14 @@ export default function HousePricesPage() {
             className="flex flex-col sm:flex-row items-stretch gap-3 max-w-2xl mx-auto"
           >
             <div className="relative flex-1">
-              <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none" />
+              <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500 pointer-events-none" />
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Enter a postcode or address, e.g. SW1A 1AA"
                 aria-label="Postcode or address"
-                className="w-full h-12 pl-12 pr-4 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm shadow-lg ring-0 focus:outline-none focus:ring-2 focus:ring-teal-400"
+                className="w-full h-12 pl-12 pr-4 rounded-xl bg-white text-slate-900 placeholder:text-slate-500 text-sm shadow-lg ring-0 focus:outline-none focus:ring-2 focus:ring-teal-400"
               />
             </div>
             <select
@@ -369,7 +369,7 @@ export default function HousePricesPage() {
 
           {!hasSearched && (
             <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
-              <span className="text-xs text-slate-400">Try:</span>
+              <span className="text-xs text-slate-500">Try:</span>
               {QUICK_SEARCHES.map((q) => (
                 <button
                   key={q}
@@ -471,7 +471,7 @@ export default function HousePricesPage() {
               ) : records.length === 0 ? (
                 <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
                   <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4">
-                    <SearchX className="w-6 h-6 text-slate-400" />
+                    <SearchX className="w-6 h-6 text-slate-500" />
                   </div>
                   <h3 className="text-base font-semibold text-slate-900 mb-1">No sold properties found</h3>
                   <p className="text-sm text-slate-500 mb-4">
@@ -626,7 +626,7 @@ export default function HousePricesPage() {
                         <div className="h-3.5 rounded-full bg-slate-100 mb-5" />
                       )}
                       {!bands.hasData && (
-                        <p className="text-xs text-slate-400">Not enough sold-price data for this area yet.</p>
+                        <p className="text-xs text-slate-500">Not enough sold-price data for this area yet.</p>
                       )}
                     </div>
                   </div>
@@ -657,7 +657,7 @@ export default function HousePricesPage() {
                                 <td className="px-5 py-3.5 font-medium text-slate-900">
                                   {r.address}
                                   {r.postcode && (
-                                    <span className="block text-xs font-normal text-slate-400">{r.postcode}</span>
+                                    <span className="block text-xs font-normal text-slate-500">{r.postcode}</span>
                                   )}
                                 </td>
                                 <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">{prettyType(r.propertyType)}</td>
@@ -668,7 +668,7 @@ export default function HousePricesPage() {
                                 <td className="px-5 py-3.5 text-slate-600 whitespace-nowrap">{fmtDate(r.saleDate)}</td>
                                 <td className="px-5 py-3.5 whitespace-nowrap">
                                   {change == null ? (
-                                    <span className="text-slate-400 text-xs">First sale</span>
+                                    <span className="text-slate-500 text-xs">First sale</span>
                                   ) : (
                                     <span
                                       className={`inline-flex items-center gap-1 font-semibold ${
@@ -739,7 +739,7 @@ export default function HousePricesPage() {
               </div>
               <button
                 onClick={() => setSelected(null)}
-                className="p-2 -mr-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors shrink-0"
+                className="p-2 -mr-2 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-600 transition-colors shrink-0"
                 aria-label="Close details"
               >
                 <X className="w-5 h-5" />
@@ -800,13 +800,13 @@ export default function HousePricesPage() {
                           <p className={`text-sm font-bold ${isNew ? 'text-slate-900' : 'text-slate-600'}`}>
                             {formatCurrency(point.price, CURRENCY)}
                           </p>
-                          <p className="text-xs text-slate-400 mt-0.5">{fmtDate(point.date)}</p>
+                          <p className="text-xs text-slate-500 mt-0.5">{fmtDate(point.date)}</p>
                         </li>
                       );
                     })}
                   </ol>
                 ) : (
-                  <p className="text-sm text-slate-400">No prior sale records available.</p>
+                  <p className="text-sm text-slate-500">No prior sale records available.</p>
                 )}
               </div>
 

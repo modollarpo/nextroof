@@ -51,7 +51,7 @@ export default function TenantDashboardPage() {
   const nextPayment = schedule.find((s: any) => s.status === 'pending');
 
   if (user?.role !== 'tenant') {
-    return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+    return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
   }
 
   const openIssues = maintenance.filter((m: any) => m.status === 'open' || m.status === 'in_progress').length;
@@ -64,24 +64,24 @@ export default function TenantDashboardPage() {
           <div className="card p-4">
             <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-2"><Home className="w-5 h-5" /></div>
             <p className="text-2xl font-bold text-slate-900">{tenanciesQ.isLoading ? '—' : tenancies.length}</p>
-            <p className="text-xs text-slate-400 mt-0.5">Tenancies</p>
+            <p className="text-xs text-slate-500 mt-0.5">Tenancies</p>
           </div>
           <div className="card p-4">
             <div className="w-9 h-9 rounded-xl bg-green-50 text-green-600 flex items-center justify-center mb-2"><Wallet className="w-5 h-5" /></div>
             <p className="text-2xl font-bold text-slate-900">{nextPayment ? `£${Number(nextPayment.amount).toLocaleString()}` : '—'}</p>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-slate-500 mt-0.5">
               {nextPayment ? `Due ${new Date(nextPayment.dueDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'No rent due'}
             </p>
           </div>
           <div className="card p-4">
             <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2"><Wrench className="w-5 h-5" /></div>
             <p className="text-2xl font-bold text-slate-900">{maintQ.isLoading ? '—' : openIssues}</p>
-            <p className="text-xs text-slate-400 mt-0.5">Open issues</p>
+            <p className="text-xs text-slate-500 mt-0.5">Open issues</p>
           </div>
           <div className="card p-4">
             <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center mb-2"><ShieldCheck className="w-5 h-5" /></div>
             <p className="text-2xl font-bold text-slate-900">{passport?.score != null ? passport.score : '—'}</p>
-            <p className="text-xs text-slate-400 mt-0.5">Passport score</p>
+            <p className="text-xs text-slate-500 mt-0.5">Passport score</p>
           </div>
         </div>
 
@@ -110,19 +110,19 @@ export default function TenantDashboardPage() {
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                 <div>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Monthly rent</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide">Monthly rent</p>
                   <p className="font-bold text-slate-900">£{Number(active.monthlyRent ?? 0).toLocaleString()}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Started</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide">Started</p>
                   <p className="font-bold text-slate-900">{new Date(active.startDate ?? Date.now()).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Ends</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide">Ends</p>
                   <p className="font-bold text-slate-900">{active.endDate ? new Date(active.endDate).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : 'Periodic'}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] text-slate-400 uppercase tracking-wide">Deposit</p>
+                  <p className="text-[10px] text-slate-500 uppercase tracking-wide">Deposit</p>
                   <p className="font-bold text-slate-900">£{Number(active.depositAmount ?? 0).toLocaleString()}</p>
                 </div>
               </div>
@@ -188,7 +188,7 @@ export default function TenantDashboardPage() {
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="text-2xl font-bold" style={{ color: 'rgb(var(--nr-teal))' }}>{passport.score}</span>
-                <span className="text-xs text-slate-400">/ 100</span>
+                <span className="text-xs text-slate-500">/ 100</span>
               </div>
             </div>
             <div className="mt-4 h-2 rounded-full bg-slate-100 overflow-hidden">
@@ -210,7 +210,7 @@ export default function TenantDashboardPage() {
                 </div>
                 <div>
                   <p className="font-semibold text-slate-900">{c.label}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">{c.desc}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{c.desc}</p>
                 </div>
               </div>
             </Link>

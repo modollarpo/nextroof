@@ -83,14 +83,14 @@ export default function AdminAgenciesPage() {
 
   const [form, setForm] = useState({ name: '', slug: '', plan: 'starter' });
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   return (
     <DashboardShell title="Agency Management" subtitle="Oversee all registered agencies">
       <div className="page-container space-y-4">
         <div className="card p-3 flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-slate-500" />
             <input className="pl-8 input-sm w-full" placeholder="Search agencies..." value={filters.search} onChange={e => setFilters(p => ({ ...p, search: e.target.value, page: '1' }))} />
           </div>
           <select className="input-sm" value={filters.status} onChange={e => setFilters(p => ({ ...p, status: e.target.value, page: '1' }))}>
@@ -100,7 +100,7 @@ export default function AdminAgenciesPage() {
             <option value="inactive">Inactive</option>
           </select>
           {isSuperAdmin && <Button variant="secondary" size="sm" onClick={() => setShowCreate(!showCreate)}><Plus className="w-3.5 h-3.5 mr-1" />New Agency</Button>}
-          <span className="text-xs text-slate-400 ml-auto">{data?.total ?? 0} agencies</span>
+          <span className="text-xs text-slate-500 ml-auto">{data?.total ?? 0} agencies</span>
         </div>
 
         {/* Bulk Action Bar */}
@@ -151,7 +151,7 @@ export default function AdminAgenciesPage() {
               <thead>
                 <tr className="border-b text-left text-xs text-slate-500 uppercase">
                   <th className="py-3 px-3 font-medium w-10">
-                    <button onClick={toggleSelectAll} className="text-slate-400 hover:text-teal-600">
+                    <button onClick={toggleSelectAll} className="text-slate-500 hover:text-teal-600">
                       {selected.size === (data?.results?.length ?? 0) && (data?.results?.length ?? 0) > 0 ? <CheckSquare className="w-4 h-4" /> : <Square className="w-4 h-4" />}
                     </button>
                   </th>
@@ -169,7 +169,7 @@ export default function AdminAgenciesPage() {
                 {data?.results?.map((a: any) => (
                   <tr key={a.id} className="border-b last:border-0 hover:bg-slate-50">
                     <td className="py-3 px-3">
-                      <button onClick={() => toggleSelect(a.id)} className="text-slate-400 hover:text-teal-600">
+                      <button onClick={() => toggleSelect(a.id)} className="text-slate-500 hover:text-teal-600">
                         {selected.has(a.id) ? <CheckSquare className="w-4 h-4 text-teal-600" /> : <Square className="w-4 h-4" />}
                       </button>
                     </td>
@@ -186,11 +186,11 @@ export default function AdminAgenciesPage() {
                     <td className="py-3 px-3 text-slate-500 text-xs">{formatDate(a.createdAt)}</td>
                     <td className="py-3 px-3 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        {isSuperAdmin && <button className="p-1.5 rounded hover:bg-slate-100 text-slate-400 hover:text-blue-600" title="Edit" aria-label={`Edit agency ${a.name}`} onClick={() => { setEditId(a.id); setForm({ name: a.name, slug: a.slug, plan: a.plan }); }}>Edit</button>}
+                        {isSuperAdmin && <button className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-blue-600" title="Edit" aria-label={`Edit agency ${a.name}`} onClick={() => { setEditId(a.id); setForm({ name: a.name, slug: a.slug, plan: a.plan }); }}>Edit</button>}
                         {a.status === 'suspended' ? (
-                          <button className="p-1.5 rounded hover:bg-slate-100 text-slate-400 hover:text-green-600" title="Reinstate" aria-label={`Reinstate agency ${a.name}`} onClick={() => unsuspendMut.mutate(a.id)}><CheckCircle className="w-3.5 h-3.5" /></button>
+                          <button className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-green-600" title="Reinstate" aria-label={`Reinstate agency ${a.name}`} onClick={() => unsuspendMut.mutate(a.id)}><CheckCircle className="w-3.5 h-3.5" /></button>
                         ) : (
-                          <button className="p-1.5 rounded hover:bg-slate-100 text-slate-400 hover:text-red-600" title="Suspend" aria-label={`Suspend agency ${a.name}`} onClick={() => suspendMut.mutate(a.id)}><XCircle className="w-3.5 h-3.5" /></button>
+                          <button className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-red-600" title="Suspend" aria-label={`Suspend agency ${a.name}`} onClick={() => suspendMut.mutate(a.id)}><XCircle className="w-3.5 h-3.5" /></button>
                         )}
                       </div>
                     </td>
@@ -198,7 +198,7 @@ export default function AdminAgenciesPage() {
                 ))}
               </tbody>
             </table>
-            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-400 py-8">No agencies found</p>}
+            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-500 py-8">No agencies found</p>}
 
             {(() => { const tp = Math.ceil((data?.total ?? 0) / parseInt(filters.limit)); return tp > 1 && (
               <div className="flex items-center justify-center gap-1 py-3 border-t">

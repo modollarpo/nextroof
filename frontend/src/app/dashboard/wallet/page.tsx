@@ -169,7 +169,7 @@ export default function WalletPage() {
                 ) : txList.length ? (
                   txList.map((tx: any) => <TxRow key={tx.id} tx={tx} />)
                 ) : (
-                  <tr><td colSpan={3} className="text-center text-slate-400 py-10">No transactions yet</td></tr>
+                  <tr><td colSpan={3} className="text-center text-slate-500 py-10">No transactions yet</td></tr>
                 )}
               </tbody>
             </table>
@@ -183,7 +183,7 @@ export default function WalletPage() {
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 max-w-md w-full" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-slate-900">Add funds</h2>
-              <button onClick={() => setTopupOpen(false)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+              <button onClick={() => setTopupOpen(false)} className="text-slate-500 hover:text-slate-600"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-4">
               <div>
@@ -220,7 +220,7 @@ export default function WalletPage() {
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 max-w-md w-full" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-slate-900">Send funds</h2>
-              <button onClick={() => setSendOpen(false)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+              <button onClick={() => setSendOpen(false)} className="text-slate-500 hover:text-slate-600"><X className="w-5 h-5" /></button>
             </div>
             <div className="space-y-4">
               <div>

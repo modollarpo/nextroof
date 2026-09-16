@@ -91,7 +91,7 @@ export default function PortfolioAnalyticsPage() {
     placeholderData: (prev: any) => prev,
   });
 
-  if (error) return <DashboardShell title="Portfolio Analytics" subtitle="Finance"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (error) return <DashboardShell title="Portfolio Analytics" subtitle="Finance"><div className="page-container"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   async function exportPL() {
     setExporting(true);
@@ -176,19 +176,19 @@ export default function PortfolioAnalyticsPage() {
                   {s?.totalProperties ? Math.round((s.occupiedProperties / s.totalProperties) * 100) : 0}%
                 </div>
                 <p className="stat-label">Occupancy rate</p>
-                <p className="text-xs text-slate-400 mt-1">{s?.occupiedProperties}/{s?.totalProperties} occupied</p>
+                <p className="text-xs text-slate-500 mt-1">{s?.occupiedProperties}/{s?.totalProperties} occupied</p>
               </div>
               <div className="stat-card text-center">
                 <div className="text-3xl font-bold text-slate-900 tabular-nums">{s?.avgVoidDays ?? 0}</div>
                 <p className="stat-label">Avg. void days</p>
-                <p className="text-xs text-slate-400 mt-1">per re-let period</p>
+                <p className="text-xs text-slate-500 mt-1">per re-let period</p>
               </div>
               <div className={`stat-card text-center ${(s?.arrearsCount ?? 0) > 0 ? 'border-2 border-red-200 bg-red-50/30' : ''}`}>
                 <div className={`text-3xl font-bold tabular-nums ${(s?.arrearsCount ?? 0) > 0 ? 'text-red-600' : 'text-green-600'}`}>
                   {s?.arrearsCount ?? 0}
                 </div>
                 <p className="stat-label">In arrears</p>
-                <p className="text-xs text-slate-400 mt-1">{(s?.arrearsCount ?? 0) === 0 ? 'All tenants current ✓' : 'Requires attention'}</p>
+                <p className="text-xs text-slate-500 mt-1">{(s?.arrearsCount ?? 0) === 0 ? 'All tenants current ✓' : 'Requires attention'}</p>
               </div>
             </div>
 
@@ -365,7 +365,7 @@ export default function PortfolioAnalyticsPage() {
                       </div>
                     ))}
                   </div>
-                  <p className="text-xs text-slate-400 mt-4">
+                  <p className="text-xs text-slate-500 mt-4">
                     For UK self-assessment purposes only. Consult a chartered accountant for finalised tax filings.
                   </p>
                 </div>

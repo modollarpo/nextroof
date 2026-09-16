@@ -113,13 +113,13 @@ export default function RentCollectionPage() {
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-slate-800">{m.tenant_name || 'Unknown'}</span>
                       <Badge color={STATUS_COLORS[m.status] ?? 'slate'}>{m.status}</Badge>
-                      {m.scheme && <span className="text-xs text-slate-400">{m.scheme}</span>}
+                      {m.scheme && <span className="text-xs text-slate-500">{m.scheme}</span>}
                     </div>
-                    <div className="text-xs text-slate-400 truncate">
+                    <div className="text-xs text-slate-500 truncate">
                       {m.address_line1 && `${m.address_line1}, ${m.city || ''}`}
                       {m.rent_amount && ` · \u00a3${m.rent_amount}/${m.rent_frequency || 'month'}`}
                     </div>
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs text-slate-500">
                       Total collected: \u00a3{Number(m.total_collected || 0).toLocaleString()} · Failed: {m.failed_count || 0}
                     </div>
                   </div>
@@ -149,12 +149,12 @@ export default function RentCollectionPage() {
                       <span className="text-sm font-medium text-slate-800">\u00a3{Number(p.amount).toLocaleString()}</span>
                       <Badge color={STATUS_COLORS[p.status] ?? 'slate'}>{p.status}</Badge>
                     </div>
-                    <div className="text-xs text-slate-400">{p.tenant_name || 'Unknown'} · {p.due_date ? new Date(p.due_date).toLocaleDateString() : ''}{p.collected_at ? ` · Collected ${new Date(p.collected_at).toLocaleDateString()}` : ''}</div>
+                    <div className="text-xs text-slate-500">{p.tenant_name || 'Unknown'} · {p.due_date ? new Date(p.due_date).toLocaleDateString() : ''}{p.collected_at ? ` · Collected ${new Date(p.collected_at).toLocaleDateString()}` : ''}</div>
                     {p.failure_reason && <div className="text-xs text-red-500 mt-1">{p.failure_reason}</div>}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  {p.payment_id && <span className="text-[10px] text-slate-400">ID: {p.payment_id.slice(0, 12)}</span>}
+                  {p.payment_id && <span className="text-[10px] text-slate-500">ID: {p.payment_id.slice(0, 12)}</span>}
                   {p.payment_id && p.status !== 'collected' && (
                     <Button variant="secondary" size="sm" onClick={async () => { try { await syncRentPayment(p.id); qc.invalidateQueries({ queryKey: ['rent-payments'] }); toast.success('Synced'); } catch { toast.error('Sync failed'); } }}>Sync</Button>
                   )}

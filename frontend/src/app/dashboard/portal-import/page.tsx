@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Search, Download, ExternalLink, Image as ImageIcon, Home, MapPin, Bed, Bath, Check, Link as LinkIcon, Filter, Loader2, AlertCircle, X, ChevronLeft, ChevronRight, Upload } from 'lucide-react';
@@ -354,7 +354,7 @@ export default function PortalImportPage() {
                     )}
                     <button
                       className={`absolute bottom-2 right-2 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
-                        selectedIds.includes(l.id) ? 'bg-teal-500 border-teal-500 text-white' : 'bg-white border-slate-300 text-slate-400 hover:border-teal-400'
+                        selectedIds.includes(l.id) ? 'bg-teal-500 border-teal-500 text-white' : 'bg-white border-slate-300 text-slate-500 hover:border-teal-400'
                       }`}
                       onClick={(e) => { e.stopPropagation(); toggleSelect(l.id); }}
                     >
@@ -368,7 +368,7 @@ export default function PortalImportPage() {
                     </div>
                     <div className="flex items-center justify-between">
                       <span className="text-lg font-bold text-teal-600">{formatPrice(l.price, l.priceFrequency)}</span>
-                      <div className="flex items-center gap-2 text-xs text-slate-400">
+                      <div className="flex items-center gap-2 text-xs text-slate-500">
                         <span className="flex items-center gap-0.5"><Bed className="w-3 h-3" />{l.bedrooms}</span>
                         <span className="flex items-center gap-0.5"><Bath className="w-3 h-3" />{l.bathrooms}</span>
                       </div>

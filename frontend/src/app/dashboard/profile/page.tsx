@@ -108,7 +108,7 @@ export default function ProfilePage() {
                 <div key={k}>
                   <label className="label">{l}</label>
                   <div className="relative">
-                    <Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                    <Icon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                     <input type={t} className="input w-full pl-9" value={(form as any)[k]} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
                   </div>
                 </div>
@@ -144,9 +144,9 @@ export default function ProfilePage() {
           <div className="card p-6 space-y-5">
             <div>
               <h3 className="font-bold text-slate-900 mb-4">Change Password</h3>
-              <div className="mb-4"><label className="label">Current password</label><input type="password" className="input w-full" value={pw.currentPassword} onChange={e => setPw(p => ({ ...p, currentPassword: e.target.value }))} /></div>
-              <div className="mb-4"><label className="label">New password</label><input type="password" className="input w-full" value={pw.newPassword} onChange={e => setPw(p => ({ ...p, newPassword: e.target.value }))} /></div>
-              <div className="mb-4"><label className="label">Confirm new password</label><input type="password" className="input w-full" value={pw.confirmPassword} onChange={e => setPw(p => ({ ...p, confirmPassword: e.target.value }))} /></div>
+              <div className="mb-4"><label htmlFor="current-password" className="label">Current password</label><input id="current-password" type="password" className="input w-full" autoComplete="current-password" value={pw.currentPassword} onChange={e => setPw(p => ({ ...p, currentPassword: e.target.value }))} /></div>
+              <div className="mb-4"><label htmlFor="new-password" className="label">New password</label><input id="new-password" type="password" className="input w-full" autoComplete="new-password" value={pw.newPassword} onChange={e => setPw(p => ({ ...p, newPassword: e.target.value }))} /></div>
+              <div className="mb-4"><label htmlFor="confirm-password" className="label">Confirm new password</label><input id="confirm-password" type="password" className="input w-full" autoComplete="new-password" value={pw.confirmPassword} onChange={e => setPw(p => ({ ...p, confirmPassword: e.target.value }))} /></div>
               <button
                 onClick={() => {
                   if (!pw.currentPassword || !pw.newPassword) return toast.error('Fill in all password fields');

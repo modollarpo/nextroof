@@ -43,7 +43,7 @@ export default function DeveloperPage() {
   });
   const pipelineItems: any[] = Array.isArray(pipeline) ? pipeline : [];
 
-  if (error) return <DashboardShell title="Developer" subtitle="Manage projects, units and sales pipeline"><div className="page-container max-w-6xl"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
+  if (error) return <DashboardShell title="Developer" subtitle="Manage projects, units and sales pipeline"><div className="page-container max-w-6xl"><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></div></DashboardShell>;
 
   // Summary stats
   const totalUnits     = projects.reduce((s, p) => s + parseInt(p.totalUnits ?? 0), 0);
@@ -51,7 +51,7 @@ export default function DeveloperPage() {
   const availableUnits = projects.reduce((s, p) => s + parseInt(p.availableUnits ?? 0), 0);
   const revenue        = projects.reduce((s, p) => s + parseFloat(p.revenueCollected ?? 0), 0);
 
-  if (user?.role !== 'developer') return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (user?.role !== 'developer') return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   return (
     <DashboardShell title="Developer" subtitle="Manage projects, units and sales pipeline">
@@ -169,10 +169,10 @@ export default function DeveloperPage() {
                 <div key={stage} className="mb-6">
                   <div className="flex items-center gap-2 mb-3">
                     <span className={`badge ${STAGE_COLORS[stage] ?? 'badge-slate'}`}>{stage}</span>
-                    <span className="text-xs text-slate-400">{stageItems.length} unit{stageItems.length !== 1 ? 's' : ''}</span>
+                    <span className="text-xs text-slate-500">{stageItems.length} unit{stageItems.length !== 1 ? 's' : ''}</span>
                   </div>
                   {stageItems.length === 0 ? (
-                    <p className="text-xs text-slate-400 pl-2">None</p>
+                    <p className="text-xs text-slate-500 pl-2">None</p>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                       {stageItems.map(item => (

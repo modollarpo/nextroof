@@ -21,14 +21,14 @@ export default function AuditPage() {
 
   const { data, isLoading } = useQuery({ queryKey: ['admin-audit', params], queryFn: () => getAdminAuditLog(params), refetchInterval: 30_000 });
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   return (
     <DashboardShell title="Audit Trail" subtitle="Track all administrative activity">
       <div className="page-container space-y-4">
         <div className="card p-3 flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[180px]">
-            <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-2.5 top-2.5 w-4 h-4 text-slate-500" />
             <input className="pl-8 input-sm w-full" placeholder="Search actor or detail..." aria-label="Search audit log" value={filters.search} onChange={e => setFilters(p => ({ ...p, search: e.target.value, page: '1' }))} />
           </div>
           <select className="input-sm" value={filters.action} aria-label="Filter by action" onChange={e => setFilters(p => ({ ...p, action: e.target.value, page: '1' }))}>
@@ -44,7 +44,7 @@ export default function AuditPage() {
           </select>
           <input type="date" className="input-sm w-36" value={filters.from} aria-label="From date" onChange={e => setFilters(p => ({ ...p, from: e.target.value, page: '1' }))} />
           <input type="date" className="input-sm w-36" value={filters.to} aria-label="To date" onChange={e => setFilters(p => ({ ...p, to: e.target.value, page: '1' }))} />
-          <span className="text-xs text-slate-400 ml-auto">{data?.total ?? 0} events</span>
+          <span className="text-xs text-slate-500 ml-auto">{data?.total ?? 0} events</span>
         </div>
 
         {isLoading ? <Spinner /> : (
@@ -69,13 +69,13 @@ export default function AuditPage() {
                     </td>
                     <td className="py-3 px-3 text-slate-700">{e.actor?.name || e.actor?.email || e.actorId || 'system'}</td>
                     <td className="py-3 px-3 text-slate-600">{e.entity}</td>
-                    <td className="py-3 px-3 font-mono text-xs text-slate-400">{e.entityId?.slice(0, 8)}...</td>
+                    <td className="py-3 px-3 font-mono text-xs text-slate-500">{e.entityId?.slice(0, 8)}...</td>
                     <td className="py-3 px-3 text-slate-600 max-w-[200px] truncate">{e.detail || '—'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
-            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-400 py-8">No audit events</p>}
+            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-500 py-8">No audit events</p>}
 
             {(() => { const tp = Math.ceil((data?.total ?? 0) / parseInt(filters.limit)); return tp > 1 && (
               <div className="flex items-center justify-center gap-1 py-3 border-t">

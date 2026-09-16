@@ -133,7 +133,7 @@ export default function TenancyConversionPage() {
           <div className="section-gap">
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input className="input pl-9" placeholder="Search tenancies…" value={search} onChange={e => setSearch(e.target.value)} />
               </div>
               <div className="flex gap-2 flex-wrap">
@@ -165,7 +165,7 @@ export default function TenancyConversionPage() {
                           </Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">{task.propertyAddress}</p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-400 flex-wrap">
+                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 flex-wrap">
                           <span className="flex items-center gap-1"><Calendar className="w-3 h-3" /> Ends: {task.fixedTermEnd}</span>
                           <span className="flex items-center gap-1"><Building2 className="w-3 h-3" /> {task.propertyType}</span>
                         </div>

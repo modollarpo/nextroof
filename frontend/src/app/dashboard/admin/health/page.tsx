@@ -10,7 +10,7 @@ export default function HealthPage() {
   const user = useAuthStore(s => s.user);
   const { data, isLoading } = useQuery({ queryKey: ['admin-health'], queryFn: getAdminHealth, refetchInterval: 60_000 });
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   const svcChecks = [
     { label: 'API Gateway', ok: true, note: 'Running' },
@@ -31,7 +31,7 @@ export default function HealthPage() {
                 <div key={s.label} className={`card p-5 ${s.ok ? 'border-l-4 border-l-green-500' : 'border-l-4 border-l-red-500'}`}>
                   <div className="flex items-center gap-3 mb-3">
                     {s.ok ? <CheckCircle className="w-5 h-5 text-green-500" /> : <XCircle className="w-5 h-5 text-red-500" />}
-                    <div><h3 className="font-semibold text-slate-900">{s.label}</h3><p className="text-xs text-slate-400">{s.note}</p></div>
+                    <div><h3 className="font-semibold text-slate-900">{s.label}</h3><p className="text-xs text-slate-500">{s.note}</p></div>
                   </div>
                 </div>
               ))}
@@ -65,7 +65,7 @@ export default function HealthPage() {
             {/* Uptime */}
             {data?.uptime && (
               <div className="card p-4 flex items-center gap-3">
-                <Clock className="w-4 h-4 text-slate-400" />
+                <Clock className="w-4 h-4 text-slate-500" />
                 <span className="text-sm text-slate-600">DB Uptime: <strong className="text-slate-900">{typeof data.uptime === 'string' ? data.uptime.split(' ')[0] + ' days' : '—'}</strong></span>
               </div>
             )}
@@ -80,12 +80,12 @@ export default function HealthPage() {
                       <span className="w-2 h-2 rounded-full bg-red-400" />
                       <div className="flex-1">
                         <p className="text-sm text-slate-900">{inc.event_type}</p>
-                        <p className="text-xs text-slate-400">{inc.count} occurrence(s) · last: {inc.last_occurrence ? new Date(inc.last_occurrence).toLocaleString() : '—'}</p>
+                        <p className="text-xs text-slate-500">{inc.count} occurrence(s) · last: {inc.last_occurrence ? new Date(inc.last_occurrence).toLocaleString() : '—'}</p>
                       </div>
                     </div>
                   ))}
                 </div>
-              ) : <p className="text-sm text-slate-400 py-4 text-center">No recent errors</p>}
+              ) : <p className="text-sm text-slate-500 py-4 text-center">No recent errors</p>}
             </div>
           </>
         )}

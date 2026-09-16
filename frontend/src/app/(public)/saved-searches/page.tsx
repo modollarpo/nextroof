@@ -135,13 +135,13 @@ export default function SavedSearchesPage() {
                       Alert: {search.alertFrequency ?? 'instant'}
                     </p>
                     {search.resultCount != null && (
-                      <p className="text-xs text-slate-400 mt-1">{search.resultCount} properties match</p>
+                      <p className="text-xs text-slate-500 mt-1">{search.resultCount} properties match</p>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => deleteMutation.mutate(search.id)}
-                      className="p-2 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
+                      className="p-2 rounded-lg hover:bg-red-50 text-slate-500 hover:text-red-500 transition-colors"
                       title="Delete search"
                     >
                       <Trash2 className="w-4 h-4" />

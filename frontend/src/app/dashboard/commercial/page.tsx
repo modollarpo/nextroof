@@ -43,7 +43,7 @@ export default function CommercialPage() {
     onError: () => toast.error('Failed to create lease'),
   });
 
-  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (error) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(error as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   return (
     <DashboardShell title="Commercial Property" subtitle="Commercial property and lease management">
@@ -74,13 +74,13 @@ export default function CommercialPage() {
                 <div className="w-10 h-10 rounded-full bg-blue-50 flex items-center justify-center flex-shrink-0"><Building2 className="w-5 h-5 text-blue-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium text-slate-800">{c.address_line1 || c.property_id?.slice(0,8)}</span><Badge color="blue">{c.property_type || 'Unspecified'}</Badge></div>
-                  <div className="text-xs text-slate-400">{c.use_class && `${getUseClassLabel(c.use_class)} · `}{c.floor_area && `${c.floor_area} sqft · `}{c.parking_spaces && `${c.parking_spaces} spaces`}</div>
-                  <div className="text-xs text-slate-400">EPC: {c.epc_rating || 'N/A'} · Service Charge: \u00a3{Number(c.service_charge || 0).toLocaleString()}</div>
+                  <div className="text-xs text-slate-500">{c.use_class && `${getUseClassLabel(c.use_class)} · `}{c.floor_area && `${c.floor_area} sqft · `}{c.parking_spaces && `${c.parking_spaces} spaces`}</div>
+                  <div className="text-xs text-slate-500">EPC: {c.epc_rating || 'N/A'} · Service Charge: \u00a3{Number(c.service_charge || 0).toLocaleString()}</div>
                 </div>
               </div>
               <div className="flex items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => setDetailId(c.id)}>Details</Button>
-                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(c.id); }} className="p-1.5 rounded text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
+                <button onClick={() => { if (confirm('Delete?')) deleteMut.mutate(c.id); }} className="p-1.5 rounded text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors"><Trash2 className="w-3.5 h-3.5" /></button>
               </div>
             </div>
           ))}</div>
@@ -91,8 +91,8 @@ export default function CommercialPage() {
                 <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center flex-shrink-0"><Calendar className="w-5 h-5 text-green-500" /></div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><span className="text-sm font-medium text-slate-800">{l.tenant_name}</span><Badge color={l.status === 'active' ? 'green' : 'slate'}>{l.status}</Badge></div>
-                  <div className="text-xs text-slate-400">{l.address_line1} · \u00a3{Number(l.rent_amount).toLocaleString()}/{l.rent_frequency || 'year'}</div>
-                  <div className="text-xs text-slate-400">{l.start_date ? new Date(l.start_date).toLocaleDateString() : ''} - {l.end_date ? new Date(l.end_date).toLocaleDateString() : ''} · {l.term_years}yr {l.lease_type || ''}</div>
+                  <div className="text-xs text-slate-500">{l.address_line1} · \u00a3{Number(l.rent_amount).toLocaleString()}/{l.rent_frequency || 'year'}</div>
+                  <div className="text-xs text-slate-500">{l.start_date ? new Date(l.start_date).toLocaleDateString() : ''} - {l.end_date ? new Date(l.end_date).toLocaleDateString() : ''} · {l.term_years}yr {l.lease_type || ''}</div>
                 </div>
               </div>
             </div>

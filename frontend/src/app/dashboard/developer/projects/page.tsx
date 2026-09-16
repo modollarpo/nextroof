@@ -105,7 +105,7 @@ export default function DeveloperProjectsPage() {
                         <Badge color={p.status === 'selling' ? 'green' : p.status === 'planning' ? 'blue' : p.status === 'under_construction' ? 'amber' : 'slate'}>
                           {p.status?.replace(/_/g,' ')}
                         </Badge>
-                        <span className="text-xs text-slate-400 capitalize">{p.type?.replace(/_/g,' ')}</span>
+                        <span className="text-xs text-slate-500 capitalize">{p.type?.replace(/_/g,' ')}</span>
                       </div>
                       {p.city && (
                         <p className="flex items-center gap-1 text-xs text-slate-500 mb-2">
@@ -158,7 +158,7 @@ export default function DeveloperProjectsPage() {
               <div className="px-5 pb-6 space-y-4">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="font-bold text-lg text-slate-900">{modal === 'create' ? 'New Project' : 'Edit Project'}</h3>
-                  <button onClick={() => setModal(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400"><X className="w-4 h-4" /></button>
+                  <button onClick={() => setModal(null)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><X className="w-4 h-4" /></button>
                 </div>
                 {field('name',           'Project name')}
                 {field('type',           'Type',         'select', TYPE_OPTIONS)}

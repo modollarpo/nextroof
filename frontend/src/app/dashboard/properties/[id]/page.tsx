@@ -104,11 +104,11 @@ export default function PropertyDetailPage() {
               </div>
 
               <div className="flex gap-6 py-4 border-y border-slate-100 mb-4">
-                <span className="flex items-center gap-2 text-sm text-slate-700"><Bed className="w-4 h-4 text-slate-400" />{p.bedrooms} beds</span>
-                <span className="flex items-center gap-2 text-sm text-slate-700"><Bath className="w-4 h-4 text-slate-400" />{p.bathrooms} baths</span>
-                {p.sqm && <span className="flex items-center gap-2 text-sm text-slate-700"><Square className="w-4 h-4 text-slate-400" />{p.sqm} m²</span>}
+                <span className="flex items-center gap-2 text-sm text-slate-700"><Bed className="w-4 h-4 text-slate-500" />{p.bedrooms} beds</span>
+                <span className="flex items-center gap-2 text-sm text-slate-700"><Bath className="w-4 h-4 text-slate-500" />{p.bathrooms} baths</span>
+                {p.sqm && <span className="flex items-center gap-2 text-sm text-slate-700"><Square className="w-4 h-4 text-slate-500" />{p.sqm} m²</span>}
                 {p.epcRating && <span className="flex items-center gap-2 text-sm text-slate-700"><Zap className="w-4 h-4 text-green-500" />EPC {p.epcRating}</span>}
-                <span className="flex items-center gap-2 text-sm text-slate-700"><Eye className="w-4 h-4 text-slate-400" />{p.viewCount} views</span>
+                <span className="flex items-center gap-2 text-sm text-slate-700"><Eye className="w-4 h-4 text-slate-500" />{p.viewCount} views</span>
               </div>
 
               {p.description && <p className="text-sm text-slate-600 leading-relaxed">{p.description}</p>}

@@ -82,7 +82,7 @@ export default function AvmPage() {
             <div className="lg:col-span-2">
               <label className="label">Postcode</label>
               <div className="relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
                   className="input pl-9 font-mono uppercase tracking-widest"
                   placeholder="e.g. SW1A 1AA"
@@ -227,7 +227,7 @@ export default function AvmPage() {
                     <div className="flex items-center gap-1">
                       {r.marketTrend === 'rising' ? <ArrowUpRight className="w-4 h-4 text-green-600" /> :
                        r.marketTrend === 'falling' ? <ArrowDownRight className="w-4 h-4 text-red-600" /> :
-                       <Minus className="w-4 h-4 text-slate-400" />}
+                       <Minus className="w-4 h-4 text-slate-500" />}
                       <p className={`text-lg font-bold ${r.marketTrend === 'rising' ? 'text-green-600' : r.marketTrend === 'falling' ? 'text-red-600' : 'text-slate-900'}`}>
                         {r.trendPct ? `${r.trendPct > 0 ? '+' : ''}${r.trendPct}%` : 'Stable'}
                       </p>
@@ -266,7 +266,7 @@ export default function AvmPage() {
                       </div>
                       <div className="text-right shrink-0 ml-4">
                         <p className="text-sm font-bold text-slate-900">{formatCurrency(c.rent ?? 0, userCurrency)}</p>
-                        <p className="text-xs text-slate-400">pcm</p>
+                        <p className="text-xs text-slate-500">pcm</p>
                       </div>
                     </div>
                   ))}
@@ -313,7 +313,7 @@ export default function AvmPage() {
             {/* AVM Methodology */}
             <div className="card p-5">
               <div className="flex items-center gap-2 mb-4">
-                <BarChart3 className="w-4 h-4 text-slate-400" />
+                <BarChart3 className="w-4 h-4 text-slate-500" />
                 <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">How This Valuation Was Calculated</h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -341,7 +341,7 @@ export default function AvmPage() {
                 ].map(({ step, title, body }) => (
                   <div key={step} className="flex gap-3">
                     <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                      <span className="text-[10px] font-bold text-slate-400">{step}</span>
+                      <span className="text-[10px] font-bold text-slate-500">{step}</span>
                     </div>
                     <div>
                       <p className="text-xs font-semibold text-slate-800 mb-1">{title}</p>

@@ -260,7 +260,7 @@ export default function NewHomeDevelopmentPage() {
             <div><label className="label">Name</label><input className="input" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Your name" /></div>
             <div><label className="label">Email</label><input className="input" type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="you@example.com" /></div>
           </div>
-          <div><label className="label">Phone <span className="text-slate-400 font-normal">(optional)</span></label><input className="input" type="tel" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="+44 7700 900000" /></div>
+          <div><label className="label">Phone <span className="text-slate-500 font-normal">(optional)</span></label><input className="input" type="tel" value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="+44 7700 900000" /></div>
           <div>
             <label className="label">Bedrooms interested in</label>
             <select className="select" value={form.beds} onChange={e => setForm(f => ({ ...f, beds: e.target.value }))}>

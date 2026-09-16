@@ -21,7 +21,7 @@ export default function ModerationPage() {
     onError: (e: any) => toast.error(e?.message || 'Failed'),
   });
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   return (
     <DashboardShell title="Content Moderation" subtitle="Review and moderate property listings">
@@ -32,7 +32,7 @@ export default function ModerationPage() {
               className={`px-4 py-1.5 text-sm rounded-full font-medium transition-colors ${filter === s ? 'bg-teal text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
             >{s}</button>
           ))}
-          <span className="text-xs text-slate-400 ml-auto">{data?.total ?? 0} items</span>
+          <span className="text-xs text-slate-500 ml-auto">{data?.total ?? 0} items</span>
         </div>
 
         {isLoading ? <Spinner /> : (
@@ -46,7 +46,7 @@ export default function ModerationPage() {
                     {item.flags?.length > 0 && <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />}
                   </div>
                   <p className="text-sm text-slate-500 truncate">{item.description}</p>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-slate-400">
+                  <div className="flex items-center gap-3 mt-1 text-xs text-slate-500">
                     <span>By {item.user?.name || item.user?.email}</span>
                     {item.price && <span>£{Number(item.price).toLocaleString()}</span>}
                     {item.flags?.length > 0 && <span className="text-amber-600 font-medium">{item.flags.length} flag(s)</span>}
@@ -71,7 +71,7 @@ export default function ModerationPage() {
                 )}
               </div>
             ))}
-            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-400 py-8">No {filter} items</p>}
+            {(!data?.results || data.results.length === 0) && <p className="text-center text-slate-500 py-8">No {filter} items</p>}
           </div>
         )}
       </div>

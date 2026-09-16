@@ -146,7 +146,7 @@ export default function AgencyImportPage() {
                 );
               })}
             </div>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-slate-500 mt-1">
               No selection = import from all supported portals. Click a portal to include only it.
             </p>
           </div>
@@ -189,7 +189,7 @@ export default function AgencyImportPage() {
                   </div>
                   {r.success ? <Check className="w-4 h-4 text-emerald-500" /> : <X className="w-4 h-4 text-red-400" />}
                 </div>
-                {r.reason && <p className="text-xs text-slate-400 mt-1">{r.reason}</p>}
+                {r.reason && <p className="text-xs text-slate-500 mt-1">{r.reason}</p>}
                 {!r.success && !r.reason && r.listings?.some((l: any) => !l.success && l.error) && (
                   <p className="text-xs text-red-500 mt-1">
                     {(r.listings || []).filter((l: any) => !l.success && l.error).slice(0, 3).map((l: any) => l.error).join(' · ')}

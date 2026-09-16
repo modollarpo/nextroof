@@ -104,6 +104,23 @@
     border-radius: 4px;
   }
 
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 9999;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: rgb(var(--nr-navy));
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.875rem;
+    box-shadow: 0 8px 24px rgb(15 41 66 / 0.35);
+    transform: translateY(-200%);
+    transition: transform 150ms ease;
+  }
+  .skip-link:focus-visible { transform: translateY(0); }
+
   ::selection {
     background: rgb(var(--nr-teal) / 0.18);
     color: rgb(var(--text-primary));
@@ -246,7 +263,7 @@
   .sidebar-link:hover { background: rgb(var(--surface-muted)); color: rgb(var(--text-primary)); text-decoration: none; }
   .sidebar-link-active { @apply sidebar-link; background: linear-gradient(90deg, rgb(var(--nr-teal) / 0.12), transparent); color: rgb(var(--nr-teal)); }
   .sidebar-link-active:hover { background: linear-gradient(90deg, rgb(var(--nr-teal) / 0.18), transparent); color: rgb(var(--nr-teal)); }
-  .sidebar-section-label { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--text-faint)); padding: 0.875rem 0.75rem 0.25rem; }
+  .sidebar-section-label { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgb(var(--text-muted)); padding: 0.875rem 0.75rem 0.25rem; }
 
   /* ── Tables ──────────────────────────────────────────────────── */
   .table-container { overflow-x: auto; border-radius: var(--radius-lg); border: 1px solid rgb(var(--border)); background: rgb(var(--surface)); -webkit-overflow-scrolling: touch; }
@@ -347,7 +364,7 @@
   /* ── Document helpers ────────────────────────────────────────── */
   .doc-header { @apply flex items-start justify-between pb-5 mb-5; border-bottom: 1.5px solid rgb(var(--border)); }
   .doc-total  { @apply flex justify-between items-center pt-4 mt-4 font-bold text-base; border-top: 2px solid rgb(var(--text-primary)); }
-  .doc-footer { @apply text-center text-xs text-slate-400 pt-5 mt-5; border-top: 1px solid rgb(var(--border)); }
+  .doc-footer { @apply text-center text-xs text-slate-500 pt-5 mt-5; border-top: 1px solid rgb(var(--border)); }
 
   /* ── Scrollbar ───────────────────────────────────────────────── */
   .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }

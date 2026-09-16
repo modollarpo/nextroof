@@ -10,7 +10,7 @@ export default function SecurityPage() {
   const user = useAuthStore(s => s.user);
   const { data, isLoading } = useQuery({ queryKey: ['admin-security'], queryFn: getAdminSecurity, refetchInterval: 120_000 });
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   const cards = data ? [
     { label: 'Failed Logins (24h)', value: data.failedLogins?.last24h ?? data.failedLogins?.total ?? 0, icon: UserX, color: '#EF4444' },
@@ -48,12 +48,12 @@ export default function SecurityPage() {
                       <span className="w-2 h-2 rounded-full bg-amber-400" />
                       <div className="flex-1">
                         <p className="text-sm text-slate-900">{e.event_type}</p>
-                        <p className="text-xs text-slate-400">{e.count} occurrence(s) · last: {e.last_occurrence ? new Date(e.last_occurrence).toLocaleString() : '—'}</p>
+                        <p className="text-xs text-slate-500">{e.count} occurrence(s) · last: {e.last_occurrence ? new Date(e.last_occurrence).toLocaleString() : '—'}</p>
                       </div>
                     </div>
                   ))}
                 </div>
-              ) : <p className="text-sm text-slate-400 py-8 text-center">No suspicious activity</p>}
+              ) : <p className="text-sm text-slate-500 py-8 text-center">No suspicious activity</p>}
             </div>
           </>
         )}

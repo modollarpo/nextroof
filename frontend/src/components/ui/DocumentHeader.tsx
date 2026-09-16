@@ -16,7 +16,7 @@ export function DocumentHeader({
       <div>
         <NRLogoFull white={dark} />
         {subtitle && (
-          <p className={cn('text-xs mt-1', dark ? 'text-white/50' : 'text-slate-400')}>{subtitle}</p>
+          <p className={cn('text-xs mt-1', dark ? 'text-white/50' : 'text-slate-500')}>{subtitle}</p>
         )}
       </div>
       <div className="text-right">
@@ -25,7 +25,7 @@ export function DocumentHeader({
           <p className={cn('text-xs font-mono mt-0.5', dark ? 'text-white/60' : 'text-slate-500')}>{reference}</p>
         )}
         {date && (
-          <p className={cn('text-xs mt-0.5', dark ? 'text-white/50' : 'text-slate-400')}>{date}</p>
+          <p className={cn('text-xs mt-0.5', dark ? 'text-white/50' : 'text-slate-500')}>{date}</p>
         )}
       </div>
     </div>

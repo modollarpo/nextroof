@@ -55,7 +55,7 @@ export const ReviewsSection: React.FC = () => {
           <Link href="/register" className="btn-hp inline-flex items-center gap-2">
             Apply for the pilot <ArrowRight size={18} strokeWidth={2.5} />
           </Link>
-          <p className="text-xs text-slate-400 mt-3">No card required</p>
+          <p className="text-xs text-slate-500 mt-3">No card required</p>
         </div>
       </div>
     </section>

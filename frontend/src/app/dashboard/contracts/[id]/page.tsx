@@ -32,7 +32,7 @@ function CopyButton({ text }: { text: string }) {
   return (
     <button
       onClick={async () => { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); }}
-      className="p-1 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
+      className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors"
       title="Copy to clipboard"
     >
       {copied ? <CheckCircle className="w-3.5 h-3.5 text-green-500" /> : <Copy className="w-3.5 h-3.5" />}
@@ -56,7 +56,7 @@ function PartyRow({ party }: { party: any }) {
         <p className="text-sm font-semibold text-slate-900 truncate">{displayName}</p>
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs text-slate-500 capitalize">{party.role}</span>
-          {party.email && <span className="text-xs text-slate-400 truncate">{party.email}</span>}
+          {party.email && <span className="text-xs text-slate-500 truncate">{party.email}</span>}
         </div>
       </div>
       <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -335,7 +335,7 @@ export default function ContractDetailPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-slate-800">Contract created</p>
-                  {c.createdAt && <span className="text-xs text-slate-400">{new Date(c.createdAt).toLocaleString('en-GB')}</span>}
+                  {c.createdAt && <span className="text-xs text-slate-500">{new Date(c.createdAt).toLocaleString('en-GB')}</span>}
                 </div>
               </div>
               {c.executedAt && (
@@ -345,7 +345,7 @@ export default function ContractDetailPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-slate-800">Contract executed</p>
-                    <span className="text-xs text-slate-400">{new Date(c.executedAt).toLocaleString('en-GB')}</span>
+                    <span className="text-xs text-slate-500">{new Date(c.executedAt).toLocaleString('en-GB')}</span>
                   </div>
                 </div>
               )}
@@ -356,7 +356,7 @@ export default function ContractDetailPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-slate-800">Anchored on blockchain</p>
-                    <span className="text-xs text-slate-400 font-mono">{c.blockchainTx.slice(0, 16)}…</span>
+                    <span className="text-xs text-slate-500 font-mono">{c.blockchainTx.slice(0, 16)}…</span>
                   </div>
                 </div>
               )}

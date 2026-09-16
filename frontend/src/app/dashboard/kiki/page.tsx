@@ -114,13 +114,13 @@ export default function KikiPage() {
               <tbody>
                 {(fraudAlerts?.results ?? []).length ? (fraudAlerts?.results ?? []).map((a: any) => (
                   <tr key={a.id}>
-                    <td><p className="font-mono text-xs">{a.entityId?.slice(0,8)}…</p><p className="text-xs text-slate-400 capitalize">{a.entityType}</p></td>
+                    <td><p className="font-mono text-xs">{a.entityId?.slice(0,8)}…</p><p className="text-xs text-slate-500 capitalize">{a.entityType}</p></td>
                     <td><div className="flex items-center gap-2"><div className="w-16 h-2 bg-slate-100 rounded-full"><div className="h-full rounded-full" style={{ width:`${a.fraudScore*100}%`, background:a.fraudScore>.7?'#ef4444':a.fraudScore>.3?'#f59e0b':'#22c55e' }}/></div><span className="text-sm font-semibold">{(a.fraudScore*100).toFixed(0)}%</span></div></td>
                     <td className="text-xs text-slate-500">{Object.keys(a.signals??{}).join(', ')}</td>
                     <td><Badge color={a.status==='open'?'red':'green'}>{a.status}</Badge></td>
                     <td className="text-sm text-slate-500">{new Date(a.createdAt).toLocaleDateString('en-GB')}</td>
                   </tr>
-                )) : <tr><td colSpan={5} className="text-center text-slate-400 py-10">No open fraud alerts </td></tr>}
+                )) : <tr><td colSpan={5} className="text-center text-slate-500 py-10">No open fraud alerts </td></tr>}
               </tbody>
             </table>
           </div>

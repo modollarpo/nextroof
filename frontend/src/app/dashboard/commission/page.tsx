@@ -53,7 +53,7 @@ export default function CommissionPage() {
     onError: () => toast.error('Payout failed'),
   });
 
-  if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   const commissions = commissionsData?.commissions ?? [];
 
@@ -154,12 +154,12 @@ export default function CommissionPage() {
                           <Badge color={c.status === 'paid' ? 'green' : c.status === 'approved' ? 'blue' : 'amber'}>{c.status}</Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">{c.propertyAddress} · {c.dealType}</p>
-                        <p className="text-xs text-slate-400 mt-1">Rate: {c.rate} · Deal value: £{(c.dealValue ?? 0).toLocaleString()}</p>
+                        <p className="text-xs text-slate-500 mt-1">Rate: {c.rate} · Deal value: £{(c.dealValue ?? 0).toLocaleString()}</p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         <div className="text-right">
                           <p className="text-sm font-bold text-slate-900">£{(c.amount ?? 0).toLocaleString()}</p>
-                          <p className="text-xs text-slate-400">{c.date}</p>
+                          <p className="text-xs text-slate-500">{c.date}</p>
                         </div>
                         {c.status === 'approved' && (
                           <Button variant="primary" size="sm"
@@ -195,7 +195,7 @@ export default function CommissionPage() {
                         i === 0 ? 'bg-amber-100 text-amber-700' :
                         i === 1 ? 'bg-slate-100 text-slate-600' :
                         i === 2 ? 'bg-orange-100 text-orange-700' :
-                        'bg-slate-50 text-slate-400'
+                        'bg-slate-50 text-slate-500'
                       }`}>
                         {i + 1}
                       </div>
@@ -241,7 +241,7 @@ export default function CommissionPage() {
                           <p className="text-sm font-bold text-slate-900">
                             {s.type === 'flat' ? `£${Number(s.flatRate ?? 0)}` : `${Number(s.flatRate ?? 0)}%`}
                           </p>
-                          <p className="text-xs text-slate-400 capitalize">{s.isActive ? 'Active' : 'Inactive'}</p>
+                          <p className="text-xs text-slate-500 capitalize">{s.isActive ? 'Active' : 'Inactive'}</p>
                         </div>
                       </div>
                     </div>

@@ -2,6 +2,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { MessageSquare, X, Send, User, ChevronDown, Sparkles, Mic } from 'lucide-react';
 import { api } from '@/lib/api/index';
+import { useFocusTrap } from '@/lib/use-focus-trap';
 
 interface Message {
   id: string;
@@ -49,6 +50,7 @@ export function KikiChatWidget() {
   const [unread, setUnread] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useFocusTrap(open, () => setOpen(false));
 
   useEffect(() => {
     if (open) {
@@ -115,20 +117,21 @@ export function KikiChatWidget() {
     <>
       {/* Chat panel */}
       {open && (
-        <div
-          className="fixed bottom-24 right-4 sm:bottom-24 sm:right-6 z-50 w-[calc(100%-4rem)] sm:w-[300px] flex flex-col"
-          style={{
-            maxHeight: 'calc(100dvh - 160px)',
-            borderRadius: 'var(--radius-2xl)',
-            boxShadow: '0 20px 60px rgba(15,41,66,0.2)',
-            overflow: 'hidden',
-            width: 'calc(100% - 4rem)',
-            maxWidth: '300px',
-          }}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Kiki AI Chat"
-        >
+<div
+        ref={panelRef}
+        className="fixed bottom-24 right-4 sm:bottom-24 sm:right-6 z-50 w-[calc(100%-4rem)] sm:w-[300px] flex flex-col"
+        style={{
+          maxHeight: 'calc(100dvh - 160px)',
+          borderRadius: 'var(--radius-2xl)',
+          boxShadow: '0 20px 60px rgba(15,41,66,0.2)',
+          overflow: 'hidden',
+          width: 'calc(100% - 4rem)',
+          maxWidth: '300px',
+        }}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Kiki AI Chat"
+      >
           {/* Header */}
           <div className="flex items-center gap-3 px-4 py-3 text-white flex-shrink-0"
             style={{ background: 'linear-gradient(135deg, rgb(var(--nr-navy)), rgb(var(--nr-teal)/0.8))' }}>

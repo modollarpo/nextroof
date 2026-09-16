@@ -215,9 +215,9 @@ export default function DiasporaPage() {
                 step === s ? 'bg-teal-500 text-white' :
                 step === 'compliance' && s === 'review' ? 'bg-teal-100 text-teal-700' :
                 ['corridor','amount','review','done'].indexOf(step as Step) > i ? 'bg-teal-100 text-teal-700' :
-                'bg-slate-100 text-slate-400'
+                'bg-slate-100 text-slate-500'
               }`}>{i+1}</div>
-              <span className={step === s || (step === 'compliance' && s === 'review') ? 'text-teal-700' : 'text-slate-400'}>
+              <span className={step === s || (step === 'compliance' && s === 'review') ? 'text-teal-700' : 'text-slate-500'}>
                 {s === 'corridor' ? 'Destination' : s === 'amount' ? 'Amount' : s === 'review' ? 'Review' : 'Done'}
               </span>
               {i < 3 && <ChevronRight className="w-3 h-3 text-slate-300"/>}
@@ -254,7 +254,7 @@ export default function DiasporaPage() {
                       <span className="spinner w-4 h-4"/>
                     )}
                   </div>
-                  <ArrowRight className="w-4 h-4 text-slate-400"/>
+                  <ArrowRight className="w-4 h-4 text-slate-500"/>
                 </button>
               );
             })}
@@ -428,7 +428,7 @@ export default function DiasporaPage() {
                     </div>
                   </div>
                   {isKnownBank && (
-                    <p className="text-xs text-slate-400 mt-1.5">
+                    <p className="text-xs text-slate-500 mt-1.5">
                       SWIFT/BIC is pre-filled for {recipient.bankName}.
                     </p>
                   )}

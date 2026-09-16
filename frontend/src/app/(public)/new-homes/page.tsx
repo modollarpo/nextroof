@@ -88,7 +88,7 @@ function DevCard({ dev }: { dev: any }) {
           </div>
         )}
         <div className="mt-auto pt-3 border-t border-slate-100 flex items-center justify-between">
-          <span className="text-xs text-slate-400">by {dev.developer ?? 'Developer'}</span>
+          <span className="text-xs text-slate-500">by {dev.developer ?? 'Developer'}</span>
           <span className="text-teal-600 text-sm font-semibold flex items-center gap-1">
             View <ArrowRight className="w-3.5 h-3.5" />
           </span>

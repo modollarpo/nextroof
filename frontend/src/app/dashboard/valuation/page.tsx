@@ -69,7 +69,7 @@ export default function ValuationPage() {
             <div className="lg:col-span-2">
               <label className="label">Postcode</label>
               <div className="relative">
-                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                 <input
                   className="input pl-9"
                   placeholder="e.g. SW1A 1AA"
@@ -173,7 +173,7 @@ export default function ValuationPage() {
                     <div className="flex items-center gap-1">
                       {trend.monthlyChange > 0 ? <ArrowUpRight className="w-4 h-4 text-green-600" /> :
                        trend.monthlyChange < 0 ? <ArrowDownRight className="w-4 h-4 text-red-600" /> :
-                       <Minus className="w-4 h-4 text-slate-400" />}
+                       <Minus className="w-4 h-4 text-slate-500" />}
                       <p className={`text-lg font-bold ${trend.monthlyChange > 0 ? 'text-green-600' : trend.monthlyChange < 0 ? 'text-red-600' : 'text-slate-900'}`}>
                         {trend.monthlyChange > 0 ? '+' : ''}{trend.monthlyChange}%
                       </p>
@@ -184,7 +184,7 @@ export default function ValuationPage() {
                     <div className="flex items-center gap-1">
                       {trend.annualChange > 0 ? <ArrowUpRight className="w-4 h-4 text-green-600" /> :
                        trend.annualChange < 0 ? <ArrowDownRight className="w-4 h-4 text-red-600" /> :
-                       <Minus className="w-4 h-4 text-slate-400" />}
+                       <Minus className="w-4 h-4 text-slate-500" />}
                       <p className={`text-lg font-bold ${trend.annualChange > 0 ? 'text-green-600' : trend.annualChange < 0 ? 'text-red-600' : 'text-slate-900'}`}>
                         {trend.annualChange > 0 ? '+' : ''}{trend.annualChange}%
                       </p>
@@ -222,7 +222,7 @@ export default function ValuationPage() {
                       <div className="text-right shrink-0 ml-4">
 <p className="text-sm font-bold text-slate-900">{formatCurrency(comp.price ?? 0, userCurrency)}</p>
                          {comp.pricePerSqft && (
-                           <p className="text-xs text-slate-400">{formatCurrency(comp.pricePerSqft, userCurrency)}/sqft</p>
+                           <p className="text-xs text-slate-500">{formatCurrency(comp.pricePerSqft, userCurrency)}/sqft</p>
                         )}
                       </div>
                     </div>
@@ -249,7 +249,7 @@ export default function ValuationPage() {
             {/* AVM Methodology */}
             <div className="card p-5">
               <div className="flex items-center gap-2 mb-4">
-                <BarChart3 className="w-4 h-4 text-slate-400" />
+                <BarChart3 className="w-4 h-4 text-slate-500" />
                 <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">How This Valuation Was Calculated</h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -277,7 +277,7 @@ export default function ValuationPage() {
                 ].map(({ step, title, body }) => (
                   <div key={step} className="flex gap-3">
                     <div className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-                      <span className="text-[10px] font-bold text-slate-400">{step}</span>
+                      <span className="text-[10px] font-bold text-slate-500">{step}</span>
                     </div>
                     <div>
                       <p className="text-xs font-semibold text-slate-800 mb-1">{title}</p>
@@ -286,7 +286,7 @@ export default function ValuationPage() {
                   </div>
                 ))}
               </div>
-              <p className="text-[10px] text-slate-400 mt-4 border-t border-slate-100 pt-3">
+              <p className="text-[10px] text-slate-500 mt-4 border-t border-slate-100 pt-3">
                 Kiki AVM is an indicative estimate only. It is not a formal RICS valuation and should not be used as the sole basis for financial decisions.
               </p>
             </div>

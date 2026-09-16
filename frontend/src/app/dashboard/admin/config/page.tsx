@@ -32,7 +32,7 @@ export default function ConfigPage() {
     onError: (e: any) => toast.error(e?.message || 'Failed'),
   });
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   const signups7d: any[] = data?.signups7d ?? [];
   const topAgencies: any[] = data?.topAgencies ?? [];
@@ -47,7 +47,7 @@ export default function ConfigPage() {
           <>
             {/* Platform flags */}
             <div className="card p-5">
-              <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2"><Settings className="w-4 h-4 text-slate-400" /> Platform Flags</h3>
+              <h3 className="text-sm font-semibold text-slate-900 mb-4 flex items-center gap-2"><Settings className="w-4 h-4 text-slate-500" /> Platform Flags</h3>
               <div className="space-y-3">
                 {[
                   { key: 'registrationOpen', label: 'Open Registration', desc: 'Allow new users to sign up' },
@@ -72,7 +72,7 @@ export default function ConfigPage() {
 
             {/* Signups last 7 days */}
             <div className="card p-5">
-              <h3 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2"><BarChart3 className="w-4 h-4 text-slate-400" /> Signups — Last 7 Days ({totalSignups} total)</h3>
+              <h3 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2"><BarChart3 className="w-4 h-4 text-slate-500" /> Signups — Last 7 Days ({totalSignups} total)</h3>
               {signups7d.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
@@ -82,12 +82,12 @@ export default function ConfigPage() {
                     ))}</tbody>
                   </table>
                 </div>
-              ) : <p className="text-sm text-slate-400 py-4 text-center">No signups in the last 7 days</p>}
+              ) : <p className="text-sm text-slate-500 py-4 text-center">No signups in the last 7 days</p>}
             </div>
 
             {/* Top agencies */}
             <div className="card p-5">
-              <h3 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2"><Building className="w-4 h-4 text-slate-400" /> Top Agencies by User Count</h3>
+              <h3 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2"><Building className="w-4 h-4 text-slate-500" /> Top Agencies by User Count</h3>
               {topAgencies.length > 0 ? (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
@@ -97,7 +97,7 @@ export default function ConfigPage() {
                     ))}</tbody>
                   </table>
                 </div>
-              ) : <p className="text-sm text-slate-400 py-4 text-center">No agencies found</p>}
+              ) : <p className="text-sm text-slate-500 py-4 text-center">No agencies found</p>}
             </div>
           </>
         )}

@@ -47,7 +47,7 @@ function StepBar({ step, total }: { step: number; total: number }) {
             <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 transition-all ${
               s < step  ? 'bg-teal-500 text-white' :
               s === step ? 'bg-navy text-white ring-2 ring-offset-2 ring-teal-400' :
-              'bg-slate-100 text-slate-400'
+              'bg-slate-100 text-slate-500'
             }`}>
               {s < step ? <Check className="w-4 h-4" /> : s}
             </div>
@@ -222,7 +222,7 @@ export default function NewPropertyPage() {
                     className={`p-4 rounded-2xl border-2 text-left transition-all ${
                       listingType === value ? 'border-teal-500 bg-teal-50' : 'border-slate-200 hover:border-slate-300'
                     }`}>
-                    <Icon className={`w-6 h-6 mb-2 ${listingType === value ? 'text-teal-600' : 'text-slate-400'}`} />
+                    <Icon className={`w-6 h-6 mb-2 ${listingType === value ? 'text-teal-600' : 'text-slate-500'}`} />
                     <p className="text-sm font-bold text-slate-900">{label}</p>
                     <p className="text-xs text-slate-500 mt-0.5">{desc}</p>
                   </button>
@@ -433,7 +433,7 @@ export default function NewPropertyPage() {
             >
               <Upload className="w-8 h-8 text-slate-300 mx-auto mb-3" aria-hidden="true" />
               <p className="text-sm font-medium text-slate-700">Drop images here or click to browse</p>
-              <p className="text-xs text-slate-400 mt-1">JPG, PNG, WebP · Max 10MB each</p>
+              <p className="text-xs text-slate-500 mt-1">JPG, PNG, WebP · Max 10MB each</p>
               <input ref={fileRef} type="file" multiple accept="image/*" className="hidden"
                 onChange={e => handleFiles(e.target.files)} />
             </div>

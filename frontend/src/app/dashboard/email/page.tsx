@@ -43,7 +43,7 @@ export default function EmailPage() {
 
   const threads = threadsData?.threads ?? [];
 
-  if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   return (
     <DashboardShell title="Email" subtitle="Gmail, Outlook, and IMAP integration">
@@ -124,7 +124,7 @@ export default function EmailPage() {
         {tab !== 'templates' && (
           <div className="section-gap">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
               <input className="input pl-9" placeholder="Search emails…" value={search} onChange={e => setSearch(e.target.value)} />
             </div>
 
@@ -145,7 +145,7 @@ export default function EmailPage() {
                           {thread.category && <Badge color="slate">{thread.category}</Badge>}
                         </div>
                         <p className="text-xs text-slate-500 mt-1 truncate">{(thread.participants ?? []).map((p: any) => p.email || p).join(', ')}</p>
-                        <p className="text-xs text-slate-400 mt-1">{thread.lastMessageAt ? new Date(thread.lastMessageAt).toLocaleDateString() : ''} · {thread.messageCount ?? 0} message{thread.messageCount === 1 ? '' : 's'}</p>
+                        <p className="text-xs text-slate-500 mt-1">{thread.lastMessageAt ? new Date(thread.lastMessageAt).toLocaleDateString() : ''} · {thread.messageCount ?? 0} message{thread.messageCount === 1 ? '' : 's'}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                       </div>
@@ -180,7 +180,7 @@ export default function EmailPage() {
                           <Badge color="blue">{t.category}</Badge>
                         </div>
                         <p className="text-sm text-slate-700 mt-1">{t.subject}</p>
-                        <p className="text-xs text-slate-400 mt-1">Used {t.usageCount ?? 0} times · Updated {new Date(t.updatedAt).toLocaleDateString()}</p>
+                        <p className="text-xs text-slate-500 mt-1">Used {t.usageCount ?? 0} times · Updated {new Date(t.updatedAt).toLocaleDateString()}</p>
                       </div>
                     </div>
                   </div>

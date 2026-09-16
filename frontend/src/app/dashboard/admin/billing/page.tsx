@@ -10,7 +10,7 @@ export default function BillingPage() {
   const user = useAuthStore(s => s.user);
   const { data, isLoading } = useQuery({ queryKey: ['admin-billing'], queryFn: getAdminBilling });
 
-  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-400">Access denied</div></DashboardShell>;
+  if (!['admin', 'super_admin'].includes(user?.role ?? '')) return <DashboardShell><div className="p-20 text-center text-slate-500">Access denied</div></DashboardShell>;
 
   const cards = data ? [
     { label: 'MRR', value: data.mrr ?? '—', icon: DollarSign, color: '#10B981' },
@@ -47,7 +47,7 @@ export default function BillingPage() {
                     <div key={i} className="flex items-center gap-3 p-3 rounded-lg bg-slate-50">
                       <div className="flex-1">
                         <p className="text-sm text-slate-900">{t.description || t.type}</p>
-                        <p className="text-xs text-slate-400">{t.agency?.name || '—'} · {t.date}</p>
+                        <p className="text-xs text-slate-500">{t.agency?.name || '—'} · {t.date}</p>
                       </div>
                       <span className={`font-semibold text-sm ${t.amount > 0 ? 'text-green-600' : 'text-red-600'}`}>
                         {t.amount > 0 ? '+' : ''}£{Math.abs(t.amount).toLocaleString()}
@@ -55,7 +55,7 @@ export default function BillingPage() {
                     </div>
                   ))}
                 </div>
-              ) : <p className="text-sm text-slate-400 py-8 text-center">No transactions yet</p>}
+              ) : <p className="text-sm text-slate-500 py-8 text-center">No transactions yet</p>}
             </div>
           </>
         )}

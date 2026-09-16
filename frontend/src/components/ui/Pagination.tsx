@@ -34,7 +34,8 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
         <button
           onClick={() => onPageChange(page - 1)}
           disabled={page === 1}
-          className="p-1.5 rounded-lg hover:bg-surface-subtle text-txt-muted disabled:opacity-40 disabled:pointer-events-none"
+          aria-label="Previous page"
+          className="p-2 rounded-lg hover:bg-surface-subtle text-txt-muted disabled:opacity-40 disabled:pointer-events-none min-w-[36px] min-h-[36px] flex items-center justify-center"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -45,8 +46,9 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
             <button
               key={p}
               onClick={() => onPageChange(p as number)}
+              aria-current={page === p ? 'page' : undefined}
               className={cn(
-                'w-8 h-8 rounded-lg text-sm font-medium transition-colors',
+                'w-9 h-9 rounded-lg text-sm font-medium transition-colors',
                 page === p ? 'bg-navy text-white' : 'text-txt-muted hover:bg-surface-subtle',
               )}
             >
@@ -57,7 +59,8 @@ export function Pagination({ page, total, limit, onPageChange }: PaginationProps
         <button
           onClick={() => onPageChange(page + 1)}
           disabled={page === totalPages}
-          className="p-1.5 rounded-lg hover:bg-surface-subtle text-txt-muted disabled:opacity-40 disabled:pointer-events-none"
+          aria-label="Next page"
+          className="p-2 rounded-lg hover:bg-surface-subtle text-txt-muted disabled:opacity-40 disabled:pointer-events-none min-w-[36px] min-h-[36px] flex items-center justify-center"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

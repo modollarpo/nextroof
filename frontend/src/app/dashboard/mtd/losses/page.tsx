@@ -486,7 +486,7 @@ export default function MtdLossesPage() {
                               Tax Year: {loss.taxYear ?? '—'} · Loss ID: <span className="font-mono">{loss.id}</span>
                             </p>
                             {loss.description && (
-                              <p className="text-xs text-slate-400 mt-0.5">{loss.description}</p>
+                              <p className="text-xs text-slate-500 mt-0.5">{loss.description}</p>
                             )}
                           </div>
                           <div className="flex items-center gap-2 shrink-0">

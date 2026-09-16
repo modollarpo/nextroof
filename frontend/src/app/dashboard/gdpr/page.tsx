@@ -111,7 +111,7 @@ export default function GdprPage() {
                 <div>
                   <p className="font-semibold text-sm text-slate-900">
                     Subject Access Request
-                    <span className="ml-1.5 text-xs font-normal text-slate-400">Art. 15</span>
+                    <span className="ml-1.5 text-xs font-normal text-slate-500">Art. 15</span>
                   </p>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                     Full export of all personal data nextroof holds about you — profile, transactions, messages, contracts.
@@ -136,7 +136,7 @@ export default function GdprPage() {
                 <div>
                   <p className="font-semibold text-sm text-slate-900">
                     Data Portability
-                    <span className="ml-1.5 text-xs font-normal text-slate-400">Art. 20</span>
+                    <span className="ml-1.5 text-xs font-normal text-slate-500">Art. 20</span>
                   </p>
                   <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                     Machine-readable format suitable for transfer to another service or controller.
@@ -169,7 +169,7 @@ export default function GdprPage() {
               <thead className="bg-slate-50 border-b border-slate-200">
                 <tr>
                   {['Data type', 'Retention period', 'Legal basis'].map(h => (
-                    <th key={h} className="px-4 py-2.5 text-left text-xs font-bold text-slate-400 uppercase tracking-wide">
+                    <th key={h} className="px-4 py-2.5 text-left text-xs font-bold text-slate-500 uppercase tracking-wide">
                       {h}
                     </th>
                   ))}
@@ -193,7 +193,7 @@ export default function GdprPage() {
           <h2 className="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
             <Trash2 className="w-4 h-4 text-red-500" />
             Right to Erasure
-            <span className="text-xs font-normal text-slate-400">Art. 17</span>
+            <span className="text-xs font-normal text-slate-500">Art. 17</span>
             <FieldHelp
               text="Erasure requests are processed within 30 days. Some data is retained by law (see table above)."
               position="right"
@@ -232,7 +232,7 @@ export default function GdprPage() {
                 </div>
                 <div>
                   <FormLabel required help="Type your account email to confirm this irreversible action.">
-                    Confirm your email: <span className="font-mono text-slate-400 font-normal">{user?.email}</span>
+                    Confirm your email: <span className="font-mono text-slate-500 font-normal">{user?.email}</span>
                   </FormLabel>
                   <input
                     type="email"

@@ -19,7 +19,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
       {label && <label htmlFor={inputId} className="label">{label}</label>}
       <div className="relative flex items-center">
         {leftAddon && (
-          <div className="absolute left-3 text-slate-400 pointer-events-none">{leftAddon}</div>
+          <div className="absolute left-3 text-slate-500 pointer-events-none">{leftAddon}</div>
         )}
         <input
           ref={ref}
@@ -34,7 +34,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(({
           {...props}
         />
         {rightAddon && (
-          <div className="absolute right-3 text-slate-400">{rightAddon}</div>
+          <div className="absolute right-3 text-slate-500">{rightAddon}</div>
         )}
       </div>
       {error && <p className="mt-1 text-xs text-red-600">{error}</p>}

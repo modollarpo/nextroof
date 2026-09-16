@@ -115,13 +115,13 @@ export default function CorporateOwnershipPage() {
                         {r.additional_proprietor_indicator === 'Y' && <Badge color="amber">Additional Owners</Badge>}
                       </div>
                       <div className="text-sm font-medium text-slate-800 truncate">{r.property_address}</div>
-                      <div className="text-xs text-slate-400 flex items-center gap-2 mt-1">
+                      <div className="text-xs text-slate-500 flex items-center gap-2 mt-1">
                         <MapPin className="w-3 h-3" />{r.district}, {r.region} {r.postcode}
                       </div>
                       <div className="flex items-center gap-3 mt-2">
                         <span className="text-sm font-semibold text-teal-600">{formatPrice(r.price_paid)}</span>
                         {owners.length > 0 && (
-                          <span className="text-xs text-slate-400 flex items-center gap-1">
+                          <span className="text-xs text-slate-500 flex items-center gap-1">
                             <Users className="w-3 h-3" />{owners[0].name}
                             {owners.length > 1 && ` +${owners.length - 1}`}
                           </span>
@@ -159,8 +159,8 @@ export default function CorporateOwnershipPage() {
                         {o.category && <Badge color="slate">{o.category}</Badge>}
                       </div>
                       <div className="text-sm font-medium">{o.name}</div>
-                      {o.regNo && <div className="text-xs text-slate-400">Company No: {o.regNo}</div>}
-                      {o.date && <div className="text-xs text-slate-400">Date Added: {o.date}</div>}
+                      {o.regNo && <div className="text-xs text-slate-500">Company No: {o.regNo}</div>}
+                      {o.date && <div className="text-xs text-slate-500">Date Added: {o.date}</div>}
                     </div>
                   ))}
                 </div>

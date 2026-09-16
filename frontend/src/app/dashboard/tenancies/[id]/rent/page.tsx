@@ -109,7 +109,7 @@ export default function RaiseRentPage() {
           <div>
             <label className="label flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" /> Effective date (optional)</label>
             <input type="date" className="input w-full" value={effectiveDate} onChange={e => setEffectiveDate(e.target.value)} />
-            <p className="text-xs text-slate-400 mt-1">Defaults to today. All upcoming unpaid rent entries from this date will use the new amount.</p>
+            <p className="text-xs text-slate-500 mt-1">Defaults to today. All upcoming unpaid rent entries from this date will use the new amount.</p>
           </div>
           <div>
             <label className="label flex items-center gap-1.5"><StickyNote className="w-3.5 h-3.5" /> Reason (optional)</label>

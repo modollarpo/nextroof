@@ -131,7 +131,7 @@ function UpcomingViewings({ agentId }: { agentId?: string }) {
       {isLoading ? (
         <div className="space-y-3">{[...Array(3)].map((_, i) => <div key={i} className="skeleton h-14 rounded-lg" />)}</div>
       ) : !data?.length ? (
-        <p className="text-sm text-slate-400 py-4 text-center">No viewings in the next 48 hours</p>
+        <p className="text-sm text-slate-500 py-4 text-center">No viewings in the next 48 hours</p>
       ) : (
         <div className="space-y-2">
           {data.slice(0, 5).map((v: any) => (
@@ -184,10 +184,10 @@ function MarketIntelligencePanel() {
         </div>
         <div className="flex items-center gap-2">
           {data?.fetchedAt && (
-            <span className="text-xs text-slate-400">ONS · {hpi?.periodLabel ?? '—'}</span>
+            <span className="text-xs text-slate-500">ONS · {hpi?.periodLabel ?? '—'}</span>
           )}
           <button onClick={() => refetch()} disabled={isFetching}
-            className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 transition-colors" aria-label="Refresh">
+            className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors" aria-label="Refresh">
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
           </button>
         </div>
@@ -253,12 +253,12 @@ function MarketIntelligencePanel() {
           )}
 
           {!hpi && !rental && !inflation && (
-            <p className="text-xs text-slate-400 text-center py-3">
+            <p className="text-xs text-slate-500 text-center py-3">
               ONS data unavailable — check back shortly
             </p>
           )}
 
-          <p className="text-xs text-slate-400 pt-1">
+          <p className="text-xs text-slate-500 pt-1">
             Source: Office for National Statistics (ONS) Beta API · No key required
           </p>
         </div>
@@ -287,7 +287,7 @@ function CurrencyWidget() {
       <div className="flex items-center gap-2 mb-4">
         <span className="text-base">💱</span>
         <h3 className="font-semibold text-slate-900 text-sm">Currency Converter</h3>
-        <span className="text-xs text-slate-400 ml-auto">via OER</span>
+        <span className="text-xs text-slate-500 ml-auto">via OER</span>
       </div>
       <div className="space-y-2">
         <input
@@ -320,12 +320,12 @@ function CurrencyWidget() {
               <p className="text-lg font-extrabold text-teal-700">
                 {data.converted.toLocaleString(undefined, { maximumFractionDigits: 2 })} {to}
               </p>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 1 {from} = {data.rate?.toFixed(4)} {to}
               </p>
             </>
           ) : (
-            <p className="text-xs text-slate-400">Enter an amount above</p>
+            <p className="text-xs text-slate-500">Enter an amount above</p>
           )}
         </div>
       </div>

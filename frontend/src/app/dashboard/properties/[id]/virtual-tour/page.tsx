@@ -246,7 +246,7 @@ export default function VirtualTourBuilderPage() {
                   onClick={() => document.getElementById('pano-upload')?.click()}
                   className="border-2 border-dashed border-slate-300 rounded-2xl p-6 text-center cursor-pointer hover:border-teal-400 hover:bg-teal-50/50 transition-all"
                 >
-                  <Upload className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+                  <Upload className="w-8 h-8 text-slate-500 mx-auto mb-2" />
                   <p className="text-sm font-medium text-slate-700">Drop panoramas here</p>
                   <p className="text-xs text-slate-500 mt-0.5">Equirectangular JPG/PNG, ideally 4096×2048px</p>
                   <input id="pano-upload" type="file" accept="image/*" multiple className="hidden"
@@ -254,7 +254,7 @@ export default function VirtualTourBuilderPage() {
                 </div>
 
                 {scenes.length === 0 ? (
-                  <p className="text-xs text-slate-400 text-center py-2">No scenes yet — upload your first panorama above</p>
+                  <p className="text-xs text-slate-500 text-center py-2">No scenes yet — upload your first panorama above</p>
                 ) : (
                   scenes.map((s, i) => (
                     <div key={s.id}
@@ -299,7 +299,7 @@ export default function VirtualTourBuilderPage() {
                     </button>
 
                     {scene.hotspots.length === 0 ? (
-                      <p className="text-xs text-slate-400 text-center py-2">No hotspots on this scene</p>
+                      <p className="text-xs text-slate-500 text-center py-2">No hotspots on this scene</p>
                     ) : (
                       scene.hotspots.map(hs => (
                         <div key={hs.id}
@@ -311,7 +311,7 @@ export default function VirtualTourBuilderPage() {
                             <button onClick={e => { e.stopPropagation(); deleteHotspot(hs.id); }}
                               className="p-1 text-slate-300 hover:text-red-400"><Trash2 className="w-3 h-3" /></button>
                           </div>
-                          <p className="text-xs text-slate-400 mt-1 pl-6">Yaw {hs.yaw}° · Pitch {hs.pitch}°</p>
+                          <p className="text-xs text-slate-500 mt-1 pl-6">Yaw {hs.yaw}° · Pitch {hs.pitch}°</p>
                         </div>
                       ))
                     )}
@@ -400,11 +400,11 @@ export default function VirtualTourBuilderPage() {
                       </pre>
                       <button
                         onClick={() => { navigator.clipboard.writeText(embedCode); toast.success('Copied!'); }}
-                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-400">
+                        className="absolute top-2 right-2 p-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-500">
                         <Copy className="w-3 h-3" />
                       </button>
                     </div>
-                    <p className="text-xs text-slate-400">Paste this on any website to embed the 360° viewer.</p>
+                    <p className="text-xs text-slate-500">Paste this on any website to embed the 360° viewer.</p>
                   </div>
                 )}
               </div>
@@ -422,7 +422,7 @@ export default function VirtualTourBuilderPage() {
               >
                 <Eye className="w-12 h-12 text-slate-300 mb-3" />
                 <p className="text-sm font-medium text-slate-500">Upload a 360° panorama to get started</p>
-                <p className="text-xs text-slate-400 mt-1">Drag & drop, or click to browse</p>
+                <p className="text-xs text-slate-500 mt-1">Drag & drop, or click to browse</p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -492,7 +492,7 @@ export default function VirtualTourBuilderPage() {
                       <Trash2 className="w-3.5 h-3.5" /> Remove selected
                     </button>
                   )}
-                  <span className="ml-auto text-xs text-slate-400">{scene.hotspots.length} hotspot{scene.hotspots.length !== 1 ? 's' : ''} on this scene</span>
+                  <span className="ml-auto text-xs text-slate-500">{scene.hotspots.length} hotspot{scene.hotspots.length !== 1 ? 's' : ''} on this scene</span>
                 </div>
               </div>
             )}

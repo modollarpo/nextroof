@@ -7,7 +7,7 @@ import { searchProperties } from '@/lib/api';
 
 const MapPolygonSearch = dynamic(() => import('@/components/map/MapPolygonSearch'), {
   ssr: false,
-  loading: () => <div className="flex h-full items-center justify-center text-sm text-slate-400">Loading map…</div>,
+  loading: () => <div className="flex h-full items-center justify-center text-sm text-slate-500">Loading map…</div>,
 });
 import type { Property, PropertyFilters } from '@/types/property';
 import { formatCurrency } from '@/lib/currency';
@@ -56,7 +56,7 @@ export default function MapSearchPage() {
     <div className="flex h-[calc(100vh-4rem)] sm:h-[calc(100vh-5rem)] flex-col">
       <header className="flex flex-wrap items-center gap-3 border-b bg-white px-4 py-3">
         <Link href="/" className="text-lg font-bold text-teal-700">NextRoof</Link>
-        <span className="text-slate-400">/</span>
+        <span className="text-slate-500">/</span>
         <h1 className="text-sm font-semibold text-slate-700">Map search</h1>
         <span className="ml-auto text-sm text-slate-500">
           {loading ? 'Searching…' : `${total} propert${total === 1 ? 'y' : 'ies'}`}
@@ -152,7 +152,7 @@ export default function MapSearchPage() {
 
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
             {results.length === 0 && !loading && (
-              <p className="py-8 text-center text-sm text-slate-400">
+              <p className="py-8 text-center text-sm text-slate-500">
                 No properties. Try a wider area or draw a search region on the map.
               </p>
             )}

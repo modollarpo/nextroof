@@ -111,12 +111,12 @@ export default function BlockchainPage() {
           <h2 className="font-semibold text-slate-900">Anchored Documents</h2>
         </div>
         {loading ? (
-          <div className="py-16 text-center text-slate-400">Loading...</div>
+          <div className="py-16 text-center text-slate-500">Loading...</div>
         ) : anchors.length === 0 ? (
           <div className="py-16 text-center">
             <Shield className="w-12 h-12 text-slate-300 mx-auto mb-3" />
             <p className="text-slate-500">No documents anchored yet</p>
-            <p className="text-sm text-slate-400 mt-1">Anchor a title deed to create an immutable on-chain record</p>
+            <p className="text-sm text-slate-500 mt-1">Anchor a title deed to create an immutable on-chain record</p>
           </div>
         ) : (
           <table className="w-full">
@@ -157,7 +157,7 @@ export default function BlockchainPage() {
                         >
                           #{anchor.tokenId} <ExternalLink className="w-3 h-3" />
                         </a>
-                      ) : <span className="text-xs text-slate-400">—</span>}
+                      ) : <span className="text-xs text-slate-500">—</span>}
                     </td>
                     <td className="px-6 py-4 text-sm text-slate-700 font-medium">{anchor.verifiedCount}</td>
                     <td className="px-6 py-4 text-xs text-slate-500">
@@ -248,7 +248,7 @@ export default function BlockchainPage() {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1.5">Document File</label>
                 <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-xl p-6 cursor-pointer hover:border-violet-400 hover:bg-violet-50 transition-colors">
-                  <Upload className="w-8 h-8 text-slate-400 mb-2" />
+                  <Upload className="w-8 h-8 text-slate-500 mb-2" />
                   <span className="text-sm text-slate-500">{anchorForm.file ? anchorForm.file.name : 'Click to upload PDF'}</span>
                   <input type="file" accept=".pdf,.jpg,.png" className="hidden"
                     onChange={e => setAnchorForm(f => ({ ...f, file: e.target.files?.[0] ?? null }))} />

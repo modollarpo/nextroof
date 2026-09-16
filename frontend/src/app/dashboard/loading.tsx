@@ -9,7 +9,7 @@ export default function DashboardLoading() {
         <Loader2 className="w-6 h-6 animate-spin text-teal-600" />
       </div>
       <p className="text-sm font-semibold text-slate-700">Loading Dashboard...</p>
-      <p className="text-xs text-slate-400 mt-1">Retrieving system metrics & records</p>
+      <p className="text-xs text-slate-500 mt-1">Retrieving system metrics & records</p>
     </div>
   );
 }

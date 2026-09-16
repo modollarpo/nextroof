@@ -274,7 +274,7 @@ export default function SecurityPage() {
                       <button
                         type="button"
                         onClick={() => setShowPw(s => ({ ...s, [showKey]: !s[showKey] }))}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600">
                         {showPw[showKey] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     )}
@@ -291,7 +291,7 @@ export default function SecurityPage() {
             )}
 
             <div className="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 rounded-xl px-3 py-2">
-              <Lock className="w-3.5 h-3.5 flex-shrink-0 text-slate-400" />
+              <Lock className="w-3.5 h-3.5 flex-shrink-0 text-slate-500" />
               Min 8 characters · Mix of letters, numbers and symbols recommended
             </div>
 
@@ -334,11 +334,11 @@ export default function SecurityPage() {
                         )}
                       </p>
                       <div className="flex items-center gap-3 mt-0.5">
-                        <span className="flex items-center gap-1 text-xs text-slate-400">
+                        <span className="flex items-center gap-1 text-xs text-slate-500">
                           <Globe className="w-3 h-3" />
                           {sess.ipAddress ?? 'Unknown IP'}
                         </span>
-                        <span className="flex items-center gap-1 text-xs text-slate-400">
+                        <span className="flex items-center gap-1 text-xs text-slate-500">
                           <Clock className="w-3 h-3" />
                           {sess.createdAt ? new Date(sess.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Unknown time'}
                         </span>
@@ -348,7 +348,7 @@ export default function SecurityPage() {
                   {!sess.isCurrent && (
                     <button
                       onClick={() => killSession(sess.id ?? sess.jti)}
-                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                      className="p-2 text-slate-500 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   )}

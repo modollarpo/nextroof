@@ -38,7 +38,8 @@ export default function MfaPage() {
         <div className="card p-8">
           {error && <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
           <form onSubmit={handleSubmit} className="space-y-4">
-            <input className="input text-center text-2xl tracking-widest font-mono" maxLength={6} placeholder="000000"
+            <label htmlFor="totp-code" className="sr-only">6-digit authentication code</label>
+            <input id="totp-code" className="input text-center text-2xl tracking-widest font-mono" maxLength={6} placeholder="000000"
               value={code} onChange={e => setCode(e.target.value.replace(/\D/g,''))} autoFocus autoComplete="one-time-code" required />
             <button type="submit" disabled={loading || code.length < 6} className="btn-primary w-full">
               {loading ? <><Loader2 className="w-4 h-4 animate-spin mr-2"/>Verifying…</> : 'Verify'}

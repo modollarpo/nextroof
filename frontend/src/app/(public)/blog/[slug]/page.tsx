@@ -80,7 +80,7 @@ function renderBody(body: string) {
       return (
         <figure key={i} className="my-6">
           <img src={src} alt={alt} className="w-full h-auto rounded-xl" loading="lazy" />
-          {alt && <figcaption className="text-sm text-slate-400 mt-2 text-center">{alt}</figcaption>}
+          {alt && <figcaption className="text-sm text-slate-500 mt-2 text-center">{alt}</figcaption>}
         </figure>
       );
     }
@@ -132,7 +132,7 @@ function RelatedPosts({ posts }: { posts: any[] }) {
             <div className="p-4">
               <span className="text-xs font-semibold text-[#0E7490] bg-teal-50 px-2 py-0.5 rounded-full">{r.category}</span>
               <h3 className="mt-2 text-sm font-bold text-slate-900 leading-snug group-hover:text-[#0E7490] transition-colors">{r.title}</h3>
-              {r.readingTime && <p className="mt-1 text-xs text-slate-400">{r.readingTime} min read</p>}
+              {r.readingTime && <p className="mt-1 text-xs text-slate-500">{r.readingTime} min read</p>}
             </div>
           </Link>
         ))}
@@ -163,12 +163,12 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
             <span className="text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Featured</span>
           )}
           {post.readingTime && (
-            <span className="text-xs text-slate-400">{post.readingTime} min read</span>
+            <span className="text-xs text-slate-500">{post.readingTime} min read</span>
           )}
         </div>
         <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 leading-tight mb-4">{post.title}</h1>
         {post.excerpt && <p className="text-lg text-slate-500 leading-relaxed">{post.excerpt}</p>}
-        <div className="flex items-center gap-4 mt-4 text-sm text-slate-400">
+        <div className="flex items-center gap-4 mt-4 text-sm text-slate-500">
           {dateStr && <time dateTime={published!.toISOString()}>{dateStr}</time>}
           {post.viewCount > 0 && <span>{post.viewCount} views</span>}
         </div>

@@ -64,7 +64,7 @@ export default function AiCompliancePage() {
     onError: () => toast.error('Could not generate certificate PDF'),
   });
 
-  if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-400 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
+  if (statsError) return <DashboardShell><div className="p-20 text-center"><p className="text-red-500 font-medium">Failed to load data</p><p className="text-sm text-slate-500 mt-1">{(statsError as any)?.message || 'Please try again'}</p></div></DashboardShell>;
 
   return (
     <DashboardShell title="AI Compliance" subtitle="AutoCert checks, certificates, and renewal scheduling">
@@ -178,7 +178,7 @@ export default function AiCompliancePage() {
                         <p className="text-xs text-slate-500 mt-1">
                           Score: {check.score}/100 · {check.checksPassed}/{check.totalChecks} checks passed
                         </p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-400 flex-wrap">
+                        <div className="flex items-center gap-4 mt-2 text-xs text-slate-500 flex-wrap">
                           <span>Last check: {check.lastCheckDate}</span>
                           {check.nextCheckDate && <span>Next: {check.nextCheckDate}</span>}
                         </div>
@@ -224,7 +224,7 @@ export default function AiCompliancePage() {
                           <Badge color={cert.status === 'active' ? 'green' : 'red'}>{cert.status}</Badge>
                         </div>
                         <p className="text-xs text-slate-500 mt-1">Property <span className="font-mono">{cert.propertyId?.slice(0, 8)}…</span></p>
-                        <p className="text-xs text-slate-400 mt-1">
+                        <p className="text-xs text-slate-500 mt-1">
                           {cert.validFrom ? `Issued: ${new Date(cert.validFrom).toLocaleDateString('en-GB')}` : ''}
                           {cert.validUntil ? ` · Expires: ${new Date(cert.validUntil).toLocaleDateString('en-GB')}` : ''}
                         </p>

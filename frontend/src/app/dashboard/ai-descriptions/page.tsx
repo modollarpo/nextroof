@@ -175,10 +175,10 @@ export default function AIDescriptionsPage() {
                 <Badge color="blue">{generated.style}</Badge>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-xs text-slate-400">{generated.wordCount} words</span>
+                <span className="text-xs text-slate-500">{generated.wordCount} words</span>
                 <button onClick={() => copyToClipboard(generated.description)}
                   className="p-2 rounded-lg hover:bg-slate-100 transition-colors">
-                  {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-slate-400" />}
+                  {copied ? <Check className="w-4 h-4 text-green-600" /> : <Copy className="w-4 h-4 text-slate-500" />}
                 </button>
               </div>
             </div>
@@ -211,7 +211,7 @@ export default function AIDescriptionsPage() {
               <div key={i} className="card p-5">
                 <div className="flex items-center justify-between mb-3">
                   <Badge color="blue">{desc.style}</Badge>
-                  <span className="text-xs text-slate-400">{desc.wordCount} words</span>
+                  <span className="text-xs text-slate-500">{desc.wordCount} words</span>
                 </div>
                 <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{desc.description}</p>
                 <button onClick={() => copyToClipboard(desc.description)}

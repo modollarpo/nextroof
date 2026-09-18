@@ -112,10 +112,13 @@ export class VerifiedIdService {
       authority: this.did,
       tenantId: this.tenantId,
       includeQRCode: true,
+      registration: {
+        clientName: 'NextRoof',
+        purpose: opts.purpose ?? 'Verify your identity to NextRoof',
+      },
       callback: {
         url: this.callbackUrl,
         state,
-        headers: { 'Content-Type': 'application/json' },
       },
       requestedCredentials: [
         {

@@ -9,6 +9,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { AnalyticsService } from './analytics.service';
 import { CurrencyService } from '../common/services/currency.service';
 import { MarketIntelligenceService } from '../common/services/market-intelligence.service';
+import { DiasporaService } from '../diaspora/diaspora.service';
 
 @ApiTags('Analytics') @ApiBearerAuth()
 @Controller('analytics') @UseGuards(JwtAuthGuard, RolesGuard)
@@ -17,6 +18,7 @@ export class AnalyticsController {
     private readonly svc: AnalyticsService,
     private readonly currency: CurrencyService,
     private readonly market: MarketIntelligenceService,
+    private readonly diaspora: DiasporaService,
   ) {}
 
   @Get('portfolio')
@@ -70,14 +72,14 @@ export class AnalyticsController {
   }
 
   @Get('currency/convert')
-  @ApiOperation({ summary: 'Convert an amount between two currencies' })
+  @ApiOperation({ summary: 'Convert an amount between two currencies (diaspora provider rates for supported corridors, OER otherwise)' })
   @Roles('agent','property_manager', 'landlord', 'admin', 'super_admin', 'accountant', 'investor')
   convertCurrency(
     @Query('amount') amount: string,
     @Query('from') from: string = 'GBP',
     @Query('to') to: string = 'USD',
   ) {
-    return this.currency.convert(parseFloat(amount) || 0, from, to);
+    return this.diaspora.convertFx(from, to, parseFloat(amount) || 0);
   }
 
   @Get('currency/convert-all')

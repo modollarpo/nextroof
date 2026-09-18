@@ -8,10 +8,12 @@ import { Transaction } from '../payments/payments.entities';
 import { CurrencyService } from '../common/services/currency.service';
 import { MarketIntelligenceService } from '../common/services/market-intelligence.service';
 import { ValuationSharedModule } from '@nextroof/valuation-shared';
+import { DiasporaModule } from '../diaspora/diaspora.module';
 
 @Module({
   imports: [
     ValuationSharedModule,
+    DiasporaModule,
     ConfigModule,
     TypeOrmModule.forFeature([Property, Tenancy, Transaction, MaintenanceRequest]),
   ],

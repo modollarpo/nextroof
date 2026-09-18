@@ -140,6 +140,37 @@ export class DiasporaService {
     return quote;
   }
 
+  // ── Converter used by the dashboard (single source of truth) ──
+  // For supported corridors, return the provider's live all-in rate
+  // (the same rate used to quote actual transfers). For everything
+  // else, fall back to the OER market rate.
+  async convertFx(from: string, to: string, amount: number): Promise<{
+    from: string; to: string; amount: number; converted: number; rate: number; provider: string; fee: number; timestamp: number;
+  }> {
+    const fromUp = (from || '').toUpperCase();
+    const toUp   = (to || '').toUpperCase();
+    const pair   = `${fromUp}-${toUp}`;
+    if (CORRIDOR_PROVIDERS[pair]?.length && amount > 0) {
+      try {
+        const quote = await this.getQuote(fromUp, toUp, amount, 'converter');
+        return {
+          from:      fromUp,
+          to:        toUp,
+          amount,
+          converted: quote.destAmount,
+          rate:      parseFloat((quote.destAmount / amount).toFixed(6)),
+          provider:  quote.provider,
+          fee:       quote.fee,
+          timestamp: Date.now(),
+        };
+      } catch (err) {
+        this.logger.warn(`Provider quote unavailable for ${pair}; falling back to OER: ${err.message}`);
+      }
+    }
+    const oer = await this.currencyService.convert(amount, fromUp, toUp);
+    return { ...oer, provider: 'oer', fee: 0 };
+  }
+
   // ── Initiate a transfer ──────────────────────────────────────
   async initiateTransfer(
     userId:       string,
@@ -349,7 +380,7 @@ export class DiasporaService {
             rate:         rate.mid,
             bid:          rate.bid,
             ask:          rate.ask,
-            provider:     'flutterwave',
+            provider:     CORRIDOR_PROVIDERS[`${from}-${to}`]?.includes('wise') ? 'wise' : 'flutterwave',
             expiresAt:    new Date(Date.now() + 31 * 60 * 1000), // 31 minutes
           },
           ['fromCurrency', 'toCurrency', 'provider'],
@@ -508,7 +539,7 @@ export class DiasporaService {
 
   private requireConfigured(key: string | undefined, name: string): string {
     const val = (key ?? '').trim();
-    if (!val || /^(dummy|changeme|your-|your_|placeholder|xxx)/i.test(val)) {
+    if (!val || /^(dummy|changeme|change_me|your-|your_|placeholder|xxx)/i.test(val)) {
       throw new ServiceUnavailableException(
         `${name} is not configured — replace the placeholder with live credentials to enable real transfers`,
       );
@@ -517,13 +548,31 @@ export class DiasporaService {
   }
 
   private async fetchLiveRate(from: string, to: string): Promise<{ mid: number; bid: number; ask: number }> {
-    // 1. Check DB cache first
     const cached = await this.fxCacheRepo.findOne({ where: { fromCurrency: from, toCurrency: to } });
-    if (cached && cached.expiresAt > new Date()) {
+    const wisePrimary = CORRIDOR_PROVIDERS[`${from}-${to}`]?.includes('wise');
+
+    // 1. DB cache (only trusted when no live provider is primary for this corridor)
+    if (!wisePrimary && cached && cached.expiresAt > new Date()) {
       return { mid: Number(cached.rate), bid: Number(cached.bid ?? cached.rate), ask: Number(cached.ask ?? cached.rate) };
     }
 
-    // 2. Primary: Open Exchange Rates (via CurrencyService — always available)
+    // 2. Primary: live provider quote for supported corridors
+    //    (Wise — the real money rail — so displayed rates match quotes)
+    if (wisePrimary) {
+      try {
+        const wiseQuote = await this.fetchWiseQuote(from, to, 100);
+        const mid = Number((wiseQuote.destAmount / wiseQuote.sourceAmount).toFixed(6));
+        return { mid, bid: mid * 0.999, ask: mid * 1.001 };
+      } catch (wiseErr) {
+        this.logger.debug(`Wise live rate unavailable for ${from}/${to}: ${wiseErr.message}`);
+      }
+      // If Wise is down, fall back to the last known cached rate
+      if (cached && cached.expiresAt > new Date()) {
+        return { mid: Number(cached.rate), bid: Number(cached.bid ?? cached.rate), ask: Number(cached.ask ?? cached.rate) };
+      }
+    }
+
+    // 3. Fallback: Open Exchange Rates (via CurrencyService — always available)
     try {
       const result = await this.currencyService.convert(1, from, to);
       return { mid: result.rate, bid: result.rate * 0.999, ask: result.rate * 1.001 };
@@ -531,7 +580,7 @@ export class DiasporaService {
       this.logger.debug(`OER rate unavailable for ${from}/${to}: ${oerErr.message}`);
     }
 
-    // 3. Fallback: Flutterwave rates API (only if key is configured)
+    // 4. Fallback: Flutterwave rates API (only if key is configured)
     const apiKey = this.config.get('FLUTTERWAVE_SECRET_KEY');
     if (apiKey && !apiKey.startsWith('your-')) {
       try {

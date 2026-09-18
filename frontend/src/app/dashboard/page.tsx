@@ -279,15 +279,21 @@ function CurrencyWidget() {
     queryFn: () =>
       api.get(`/analytics/currency/convert?amount=${amount}&from=${from}&to=${to}`).then(r => r.data),
     enabled: !!amount && parseFloat(amount) > 0,
-    staleTime: 3600_000,
+    staleTime: 60_000,
   });
+
+  const providerLabel =
+    data?.provider === 'wise' ? 'via Wise' :
+    data?.provider === 'flutterwave' ? 'via Flutterwave' :
+    data?.provider === 'rapyd' ? 'via Rapyd' :
+    'via OER';
 
   return (
     <div className="card p-5">
       <div className="flex items-center gap-2 mb-4">
         <span className="text-base">💱</span>
         <h3 className="font-semibold text-slate-900 text-sm">Currency Converter</h3>
-        <span className="text-xs text-slate-500 ml-auto">via OER</span>
+        <span className="text-xs text-slate-500 ml-auto">{providerLabel}</span>
       </div>
       <div className="space-y-2">
         <input
@@ -323,6 +329,11 @@ function CurrencyWidget() {
               <p className="text-xs text-slate-500 mt-0.5">
                 1 {from} = {data.rate?.toFixed(4)} {to}
               </p>
+              {data.fee > 0 && (
+                <p className="text-xs text-slate-400 mt-0.5">
+                  incl. {data.fee.toLocaleString(undefined, { maximumFractionDigits: 2 })} {from} fee
+                </p>
+              )}
             </>
           ) : (
             <p className="text-xs text-slate-500">Enter an amount above</p>

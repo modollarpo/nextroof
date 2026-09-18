@@ -1,10 +1,11 @@
 // ============================================================
 // NextRoof — Microsoft Entra Verified ID Service
 // Decentralized-identity credential PRESENTATION (verification)
-// using AZURE_VERIFIED_ID_* credentials. Gracefully mocks when
-// not configured (consistent with Doc Intelligence / Face).
+// using AZURE_VERIFIED_ID_* credentials. Fail-closed: when not
+// configured the service refuses presentation requests (503)
+// instead of returning a mock.
 // ============================================================
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
@@ -97,13 +98,10 @@ export class VerifiedIdService {
     state?: string;
   } = {}): Promise<VerifiedIdPresentation> {
     if (!this.isConfigured()) {
-      this.logger.warn('Entra Verified ID not configured — returning mock presentation request');
-      return {
-        requestId: `mock-${randomUUID()}`,
-        url: 'mock://presentation-request',
-        expiry: Date.now() + 15 * 60 * 1000,
-        mock: true,
-      };
+      throw new ServiceUnavailableException(
+        'Entra Verified ID is not configured — set AZURE_VERIFIED_ID_TENANT_ID/CLIENT_ID/CLIENT_SECRET/DID. ' +
+        'Presentation requests are refused rather than mocked.',
+      );
     }
 
     const token = await this.getAccessToken();

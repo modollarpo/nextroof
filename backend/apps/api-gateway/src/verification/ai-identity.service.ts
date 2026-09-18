@@ -64,7 +64,7 @@ export class AiIdentityService {
         this.logger.error('Failed to initialize Azure Document Intelligence', err);
       }
     } else {
-      this.logger.warn('Azure Document Intelligence credentials missing — running in mock mode');
+      this.logger.warn('Azure Document Intelligence credentials missing — identity verification unavailable (fail closed)');
     }
   }
 
@@ -140,20 +140,16 @@ export class AiIdentityService {
       }
     }
 
-    // ── Mock mode (no Azure credentials) ─────────────────────────────
-    this.logger.warn('Mock identity verification — add AZURE_DOCUMENT_INTELLIGENCE_* to .env for live checks');
-    await new Promise(r => setTimeout(r, 800));
+    // ── Fail closed (no Azure credentials) ─────────────────────────
+    this.logger.warn('Azure Document Intelligence not configured — refusing to pass identity verification');
     return {
-      verified: true,
-      name: 'Mock Verified User',
-      confidence: 0.97,
-      flags: [],
-      expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      notes: selfieUrl
-        ? 'Mock: document + face verification passed — connect Azure for live checks'
-        : 'Mock: document verification passed — connect Azure for live checks',
-      faceMatch: !!selfieUrl,
-      documentAnalysis: { mock: true, role },
+      verified: false,
+      name: '',
+      confidence: 0,
+      flags: ['Azure Document Intelligence not configured — verification unavailable'],
+      notes: 'Set AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT/KEY to enable live identity verification.',
+      faceMatch: false,
+      documentAnalysis: { mock: false, configured: false, role },
     };
   }
 
@@ -168,8 +164,12 @@ export class AiIdentityService {
     const threshold = this.getThreshold(role);
 
     if (!endpoint || !apiKey || endpoint.includes('your-')) {
-      this.logger.warn('Azure Face API credentials missing — mocking face match');
-      return { verified: true, confidence: 0.93, notes: 'Mock face match (add AZURE_FACE_API_* to .env)' };
+      this.logger.warn('Azure Face API credentials missing — face match unavailable (fail closed)');
+      return {
+        verified: false,
+        confidence: 0,
+        notes: 'Azure Face API not configured — set AZURE_FACE_API_ENDPOINT/KEY to enable face verification.',
+      };
     }
 
     try {
@@ -207,8 +207,14 @@ export class AiIdentityService {
         const err = idRaw?.error ?? selfieRaw?.error;
         const innerCode = err?.innererror?.code ?? '';
         if (innerCode === 'UnsupportedFeature' || /approval|limited access/i.test(JSON.stringify(err ?? {}))) {
-          this.logger.warn('Azure Face Recognition Limited Access approval pending (aka.ms/facerecognition) — mock face match used');
-          return { verified: true, confidence: 0.93, notes: 'Mock face match — Face Recognition Limited Access approval pending (aka.ms/facerecognition)' };
+          // Azure Face Recognition is gated behind Limited Access approval
+          // (https://aka.ms/facerecognition) — do NOT fake a pass; fail closed.
+          this.logger.warn('Azure Face Recognition Limited Access approval pending (aka.ms/facerecognition) — face match refused');
+          return {
+            verified: false,
+            confidence: 0,
+            notes: 'Face match refused — Face Recognition Limited Access approval pending (aka.ms/facerecognition)',
+          };
         }
         const msg = err?.message ?? 'unknown';
         return { verified: false, confidence: 0, notes: `Face detection failed: ${msg}` };

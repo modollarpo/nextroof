@@ -22,6 +22,7 @@ import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { TransferIntent, FxRateCache, User, DiasporaSavedRecipient } from '../common/entities/entities';
 import { FlutterwaveProvider } from '../payments/providers/flutterwave.provider';
 import { CurrencyService } from '../common/services/currency.service';
+import { SanctionsScreenerService } from '../compliance/sanctions-screener.service';
 
 export type TransferType = 'property_purchase' | 'rental_payment' | 'deposit' | 'investment' | 'remittance';
 export type TransferStatus = 'draft' | 'quoted' | 'kyc_pending' | 'compliance_review' | 'approved' | 'submitted' | 'completed' | 'failed' | 'cancelled';
@@ -104,6 +105,7 @@ export class DiasporaService {
     private config: ConfigService,
     private flutterwave: FlutterwaveProvider,
     private currencyService: CurrencyService,
+    private sanctions: SanctionsScreenerService,
   ) {}
 
   // ── Get FX quote ─────────────────────────────────────────────
@@ -420,18 +422,32 @@ export class DiasporaService {
       regulatoryNotes.push('CBK reporting required for property transfers above KES 5M.');
     }
 
-    // Simplified sanctions check (production: integrate OFAC, UN, EU SDN lists)
-    const sanctionsResult: 'clear' | 'match' | 'review' = 'clear';
+    // Real sanctions screening against the OFAC SDN and UK OFSI consolidated
+    // lists. Fail-closed: an empty/not-yet-loaded index returns 'review'.
+    const subjectName = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+    const screen = subjectName
+      ? await this.sanctions.screenIndividual(subjectName)
+      : { result: 'review' as const, matched: [], sources: [], notes: 'No subject name available for screening' };
+    this.logger.log(`Sanctions screen "${subjectName}": ${screen.result} (${screen.sources.join('+') || 'no feeds'})`);
 
-    // AML risk based on amount and corridor
+    const sanctionsResult: 'clear' | 'match' | 'review' = screen.result;
+
+    // AML risk based on amount and corridor (sanctions match → blocked)
     let amlResult: 'low' | 'medium' | 'high' | 'blocked' = 'low';
     if (aboveThreshold) amlResult = 'medium';
     if (destAmount > threshold * 10) amlResult = 'high';
+    if (sanctionsResult === 'match') {
+      amlResult = 'blocked';
+      regulatoryNotes.push(`Sanctions match(es): ${screen.matched.join(', ') || subjectName} — transfer blocked`);
+    }
+    if (sanctionsResult === 'review') {
+      regulatoryNotes.push(`Sanctions screening flagged for manual review: ${screen.matched.join(', ') || screen.notes}`);
+    }
 
     return {
       sanctionsResult,
       amlResult,
-      requiresManualReview: aboveThreshold || amlResult !== 'low',
+      requiresManualReview: aboveThreshold || amlResult !== 'low' || sanctionsResult === 'review',
       requiredDocuments,
       regulatoryNotes,
     };

@@ -8,6 +8,7 @@ import { PaymentsModule } from '../payments/payments.module';
 import { TransferIntent, FxRateCache, User, DiasporaSavedRecipient } from '../common/entities/entities';
 import { FlutterwaveProvider } from '../payments/providers/flutterwave.provider';
 import { CurrencyService } from '../common/services/currency.service';
+import { SanctionsScreenerService } from '../compliance/sanctions-screener.service';
 
 @Module({
   imports: [
@@ -17,7 +18,7 @@ import { CurrencyService } from '../common/services/currency.service';
     PaymentsModule,
   ],
   controllers: [DiasporaController],
-  providers: [DiasporaService, FlutterwaveProvider, CurrencyService],
+  providers: [DiasporaService, FlutterwaveProvider, CurrencyService, SanctionsScreenerService],
   exports: [DiasporaService],
 })
 export class DiasporaModule {}

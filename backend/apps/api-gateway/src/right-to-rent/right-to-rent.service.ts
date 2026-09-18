@@ -1,5 +1,6 @@
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { DataSource, Repository } from 'typeorm';
 import { RightToRentCheck } from '../common/entities/entities';
 import { AiIdentityService } from '../verification/ai-identity.service';
@@ -12,6 +13,7 @@ export class RightToRentService {
     @InjectDataSource() private readonly ds: DataSource,
     @InjectRepository(RightToRentCheck) private rtrRepo: Repository<RightToRentCheck>,
     private readonly aiIdentity: AiIdentityService,
+    private readonly config: ConfigService,
   ) {}
 
   async create(
@@ -121,15 +123,49 @@ export class RightToRentService {
       };
     }
 
-    // Rule-based MVP — no external API needed (free tier compliant)
-    // Production: integrate UKVI Share Code API https://www.gov.uk/check-tenant-right-to-rent-documents
-    await new Promise(r => setTimeout(r, 600));
-    return {
-      verified: true,
-      name: 'Share Code Verified',
-      expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-      notes: 'Share code format verified. For live UKVI checks, integrate the UKVI Share Code API.',
-    };
+    // Fail closed: a share code may only be marked verified after a live UKVI
+    // / Home Office check. Without configured credentials the tenant stays
+    // unverified — no format-only pass.
+    const ukviUrl = this.config.get('UKVI_API_URL', '');
+    const ukviKey = this.config.get('UKVI_API_KEY', '');
+    if (!ukviUrl || !ukviKey || /^(your-|changeme|change_me|placeholder|xxx)/i.test(ukviKey)) {
+      return {
+        verified: false,
+        notes: 'Live UKVI share-code check unavailable — set UKVI_API_URL and UKVI_API_KEY. Tenant remains unverified until a live check completes.',
+      };
+    }
+
+    // Live UKVI check (create → poll)
+    const base = ukviUrl.replace(/\/$/, '');
+    const create = await fetch(`${base}/checks`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${ukviKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ shareCode: code }),
+    });
+    if (!create.ok) {
+      return { verified: false, notes: `UKVI share-code check failed: ${create.status}` };
+    }
+    const created: any = await create.json();
+    const checkId: string = created?.checkId ?? created?.id ?? '';
+    if (!checkId) return { verified: false, notes: 'UKVI returned no check ID — tenant remains unverified' };
+
+    const poll = await fetch(`${base}/checks/${encodeURIComponent(checkId)}/poll`, {
+      headers: { Authorization: `Bearer ${ukviKey}` },
+    });
+    const detail: any = await poll.json();
+    const shareCodeValid = detail?.valid ?? detail?.matches ?? false;
+
+    if (shareCodeValid) {
+      return {
+        verified: true,
+        name: 'Share Code Verified',
+        expiryDate: detail?.expiryDate
+          ? new Date(detail.expiryDate).toISOString()
+          : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+        notes: 'Share code verified against the live UKVI service.',
+      };
+    }
+    return { verified: false, notes: 'UKVI share code could not be verified against the live service.' };
   }
 
   async list(_agencyId: string, q: { page?: number; limit?: number; status?: string }) {

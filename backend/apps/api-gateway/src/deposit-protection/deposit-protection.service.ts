@@ -4,21 +4,70 @@ import { DataSource } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 
 interface DepositSchemeClient {
+  configured: boolean;
   protectDeposit(dto: { amount: number; tenantName: string; propertyAddress: string; tenancyRef: string }): Promise<{ reference: string; certificateUrl: string }>;
   releaseDeposit(reference: string, amount: number): Promise<{ status: string }>;
   checkStatus(reference: string): Promise<{ status: string; protectedAt: string }>;
 }
 
-function createDpsClient(scheme: string, apiKey: string, env: string): DepositSchemeClient {
+const PLACEHOLDER_KEY = /^(sandbox_key|your-|changeme|change_me|placeholder|xxx)/i;
+
+function createDpsClient(scheme: string, apiKey: string, apiBase: string): DepositSchemeClient {
+  const configured = !!apiKey && !!apiBase && !PLACEHOLDER_KEY.test(apiKey);
+  const authHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(scheme === 'dps'
+      ? { 'x-api-key': apiKey }
+      : { Authorization: `Bearer ${apiKey}` }),
+  };
+  const ep = (p: string) => `${apiBase.replace(/\/$/, '')}${p}`;
+
   return {
+    configured,
+    // Real provider integration (DPS / TDS / MyDeposits REST APIs). The exact
+    // resource paths should be confirmed against the scheme's integration docs
+    // when credentials are provisioned; until then these calls fail closed
+    // instead of fabricating references.
     async protectDeposit(dto) {
-      return { reference: `DPS-${Date.now()}`, certificateUrl: `https://${env}.depositprotection.com/cert/${Date.now()}` };
+      if (!configured) {
+        throw new Error(
+          `Deposit scheme '${scheme}' not configured — set DEPOSIT_SCHEME_KEY_${scheme.toUpperCase()}` +
+          ` and DEPOSIT_SCHEME_${scheme.toUpperCase()}_API_URL. Refusing to fabricate a protection reference.`,
+        );
+      }
+      const res = await fetch(ep('/deposits'), {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({
+          amount: dto.amount,
+          currency: 'GBP',
+          tenantName: dto.tenantName,
+          propertyAddress: dto.propertyAddress,
+          tenancyRef: dto.tenancyRef,
+        }),
+      });
+      if (!res.ok) throw new Error(`Deposit scheme '${scheme}' protect failed: ${res.status} ${await res.text()}`);
+      const data: any = await res.json();
+      const reference = data?.reference ?? data?.depositReference ?? data?.id;
+      if (!reference) throw new Error(`Deposit scheme '${scheme}' returned no protection reference`);
+      return { reference: String(reference), certificateUrl: data?.certificateUrl ?? '' };
     },
     async releaseDeposit(reference, amount) {
+      if (!configured) throw new Error(`Deposit scheme '${scheme}' not configured — cannot release deposit`);
+      const res = await fetch(ep(`/deposits/${encodeURIComponent(reference)}/${scheme === 'dps' ? 'release' : 'repayment'}`), {
+        method: 'POST',
+        headers: authHeaders,
+        body: JSON.stringify({ amount }),
+      });
+      if (!res.ok) throw new Error(`Deposit scheme '${scheme}' release failed: ${res.status} ${await res.text()}`);
       return { status: 'released' };
     },
     async checkStatus(reference) {
-      return { status: 'protected', protectedAt: new Date().toISOString() };
+      if (!configured) throw new Error(`Deposit scheme '${scheme}' not configured`);
+      const res = await fetch(ep(`/deposits/${encodeURIComponent(reference)}`), { headers: authHeaders });
+      if (!res.ok) throw new Error(`Deposit scheme '${scheme}' status failed: ${res.status}`);
+      const data: any = await res.json();
+      return { status: data?.status ?? 'protected', protectedAt: data?.protectedAt ?? new Date().toISOString() };
     },
   };
 }
@@ -32,10 +81,10 @@ export class DepositProtectionService {
     @InjectDataSource() private readonly ds: DataSource,
     private readonly config: ConfigService,
   ) {
-    const env = this.config.get('DEPOSIT_SCHEME_ENV', 'sandbox');
     for (const scheme of ['dps', 'tds', 'mydeposits']) {
-      const apiKey = this.config.get(`DEPOSIT_SCHEME_KEY_${scheme.toUpperCase()}`, 'sandbox_key');
-      this.clients.set(scheme, createDpsClient(scheme, apiKey, env));
+      const apiKey = this.config.get(`DEPOSIT_SCHEME_KEY_${scheme.toUpperCase()}`, '');
+      const apiBase = this.config.get(`DEPOSIT_SCHEME_${scheme.toUpperCase()}_API_URL`, '');
+      this.clients.set(scheme, createDpsClient(scheme, apiKey, apiBase));
     }
     this.ensureTable().catch(e => this.logger.warn(`deposit_protections table check: ${e.message}`));
   }
@@ -141,7 +190,9 @@ export class DepositProtectionService {
     const releaseAmount = amount || Number(deposit.amount);
     if (releaseAmount <= 0) throw new BadRequestException('Release amount must be positive');
 
-    await client.releaseDeposit(deposit.depositReference, Number(releaseAmount));
+    await client.releaseDeposit(deposit.depositReference, Number(releaseAmount)).catch((e: Error) => {
+      throw new BadRequestException(`Deposit scheme error: ${e.message}`);
+    });
 
     const [row] = await this.ds.query(
       `UPDATE compliance.deposit_protections

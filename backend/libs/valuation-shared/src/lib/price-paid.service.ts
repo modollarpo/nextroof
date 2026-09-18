@@ -38,7 +38,7 @@ export class PricePaidService {
     @InjectDataSource() private readonly ds: DataSource,
   ) {
     this.sourceUrl = this.config.get<string>('LAND_REGISTRY_PPD_URL')
-      ?? 'http://prod.publicdata.landregistry.gov.uk.s3-website-eu-west-1.amazonaws.com/pp-monthly-update-new-version.csv';
+      ?? 'https://prod.publicdata.landregistry.gov.uk.s3-website-eu-west-1.amazonaws.com/pp-monthly-update-new-version.csv';
     this.downloadUrl = this.config.get<string>('LAND_REGISTRY_PPD_DOWNLOAD_URL') ?? this.sourceUrl;
   }
 

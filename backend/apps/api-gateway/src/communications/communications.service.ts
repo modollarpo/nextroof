@@ -93,7 +93,7 @@ export class CommunicationsService {
   // ── WhatsApp via 360dialog (cheapest provider) ──────────────
   private async sendWhatsApp360(to: string, template: TemplateKey, variables: Record<string,string>) {
     const components = Object.values(variables).map(v => ({ type: 'text', text: v }));
-    const res = await fetch('https://waba-api.360dialog.io/v1/messages', {
+    const res = await fetch('https://waba.360dialog.io/v1/messages', {
       method: 'POST',
       headers: { 'D360-API-KEY': this.dialog360Key, 'Content-Type': 'application/json' },
       body: JSON.stringify({

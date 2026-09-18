@@ -358,7 +358,7 @@ export class NotificationsService {
     }
 
     try {
-      const url = 'https://waba-api.360dialog.io/v1/messages';
+      const url = 'https://waba.360dialog.io/v1/messages';
       await fetch(url, {
         method: 'POST',
         headers: {

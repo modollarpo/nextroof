@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Stripe from 'stripe';
 
@@ -21,6 +21,45 @@ export class StripeProvider {
       metadata: data.metadata ?? {},
       automatic_payment_methods: { enabled: true },
     });
+  }
+
+  // ── US rent rail (defaults to ACH Direct Debit; fallback 'card' when the live
+  //    account cannot run us_bank_account) ── Select via STRIPE_USD_RAIL.
+  /** Creates a USD PaymentIntent that collects rent from the tenant's bank account (ACH) or card. */
+  async createUsAchPaymentIntent(data: { amount: number; metadata?: Record<string, string> }) {
+    if (!(data.amount > 0)) throw new BadRequestException('ACH amount must be greater than zero');
+    const rail = (this.config.get<string>('STRIPE_USD_RAIL') ?? 'us_bank_account').toLowerCase();
+    if (rail === 'card') {
+      return this.stripe.paymentIntents.create({
+        amount: Math.round(data.amount * 100),
+        currency: 'usd',
+        payment_method_types: ['card'],
+        metadata: data.metadata ?? {},
+      });
+    }
+    return this.stripe.paymentIntents.create({
+      amount: Math.round(data.amount * 100),
+      currency: 'usd',
+      payment_method_types: ['us_bank_account'],
+      payment_method_options: {
+        us_bank_account: {
+          verification_method: 'automatic',
+          financial_connections: { permissions: ['payment_method'] },
+        },
+      },
+      metadata: data.metadata ?? {},
+    });
+  }
+
+  async confirmPaymentIntent(paymentIntentId: string, paymentMethod?: string) {
+    return this.stripe.paymentIntents.confirm(
+      paymentIntentId,
+      paymentMethod ? { payment_method: paymentMethod } : undefined,
+    );
+  }
+
+  async retrievePaymentIntent(paymentIntentId: string) {
+    return this.stripe.paymentIntents.retrieve(paymentIntentId);
   }
 
   async createCheckoutSession(data: { amount: number; currency: string; reference: string; successUrl: string; cancelUrl: string }) {

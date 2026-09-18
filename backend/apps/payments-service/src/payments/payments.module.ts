@@ -22,8 +22,10 @@ import { OpenBankingProvider } from './providers/open-banking.provider';
 
 import { PaypalProvider } from './providers/paypal.provider';
 
+import { WiseProvider } from './providers/wise.provider';
+
 import { Wallet, Transaction, LedgerEntry, EscrowAccount, VirtualCard, CardTransaction } from './payments.entities';
 
 @Module({
-  imports: [    TypeOrmModule.forFeature([Wallet, Transaction, LedgerEntry, EscrowAccount, VirtualCard, CardTransaction,]),    KafkaModule,    RegionModule,    KikiModule,  ],  controllers: [PaymentsController],  providers: [PaymentsService, PaystackProvider, FlutterwaveProvider, StripeProvider, OpenBankingProvider, PaypalProvider],  exports: [PaymentsService, PaystackProvider, FlutterwaveProvider, StripeProvider, OpenBankingProvider, PaypalProvider],})
+  imports: [    TypeOrmModule.forFeature([Wallet, Transaction, LedgerEntry, EscrowAccount, VirtualCard, CardTransaction,]),    KafkaModule,    RegionModule,    KikiModule,  ],  controllers: [PaymentsController],  providers: [PaymentsService, PaystackProvider, FlutterwaveProvider, StripeProvider, OpenBankingProvider, PaypalProvider, WiseProvider],  exports: [PaymentsService, PaystackProvider, FlutterwaveProvider, StripeProvider, OpenBankingProvider, PaypalProvider, WiseProvider],})
 export class PaymentsModule {}

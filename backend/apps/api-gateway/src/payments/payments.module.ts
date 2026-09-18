@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PaymentsController } from './payments.controller';
 import { PaymentsService } from './payments.service';
 import { AuthModule } from '../auth/auth.module';
+import { ObUsageModule } from '../ob-usage/ob-usage.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { AuthModule } from '../auth/auth.module';
       },
     ]),
     forwardRef(() => AuthModule),
+    ObUsageModule,
   ],
   controllers: [PaymentsController],
   providers: [PaymentsService],

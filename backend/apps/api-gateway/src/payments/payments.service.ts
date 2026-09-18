@@ -5,6 +5,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 const TYPE_MAP: Record<string, string> = {
   rent: 'rent_receipt',
   rent_payment: 'rent_receipt',
+  open_banking_rent: 'rent_receipt',
   deposit: 'deposit_receipt',
   deposit_payment: 'deposit_receipt',
   invoice: 'invoice',
@@ -41,7 +42,7 @@ export class PaymentsService {
              t.reference, t.description, t."settledAt", t."createdAt",
              COALESCE(w."ownerEmail", u.email) AS owner_email
       FROM payments.transactions t
-      JOIN payments.wallets w ON w.id = t."walletId"
+      LEFT JOIN payments.wallets w ON w.id = t."walletId"
       LEFT JOIN auth.users u ON u.id = w."ownerId"
       ${whereClause}
       ORDER BY t."createdAt" DESC

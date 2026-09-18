@@ -20,11 +20,14 @@ import { AuditService } from '../common/services/audit.service';
 
 import { StripeProvider } from '../payments/providers/stripe.provider';
 
+import { ObUsageModule } from '../ob-usage/ob-usage.module';
+
 @Module({
   imports: [
     TypeOrmModule.forFeature([Subscription, Invoice, DunningAttempt, PlanChange, TaxInvoice]),
     KafkaModule,
     PaymentsModule,
+    ObUsageModule,
   ],
   controllers: [BillingController, SubscriptionController],
   providers: [BillingService, SubscriptionService, AuditService, StripeProvider],

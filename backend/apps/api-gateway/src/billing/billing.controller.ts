@@ -11,6 +11,8 @@ import { AgencyId } from '../common/decorators/agency-id.decorator';
 import { BillingService } from './billing.service';
 import { SubscriptionService } from './subscription.service';
 import { EntitlementService } from './entitlement.service';
+import { ObUsageService } from '../ob-usage/ob-usage.service';
+import { REGIONAL_PLANS, METERED_RATE_CARDS } from './billing.service';
 import { QuoteDto, ChangePlanDto, LtvSnapshotDto } from './dto/billing.dto';
 
 @ApiTags('Billing') @ApiBearerAuth()
@@ -20,6 +22,7 @@ export class BillingController {
     private readonly svc: BillingService,
     private readonly subscriptions: SubscriptionService,
     private readonly entitlement: EntitlementService,
+    private readonly usage: ObUsageService,
   ) {}
 
   /** All supported regions + starter price (public — shown on pricing page) */
@@ -109,5 +112,27 @@ export class BillingController {
       type,
       baseAmount: parseFloat(amount ?? '0'),
     });
+  }
+
+  /** Open Banking / Plaid usage metering for the agency (revenue vs COGS). */
+  @Get('usage')
+  @Roles('admin', 'super_admin', 'agent', 'accountant', 'landlord')
+  async getUsage(
+    @AgencyId() agencyId: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('userId') userId?: string,
+  ) {
+    const summary = await this.usage.summarize(agencyId ?? undefined, {
+      from: from ? new Date(from) : undefined,
+      to: to ? new Date(to) : undefined,
+      userId,
+    });
+    const rates = {
+      GB: (REGIONAL_PLANS as any).GB.meteredUsage,
+      ZA: (REGIONAL_PLANS as any).ZA.meteredUsage,
+      ...METERED_RATE_CARDS,
+    };
+    return { summary, meteredUsage: rates };
   }
 }

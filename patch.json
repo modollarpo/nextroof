@@ -10,12 +10,9 @@
   {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "RAPYD_SECRET_KEY", "value": "dummy"}},
   {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "TRUELAYER_CLIENT_ID", "value": "dummy"}},
   {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "TRUELAYER_CLIENT_SECRET", "value": "dummy"}},
-  {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "PLAID_CLIENT_ID", "value": "dummy"}},
-  {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "PLAID_SECRET", "value": "dummy"}},
   {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "MONO_PUBLIC_KEY", "value": "dummy"}},
   {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "MONO_SECRET_KEY", "value": "dummy"}},
   {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "STITCH_CLIENT_ID", "value": "dummy"}},
-  {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "STITCH_CLIENT_SECRET", "value": "dummy"}},
-  {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "AZURE_OPENAI_ENDPOINT", "value": "dummy"}},
-  {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "AZURE_OPENAI_API_KEY", "value": "dummy"}}
+  {"op": "add", "path": "/spec/template/spec/containers/0/env/-", "value": {"name": "STITCH_CLIENT_SECRET", "value": "dummy"}}
+
 ]

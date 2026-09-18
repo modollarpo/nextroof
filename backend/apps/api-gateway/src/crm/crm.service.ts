@@ -509,7 +509,7 @@ export class CrmService {
     const rows = await this.dataSource.query(
       `SELECT v.*,
               json_build_object('id', p.id, 'addressLine1', p."addressLine1", 'city', p.city, 'postcode', p.postcode) AS property,
-              json_build_object('id', l.id, 'name', l.name, 'email', l.email, 'phone', l.phone) AS lead
+              json_build_object('id', l.id, 'name', TRIM(COALESCE(l."firstName", '') || ' ' || COALESCE(l."lastName", '')), 'email', l.email, 'phone', l.phone) AS lead
        FROM crm.viewings v
        LEFT JOIN crm.properties p ON p.id = v."propertyId"
        LEFT JOIN crm.leads l ON l.id = v."leadId"

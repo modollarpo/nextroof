@@ -933,6 +933,7 @@ export class ArrearsRiskAssessment {
 
 @Entity({ schema: 'arrears', name: 'open_banking_consents' })
 @Index(['userId', 'status'])
+@Index(['userId', 'tenancyId'], { unique: true })
 export class OpenBankingConsent {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column() userId: string;

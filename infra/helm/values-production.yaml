@@ -77,3 +77,11 @@ externalSecrets:
       remoteKey: land-registry-api-key
     - secretKey: LAND_REGISTRY_ULPD_BASE_URL
       remoteKey: land-registry-ulpd-base-url
+    - secretKey: AZURE_OPENAI_API_KEY
+      remoteKey: azure-openai-key
+    - secretKey: AZURE_OPENAI_ENDPOINT
+      remoteKey: azure-openai-endpoint
+    - secretKey: PLAID_CLIENT_ID
+      remoteKey: plaid-client-id
+    - secretKey: PLAID_SECRET
+      remoteKey: plaid-secret

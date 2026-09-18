@@ -78,7 +78,7 @@ export default function SettingsPage() {
                 </div>
               </div>
             </div>
-            <Link href="/dashboard/settings/security" className="btn-teal w-full justify-center gap-2">
+            <Link href="/dashboard/security" className="btn-teal w-full justify-center gap-2">
               Open Security Center <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

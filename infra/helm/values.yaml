@@ -141,8 +141,14 @@ externalSecrets:
       remoteKey: stripe-webhook-secret
     - secretKey: ANTHROPIC_API_KEY
       remoteKey: anthropic-api-key
-    - secretKey: AZURE_OPENAI_KEY
+    - secretKey: AZURE_OPENAI_API_KEY
       remoteKey: azure-openai-key
+    - secretKey: AZURE_OPENAI_ENDPOINT
+      remoteKey: azure-openai-endpoint
+    - secretKey: PLAID_CLIENT_ID
+      remoteKey: plaid-client-id
+    - secretKey: PLAID_SECRET
+      remoteKey: plaid-secret
     - secretKey: SENDGRID_API_KEY
       remoteKey: sendgrid-api-key
     - secretKey: TWILIO_AUTH_TOKEN

@@ -9,6 +9,7 @@ import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import { ConfigService } from '@nestjs/config';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
+import { ObUsageService } from '../ob-usage/ob-usage.service';
 
 // ── Revenue model per region ──────────────────────────────────────────────────
 export const REGIONAL_PLANS = {
@@ -98,6 +99,15 @@ export const REGIONAL_PLANS = {
       mortgageBrokerageFee:  { rate: 0.0035,  description: '0.35% of loan amount on completion' },
       conveyancingCommission:{ fixed: 250.00, description: 'Per conveyancing instruction'        },
       homeInsuranceReferral: { rate: 0.12,    description: '12% of first year premium'           },
+    },
+    // Wholesale (Plaid/Open Banking provider cost) vs nextroof price per unit.
+    // NextRoof never holds client money — these fees are billed to the
+    // landlord/agency on separate rails (card / wallet), never taken out of rent.
+    meteredUsage: {
+      incomeVerification:     { cost: 1.75, price: 4.99, currency: 'GBP', notes: 'Affordability passport / income report per applicant' },
+      authIdentity:           { cost: 0.50, price: 1.50, currency: 'GBP', notes: 'Bank account verification (Auth + Identity) per account' },
+      paymentInitiation:      { cost: 0.25, price: 0.75, currency: 'GBP', notes: 'Per successful Open Banking rent payment' },
+      identityVerification:   { cost: 3.13, price: 7.99, currency: 'GBP', notes: 'Full tenant KYC (doc + selfie + data source)' },
     },
   },
 
@@ -251,6 +261,11 @@ export const REGIONAL_PLANS = {
       virtualTour:  { monthly:399,  description:'360° tours' },
       openBanking:  { perReport:79, description:'Stitch affordability report' },
     },
+    meteredUsage: {
+      incomeVerification:   { cost: null,  price: 79,  currency: 'ZAR', notes:'Stitch affordability report per applicant' },
+      authIdentity:         { cost: null,  price: 45,  currency: 'ZAR', notes:'Bank account verification per account' },
+      paymentInitiation:    { cost: null,  price: 10,  currency: 'ZAR', notes:'Per successful Open Banking rent payment' },
+    },
   },
 
   // ── UAE / Dubai ───────────────────────────────────────────
@@ -282,6 +297,34 @@ export const REGIONAL_PLANS = {
 } as const;
 
 export type RegionCode = keyof typeof REGIONAL_PLANS;
+
+// ── Plaid multi-currency metered rate cards ──────────────────
+// cost   = wholesale Plaid/PSP unit cost,
+// price  = NextRoof per-unit charge (billed to landlord/agency on separate rails).
+// USD/EUR use Plaid list pricing placeholders — tune once live accounts quote final rates.
+export const METERED_RATE_CARDS: Record<string, Record<string, { cost: number | null; price: number; currency: string }>> = {
+  GBP: (REGIONAL_PLANS as any).GB.meteredUsage,
+  USD: {
+    incomeVerification:   { cost: 1.75, price: 4.99, currency: 'USD' },
+    authIdentity:         { cost: 0.50, price: 1.50, currency: 'USD' },
+    paymentInitiation:    { cost: 0.25, price: 0.75, currency: 'USD' },
+    identityVerification: { cost: 3.13, price: 7.99, currency: 'USD' },
+  },
+  EUR: {
+    incomeVerification:   { cost: 1.75, price: 4.99, currency: 'EUR' },
+    authIdentity:         { cost: 0.50, price: 1.50, currency: 'EUR' },
+    paymentInitiation:    { cost: 0.25, price: 0.75, currency: 'EUR' },
+    identityVerification: { cost: 3.13, price: 7.99, currency: 'EUR' },
+  },
+};
+
+/** Resolves the metered rate card for a currency, falling back to GBP. */
+export function meteredRates(currency?: string, product?: string): { cost: number | null; price: number; currency: string } {
+  const cur = (currency ?? 'GBP').toUpperCase();
+  const card = METERED_RATE_CARDS[cur] ?? METERED_RATE_CARDS.GBP;
+  const rate = product ? card?.[product] : undefined;
+  return rate ?? { cost: null, price: null, currency: cur };
+}
 
 // ── Revenue calculation helpers ──────────────────────────────
 export function calculatePlatformRevenue(params: {
@@ -375,6 +418,7 @@ export class BillingService {
     @InjectRedis() private redis: Redis,
     private config: ConfigService,
     private kafka:  KafkaProducerService,
+    private usage: ObUsageService,
   ) {}
 
   // ── Get plans for a region ──────────────────────────────
@@ -408,6 +452,11 @@ export class BillingService {
     agencyId: string; region: string; plan: string; billing: string;
     units: number; addOns?: string[]; includeVat?: boolean;
   }) {
+    // Include actual rentCollection transaction_fee revenue in the live quote.
+    const summary = await this.usage.summarize(params.agencyId);
+    const rentFee = summary.byProduct.find((p) => p.product === 'transaction_fee');
+    const txRevenue = rentFee ? Math.round(rentFee.revenue * 100) / 100 : 0;
+
     const result = calculatePlatformRevenue({
       region:     params.region as RegionCode,
       plan:       params.plan,
@@ -416,6 +465,14 @@ export class BillingService {
       addOns:     params.addOns ?? [],
       includeVat: params.includeVat ?? true,
     });
+
+    // Wire transaction_fee into the revenue quote (separate rail — never deducted from rent).
+    if (txRevenue > 0) {
+      result.transactionRevenue = Math.round((result.transactionRevenue + txRevenue) * 100) / 100;
+      result.breakdown.push({ label: 'Rent collection fees (transaction_fee)', amount: Math.round(txRevenue) });
+      result.subtotal = Math.round((result.subtotal + txRevenue) * 100) / 100;
+      result.total = Math.round((result.subtotal + result.vat) * 100) / 100;
+    }
 
     // Cache for quote history
     const quoteId = `QT-${Date.now().toString(36).toUpperCase()}`;

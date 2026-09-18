@@ -97,6 +97,7 @@ import { MewsModule } from './integrations/portals/mews.module';
 import { RootInsuranceModule } from './root-insurance/root-insurance.module';
 import { HousePricesModule } from './house-prices/house-prices.module';
 import { I18nModule } from './i18n/i18n.module';
+import { ObUsageModule } from './ob-usage/ob-usage.module';
 
 @Module({
   imports: [
@@ -228,6 +229,7 @@ import { I18nModule } from './i18n/i18n.module';
     RootInsuranceModule,
     HousePricesModule,
     I18nModule,
+    ObUsageModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

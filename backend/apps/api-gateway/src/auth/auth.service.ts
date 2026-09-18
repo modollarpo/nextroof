@@ -929,6 +929,7 @@ export class AuthService {
       phone: user.phone,
       preferences: user.preferences ?? {},
       status: user.status,
+      mfaEnabled: !!user.mfaEnabled,
     };
   }
 

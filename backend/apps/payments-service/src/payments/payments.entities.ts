@@ -31,7 +31,7 @@ export class Wallet {
 export class Transaction {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column() agencyId: string;
-  @Column() walletId: string;
+  @Column({ nullable: true }) walletId: string;
   @Column({ nullable: true }) propertyId: string;
   @Column({ nullable: true }) tenancyId: string;
   @Column() type: string; // topup | withdrawal | transfer | rent | escrow_hold | escrow_release | fee

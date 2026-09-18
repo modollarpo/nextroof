@@ -24,7 +24,7 @@ export function LoginForm() {
     setLoading(true);
     try {
       const data = await login(email, password);
-      if (data.mfaRequired) { 
+      if (data.requiresMfa || data.mfaRequired) { 
         router.push(`/mfa?challenge=${data.challengeToken}`); 
         return; 
       }

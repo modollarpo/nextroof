@@ -39,7 +39,7 @@ export class ArrearsController {
   @Post('open-banking/initiate')
   @Roles('agent','property_manager','admin','super_admin')
   initiateOb(@Body() body: { tenancyId: string; provider: string }, @Req() req: any) {
-    return this.svc.initiateOpenBankingConsent(req.user.id, body.tenancyId, body.provider);
+    return this.svc.initiateOpenBankingConsent(req.user.sub ?? req.user.id, body.tenancyId, body.provider);
   }
 
   @Post('open-banking/callback')

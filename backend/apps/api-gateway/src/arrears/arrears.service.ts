@@ -159,7 +159,7 @@ export class ArrearsService {
       `SELECT "userId" FROM tenancy.tenants WHERE "tenancyId" = $1 AND "isPrimary" = TRUE LIMIT 1`,
       [tenancyId],
     );
-    const tenantUserId = primaryTenantQuery[0]?.user_id;
+    const tenantUserId = primaryTenantQuery[0]?.userId;
 
     // Gather all signals in parallel
     const [
@@ -264,24 +264,55 @@ export class ArrearsService {
   ): Promise<{ consentUrl: string; state: string }> {
     const state        = crypto.randomUUID();
     const redirectUri  = trueLayerRedirectUri(this.config);
-    const providerUrls: Record<string, string> = {
-      truelayer: trueLayerAuthBase(this.config),
-      plaid:     'https://api.plaid.com/link/token/create',
-      mono:      'https://api.mono.co/v2/account/auth',
-      okra:      'https://gate.okra.ng/v2/products/auth',
-    };
 
-    const baseUrl   = providerUrls[provider];
-    const clientId  = this.config.getOrThrow(`${provider.toUpperCase()}_CLIENT_ID`);
-    const params    = new URLSearchParams({
-      response_type: 'code',
-      client_id:     clientId,
-      scope:         'info accounts balance transactions',
-      redirect_uri:  redirectUri,
-      state,
-    });
-    if (provider === 'truelayer') params.set('providers', 'uk-ob-all uk-oauth-all');
-    const consentUrl = `${baseUrl}/?${params.toString()}`;
+    let consentUrl: string;
+
+    switch (provider) {
+      case 'truelayer': {
+        const params    = new URLSearchParams({
+          response_type: 'code',
+          client_id:     this.config.getOrThrow('TRUELAYER_CLIENT_ID'),
+          scope:         'info accounts balance transactions',
+          redirect_uri:  redirectUri,
+          state,
+          providers:     'uk-ob-all uk-oauth-all',
+        });
+        consentUrl = `${trueLayerAuthBase(this.config)}/?${params.toString()}`;
+        break;
+      }
+
+      case 'plaid': {
+        const clientId = this.config.getOrThrow('PLAID_CLIENT_ID');
+        const secret   = this.config.getOrThrow('PLAID_SECRET');
+        const baseUrl  = this.config.get('PLAID_ENV', 'sandbox') === 'production'
+          ? 'https://production.plaid.com' : 'https://sandbox.plaid.com';
+        const res = await axios.post(`${baseUrl}/link/token/create`, {
+          client_id: clientId, secret, client_name: 'NextRoof',
+          user: { client_user_id: userId },
+          products: ['transactions'],
+          country_codes: ['GB'],
+          language: 'en',
+        });
+        consentUrl = `https://cdn.plaid.com/link/v2/stable/link.html?token=${res.data.link_token}&state=${state}`;
+        break;
+      }
+
+      default: {
+        const fallbackBase: Record<string, string> = {
+          mono: 'https://api.mono.co/v2/account/auth',
+          okra: 'https://gate.okra.ng/v2/products/auth',
+        };
+        const baseUrl  = fallbackBase[provider];
+        const params   = new URLSearchParams({
+          response_type: 'code',
+          client_id:     this.config.getOrThrow(`${provider.toUpperCase()}_CLIENT_ID`),
+          scope:         'info accounts balance transactions',
+          redirect_uri:  redirectUri,
+          state,
+        });
+        consentUrl = `${baseUrl}/?${params.toString()}`;
+      }
+    }
 
     // Store state for callback validation
     await this.redis.setex(`ob:state:${state}`, 600, JSON.stringify({ userId, tenancyId, provider, flow: 'arrears' }));
@@ -385,9 +416,13 @@ export class ArrearsService {
   private async fetchOpenBankingSignals(
     userId: string, tenancyId: string, monthlyRent: number,
   ): Promise<RiskSignal[] | null> {
-    const consent = await this.consentRepo.findOne({
-      where: { userId, tenancyId, status: 'active' },
-    });
+    const consent = await this.consentRepo
+      .createQueryBuilder('consent')
+      .addSelect('consent.accessToken')
+      .where('consent.userId = :userId AND consent.tenancyId = :tenancyId AND consent.status = :status', {
+        userId, tenancyId, status: 'active',
+      })
+      .getOne();
     if (!consent) return null;
 
     try {
@@ -395,10 +430,11 @@ export class ArrearsService {
       const encKey = this.config.getOrThrow('ENCRYPTION_KEY');
       const accessToken = decrypt(consent.accessToken, encKey);
 
-      const transactions = await this.fetchTransactions(accessToken, consent.provider);
+      const transactions = await this.fetchTransactions(accessToken, consent.provider, consent.providerRef ?? '');
       return this.analyseTransactions(transactions, monthlyRent);
-    } catch (err) {
-      this.logger.warn(`Open Banking fetch failed for user ${userId}: ${err.message}`);
+    } catch (err: any) {
+      const detail = JSON.stringify(err?.response?.data ?? err?.message);
+      this.logger.warn(`Open Banking fetch failed for user ${userId}: ${detail}`);
       return null;
     }
   }
@@ -515,18 +551,93 @@ Respond ONLY with valid JSON, no other text.`;
     });
   }
 
-  private async fetchTransactions(accessToken: string, provider: string): Promise<OpenBankingTransaction[]> {
-    const tlApi = trueLayerApiBase(this.config);
-    const endpoints: Record<string, string> = {
-      truelayer: `${tlApi}/data/v1/accounts/{id}/transactions`,
-      plaid:     'https://production.plaid.com/transactions/get',
-    };
-    // Simplified — real implementation would use provider-specific SDKs
-    const resp = await axios.get(`${tlApi}/data/v1/me`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      timeout: 10_000,
-    });
-    return resp.data?.transactions ?? [];
+  private async fetchTransactions(
+    accessToken: string, provider: string, accountId: string,
+  ): Promise<OpenBankingTransaction[]> {
+    switch (provider) {
+      case 'truelayer': {
+        const tlApi = trueLayerApiBase(this.config);
+        const accsRes = await axios.get(`${tlApi}/data/v1/accounts`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+          timeout: 10_000,
+        });
+        const accounts: { account_id: string }[] = accsRes.data.results ?? [];
+        const all: OpenBankingTransaction[] = [];
+        for (const acc of accounts.slice(0, 3)) {
+          const txRes = await axios.get(
+            `${tlApi}/data/v1/accounts/${acc.account_id}/transactions`,
+            { headers: { Authorization: `Bearer ${accessToken}` }, timeout: 10_000 },
+          );
+          const mapped: OpenBankingTransaction[] = (txRes.data.results ?? []).map((t: any) => ({
+            date:        t.timestamp ?? t.booking_date ?? '',
+            amount:      Number(t.amount ?? 0),
+            currency:    t.currency ?? 'GBP',
+            description: t.description ?? t.reference ?? '',
+            category:    this.mapTrueLayerCategory(t.transaction_category, t.amount),
+            balance:     Number(t.running_balance ?? t.balance ?? 0),
+          }));
+          all.push(...mapped);
+        }
+        return all;
+      }
+
+      case 'plaid': {
+        const clientId = this.config.getOrThrow('PLAID_CLIENT_ID');
+        const secret   = this.config.getOrThrow('PLAID_SECRET');
+        const baseUrl  = this.config.get('PLAID_ENV', 'sandbox') === 'production'
+          ? 'https://production.plaid.com' : 'https://sandbox.plaid.com';
+        const now  = new Date();
+        const from = new Date(now.getFullYear(), now.getMonth() - 6, 1);
+        const body = {
+          client_id: clientId, secret,
+          access_token: accessToken,
+          start_date:   from.toISOString().slice(0, 10),
+          end_date:     now.toISOString().slice(0, 10),
+          options:      { count: 500 },
+        };
+        let res: { data: any };
+        const backoff = [1000, 2000, 3000, 5000, 8000];
+        for (let attempt = 0; attempt <= backoff.length; attempt++) {
+          try {
+            res = await axios.post(`${baseUrl}/transactions/get`, body, { timeout: 15_000 });
+            break;
+          } catch (err: any) {
+            const notReady = err?.response?.data?.error_code === 'PRODUCT_NOT_READY';
+            if (attempt === backoff.length || !notReady) throw err;
+            await new Promise(r => setTimeout(r, backoff[attempt]));
+          }
+        }
+        return (res!.data.transactions ?? []).map((t: any) => ({
+          date:        t.date ?? '',
+          amount:      -Number(t.amount ?? 0),  // Plaid: +ve = money out, -ve = money in → invert
+          currency:    t.iso_currency_code ?? 'GBP',
+          description: t.name ?? '',
+          category:    this.mapPlaidCategory(t),
+          balance:     0,
+        }));
+      }
+
+      default:
+        return [];
+    }
+  }
+
+  private mapTrueLayerCategory(category: string | undefined | null, amount: number): string {
+    if (!category) return amount > 0 ? 'income' : 'expense';
+    const c = category.toLowerCase();
+    if (c.includes('salary') || c.includes('income') || c.includes('wage') || c.includes('pension')) return 'income';
+    if (c.includes('gambl')) return 'gambling';
+    return c;
+  }
+
+  private mapPlaidCategory(t: any): string {
+    const raw = (t.personal_finance_category?.primary
+      ?? t.personal_finance_category_primary
+      ?? t.category?.[0]
+      ?? '').toString().toUpperCase();
+    if (/(INCOME|PAYROLL)/.test(raw) || raw === 'TRANSFER_IN') return 'income';
+    if (raw.includes('GAMBLING')) return 'gambling';
+    return raw === '' ? 'uncategorized' : raw.toLowerCase();
   }
 
   private logisticTransform(score: number, midpoint: number, steepness: number): number {

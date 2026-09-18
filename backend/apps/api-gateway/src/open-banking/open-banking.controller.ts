@@ -1,5 +1,5 @@
 import {
-  Controller, Get, Post, Body, Query, Param,
+  Controller, Get, Post, Body, Query, Param, Headers,
   UseGuards, HttpCode, Redirect, BadRequestException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -25,8 +25,9 @@ export class OpenBankingController {
   connect(
     @CurrentUser('sub') userId: string,
     @Body('provider') provider: string,
+    @Headers('x-region-code') regionCode?: string,
   ) {
-    return this.svc.initiateConnection(userId, provider);
+    return this.svc.initiateConnection(userId, provider, regionCode);
   }
 
   /** OAuth callback from TrueLayer / Plaid / Mono / Stitch */
@@ -81,5 +82,17 @@ export class OpenBankingController {
   @Get('verify/:shareToken') @Public()
   verify(@Param('shareToken') shareToken: string) {
     return this.svc.verifySharedPassport(shareToken);
+  }
+
+  /** Plaid Auth + Identity — verify who owns the connected account */
+  @Post('verify-account')
+  async verifyAccount(@CurrentUser('sub') userId: string) {
+    return this.svc.verifyAccount(userId);
+  }
+
+  /** Stored verification result for the current user */
+  @Get('verified-account')
+  async getVerifiedAccount(@CurrentUser('sub') userId: string) {
+    return this.svc.getVerifiedAccount(userId);
   }
 }

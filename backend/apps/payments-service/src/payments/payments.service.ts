@@ -21,6 +21,7 @@ import { FlutterwaveProvider } from './providers/flutterwave.provider';
 import { StripeProvider } from './providers/stripe.provider';
 import { OpenBankingProvider } from './providers/open-banking.provider';
 import { PaypalProvider } from './providers/paypal.provider';
+import { WiseProvider } from './providers/wise.provider';
 import { Wallet, Transaction, LedgerEntry, EscrowAccount, VirtualCard, CardTransaction } from './payments.entities';
 
 export interface TransferRequest {
@@ -83,6 +84,7 @@ export class PaymentsService {
     private stripe: StripeProvider,
     private openBanking: OpenBankingProvider,
     private paypal: PaypalProvider,
+    private wise: WiseProvider,
   ) {
     const encKey = this.config.get<string>('CARD_ENCRYPTION_KEY')
       ?? this.config.get<string>('PAYMENT_SERVICE_SECRET')
@@ -264,7 +266,26 @@ export class PaymentsService {
         });
         break;
       case 'open_banking':
-        pspResult = await this.openBanking.initiatePayment({ amount: req.amount, currency, walletId: wallet.id });
+        pspResult = await this.openBanking.initiatePayment({
+          amount: req.amount,
+          currency,
+          walletId: wallet.id,
+          payee: (req.pspPayload as any)?.recipient
+            ? {
+                name: (req.pspPayload as any).recipient.name,
+                bacs: (req.pspPayload as any).recipient.bacs ?? (
+                  (req.pspPayload as any).recipient.account || (req.pspPayload as any).recipient.accountNumber
+                    ? {
+                        account: (req.pspPayload as any).recipient.account ?? (req.pspPayload as any).recipient.accountNumber,
+                        sort_code: (req.pspPayload as any).recipient.sort_code ?? (req.pspPayload as any).recipient.sortCode,
+                      }
+                    : undefined
+                ),
+                iban: (req.pspPayload as any).recipient.iban,
+                ach:  (req.pspPayload as any).recipient.ach,
+              }
+            : undefined,
+        });
         break;
       default:
         throw new BadRequestException(`Unsupported PSP: ${req.psp}`);
@@ -630,6 +651,355 @@ export class PaymentsService {
   }
 
   // ══════════════════════════════════════════════════════════
+  // OPEN BANKING PAYMENT INITIATION (tenant → landlord, A2A)
+  // NextRoof never holds the funds — Plaid moves money directly
+  // from the tenant's bank to the verified landlord account.
+  // ══════════════════════════════════════════════════════════
+  async initiateOpenBankingPayment(data: {
+    amount: number;
+    currency: string;
+    reference?: string;
+    walletId?: string;
+    tenancyId?: string;
+    agencyId?: string;
+    payee?: {
+      name: string;
+      account?: string;
+      sort_code?: string;
+      bacs?: { account: string; sort_code: string };
+      iban?: string;
+      ach?: { routing: string; account: string };
+    };
+    payerBacs?: { account: string; sort_code: string };
+  }) {
+    const amount = Number(data.amount);
+    if (!(amount > 0)) throw new BadRequestException('Amount must be greater than zero');
+    if (!data.payee?.name) throw new BadRequestException('payee.name is required — verify the landlord receiving account with Plaid Auth first');
+    const hasBankDetails = !!(
+      (data.payee?.bacs?.account && data.payee?.bacs?.sort_code) ||
+      (data.payee?.account && data.payee?.sort_code) ||
+      data.payee?.iban ||
+      (data.payee?.ach?.routing && data.payee?.ach?.account)
+    );
+    if (!hasBankDetails) {
+      throw new BadRequestException('payee requires bank details — GBP: bacs {account, sort_code}, EUR: iban, USD: ach {routing, account}');
+    }
+
+    const reference = (data.reference ?? `NR-RENT-${Date.now()}`).replace(/[^a-zA-Z0-9]/g, '').slice(0, 18);
+    const currency  = (data.currency ?? 'GBP').toUpperCase();
+    const regionCode = currency === 'USD' ? 'US' : currency === 'EUR' ? 'EU' : 'GB';
+
+    const pspResult = await this.openBanking.initiatePayment({
+      amount,
+      currency,
+      reference,
+      walletId: data.walletId,
+      tenancyId: data.tenancyId,
+      payee: {
+        name: data.payee.name,
+        bacs: data.payee.bacs ?? (data.payee.sort_code ? { account: data.payee.account, sort_code: data.payee.sort_code } : undefined),
+        iban: (data.payee as any).iban,
+        ach:  (data.payee as any).ach,
+      },
+      payerBacs: data.payerBacs,
+    });
+
+    const pendingTx = await this.transactions.save({
+      agencyId: data.agencyId ?? null,
+      walletId: data.walletId ?? null,
+      tenancyId: data.tenancyId ?? null,
+      type: 'open_banking_rent',
+      direction: 'credit',
+      amount,
+      currency,
+      psp: 'open_banking',
+      pspRef: pspResult.paymentId,
+      reference,
+      status: 'pending',
+      description: 'Rent payment via Open Banking (Plaid Payment Initiation)',
+      metadata: { paymentId: pspResult.paymentId, recipientId: pspResult.recipientId, regionCode, currency },
+    } as any);
+
+    await this.kafka.emit('payments.openbanking.initiated', {
+      txId: pendingTx.id,
+      paymentId: pspResult.paymentId,
+      amount,
+      currency,
+      tenancyId: data.tenancyId ?? null,
+    });
+
+    return {
+      reference,
+      paymentId: pspResult.paymentId,
+      paymentToken: pspResult.paymentToken,
+      checkoutUrl: pspResult.checkoutUrl,
+      status: pspResult.status,
+      transactionId: pendingTx.id,
+    };
+  }
+
+  async getOpenBankingPaymentStatus(paymentId: string) {
+    const status = await this.openBanking.getPaymentStatus(paymentId);
+    return status;
+  }
+
+  /** Simulate payment progression in sandbox (no-op in production). */
+  async simulateOpenBankingPayment(paymentId: string, nextStatus: any): Promise<{ ok: boolean; status: string; note?: string }> {
+    return this.openBanking.simulatePayment(paymentId, nextStatus);
+  }
+
+  /** Handles Plaid Payment Initiation webhooks (status updates). */
+  async handlePlaidWebhook(payload: string): Promise<void> {
+    const body = this.parseJsonBodySafe(payload);
+    if (!body) return;
+
+    const webhookType = body.webhook_type;
+    if (webhookType !== 'PAYMENT_INITIATION') {
+      this.logger.debug(`Ignoring non payment-initiation Plaid webhook: ${webhookType}`);
+      return;
+    }
+
+    const { webhook_code: event, payment_id: paymentId } = body;
+    const paymentStatus = body.payment_status ?? body.status;
+
+    this.logger.log(`Plaid payment webhook: event=${event} paymentId=${paymentId} status=${paymentStatus ?? 'n/a'}`);
+
+    if (event === 'PAYMENT_INITIATION_PAYMENT_STATUS_UPDATE' || event === 'PAYMENT_INITIATION_PAYMENT_CREATED') {
+      if (!paymentId) return;
+      const status = paymentStatus ?? (await this.openBanking.getPaymentStatus(paymentId)).status;
+
+      if (status === 'PAYMENT_STATUS_SETTLED' || status === 'PAYMENT_STATUS_EXECUTED') {
+        await this.settleOpenBankingPayment(paymentId, status);
+      } else if (this.openBanking.isTerminalStatus(status)) {
+        await this.transactions.update(
+          { pspRef: paymentId, status: 'pending', type: 'open_banking_rent' },
+          { status: 'failed', settledAt: new Date(), metadata: { ...((await this.transactions.findOne({ where: { pspRef: paymentId } }))?.metadata ?? {}), failureReason: `Plaid payment ${status}` } as any },
+        );
+        await this.kafka.emit('payments.openbanking.failed', { paymentId, status }).catch(() => {});
+      }
+    }
+
+    if (event === 'PAYMENT_INITIATION_PAYMENT_ERROR') {
+      await this.transactions.update(
+        { pspRef: paymentId, status: 'pending', type: 'open_banking_rent' },
+        { status: 'failed', settledAt: new Date(), metadata: { ...((await this.transactions.findOne({ where: { pspRef: paymentId } }))?.metadata ?? {}), failureReason: body.error?.error_message ?? 'Plaid payment error' } as any },
+      );
+      await this.kafka.emit('payments.openbanking.failed', { paymentId, error: body.error }).catch(() => {});
+    }
+  }
+
+  private async settleOpenBankingPayment(paymentId: string, status: string): Promise<void> {
+    const tx = await this.transactions.findOne({ where: { pspRef: paymentId, status: 'pending' } });
+    if (!tx) return;
+
+    await this.transactions.update(tx.id, { status: 'settled', settledAt: new Date(), metadata: { ...(tx.metadata ?? {}), paymentStatus: status } as any });
+
+    if (tx.walletId) {
+      await this.wallets.increment({ id: tx.walletId }, 'balance', Number(tx.amount));
+      const wallet = await this.wallets.findOne({ where: { id: tx.walletId } });
+      if (wallet) {
+        await this.ledger.save({
+          walletId: tx.walletId, transactionId: tx.id,
+          entryType: 'credit', amount: tx.amount,
+          balanceAfter: wallet.balance, currency: tx.currency,
+          description: 'Rent payment settled via Open Banking (Plaid Payment Initiation)',
+          postedAt: new Date(),
+        } as any);
+      }
+    }
+
+    await this.kafka.emit('payments.openbanking.completed', {
+      txId: tx.id, paymentId, amount: Number(tx.amount), currency: tx.currency, tenancyId: tx.tenancyId ?? null,
+    });
+
+    await this.logRentReachFee(tx, paymentId);
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // RENT-REACH TRANSACTION FEE (agency/landlord fee rail)
+  // 0.25% of the rent, capped — billed on the separate fee rail,
+  // never deducted from the tenant→landlord rent transfer.
+  // ══════════════════════════════════════════════════════════
+  private readonly RENT_REACH_FEE = { rate: 0.0025, cap: 5.0 };
+
+  private computeRentReachFee(amount: number): number {
+    const fee = Math.min(Number(amount) * this.RENT_REACH_FEE.rate, this.RENT_REACH_FEE.cap);
+    return Math.round(fee * 100) / 100;
+  }
+
+  private async logRentReachFee(tx: Transaction, providerRef: string): Promise<void> {
+    const fee = this.computeRentReachFee(Number(tx.amount));
+    if (!(fee > 0)) return;
+    await this.logUsage({
+      agencyId: tx.agencyId,
+      tenancyId: tx.tenancyId,
+      provider: 'nextroof',
+      product: 'transaction_fee',
+      currency: tx.currency ?? 'GBP',
+      costApplied: 0,
+      priceApplied: fee,
+      reference: tx.reference,
+      metadata: { type: 'rentCollection', txId: tx.id, providerRef, rate: this.RENT_REACH_FEE.rate, cap: this.RENT_REACH_FEE.cap },
+    });
+  }
+
+  /** Writes a metered usage row to the billing ledger (same DB, billing schema). */
+  private async logUsage(row: {
+    userId?: string | null;
+    agencyId?: string | null;
+    tenancyId?: string | null;
+    provider: string;
+    product: string;
+    currency: string;
+    costApplied: number | null;
+    priceApplied: number;
+    reference?: string | null;
+    metadata?: Record<string, any>;
+  }): Promise<void> {
+    try {
+      await this.dataSource.query(
+        `INSERT INTO billing.ob_usage_logs
+           ("userId","agencyId","tenancyId",provider,product,currency,"costApplied","priceApplied",reference,metadata)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [
+          row.userId ?? null, row.agencyId ?? null, row.tenancyId ?? null,
+          row.provider, row.product, row.currency,
+          row.costApplied, row.priceApplied, row.reference ?? null,
+          JSON.stringify(row.metadata ?? {}),
+        ],
+      );
+    } catch (e: any) {
+      this.logger.warn(`Failed to write usage row (${row.product}): ${e?.message}`);
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // USD RENT VIA STRIPE ACH DIRECT DEBIT
+  // Plaid Payment Initiation has no US ACH — this is the USD rail.
+  // Tenant authorises a bank debit; funds settle via Stripe.
+  // ══════════════════════════════════════════════════════════
+  async initiateUsAchRent(data: {
+    amount: number;
+    reference?: string;
+    walletId?: string;
+    tenancyId?: string;
+    agencyId?: string;
+  }) {
+    const amount = Number(data.amount);
+    if (!(amount > 0)) throw new BadRequestException('Amount must be greater than zero');
+
+    const reference = (data.reference ?? `NR-USACH-${Date.now()}`).replace(/[^a-zA-Z0-9]/g, '').slice(0, 18);
+    const pi = await this.stripe.createUsAchPaymentIntent({
+      amount,
+      metadata: {
+        kind: 'us_ach_rent',
+        reference,
+        agencyId: data.agencyId ?? '',
+        tenancyId: data.tenancyId ?? '',
+      },
+    });
+
+    const pendingTx = await this.transactions.save({
+      agencyId: data.agencyId ?? null,
+      walletId: data.walletId ?? null,
+      tenancyId: data.tenancyId ?? null,
+      type: 'usd_ach_rent',
+      direction: 'credit',
+      amount,
+      currency: 'USD',
+      psp: 'stripe',
+      pspRef: pi.id,
+      reference,
+      status: 'pending',
+      description: 'Rent payment via USD ACH Direct Debit (Stripe)',
+      metadata: { paymentIntentId: pi.id, regionCode: 'US', currency: 'USD', rail: 'stripe_ach' },
+    } as any);
+
+    await this.kafka.emit('payments.usdach.initiated', {
+      txId: pendingTx.id, paymentIntentId: pi.id, amount, tenancyId: data.tenancyId ?? null,
+    });
+
+    return {
+      reference,
+      paymentIntentId: pi.id,
+      clientSecret: pi.client_secret,
+      status: pi.status,
+      transactionId: pendingTx.id,
+    };
+  }
+
+  async confirmUsAchRent(paymentIntentId: string, paymentMethod?: string) {
+    const pi = await this.stripe.confirmPaymentIntent(paymentIntentId, paymentMethod);
+    return { paymentIntentId: pi.id, status: pi.status, clientSecret: pi.client_secret };
+  }
+
+  private async settleUsdAchRent(paymentIntentId: string): Promise<void> {
+    const tx = await this.transactions.findOne({ where: { pspRef: paymentIntentId, status: 'pending', type: 'usd_ach_rent' } });
+    if (!tx) return;
+
+    await this.transactions.update(tx.id, {
+      status: 'settled',
+      settledAt: new Date(),
+      metadata: { ...(tx.metadata ?? {}), paymentStatus: 'succeeded' } as any,
+    });
+
+    if (tx.walletId) {
+      await this.wallets.increment({ id: tx.walletId }, 'balance', Number(tx.amount));
+      const wallet = await this.wallets.findOne({ where: { id: tx.walletId } });
+      if (wallet) {
+        await this.ledger.save({
+          walletId: tx.walletId, transactionId: tx.id,
+          entryType: 'credit', amount: tx.amount,
+          balanceAfter: wallet.balance, currency: tx.currency,
+          description: 'USD rent settled via Stripe ACH',
+          postedAt: new Date(),
+        } as any);
+      }
+    }
+
+    await this.kafka.emit('payments.usdach.completed', {
+      txId: tx.id, paymentIntentId, amount: Number(tx.amount), currency: tx.currency, tenancyId: tx.tenancyId ?? null,
+    });
+
+    await this.logRentReachFee(tx, paymentIntentId);
+  }
+
+  // ══════════════════════════════════════════════════════════
+  // WISE — cross-border / diaspora payout rail
+  // ══════════════════════════════════════════════════════════
+  async createWiseQuote(req: Parameters<WiseProvider['createQuote']>[0]) {
+    return this.wise.createQuote(req);
+  }
+
+  async createWiseRecipient(data: Parameters<WiseProvider['createRecipient']>[0]) {
+    return this.wise.createRecipient(data);
+  }
+
+  async createWiseTransfer(data: Parameters<WiseProvider['createTransfer']>[0]) {
+    return this.wise.createTransfer(data);
+  }
+
+  async getWiseTransferStatus(transferId: string) {
+    return this.wise.getTransferStatus(transferId);
+  }
+
+  async getWiseBalances() {
+    return this.wise.getBalances();
+  }
+
+  async getWiseBankDetails(currency: string) {
+    return this.wise.getWiseBankDetails(currency);
+  }
+
+  private parseJsonBodySafe(payload: string): any | null {
+    if (!payload) return null;
+    try { return JSON.parse(payload); } catch {
+      this.logger.warn('Unparseable Plaid webhook payload');
+      return null;
+    }
+  }
+
+  // ══════════════════════════════════════════════════════════
   // PSP WEBHOOK HANDLERS
   // ══════════════════════════════════════════════════════════
   async handlePaystackWebhook(payload: string, signature: string): Promise<void> {
@@ -647,6 +1017,10 @@ export class PaymentsService {
   async handleStripeWebhook(payload: string, signature: string): Promise<void> {
     const event = this.stripe.constructWebhookEvent(payload, signature);
     const object = event.data.object as any;
+    if (event.type === 'payment_intent.succeeded' && object?.metadata?.kind === 'us_ach_rent') {
+      await this.settleUsdAchRent(object.id);
+      return;
+    }
     if (event.type === 'payment_intent.succeeded' || event.type === 'checkout.session.completed') {
       const reference = object?.metadata?.reference;
       if (reference) await this.settleTopup(reference, 'stripe');

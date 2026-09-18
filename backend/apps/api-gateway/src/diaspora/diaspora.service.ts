@@ -8,12 +8,13 @@
 
 import {
   Injectable, Logger, BadRequestException,
-  NotFoundException, ForbiddenException, InternalServerErrorException,
+  NotFoundException, ForbiddenException, InternalServerErrorException, ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { randomUUID } from 'node:crypto';
 import Redis from 'ioredis';
 import axios from 'axios';
 import { ConfigService } from '@nestjs/config';
@@ -69,14 +70,14 @@ const CORRIDOR_PROVIDERS: Record<string, string[]> = {
   'GBP-NGN': ['flutterwave', 'wise'],
   'GBP-GHS': ['flutterwave', 'wise'],
   'GBP-KES': ['flutterwave', 'wise'],
-  'GBP-ZAR': ['wise', 'currencycloud'],
+  'GBP-ZAR': ['wise'],
   'GBP-AED': ['wise'],
   'USD-NGN': ['flutterwave', 'rapyd'],
   'USD-GHS': ['flutterwave', 'wise'],
   'USD-KES': ['flutterwave', 'rapyd'],
   'USD-ZAR': ['wise', 'rapyd'],
   'EUR-NGN': ['flutterwave'],
-  'EUR-ZAR': ['currencycloud'],
+  'EUR-ZAR': ['wise'],
 };
 
 // Regulatory thresholds (triggers additional review)
@@ -410,6 +411,16 @@ export class DiasporaService {
   private async fetchQuoteFromProvider(
     provider: string, from: string, to: string, amount: number,
   ): Promise<FxQuote> {
+    if (provider === 'wise') {
+      return this.fetchWiseQuote(from, to, amount);
+    }
+    if (provider === 'flutterwave') {
+      this.requireConfigured(this.config.get('FLUTTERWAVE_SECRET_KEY'), 'FLUTTERWAVE_SECRET_KEY');
+    } else if (provider === 'rapyd') {
+      this.requireConfigured(this.config.get('RAPYD_ACCESS_KEY'), 'RAPYD_ACCESS_KEY');
+      this.requireConfigured(this.config.get('RAPYD_SECRET_KEY'), 'RAPYD_SECRET_KEY');
+    }
+
     const quoteId = `${provider}-${from}-${to}-${Date.now()}`;
     const liveRate = await this.fetchLiveRate(from, to);
 
@@ -443,6 +454,66 @@ export class DiasporaService {
       ],
       warnings: [],
     };
+  }
+
+  private async fetchWiseQuote(from: string, to: string, amount: number): Promise<FxQuote> {
+    const apiKey = this.requireConfigured(this.config.get<string>('WISE_API_KEY'), 'WISE_API_KEY');
+    const profileId = this.config.get<string>('WISE_PROFILE_ID')?.trim();
+    if (!profileId || !/^\d+$/.test(profileId)) {
+      throw new BadRequestException('WISE_PROFILE_ID is not configured');
+    }
+
+    const res = await axios.post(
+      `https://api.transferwise.com/v3/profiles/${profileId}/quotes`,
+      {
+        sourceCurrency: from,
+        targetCurrency: to,
+        sourceAmount: Number(amount),
+        payOut: 'BANK_TRANSFER',
+        preferredPayIn: 'BALANCE',
+        type: 'REGULAR',
+      },
+      { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, timeout: 40000 },
+    );
+
+    const q = res.data;
+    const opts: any[] = Array.isArray(q.paymentOptions) ? q.paymentOptions : [];
+    const pick = opts.find((o: any) => o.payIn === 'BALANCE') ?? opts[0];
+    const destAmount = Number(pick?.targetAmount ?? q.targetAmount ?? 0);
+    const fee = Number(pick?.fee?.total ?? q.fee?.fee?.total ?? q.fee ?? 0);
+
+    if (!q.id || !Number.isFinite(destAmount) || !Number.isFinite(fee)) {
+      throw new ServiceUnavailableException('Wise quote returned an incomplete response');
+    }
+
+    return {
+      fromCurrency: from,
+      toCurrency:   to,
+      sourceAmount: amount,
+      destAmount,
+      fxRate:       Number(q.rate ?? 0) || destAmount / amount,
+      fee,
+      totalCost:    amount,
+      provider:     'wise',
+      quoteId:      String(q.id),
+      expiresAt:    new Date(q.expirationTime ?? Date.now() + 5 * 60 * 1000),
+      breakdown: [
+        { label: 'Transfer amount', amount, currency: from },
+        { label: 'Transfer fee',    amount: fee, currency: from },
+        { label: 'You receive',     amount: destAmount, currency: to },
+      ],
+      warnings: [],
+    };
+  }
+
+  private requireConfigured(key: string | undefined, name: string): string {
+    const val = (key ?? '').trim();
+    if (!val || /^(dummy|changeme|your-|your_|placeholder|xxx)/i.test(val)) {
+      throw new ServiceUnavailableException(
+        `${name} is not configured — replace the placeholder with live credentials to enable real transfers`,
+      );
+    }
+    return val;
   }
 
   private async fetchLiveRate(from: string, to: string): Promise<{ mid: number; bid: number; ask: number }> {
@@ -481,15 +552,9 @@ export class DiasporaService {
   private async submitToProvider(intent: TransferIntent, bankDetails: any): Promise<string> {
     const provider = intent.fxProvider ?? 'flutterwave';
 
-    // Mock fallback when provider keys are not configured (staging/dev sandbox)
-    const fwKey = this.config.get('FLUTTERWAVE_SECRET_KEY');
-    if (provider === 'flutterwave' && (!fwKey || fwKey === 'CHANGE_ME' || fwKey.startsWith('your-'))) {
-      this.logger.warn(`Flutterwave key not configured — simulating diaspora transfer for intent ${intent.id}`);
-      return `MOCK-FW-${intent.id}-${Date.now()}`;
-    }
-
     switch (provider) {
       case 'flutterwave': {
+        const fwKey = this.requireConfigured(this.config.get('FLUTTERWAVE_SECRET_KEY'), 'FLUTTERWAVE_SECRET_KEY');
         const result = await this.flutterwave.initiateDiasporaTransfer({
           amount:          Number(intent.sourceAmount),
           sourceCurrency:  intent.sourceCurrency,
@@ -503,20 +568,40 @@ export class DiasporaService {
       }
 
       case 'wise': {
-        const apiKey = this.config.getOrThrow('WISE_API_KEY');
-        const quoteRes = await axios.post('https://api.wise.com/v2/quotes', {
-          sourceCurrency:  intent.sourceCurrency,
-          targetCurrency:  intent.destCurrency,
-          sourceAmount:    Number(intent.sourceAmount),
-          payOut:          'BANK_TRANSFER',
-        }, { headers: { Authorization: `Bearer ${apiKey}` } });
+        const apiKey = this.requireConfigured(this.config.get<string>('WISE_API_KEY'), 'WISE_API_KEY');
+        const profileId = this.config.get<string>('WISE_PROFILE_ID')?.trim();
+        if (!profileId || !/^\d+$/.test(profileId)) {
+          throw new BadRequestException('WISE_PROFILE_ID is not configured');
+        }
+        const recipientId = bankDetails.wiseRecipientId ?? bankDetails.targetAccount;
+        if (!recipientId || !/^\d+$/.test(String(recipientId))) {
+          throw new BadRequestException('A Wise recipient account id (wiseRecipientId) is required to execute a Wise transfer');
+        }
 
-        const transferRes = await axios.post('https://api.wise.com/v1/transfers', {
-          targetAccount:  bankDetails.wiseRecipientId ?? bankDetails.accountNumber,
-          quoteUuid:      quoteRes.data.id,
-          customerTransactionId: `nextroof-${intent.id}`,
-          details: { reference: `NextRoof Diaspora — ${intent.id}` },
-        }, { headers: { Authorization: `Bearer ${apiKey}` } });
+        const quoteRes = await axios.post(
+          `https://api.transferwise.com/v3/profiles/${profileId}/quotes`,
+          {
+            sourceCurrency:  intent.sourceCurrency,
+            targetCurrency:  intent.destCurrency,
+            sourceAmount:    Number(intent.sourceAmount),
+            payOut:          'BANK_TRANSFER',
+            preferredPayIn:  'BALANCE',
+            type:            'REGULAR',
+            targetAccount:   Number(recipientId),
+          },
+          { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, timeout: 40000 },
+        );
+
+        const transferRes = await axios.post(
+          'https://api.transferwise.com/v1/transfers',
+          {
+            targetAccount:        Number(recipientId),
+            quoteUuid:            quoteRes.data.id,
+            customerTransactionId: randomUUID(),
+            details: { reference: `NextRoof ${intent.id.slice(0, 8)}`, transferPurpose: 'verification', sourceOfFunds: 'verification' },
+          },
+          { headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' }, timeout: 40000 },
+        );
 
         return transferRes.data.id.toString();
       }

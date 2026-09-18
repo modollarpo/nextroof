@@ -4,10 +4,10 @@
 // ============================================================
 import {
   Injectable, Logger, BadRequestException,
-  NotFoundException, ForbiddenException,
+  NotFoundException, ForbiddenException, ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource, Between, MoreThanOrEqual } from 'typeorm';
+import { Repository, DataSource, Between, MoreThanOrEqual, Raw } from 'typeorm';
 import { InjectRedis } from '@nestjs-modules/ioredis';
 import Redis from 'ioredis';
 import * as crypto from 'crypto';
@@ -43,6 +43,8 @@ export interface TopupRequest {
   pspPayload: Record<string, any>;
   regionCode: string;
   agencyId?: string;
+  requesterId?: string;
+  idempotencyKey?: string;
 }
 
 export interface VirtualCardRequest {
@@ -167,7 +169,12 @@ export class PaymentsService {
     };
   }
   
-  async getTransactions(walletId: string, page: number = 1, limit: number = 50): Promise<{ data: Transaction[]; total: number }> {
+  async getTransactions(walletId: string, requesterId: string, page: number = 1, limit: number = 50, agencyId?: string): Promise<{ data: Transaction[]; total: number }> {
+    const wallet = await this.wallets.findOne({ where: { id: walletId } });
+    if (!wallet) throw new NotFoundException('Wallet not found');
+    if (wallet.ownerType !== 'platform' && wallet.ownerId !== requesterId && !(agencyId && wallet.agencyId === agencyId)) {
+      throw new ForbiddenException('Access denied');
+    }
     const [data, total] = await this.transactions.findAndCount({
       where: { walletId },
       order: { createdAt: 'DESC' },
@@ -200,9 +207,36 @@ export class PaymentsService {
     const wallet = await this.wallets.findOne({ where: { id: req.walletId } });
     if (!wallet) throw new NotFoundException('Wallet not found');
     if (wallet.status !== 'active') throw new BadRequestException('Wallet is not active');
+    if (req.requesterId && wallet.ownerType !== 'platform' && wallet.ownerId !== req.requesterId
+        && !(req.agencyId && wallet.agencyId === req.agencyId)) {
+      throw new ForbiddenException('Access denied: top-up wallet does not belong to you');
+    }
+
+    const currency = req.currency ?? wallet.currency;
+    if (currency !== wallet.currency) {
+      throw new BadRequestException(`Wallet currency is ${wallet.currency}; cross-currency top-ups are not supported`);
+    }
+
+    // Idempotency: a caller-supplied key prevents duplicate PSP charges on retry.
+    if (req.idempotencyKey) {
+      const existing = await this.transactions.findOne({
+        where: {
+          walletId: wallet.id,
+          type: 'topup',
+          status: 'pending',
+          metadata: Raw(() => `"metadata"::jsonb->>'idempotencyKey' = :key`, { key: req.idempotencyKey }),
+        },
+      });
+      if (existing) {
+        return {
+          reference: existing.pspRef ?? existing.reference,
+          checkoutUrl: (existing.metadata as any)?.checkoutUrl,
+          metadata: { reused: true, transactionId: existing.id },
+        };
+      }
+    }
 
     const regionCode = req.regionCode ?? wallet.regionCode ?? 'GB';
-    const currency = req.currency ?? wallet.currency;
     const ref = `NR-T-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
 
     const regionProfile = await this.region.getProfile(regionCode);
@@ -243,7 +277,7 @@ export class PaymentsService {
           txRef: ref,
           email: wallet.ownerEmail || 'system@nextroof.co.uk',
           name: wallet.ownerId,
-          redirectUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}`,
+          redirectUrl: `${this.config.get('FRONTEND_URL') ?? 'https://nextroof.co.uk'}/payments/verify?reference=${ref}`,
           meta: { walletId: wallet.id, reference: ref },
         });
         break;
@@ -252,8 +286,8 @@ export class PaymentsService {
           amount: req.amount,
           currency,
           reference: ref,
-          successUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}&status=success`,
-          cancelUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}&status=cancelled`,
+          successUrl: `${this.config.get('FRONTEND_URL') ?? 'https://nextroof.co.uk'}/payments/verify?reference=${ref}&status=success`,
+          cancelUrl: `${this.config.get('FRONTEND_URL') ?? 'https://nextroof.co.uk'}/payments/verify?reference=${ref}&status=cancelled`,
         });
         break;
       case 'paypal':
@@ -261,8 +295,8 @@ export class PaymentsService {
           amount: req.amount,
           currency,
           reference: ref,
-          returnUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}&status=success`,
-          cancelUrl: `${this.config.get('FRONTEND_URL')}/payments/verify?reference=${ref}&status=cancelled`,
+          returnUrl: `${this.config.get('FRONTEND_URL') ?? 'https://nextroof.co.uk'}/payments/verify?reference=${ref}&status=success`,
+          cancelUrl: `${this.config.get('FRONTEND_URL') ?? 'https://nextroof.co.uk'}/payments/verify?reference=${ref}&status=cancelled`,
         });
         break;
       case 'open_banking':
@@ -307,7 +341,7 @@ export class PaymentsService {
       reference: ref,
       status: 'pending',
       description: `Wallet top-up via ${req.psp}`,
-      metadata: { regionCode },
+      metadata: { regionCode, idempotencyKey: req.idempotencyKey ?? null, checkoutUrl },
     } as any);
 
     // Increment pending balance
@@ -333,6 +367,16 @@ export class PaymentsService {
     if (!fromWalletId) {
       const mine = await this.getOrCreateWallet(actorId);
       fromWalletId = mine.id;
+    } else if (actorId !== 'system') {
+      // IDOR guard: a user may only move funds out of wallets they own
+      // (or wallets belonging to their agency). Platform escrow wallets and
+      // internal 'system' sweeps are the explicit exceptions.
+      const sourceWallet = await this.wallets.findOne({ where: { id: requestedFromWalletId } });
+      if (!sourceWallet) throw new NotFoundException('Source wallet not found');
+      const allowed = sourceWallet.ownerType === 'platform'
+        || sourceWallet.ownerId === actorId
+        || (agencyId && sourceWallet.agencyId === agencyId);
+      if (!allowed) throw new ForbiddenException('Access denied: wallet does not belong to you');
     }
 
     const queryRunner = this.dataSource.createQueryRunner();
@@ -438,6 +482,12 @@ export class PaymentsService {
         debitTxId: (debitTx as any).id, creditTxId: (creditTx as any).id,
         fromWalletId, toWalletId, amount, currency, tenancyId,
       });
+      // Metrics/notifications consumers subscribe to the canonical
+      // 'payments.transaction.completed' topic — publish both so they actually fire.
+      await this.kafka.emit('payments.transaction.completed', {
+        debitTxId: (debitTx as any).id, creditTxId: (creditTx as any).id,
+        fromWalletId, toWalletId, amount, currency, tenancyId,
+      });
 
       return { transactionId: (debitTx as any).id };
     } catch (err) {
@@ -460,16 +510,29 @@ export class PaymentsService {
     releaseWalletId: string;
     trigger: string;
     blockchainEnabled?: boolean;
-  }): Promise<{ escrowId: string; txId: string }> {
-    // Transfer to platform escrow wallet
-    const platformWallet = await this.wallets.findOne({ where: { ownerType: 'platform', currency: data.currency } });
-    if (!platformWallet) throw new Error('Platform escrow wallet not configured');
+  }, actorId?: string, agencyId?: string): Promise<{ escrowId: string; txId: string }> {
+    // Ownership check: the actor must control the source wallet (or be an agency
+    // staff with access), preventing arbitrary wallet drains.
+    if (actorId && actorId !== 'system') {
+      const fromWallet = await this.wallets.findOne({ where: { id: data.fromWalletId } });
+      if (!fromWallet) throw new NotFoundException('Source wallet not found');
+      const allowed = fromWallet.ownerType === 'platform'
+        || fromWallet.ownerId === actorId
+        || (agencyId && fromWallet.agencyId === agencyId);
+      if (!allowed) throw new ForbiddenException('Access denied: not your wallet');
+    }
+
+    const currency = data.currency;
+    const releaseWalletId = data.releaseWalletId ?? data.fromWalletId;
+
+    const platformWallet = await this.wallets.findOne({ where: { ownerType: 'platform', currency } });
+    if (!platformWallet) throw new BadRequestException('Platform escrow wallet not configured');
 
     const { transactionId } = await this.transfer({
       fromWalletId: data.fromWalletId,
       toWalletId: platformWallet.id,
       amount: data.amount,
-      currency: data.currency,
+      currency,
       type: 'escrow_hold',
       description: `Escrow: ${data.type} for tenancy ${data.tenancyId}`,
       tenancyId: data.tenancyId,
@@ -479,10 +542,10 @@ export class PaymentsService {
       tenancyId: data.tenancyId,
       type: data.type,
       amount: data.amount,
-      currency: data.currency,
+      currency,
       status: 'held',
       smartReleaseTrigger: data.trigger,
-      releaseToWalletId: data.releaseWalletId,
+      releaseToWalletId: releaseWalletId,
     });
 
     await this.kafka.emit('payments.escrow.created', { escrowId: escrowAccount.id, tenancyId: data.tenancyId, amount: data.amount });
@@ -490,9 +553,22 @@ export class PaymentsService {
     return { escrowId: escrowAccount.id, txId: transactionId };
   }
 
-  async releaseEscrow(escrowId: string, actorId: string): Promise<{ txId: string }> {
+  async releaseEscrow(escrowId: string, actorId: string, agencyId?: string): Promise<{ txId: string }> {
     const escrowAccount = await this.escrow.findOne({ where: { id: escrowId, status: 'held' } });
     if (!escrowAccount) throw new NotFoundException('Escrow not found or already released');
+
+    // Server-side party check: only the landlord, agent, or someone in the
+    // tenancy's agency may release escrow funds.
+    const parties = await this.dataSource.query(
+      `SELECT "landlordId", "agentId", "agencyId" FROM tenancy.tenancies WHERE id = $1`,
+      [escrowAccount.tenancyId],
+    ).then((r: any[]) => r?.[0]);
+    if (parties) {
+      const allowed = actorId === parties.landlordId
+        || actorId === parties.agentId
+        || (agencyId && parties.agencyId === agencyId);
+      if (!allowed) throw new ForbiddenException('Access denied: not a party to this tenancy');
+    }
 
     const platformWallet = await this.wallets.findOne({ where: { ownerType: 'platform', currency: escrowAccount.currency } });
 
@@ -516,6 +592,13 @@ export class PaymentsService {
   // VIRTUAL CARDS
   // ══════════════════════════════════════════════════════════
   async issueVirtualCard(req: VirtualCardRequest, actorId: string): Promise<{ cardId: string; lastFour: string }> {
+    // No real card-issuing rail is configured (Stripe Issuing/Marqeta/Galileo).
+    // Refuse to mint PRNG card numbers instead of issuing fake card data.
+    const cardProvider = this.config.get<string>('CARD_PROVIDER', '').toLowerCase();
+    if (!['stripe', 'marqeta', 'galileo'].includes(cardProvider)) {
+      throw new ServiceUnavailableException('Virtual cards are not yet available — no card issuing provider is configured');
+    }
+
     const wallet = await this.wallets.findOne({ where: { id: req.walletId } });
     if (!wallet) throw new NotFoundException('Wallet not found');
     if (wallet.ownerId !== actorId) throw new ForbiddenException();
@@ -749,7 +832,31 @@ export class PaymentsService {
   }
 
   /** Handles Plaid Payment Initiation webhooks (status updates). */
-  async handlePlaidWebhook(payload: string): Promise<void> {
+  async handlePlaidWebhook(payload: string, signature: string): Promise<void> {
+    // Plaid webhook verification: the `Plaid-Verification` header is
+    // base64(JSON({ v1: base64(HMAC-SHA256(verifyToken, body)) })). Fail closed
+    // if the token is unset or the signature doesn't match — otherwise a forged
+    // webhook could settle rent rows.
+    const verifyToken = this.config.get<string>('PLAID_WEBHOOK_VERIFY_TOKEN');
+    if (!verifyToken) {
+      this.logger.error('PLAID_WEBHOOK_VERIFY_TOKEN not configured — rejecting webhook (fail closed)');
+      throw new ForbiddenException('Webhook verification not configured');
+    }
+    if (!signature) throw new ForbiddenException('Missing webhook signature');
+    let receivedV1: string | null = null;
+    try {
+      const decoded = JSON.parse(Buffer.from(signature, 'base64').toString('utf8'));
+      receivedV1 = typeof decoded?.v1 === 'string' ? decoded.v1 : null;
+    } catch {
+      receivedV1 = null;
+    }
+    const expectedV1 = crypto.createHmac('sha256', verifyToken).update(payload).digest('base64');
+    const a = Buffer.from(receivedV1 ?? '', 'utf8');
+    const b = Buffer.from(expectedV1, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      throw new ForbiddenException('Invalid webhook signature');
+    }
+
     const body = this.parseJsonBodySafe(payload);
     if (!body) return;
 
@@ -1028,8 +1135,12 @@ export class PaymentsService {
   }
 
   async handleFlutterwaveWebhook(payload: string, signature: string): Promise<void> {
-    const expected = this.config.get<string>('FLUTTERWAVE_WEBHOOK_HASH') ?? this.config.get<string>('FLUTTERWAVE_SECRET_KEY');
-    if (expected && signature !== expected) throw new ForbiddenException('Invalid webhook signature');
+    const expected = this.config.get<string>('FLUTTERWAVE_WEBHOOK_HASH');
+    if (!expected) {
+      this.logger.error('FLUTTERWAVE_WEBHOOK_HASH not configured — rejecting webhook (fail closed)');
+      throw new ForbiddenException('Webhook verification not configured');
+    }
+    if (signature !== expected) throw new ForbiddenException('Invalid webhook signature');
 
     let body: any;
     try { body = JSON.parse(payload); } catch { return; }
@@ -1138,9 +1249,16 @@ export class PaymentsService {
     });
     if (!tx) return;
 
+    // Claim the settlement atomically — a concurrent/replayed webhook must
+    // not double-credit the wallet.
+    const claimed = await this.transactions.update(
+      { id: tx.id, status: 'pending' },
+      { status: 'settled', settledAt: new Date() },
+    );
+    if ((claimed.affected ?? 0) === 0) return;
+
     await this.wallets.decrement({ id: tx.walletId }, 'pendingIn', Number(tx.amount));
     await this.wallets.increment({ id: tx.walletId }, 'balance', Number(tx.amount));
-    await this.transactions.update(tx.id, { status: 'settled', settledAt: new Date() });
 
     const wallet = await this.wallets.findOne({ where: { id: tx.walletId } });
     await this.ledger.save({
@@ -1178,7 +1296,7 @@ export class PaymentsService {
 
     // Try Open Exchange Rates as secondary
     try {
-      const oxrKey = this.config.get<string>('OXR_APP_ID');
+      const oxrKey = this.config.get<string>('OPEN_EXCHANGE_RATES_APP_ID') ?? this.config.get<string>('OXR_APP_ID');
       if (oxrKey) {
         const res = await (await import('axios')).default.get(
           `https://openexchangerates.org/api/latest.json?app_id=${oxrKey}&base=USD&symbols=${from},${to}`,
@@ -1276,7 +1394,12 @@ export class PaymentsService {
   // ══════════════════════════════════════════════════════════
   // STATEMENT GENERATION
   // ══════════════════════════════════════════════════════════
-  async generateStatement(walletId: string, from: Date, to: Date): Promise<LedgerStatement> {
+  async generateStatement(walletId: string, requesterId: string, from: Date, to: Date, agencyId?: string): Promise<LedgerStatement> {
+    const wallet = await this.wallets.findOne({ where: { id: walletId } });
+    if (!wallet) throw new NotFoundException('Wallet not found');
+    if (wallet.ownerType !== 'platform' && wallet.ownerId !== requesterId && !(agencyId && wallet.agencyId === agencyId)) {
+      throw new ForbiddenException('Access denied');
+    }
     const entries = await this.ledger.find({
       where: { walletId, postedAt: Between(from, to) },
       order: { postedAt: 'ASC' },

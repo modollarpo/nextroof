@@ -97,7 +97,7 @@ export class OpenBankingProvider {
         if (!payee.iban) throw new BadRequestException('EUR payments require payee.iban (SEPA)');
         return { iban: payee.iban.toUpperCase().replace(/\s/g, '') };
       default: { // GBP
-        if (!payee.bacs?.account && !(payee.bacs?.sort_code)) {
+        if (!payee.bacs?.account || !payee.bacs?.sort_code) {
           throw new BadRequestException('GBP payments require payee.bacs { account, sort_code } (UK BACS)');
         }
         const account  = (payee.bacs?.account ?? '').replace(/\D/g, '');

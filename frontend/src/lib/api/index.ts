@@ -323,7 +323,14 @@ export async function getTransactions(walletId: string, page = 1) {
 }
 
 export async function initiateTopup(walletId: string, amount: number, psp: string, currency?: string, regionCode?: string) {
-  const r = await api.post(`/wallets/${walletId}/topup`, { amount, psp, currency, regionCode });
+  // Deterministic idempotency key per (wallet, amount, psp) so retries /
+  // double-clicks cannot create duplicate pending charges.
+  const idempotencyKey = `topup:${walletId}:${amount}:${psp}:${currency ?? ''}`;
+  const r = await api.post(
+    `/wallets/${walletId}/topup`,
+    { amount, psp, currency, regionCode },
+    { headers: { 'Idempotency-Key': idempotencyKey } },
+  );
   return r.data;
 }
 

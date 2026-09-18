@@ -10,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import axios from 'axios';
 
-const WISE_LIVE = 'https://api.transferwise.com';
+const WISE_LIVE = 'https://api.wise.com';
 const WISE_SANDBOX = 'https://api.sandbox.transferwise.tech';
 
 const SUPPORTED_CURRENCIES = new Set(['GBP', 'USD', 'EUR', 'AUD', 'CAD', 'CHF', 'SEK', 'NOK', 'DKK', 'PLN', 'HUF', 'CZK', 'RON', 'BGN', 'SGD', 'HKD', 'JPY', 'NZD', 'ZAR', 'AED', 'NGN', 'KES', 'GHS']);

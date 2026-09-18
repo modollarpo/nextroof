@@ -25,6 +25,10 @@ export class TopupDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   regionCode?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  idempotencyKey?: string;
 }
 
 export class TransferDto {
@@ -61,6 +65,18 @@ export class EscrowDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   condition?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  tenancyId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  type?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
+  currency?: string;
 }
 
 export class IssueCardDto {

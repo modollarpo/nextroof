@@ -22,6 +22,18 @@ export class PaymentsController {
     private readonly usage: ObUsageService,
   ) {}
 
+  // Map errors raised by the payments microservice (which arrive as RPC
+  // payloads) onto proper HTTP status codes instead of a generic 500.
+  private async rpc<T>(call: Promise<T>, fallback: string): Promise<T> {
+    try {
+      return await call;
+    } catch (err: any) {
+      const status = Number(err?.statusCode ?? err?.status ?? 500) || 500;
+      const message = err?.message ?? fallback;
+      throw new HttpException(message, status);
+    }
+  }
+
   @Get('payments/receipts')
   receipts(
     @CurrentUser('sub') uid: string,
@@ -39,86 +51,101 @@ export class PaymentsController {
 
   @Get('wallets/my')
   myWallet(@CurrentUser('sub') uid: string, @Headers('x-region-code') regionCode?: string) { 
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.myWallet' }, { uid, regionCode }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.myWallet' }, { uid, regionCode })), 'Failed to fetch wallet');
   }
 
   @Get('wallets/:id')
   getWallet(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string) { 
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.getWallet' }, { id, uid }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.getWallet' }, { id, uid })), 'Failed to fetch wallet');
   }
 
   @Post('wallets/:id/topup')
   @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor')
-  topup(@Param('id', ParseUUIDPipe) id: string, @Body() dto: TopupDto, @AgencyId() agencyId: string) { 
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.topup' }, { id, dto, agencyId }));
+  topup(@Param('id', ParseUUIDPipe) id: string, @Body() dto: TopupDto, @AgencyId() agencyId: string, @CurrentUser('sub') uid: string, @Headers('idempotency-key') idempotencyKey?: string) { 
+    const payload: any = { id, dto: { ...dto, requesterId: uid }, agencyId, uid };
+    if (idempotencyKey) payload.dto.idempotencyKey = idempotencyKey;
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.topup' }, payload)), 'Top-up failed');
   }
 
   @Post('wallets/transfer')
   @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor')
   transfer(@Body() dto: TransferDto, @CurrentUser('sub') uid: string, @AgencyId() agencyId: string) { 
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.transfer' }, { dto, uid, agencyId }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.transfer' }, { dto, uid, agencyId })), 'Transfer failed');
   }
 
   @Post('wallets/:id/escrow') @Roles('agent','property_manager','admin','super_admin')
-  escrow(@Param('id', ParseUUIDPipe) walletId: string, @Body() dto: EscrowDto, @CurrentUser('sub') uid: string) {
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.escrow' }, { walletId, dto, uid }));
+  escrow(@Param('id', ParseUUIDPipe) walletId: string, @Body() dto: EscrowDto, @CurrentUser('sub') uid: string, @AgencyId() agencyId: string) {
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.escrow' }, {
+      walletId,
+      dto: {
+        tenancyId: dto.tenancyId,
+        type: dto.type ?? 'deposit',
+        amount: dto.amount,
+        currency: dto.currency,
+        releaseWalletId: dto.targetWalletId,
+        trigger: dto.condition ?? 'manual',
+        blockchainEnabled: false,
+      },
+      uid,
+      agencyId,
+    })), 'Escrow creation failed');
   }
 
   @Post('escrow/:id/release') @Roles('agent','property_manager','admin','super_admin')
-  releaseEscrow(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string) { 
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.releaseEscrow' }, { id, uid }));
+  releaseEscrow(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string, @AgencyId() agencyId: string) { 
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.releaseEscrow' }, { id, uid, agencyId })), 'Escrow release failed');
   }
 
   @Get('wallets/:id/transactions')
-  transactions(@Param('id', ParseUUIDPipe) id: string, @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number, @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number) {
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.transactions' }, { id, page, limit }));
+  transactions(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string, @AgencyId() agencyId: string, @Query('page', new DefaultValuePipe(1), ParseIntPipe) page: number, @Query('limit', new DefaultValuePipe(50), ParseIntPipe) limit: number) {
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.transactions' }, { id, uid, agencyId, page, limit })), 'Failed to fetch transactions');
   }
 
   @Get('wallets/:id/statement')
-  statement(@Param('id', ParseUUIDPipe) id: string, @Query('from') from: string, @Query('to') to: string) {
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.statement' }, { id, from, to }));
+  statement(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string, @AgencyId() agencyId: string, @Query('from') from: string, @Query('to') to: string) {
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.statement' }, { id, uid, agencyId, from, to })), 'Failed to fetch statement');
   }
 
   @Post('virtual-cards')
   @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor')
   issueCard(@Body() dto: IssueCardDto, @CurrentUser('sub') uid: string) { 
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.issueCard' }, { dto, uid }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.issueCard' }, { dto, uid })), 'Failed to issue virtual card');
   }
 
   @Get('virtual-cards') @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor')
   listCards(@CurrentUser('sub') uid: string) {
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.listCards' }, { uid }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.listCards' }, { uid })), 'Failed to list cards');
   }
 
   @Patch('virtual-cards/:id/freeze') @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor') @HttpCode(204)
   freezeCard(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string) { 
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.freezeCard' }, { id, uid }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.freezeCard' }, { id, uid })), 'Failed to freeze card');
   }
 
   @Patch('virtual-cards/:id/unfreeze') @Roles('agent','property_manager','admin','super_admin','landlord','tenant','buyer','investor','developer','contractor') @HttpCode(204)
   unfreezeCard(@Param('id', ParseUUIDPipe) id: string, @CurrentUser('sub') uid: string) { 
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.unfreezeCard' }, { id, uid }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.unfreezeCard' }, { id, uid })), 'Failed to unfreeze card');
   }
 
   @Post('payments/webhooks/paystack') @Public() @HttpCode(200)
   paystackWebhook(@Req() req: any) {
     const raw = (req.rawBody as Buffer)?.toString('utf8') ?? JSON.stringify(req.body ?? {});
     const sig = (req.headers['x-paystack-signature'] as string) ?? '';
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.paystackWebhook' }, { raw, sig }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.paystackWebhook' }, { raw, sig })), 'Webhook rejected');
   }
 
   @Post('payments/webhooks/stripe') @Public() @HttpCode(200)
   stripeWebhook(@Req() req: any) {
     const raw = (req.rawBody as Buffer)?.toString('utf8') ?? JSON.stringify(req.body ?? {});
     const sig = (req.headers['stripe-signature'] as string) ?? '';
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.stripeWebhook' }, { raw, sig }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.stripeWebhook' }, { raw, sig })), 'Webhook rejected');
   }
 
   @Post('payments/webhooks/flutterwave') @Public() @HttpCode(200)
   flutterwaveWebhook(@Req() req: any) {
     const raw = (req.rawBody as Buffer)?.toString('utf8') ?? JSON.stringify(req.body ?? {});
     const sig = (req.headers['verif-hash'] as string) ?? '';
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.flutterwaveWebhook' }, { raw, sig }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.flutterwaveWebhook' }, { raw, sig })), 'Webhook rejected');
   }
 
   @Post('payments/webhooks/paypal') @Public() @HttpCode(200)
@@ -128,7 +155,7 @@ export class PaymentsController {
     for (const h of ['paypal-transmission-id', 'paypal-transmission-time', 'paypal-transmission-sig', 'paypal-auth-algo', 'paypal-cert-url', 'paypal-crt-id']) {
       headers[h] = (req.headers[h] as string) ?? '';
     }
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.paypalWebhook' }, { raw, headers }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.paypalWebhook' }, { raw, headers })), 'Webhook rejected');
   }
 
   // ── Open Banking Payment Initiation (Plaid, tenant → landlord A2A) ──
@@ -164,20 +191,20 @@ export class PaymentsController {
   @Get('payments/open-banking/status/:paymentId')
   @Roles('tenant', 'agent', 'property_manager', 'admin', 'super_admin', 'landlord')
   openBankingStatus(@Param('paymentId') paymentId: string) {
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.openBanking.status' }, { paymentId }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.openBanking.status' }, { paymentId })), 'Failed to fetch payment status');
   }
 
   @Post('payments/open-banking/simulate/:paymentId')
   @Roles('admin', 'super_admin')
   openBankingSimulate(@Param('paymentId') paymentId: string, @Body('newStatus') newStatus: string) {
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.openBanking.simulate' }, { paymentId, newStatus }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.openBanking.simulate' }, { paymentId, newStatus })), 'Simulation failed');
   }
 
   @Post('payments/webhooks/plaid') @Public() @HttpCode(200)
   plaidWebhook(@Req() req: any) {
     const raw = (req.rawBody as Buffer)?.toString('utf8') ?? JSON.stringify(req.body ?? {});
     const signature = (req.headers['plaid-verification'] as string) ?? '';
-    return firstValueFrom(this.paymentsClient.send({ cmd: 'payments.plaidWebhook' }, { raw, signature }));
+    return this.rpc(firstValueFrom(this.paymentsClient.send({ cmd: 'payments.plaidWebhook' }, { raw, signature })), 'Webhook rejected');
   }
 
   // ── USD rent via Stripe ACH Direct Debit (Plaid cannot initiate US ACH) ──

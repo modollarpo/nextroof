@@ -140,31 +140,31 @@ export class DiasporaService {
     return quote;
   }
 
-  // ── Converter used by the dashboard (single source of truth) ──
-  // For supported corridors, return the provider's live all-in rate
-  // (the same rate used to quote actual transfers). For everything
-  // else, fall back to the OER market rate.
+  // ── Converter used by the dashboard (mirrors the Diaspora FX page) ──
+  // Same rate source as GET /diaspora/rates and the same 0.5% fee model so
+  // both surfaces always agree. OER market rate for unsupported corridors.
   async convertFx(from: string, to: string, amount: number): Promise<{
     from: string; to: string; amount: number; converted: number; rate: number; provider: string; fee: number; timestamp: number;
   }> {
     const fromUp = (from || '').toUpperCase();
     const toUp   = (to || '').toUpperCase();
     const pair   = `${fromUp}-${toUp}`;
-    if (CORRIDOR_PROVIDERS[pair]?.length && amount > 0) {
+    if (CORRIDOR_PROVIDERS[pair]?.includes('wise') && amount > 0) {
       try {
-        const quote = await this.getQuote(fromUp, toUp, amount, 'converter');
+        const live = await this.fetchLiveRate(fromUp, toUp);
+        const fee  = Math.round(amount * 0.005 * 100) / 100; // NextRoof 0.5% — same as Diaspora FX page
         return {
           from:      fromUp,
           to:        toUp,
           amount,
-          converted: quote.destAmount,
-          rate:      parseFloat((quote.destAmount / amount).toFixed(6)),
-          provider:  quote.provider,
-          fee:       quote.fee,
+          converted: parseFloat((amount * live.mid).toFixed(2)),
+          rate:      live.mid,
+          provider:  'wise',
+          fee,
           timestamp: Date.now(),
         };
       } catch (err) {
-        this.logger.warn(`Provider quote unavailable for ${pair}; falling back to OER: ${err.message}`);
+        this.logger.warn(`Provider rate unavailable for ${pair}; falling back to OER: ${err.message}`);
       }
     }
     const oer = await this.currencyService.convert(amount, fromUp, toUp);
@@ -495,7 +495,7 @@ export class DiasporaService {
     }
 
     const res = await axios.post(
-      `https://api.transferwise.com/v3/profiles/${profileId}/quotes`,
+      `https://api.wise.com/v3/profiles/${profileId}/quotes`,
       {
         sourceCurrency: from,
         targetCurrency: to,
@@ -557,11 +557,13 @@ export class DiasporaService {
     }
 
     // 2. Primary: live provider quote for supported corridors
-    //    (Wise — the real money rail — so displayed rates match quotes)
+    //    (Wise — use the actual exchange rate (q.rate), like wise.com shows;
+    //     provider fees are shown separately, not baked into the rate)
     if (wisePrimary) {
       try {
         const wiseQuote = await this.fetchWiseQuote(from, to, 100);
-        const mid = Number((wiseQuote.destAmount / wiseQuote.sourceAmount).toFixed(6));
+        const raw = Number(wiseQuote.fxRate);
+        const mid = Number.isFinite(raw) && raw > 0 ? raw : Number((wiseQuote.destAmount / wiseQuote.sourceAmount).toFixed(6));
         return { mid, bid: mid * 0.999, ask: mid * 1.001 };
       } catch (wiseErr) {
         this.logger.debug(`Wise live rate unavailable for ${from}/${to}: ${wiseErr.message}`);
@@ -628,7 +630,7 @@ export class DiasporaService {
         }
 
         const quoteRes = await axios.post(
-          `https://api.transferwise.com/v3/profiles/${profileId}/quotes`,
+          `https://api.wise.com/v3/profiles/${profileId}/quotes`,
           {
             sourceCurrency:  intent.sourceCurrency,
             targetCurrency:  intent.destCurrency,
@@ -642,7 +644,7 @@ export class DiasporaService {
         );
 
         const transferRes = await axios.post(
-          'https://api.transferwise.com/v1/transfers',
+          'https://api.wise.com/v1/transfers',
           {
             targetAccount:        Number(recipientId),
             quoteUuid:            quoteRes.data.id,

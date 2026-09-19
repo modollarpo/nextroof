@@ -20,6 +20,9 @@ spec:
     - hosts:
         - {{ .Values.ingress.apiHost }}
         - {{ .Values.ingress.appHost }}
+{{- if .Values.ingress.wwwHost }}
+        - {{ .Values.ingress.wwwHost }}
+{{- end }}
       secretName: {{ .Values.ingress.tls.secretName }}
   rules:
     - host: {{ .Values.ingress.apiHost }}
@@ -58,4 +61,15 @@ spec:
               service:
                 name: nextroof-frontend
                 port: { number: 80 }
+{{- if .Values.ingress.wwwHost }}
+    - host: {{ .Values.ingress.wwwHost }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: nextroof-frontend
+                port: { number: 80 }
+{{- end }}
 {{- end }}

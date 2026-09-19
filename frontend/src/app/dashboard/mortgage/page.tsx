@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Calculator, Building, CheckCircle, Clock, AlertCircle, ChevronRight } from 'lucide-react';
+import { Calculator, Building, CheckCircle, Clock, AlertCircle, ChevronRight, ShieldCheck } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 
 import { Badge, Spinner } from '@/components/ui/index';
@@ -21,6 +21,18 @@ export default function MortgagePage() {
   const [dipForm, setDipForm] = useState({ lenderId: '', propertyValue: 300000, depositAmount: 50000, annualIncome: 60000, termYears: 25 });
   const [dipResult, setDipResult] = useState<any>(null);
   const [selectedLender, setSelectedLender] = useState<string>('');
+  const [useVerifiedIncome, setUseVerifiedIncome] = useState(false);
+  const [dipVerified, setDipVerified] = useState(false);
+
+  const { data: verifiedPp, isLoading: ppLoading } = useQuery({
+    queryKey: ['affordability-passport'],
+    queryFn: async () => {
+      try { const r = await (api as any).get('/open-banking/passport'); return r.data; }
+      catch { return null; }
+    },
+    staleTime: 60_000,
+  });
+  const verifiedPassport: any = verifiedPp && verifiedPp.status === 'complete' ? verifiedPp : null;
 
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ['mortgage-products', form.propertyValue, form.depositAmount],
@@ -33,7 +45,10 @@ export default function MortgagePage() {
   const runAffordability = async () => {
     setLoading(true);
     try {
-      const r = await api.post('/mortgage/affordability', form);
+      const payload = useVerifiedIncome
+        ? { propertyValue: form.propertyValue, depositAmount: form.depositAmount, termYears: form.termYears, useVerifiedIncome: 'verified' }
+        : form;
+      const r = await api.post('/mortgage/affordability', payload);
       setAffordResult(r.data);
     } catch { toast.error('Calculation failed'); }
     finally { setLoading(false); }
@@ -43,9 +58,9 @@ export default function MortgagePage() {
     if (!dipForm.lenderId) { toast.error('Select a lender'); return; }
     setLoading(true);
     try {
-      const r = await api.post('/mortgage/dip', dipForm);
+      const r = await api.post('/mortgage/dip', { ...dipForm, useVerifiedIncome: dipVerified });
       setDipResult(r.data);
-      toast.success('DIP submitted successfully');
+      toast.success(dipVerified ? 'DIP submitted with verified income' : 'DIP submitted successfully');
     } catch { toast.error('DIP submission failed'); }
     finally { setLoading(false); }
   };
@@ -83,11 +98,36 @@ export default function MortgagePage() {
                     onChange={e => setForm(f => ({ ...f, [key]: parseFloat(e.target.value) || 0 }))} />
                 </div>
               ))}
-              <div className="bg-slate-50 rounded-xl p-3 text-sm text-slate-600">
-                LTV: <strong>{ltv}%</strong> · Loan needed: <strong>{formatCurrency(Math.max(0, form.propertyValue - form.depositAmount), userCurrency)}</strong>
-              </div>
+              {useVerifiedIncome ? (
+                <div className="bg-teal-50 rounded-xl p-3 border border-teal-100">
+                  <div className="flex items-center gap-2 text-teal-800">
+                    <ShieldCheck className="w-4 h-4" />
+                    <span className="text-sm font-bold">Verified Open Banking income</span>
+                  </div>
+                  <p className="text-xs text-teal-700 mt-1">
+                    Using your affordability passport · Net £{verifiedPassport?.netMonthlyIncome?.toLocaleString() ?? '—'}/mo
+                    · Code {verifiedPassport?.passportCode ?? '—'}
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-slate-50 rounded-xl p-3 text-sm text-slate-600">
+                  LTV: <strong>{ltv}%</strong> · Loan needed: <strong>{formatCurrency(Math.max(0, form.propertyValue - form.depositAmount), userCurrency)}</strong>
+                </div>
+              )}
+
+              <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-teal-300">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-teal-600" />
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">Use verified income</p>
+                    <p className="text-xs text-slate-500">From your Open Banking passport ({ppLoading ? 'loading…' : verifiedPassport ? 'available' : 'connect bank on the Open Banking page'})</p>
+                  </div>
+                </div>
+                <input type="checkbox" checked={useVerifiedIncome} disabled={!verifiedPassport || ppLoading}
+                  onChange={e => setUseVerifiedIncome(e.target.checked)} className="w-4 h-4 accent-teal-600" />
+              </label>
               <button onClick={runAffordability} disabled={loading} className="btn-teal w-full">
-                {loading ? 'Calculating…' : 'Check Affordability'}
+                {loading ? 'Calculating…' : useVerifiedIncome ? 'Check with Verified Income' : 'Check Affordability'}
               </button>
             </div>
 
@@ -100,6 +140,11 @@ export default function MortgagePage() {
                   <div>
                     <p className="font-bold text-lg text-slate-900">{affordResult.verdict}</p>
                     <p className="text-xs text-slate-500">Based on standard lender criteria</p>
+                    {affordResult.incomeSource === 'open-banking' && (
+                      <span className="inline-flex items-center gap-1 mt-1 text-xs font-semibold text-teal-700 bg-teal-50 rounded-full px-2 py-0.5">
+                        <ShieldCheck className="w-3 h-3" /> Verified income · Passport {affordResult.verifiedIncome?.passportCode}
+                      </span>
+                    )}
                   </div>
                 </div>
                 {[
@@ -193,16 +238,28 @@ export default function MortgagePage() {
                     onChange={e => setDipForm(f => ({ ...f, [key]: parseFloat(e.target.value) || 0 }))} />
                 </div>
               ))}
-              <div>
-                <label className="label">Lender</label>
-                <select className="select w-full" value={dipForm.lenderId} onChange={e => setDipForm(f => ({ ...f, lenderId: e.target.value }))}>
-                  <option value="">Select lender…</option>
-                  {mortgageProducts.map((p: any) => <option key={p.lenderId} value={p.lenderId}>{p.lenderName} — {p.productName}</option>)}
-                </select>
-              </div>
-              <button onClick={submitDip} disabled={loading || !dipForm.lenderId} className="btn-teal w-full">
-                {loading ? 'Submitting…' : 'Submit DIP Application'}
-              </button>
+<div>
+                  <label className="label">Lender</label>
+                  <select className="select w-full" value={dipForm.lenderId} onChange={e => setDipForm(f => ({ ...f, lenderId: e.target.value }))}>
+                    <option value="">Select lender…</option>
+                    {mortgageProducts.map((p: any) => <option key={p.lenderId} value={p.lenderId}>{p.lenderName} — {p.productName}</option>)}
+                  </select>
+                </div>
+
+                <label className="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:border-teal-300">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-teal-600" />
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800">Verify income with Open Banking</p>
+                      <p className="text-xs text-slate-500">DIP uses your passport&apos;s net income ({verifiedPassport ? `£${verifiedPassport.netMonthlyIncome?.toLocaleString()}/mo` : 'connect bank first'})</p>
+                    </div>
+                  </div>
+                  <input type="checkbox" checked={dipVerified} disabled={!verifiedPassport || ppLoading}
+                    onChange={e => setDipVerified(e.target.checked)} className="w-4 h-4 accent-teal-600" />
+                </label>
+                <button onClick={submitDip} disabled={loading || !dipForm.lenderId} className="btn-teal w-full">
+                  {loading ? 'Submitting…' : dipVerified ? 'Submit DIP with Verified Income' : 'Submit DIP Application'}
+                </button>
             </div>
             {dipResult ? (
               <div className="card p-5">
@@ -215,6 +272,11 @@ export default function MortgagePage() {
                 </div>
                 <div className="bg-teal-50 rounded-xl p-4 border border-teal-100">
                   <p className="text-sm text-teal-800">{dipResult.message}</p>
+                  {dipResult.incomeSource === 'open-banking' && (
+                    <span className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-teal-700 bg-white rounded-full px-2 py-0.5">
+                      <ShieldCheck className="w-3 h-3" /> Income verified via Open Banking
+                    </span>
+                  )}
                 </div>
                 <div className="mt-4 space-y-2">
                   <div className="flex justify-between text-sm"><span className="text-slate-500">Status</span><Badge color="blue">Submitted</Badge></div>

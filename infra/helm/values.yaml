@@ -104,6 +104,7 @@ ingress:
   className: nginx
   apiHost: ""                # set per env (e.g. api.nextroof.co.uk)
   appHost: ""                # set per env (e.g. nextroof.co.uk)
+  wwwHost: ""                # optional apex alias (e.g. www.nextroof.co.uk) -> frontend
   tls:
     enabled: true
     secretName: nextroof-tls

@@ -25,6 +25,10 @@ export class AffordabilityDto {
   @ApiPropertyOptional()
   @IsOptional() @IsNumber() @Min(1)
   termYears?: number;
+
+  @ApiPropertyOptional({ description: 'Use verified Open Banking income when available' })
+  @IsOptional() @IsString()
+  useVerifiedIncome?: string;
 }
 
 export class RequestDipDto {
@@ -51,4 +55,8 @@ export class RequestDipDto {
   @ApiPropertyOptional()
   @IsOptional() @IsUUID()
   propertyId?: string;
+
+  @ApiPropertyOptional({ description: 'Use verified Open Banking income when available' })
+  @IsOptional()
+  useVerifiedIncome?: boolean;
 }

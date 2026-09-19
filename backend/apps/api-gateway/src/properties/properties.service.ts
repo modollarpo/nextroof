@@ -658,11 +658,11 @@ export class PropertiesService {
           const ext = this.guessImageExt(imageUrl, String(downloaded.headers?.['content-type'] || ''));
           const blobKey = `property-images/${property.id}/${i}${ext}`;
           const contentType = String(downloaded.headers?.['content-type'] || 'image/jpeg');
-          await this.storage.upload('property-images', blobKey, Buffer.from(downloaded.data), {
+          const uploaded = const uploaded = await this.storage.upload('property-images', blobKey, Buffer.from(downloaded.data), {
             contentType,
             public: true,
           });
-          storedUrl = `https://nextroofstagings1storage.blob.core.windows.net/property-images/${blobKey}`;
+          storedUrl = uploaded.url || uploaded.signedUrl || storedUrl;
         } catch (e: any) {
           this.logger.warn(`Image download failed (${imageUrl}): ${e.message} â€” keeping original URL`);
         }
@@ -692,11 +692,11 @@ export class PropertiesService {
         );
         const ext = this.guessImageExt(fpUrl, String(downloaded.headers?.['content-type'] || ''));
         const blobKey = `property-images/${property.id}/floorplan-${i}${ext}`;
-        await this.storage.upload('property-images', blobKey, Buffer.from(downloaded.data), {
+        const uploaded = await this.storage.upload('property-images', blobKey, Buffer.from(downloaded.data), {
           contentType: String(downloaded.headers?.['content-type'] || 'image/jpeg'),
           public: true,
         });
-        storedUrl = `https://nextroofstagings1storage.blob.core.windows.net/property-images/${blobKey}`;
+        storedUrl = uploaded.url || uploaded.signedUrl || storedUrl;
       } catch (e: any) {
         this.logger.warn(`Floor plan download failed (${fpUrl}): ${e.message} â€” keeping original URL`);
       }

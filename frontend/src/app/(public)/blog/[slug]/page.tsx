@@ -201,10 +201,10 @@ export default async function BlogPostPage({ params }: { params: { slug: string 
         <h3 className="text-xl font-extrabold text-white mb-3">Ready to transform your property management?</h3>
         <p className="text-slate-300 mb-6">Start your free trial today. No credit card required.</p>
         <div className="flex flex-wrap gap-4 justify-center">
-          <Link href="/signup" className="inline-flex items-center gap-2 bg-[#0E7490] hover:bg-[#0C3B52] text-white font-bold px-8 py-4 rounded-xl transition-all">
+          <Link href="/register" className="inline-flex items-center gap-2 bg-[#0E7490] hover:bg-[#0C3B52] text-white font-bold px-8 py-4 rounded-xl transition-all">
             Start Free Trial <span aria-hidden="true">&rarr;</span>
           </Link>
-          <Link href="/demo" className="inline-flex items-center gap-2 border-2 border-white/30 text-white hover:border-[#2DD4BF] hover:text-[#2DD4BF] font-bold px-8 py-4 rounded-xl transition-all">
+          <Link href="/register" className="inline-flex items-center gap-2 border-2 border-white/30 text-white hover:border-[#2DD4BF] hover:text-[#2DD4BF] font-bold px-8 py-4 rounded-xl transition-all">
             Book a Demo
           </Link>
         </div>

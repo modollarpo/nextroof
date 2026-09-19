@@ -36,6 +36,7 @@ ingress:
   className: nginx
   apiHost: api.nextroof.co.uk
   appHost: nextroof.co.uk
+  wwwHost: www.nextroof.co.uk
   tls:
     enabled: true
     secretName: nextroof-tls-prod

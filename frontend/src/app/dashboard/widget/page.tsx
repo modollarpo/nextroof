@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Badge, Button } from '@/components/ui/index';
-import { getMe, getWidgetListings } from '@/lib/api/index';
+import { getMe, getWidgetListings, saveWidgetConfig, getWidgetConfig } from '@/lib/api/index';
 import { SITE_URL } from '@/lib/config';
 import { toast } from 'react-hot-toast';
 
@@ -20,12 +20,44 @@ export default function WidgetPage() {
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop');
   const [copied, setCopied] = useState(false);
   const [agencyId, setAgencyId] = useState<string | null>(null);
+  const [savedInfo, setSavedInfo] = useState<any>(null);
 
   useEffect(() => {
     getMe()
       .then((m: any) => setAgencyId(m?.agencyId ?? m?.agency?.id ?? null))
       .catch(e => { console.error('Operation failed:', e); toast.error(e?.response?.data?.message || 'Operation failed'); });
+
+    getWidgetConfig()
+      .then((cfg: any) => {
+        setSavedInfo(cfg);
+        if (cfg?.config) {
+          if (cfg.config.widgetType) setWidgetType(cfg.config.widgetType);
+          if (cfg.config.primaryColor) setPrimaryColor(cfg.config.primaryColor);
+          if (cfg.config.borderRadius != null) setBorderRadius(String(cfg.config.borderRadius));
+          if (cfg.config.showBranding != null) setShowBranding(cfg.config.showBranding);
+        }
+      })
+      .catch(() => { /* no saved config yet — fall back to local defaults */ });
   }, []);
+
+  const saveMutation = useMutation({
+    mutationFn: () => saveWidgetConfig({
+      widgetType,
+      primaryColor,
+      borderRadius: Number(borderRadius),
+      showBranding,
+      limit: 12,
+      display: 'grid',
+      showSearch: true,
+      showFilters: true,
+      sortBy: 'newest',
+    }),
+    onSuccess: (data: any) => {
+      setSavedInfo(data);
+      toast.success('Configuration saved — embed code updated');
+    },
+    onError: () => toast.error('Failed to save configuration'),
+  });
 
   const { data: liveListings } = useQuery({
     queryKey: ['widget-live', agencyId],
@@ -36,12 +68,16 @@ export default function WidgetPage() {
   const origin = typeof window !== 'undefined' ? window.location.origin : SITE_URL;
   const resolvedAgency = agencyId ?? 'YOUR_AGENCY_ID';
 
-  const embedCode = `<iframe src="${origin}/w/${resolvedAgency}?limit=12&theme=${encodeURIComponent(primaryColor)}"
+  const embedCode = savedInfo?.embed?.iframe
+    ? savedInfo.embed.iframe
+    : `<iframe src="${origin}/w/${resolvedAgency}?limit=12&theme=${encodeURIComponent(primaryColor)}"
   width="100%" height="600"
   style="border:none;border-radius:${borderRadius}px;"
   title="NextRoof Listings"></iframe>`;
 
-  const reactCode = `export function NextRoofListings() {
+  const reactCode = savedInfo?.embed?.react
+    ? savedInfo.embed.react
+    : `export function NextRoofListings() {
   return (
     <iframe
       src="${origin}/w/${resolvedAgency}?limit=12&theme=${encodeURIComponent(primaryColor)}"
@@ -141,9 +177,23 @@ export default function WidgetPage() {
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-bold text-txt">Embed Code</h3>
                 <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    loading={saveMutation.isPending}
+                    onClick={() => saveMutation.mutate()}
+                  >
+                    {savedInfo ? 'Update' : 'Save'} Embed
+                  </Button>
                   <Badge color="blue">HTML</Badge>
                 </div>
               </div>
+              {savedInfo?.token && (
+                <p className="text-xs text-txt-muted mb-3 flex items-center gap-2">
+                  <span className="font-semibold text-teal-600">Saved</span>
+                  <span className="font-mono">token: {savedInfo.token}</span>
+                </p>
+              )}
               <div className="relative">
                 <pre className="bg-navy-dark txt-inverse text-xs p-4 rounded-xl overflow-x-auto font-mono whitespace-pre-wrap">
                   {embedCode}

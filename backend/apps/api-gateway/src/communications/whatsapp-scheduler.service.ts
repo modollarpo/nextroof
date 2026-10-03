@@ -27,8 +27,8 @@ export class WhatsAppSchedulerService {
 
   constructor(private readonly config: ConfigService) {
     this.baseUrl   = 'https://waba.360dialog.io/v1';
-    this.apiKey    = config.get('WHATSAPP_360DIALOG_API_KEY', '');
-    this.fromNumber = config.get('WHATSAPP_FROM_NUMBER', '');
+    this.apiKey    = config.get('DIALOG360_API_KEY') || config.get('WHATSAPP_360DIALOG_API_KEY', '');
+    this.fromNumber = config.get('WHATSAPP_FROM_NUMBER') || config.get('DIALOG360_FROM_NUMBER', '');
   }
 
   // Send viewing slots to prospective tenant via WhatsApp

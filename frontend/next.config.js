@@ -36,6 +36,7 @@ const withPWA = require('next-pwa')({
     },
   ],
   buildExcludes: [/middleware-manifest\.json$/, /_middleware\.js$/, /_middleware\.js\.map$/, /app-build-manifest\.json$/],
+  importScripts: ['push-handler.js'],
   fallbacks: {
     document: '/offline.html',
   },
@@ -68,7 +69,7 @@ const nextConfig = {
   },
   async headers() {
     const isDev = process.env.NODE_ENV === 'development';
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || '';
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.nextroof.co.uk/api/v1';
     const cdnUrl = process.env.CDN_BASE_URL || 'https://cdn.nextroof.co.uk';
     let apiOrigin = '';
     try { if (apiUrl) apiOrigin = new URL(apiUrl).origin; } catch { /* keep full url */ }
@@ -95,6 +96,10 @@ const nextConfig = {
       "upgrade-insecure-requests",
     ].join('; ');
 
+    // Widget pages must be embeddable in <iframe>s on agency websites, so relax
+    // framing controls there only (this rule is last, so it overrides above).
+    const widgetCsp = csp.replace("frame-ancestors 'none'", "frame-ancestors *");
+
     return [
       {
         source: '/(.*)',
@@ -119,10 +124,17 @@ const nextConfig = {
         source: '/api/:path*',
         headers: [{ key: 'Cache-Control', value: 'no-store' }],
       },
+      {
+        source: '/w/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: widgetCsp },
+          { key: 'X-Frame-Options', value: 'ALLOWALL' },
+        ],
+      },
     ];
   },
   async rewrites() {
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.staging.nextroof.co.uk';
+    const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.staging.nextroof.co.uk/api/v1';
     let apiOrigin = apiBaseUrl;
     try { apiOrigin = new URL(apiBaseUrl).origin; } catch { /* keep as-is */ }
     return [

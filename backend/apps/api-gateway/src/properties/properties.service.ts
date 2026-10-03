@@ -658,7 +658,7 @@ export class PropertiesService {
           const ext = this.guessImageExt(imageUrl, String(downloaded.headers?.['content-type'] || ''));
           const blobKey = `property-images/${property.id}/${i}${ext}`;
           const contentType = String(downloaded.headers?.['content-type'] || 'image/jpeg');
-          const uploaded = const uploaded = await this.storage.upload('property-images', blobKey, Buffer.from(downloaded.data), {
+          const uploaded = await this.storage.upload('property-images', blobKey, Buffer.from(downloaded.data), {
             contentType,
             public: true,
           });

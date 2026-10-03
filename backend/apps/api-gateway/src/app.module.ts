@@ -98,6 +98,7 @@ import { RootInsuranceModule } from './root-insurance/root-insurance.module';
 import { HousePricesModule } from './house-prices/house-prices.module';
 import { I18nModule } from './i18n/i18n.module';
 import { ObUsageModule } from './ob-usage/ob-usage.module';
+import { AiImagesModule } from './ai-images/ai-images.module';
 
 @Module({
   imports: [
@@ -230,6 +231,7 @@ import { ObUsageModule } from './ob-usage/ob-usage.module';
     HousePricesModule,
     I18nModule,
     ObUsageModule,
+    AiImagesModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

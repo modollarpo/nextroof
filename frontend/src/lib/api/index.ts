@@ -2123,6 +2123,21 @@ export async function getWidgetListings(agencyId: string, params: { limit?: numb
   return r.data;
 }
 
+export async function saveWidgetConfig(config: any) {
+  const r = await api.post('/widget/config', config);
+  return r.data;
+}
+
+export async function getWidgetConfig() {
+  const r = await api.get('/widget/config');
+  return r.data;
+}
+
+export async function trackWidgetEvent(agencyId: string, body: { type: string; propertyId?: string; metadata?: Record<string, unknown> }) {
+  const r = await api.post(`/widget/${agencyId}/events`, body);
+  return r.data;
+}
+
 // ── Contractor Marketplace ───────────────────────────────────
 export async function getContractorTrades() {
   const r = await api.get('/contractors/marketplace/trades');

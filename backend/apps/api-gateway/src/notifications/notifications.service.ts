@@ -11,6 +11,7 @@ import { ConfigService } from '@nestjs/config';
 import { DataSource } from 'typeorm';
 import { EmailClient } from '@azure/communication-email';
 import { SmsClient } from '@azure/communication-sms';
+import * as webpush from 'web-push';
 import { KafkaProducerService } from '../kafka/kafka-producer.service';
 import { OnEvent } from '@nestjs/event-emitter';
 
@@ -66,7 +67,35 @@ export class NotificationsService {
   }
 
   getVapidPublicKey(): string {
-    return this.config.get('VAPID_PUBLIC_KEY', '');
+    return this.normalizeVapidPublicKey(this.config.get('VAPID_PUBLIC_KEY', ''));
+  }
+
+  private normalizeVapidPrivateKey(raw: string): string {
+    if (!raw) return '';
+    try {
+      const pad = '='.repeat((4 - (raw.length % 4)) % 4);
+      const decoded = Buffer.from(raw.replace(/-/g, '+').replace(/_/g, '/') + pad, 'base64');
+      if (decoded.length === 32) return decoded.toString('base64url');
+      const marker = Buffer.from([0x04, 0x20]);
+      const idx = decoded.indexOf(marker);
+      if (idx !== -1 && decoded.length >= idx + 34) return decoded.subarray(idx + 2, idx + 34).toString('base64url');
+      if (decoded.length > 32) return decoded.subarray(decoded.length - 32).toString('base64url');
+    } catch { /* keep original value */ }
+    return raw;
+  }
+
+  private normalizeVapidPublicKey(raw: string): string {
+    if (!raw) return '';
+    try {
+      const pad = '='.repeat((4 - (raw.length % 4)) % 4);
+      const decoded = Buffer.from(raw.replace(/-/g, '+').replace(/_/g, '/') + pad, 'base64');
+      if (decoded[0] === 0x04) return raw;
+      if (decoded[0] === 0x30 && decoded.length >= 65) {
+        const point = decoded.subarray(decoded.length - 65);
+        if (point[0] === 0x04) return Buffer.from(point).toString('base64url');
+      }
+    } catch { /* keep original value */ }
+    return raw;
   }
 
   // ── Web Push subscription registry (persisted on auth.users.fcmTokens) ──
@@ -300,28 +329,39 @@ export class NotificationsService {
     return subs;
   }
 
-  // Browser (Web Push) — direct send via NH with P256DH/Auth headers when available
+  // Browser (Web Push) — direct send via the Web Push protocol with our own VAPID keys.
+  // Azure Notification Hubs silently drops browser sends (no credential-less VAPID signing),
+  // so we deliver straight to the browser push service using the stored subscription keys.
   private async sendBrowserPush(payload: NotificationPayload, sub: { endpoint: string; p256dh: string; auth: string }): Promise<void> {
     try {
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        Authorization: await this.getNhAccessToken(),
-        'ServiceBusNotification-Format': 'browser',
-        'ServiceBusNotification-DeviceHandle': sub.endpoint,
-      };
-      if (sub.p256dh) headers['P256DH'] = sub.p256dh;
-      if (sub.auth) headers['Auth'] = sub.auth;
-
-      const body = JSON.stringify({ title: payload.title, body: payload.body, data: payload.data ?? {} });
-      const resp = await fetch(`https://${this.nhHubNsHost}/${this.nhHubName}/messages/?api-version=2015-01`, {
-        method: 'POST', headers, body,
-      });
-      if (!resp.ok) {
-        const err = await resp.text();
-        this.logger.error(`NH web push #${resp.status}: ${err.slice(0, 220)}`);
+      const vapidPrivateKey = this.normalizeVapidPrivateKey(this.config.get('VAPID_PRIVATE_KEY', ''));
+      const vapidPublicKey = this.normalizeVapidPublicKey(this.config.get('VAPID_PUBLIC_KEY', ''));
+      if (!vapidPrivateKey) {
+        this.logger.warn('Web push skipped: VAPID_PRIVATE_KEY not configured');
+        return;
       }
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        JSON.stringify({ title: payload.title, body: payload.body, data: payload.data ?? {} }),
+        {
+          vapidDetails: {
+            subject: 'mailto:notify@nextroof.co.uk',
+            publicKey: vapidPublicKey,
+            privateKey: vapidPrivateKey,
+          },
+          TTL: 60 * 60,
+        },
+      );
     } catch (err) {
-      this.logger.error(`Web push failed: ${err instanceof Error ? err.message : err}`);
+      const anyErr = err as { statusCode?: number; body?: string; message?: string };
+      const detail = anyErr?.statusCode
+        ? `#${anyErr.statusCode} ${(anyErr.body ?? anyErr.message ?? '').slice(0, 120)}`
+        : (anyErr?.message ?? String(err));
+      if (anyErr?.statusCode === 404 || anyErr?.statusCode === 410) {
+        this.logger.warn(`Web push stale subscription (${detail}) — token can be cleaned up`);
+      } else {
+        this.logger.error(`Web push failed: ${detail}`);
+      }
     }
   }
 

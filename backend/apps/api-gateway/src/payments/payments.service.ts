@@ -2,7 +2,6 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { InjectDataSource } from '@nestjs/typeorm';
 import PDFDocument from 'pdfkit';
-import { PaymentsApi } from './payments.api';
 
 const TYPE_MAP: Record<string, string> = {
   rent: 'rent_receipt',
@@ -97,7 +96,7 @@ export class PaymentsService {
     // Header band
     doc.rect(0, 0, doc.page.width, 110).fill('#0f172a');
     doc.fillColor('#14b8a6').font('Helvetica-Bold').fontSize(22).text('NEXTROOF', 48, 50);
-    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(11).text(title, 48, 78apse;
+    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(11).text(title, 48, 78);
 
     // Body
     doc.y = 150;

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.nextroof.co.uk/api/v1';
 
 interface LeadMagnetGateProps {
   source: string;

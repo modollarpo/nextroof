@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { ShareButtons } from '@/components/ui/ShareButtons';
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'https://api.nextroof.co.uk/api/v1';
 const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://nextroof.co.uk';
 
 async function getPost(slug: string) {

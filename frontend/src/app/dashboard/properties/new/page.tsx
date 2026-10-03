@@ -6,11 +6,11 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import { DashboardShell } from '@/components/layout/Sidebar';
 import { Alert, Spinner } from '@/components/ui/index';
-import { createProperty, publishProperty, uploadPropertyImages, geocodeAddress } from '@/lib/api/index';
+import { createProperty, publishProperty, uploadPropertyImages, geocodeAddress, lookupPostcode, lookupUPRN } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 import {
   Home, Key, Building, ChevronRight, ChevronLeft, Upload, X,
-  Check, Zap, Image as ImgIcon,
+  Check, Zap, Image as ImgIcon, MapPin, Search,
 } from 'lucide-react';
 
 // ── Confetti ───────────────────────────────────────────────────
@@ -126,6 +126,60 @@ export default function NewPropertyPage() {
   const toggleFeature = (f: string) =>
     setFeatures(prev => prev.includes(f) ? prev.filter(x => x !== f) : [...prev, f]);
 
+  // ── Postcode / address lookup ──────────────────────────────
+  const [lookupOpen, setLookupOpen]       = useState(false);
+  const [lookupResults, setLookupResults] = useState<any[]>([]);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupMsg, setLookupMsg]         = useState('');
+  const [coords, setCoords]               = useState<{ latitude: number; longitude: number } | null>(null);
+
+  async function findAddress() {
+    if (!postcode || postcode.trim().length < 3) {
+      setLookupMsg('Enter a postcode to search (e.g. SW1A 1AA)');
+      setLookupOpen(true);
+      return;
+    }
+    setLookupLoading(true);
+    setLookupMsg('');
+    setLookupOpen(false);
+    try {
+      const res = await lookupPostcode(postcode.trim(), region);
+      const list: any[] = (Array.isArray(res) ? res : (res?.results ?? []))
+        .filter((r: any) => r && (r.line1 || r.town));
+      setLookupResults(list);
+      setLookupOpen(true);
+      if (list.length === 0) setLookupMsg('No addresses found for this postcode — please enter manually.');
+    } catch {
+      setLookupMsg('Address lookup failed — please enter the address manually.');
+      setLookupOpen(true);
+    } finally {
+      setLookupLoading(false);
+    }
+  }
+
+  async function pickAddress(r: any) {
+    setAddrLine1(r.line1 || '');
+    setAddrLine2(r.line2 || '');
+    setCity(r.town || '');
+    if (r.postcode) setPostcode(r.postcode.toUpperCase());
+    if (r.latitude && r.longitude) setCoords({ latitude: r.latitude, longitude: r.longitude });
+    setLookupOpen(false);
+    setLookupMsg('');
+
+    if (r.uprn && region === 'GB') {
+      try {
+        const details = await lookupUPRN(r.uprn);
+        if (!details) return;
+        const type = details.propertyType && details.propertyType !== 'unknown' ? String(details.propertyType).toLowerCase() : '';
+        if (type && ALL_PROPERTY_TYPES.some(t => t.value === type)) setPropType(type);
+        if (details.bedrooms) setBedrooms(String(details.bedrooms));
+        if (details.bathrooms) setBathrooms(String(details.bathrooms));
+        if (details.yearBuilt) setYearBuilt(String(details.yearBuilt));
+        if (details.epcRating) setEpcRating(details.epcRating.toUpperCase());
+      } catch { /* optional UPRN enrichment */ }
+    }
+  }
+
   function handleFiles(files: FileList | null) {
     if (!files) return;
     const newImgs: { url: string; file: File; isPrimary: boolean }[] = [];
@@ -163,12 +217,14 @@ export default function NewPropertyPage() {
         groundRent: groundRent || undefined,
       };
       // Geocode address if lat/lon not provided
-      if (!formData.lat || !formData.lon) {
+      if (!formData.lat && !formData.lon) {
         try {
-          const geo = await geocodeAddress(`${formData.addressLine1}, ${formData.city}, ${formData.postcode}`);
-          if (geo.lat && geo.lon) {
-            formData.lat = geo.lat;
-            formData.lon = geo.lon;
+          const geo = coords ?? await geocodeAddress(`${formData.addressLine1}, ${formData.city}, ${formData.postcode}`);
+          const lat = (geo as any)?.latitude ?? (geo as any)?.lat;
+          const lon = (geo as any)?.longitude ?? (geo as any)?.lon;
+          if (lat && lon) {
+            formData.lat = lat;
+            formData.lon = lon;
           }
         } catch { /* geocoding failed, continue with defaults */ }
       }
@@ -291,6 +347,31 @@ export default function NewPropertyPage() {
                   <label className="label" htmlFor="postcode">Postcode *</label>
                   <input id="postcode" type="text" className="input uppercase" value={postcode}
                     onChange={e => setPostcode(e.target.value.toUpperCase())} />
+                  <button type="button" onClick={findAddress}
+                    className="btn btn-secondary btn-sm mt-2 w-full gap-1">
+                    {lookupLoading ? <Spinner size="sm" /> : <Search className="w-4 h-4" />}
+                    Find address
+                  </button>
+                  {lookupOpen && (
+                    <div className="mt-2">
+                      {lookupMsg && <p className="text-xs text-slate-500">{lookupMsg}</p>}
+                      {lookupResults.length > 0 && (
+                        <ul className="max-h-48 overflow-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
+                          {lookupResults.map((r, i) => (
+                            <li key={i}>
+                              <button type="button" onClick={() => pickAddress(r)}
+                                className="w-full text-left px-3 py-2 hover:bg-teal-50 transition-colors flex items-start gap-2">
+                                <MapPin className="w-4 h-4 text-teal-600 flex-shrink-0 mt-0.5" />
+                                <span className="text-xs text-slate-700">
+                                  {[r.line1, r.line2, r.town, r.county, r.postcode].filter(Boolean).join(', ')}
+                                </span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">

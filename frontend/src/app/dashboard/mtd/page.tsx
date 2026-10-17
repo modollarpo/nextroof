@@ -449,7 +449,7 @@ export default function MtdPage() {
               <DetailRow label="VAT Reclaimed" value={fmtMoney(detail.totalVatReclaimed)} />
               <DetailRow label="Net VAT Due" value={fmtMoney(detail.netVatDue)} mono />
               <DetailRow label="Due Date" value={fmtDate(detail.dueDate)} />
-              <DetailRow label="Period Key" value={detail.periodKey ?? '—'} mono />
+              {/* Period key is an internal HMRC reference — intentionally not shown to end users */}
               <DetailRow label="VRN" value={detail.vrn ?? '—'} mono />
               <DetailRow label="HMRC Submission ID" value={detail.hmrcSubmissionId ?? '—'} mono />
               <DetailRow label="HMRC Status" value={detail.hmrcStatus ?? '—'} />

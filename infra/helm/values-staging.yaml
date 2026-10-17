@@ -108,35 +108,41 @@ externalSecrets:
       remoteKey: azure-openai-key
     - secretKey: AZURE_OPENAI_ENDPOINT
       remoteKey: azure-openai-endpoint
-     - secretKey: PLAID_CLIENT_ID
-       remoteKey: plaid-client-id
-     - secretKey: PLAID_SECRET
-       remoteKey: plaid-secret
-     - secretKey: PLAID_ENV
-       remoteKey: plaid-env
-     - secretKey: TRUELAYER_CLIENT_ID
-       remoteKey: truelayer-client-id
-     - secretKey: TRUELAYER_CLIENT_SECRET
-       remoteKey: truelayer-client-secret
-     - secretKey: TRUELAYER_ENV
-       remoteKey: truelayer-env
-     - secretKey: TRUELAYER_REDIRECT_URI
-       remoteKey: truelayer-redirect-uri
-     - secretKey: STRIPE_SECRET_KEY
-       remoteKey: stripe-secret-key
-     - secretKey: STRIPE_WEBHOOK_SECRET
-       remoteKey: stripe-webhook-secret
-     - secretKey: STRIPE_USD_RAIL
-       remoteKey: stripe-usd-rail
-     - secretKey: WISE_API_KEY
-       remoteKey: wise-api-key
-     - secretKey: WISE_PROFILE_ID
-       remoteKey: wise-profile-id
-     - secretKey: WISE_ENV
-       remoteKey: wise-env
-     - secretKey: WISE_IBAN
-       remoteKey: wise-iban
-     - secretKey: WISE_SORT_CODE
-       remoteKey: wise-sort-code
-     - secretKey: WISE_ACCOUNT_NUMBER
-       remoteKey: wise-account-number
+    - secretKey: PLAID_CLIENT_ID
+      remoteKey: plaid-client-id
+    - secretKey: PLAID_SECRET
+      remoteKey: plaid-secret
+    - secretKey: PLAID_ENV
+      remoteKey: plaid-env
+    - secretKey: TRUELAYER_CLIENT_ID
+      remoteKey: truelayer-client-id
+    - secretKey: TRUELAYER_CLIENT_SECRET
+      remoteKey: truelayer-client-secret
+    - secretKey: TRUELAYER_ENV
+      remoteKey: truelayer-env
+    - secretKey: TRUELAYER_REDIRECT_URI
+      remoteKey: truelayer-redirect-uri
+    - secretKey: STRIPE_SECRET_KEY
+      remoteKey: stripe-secret-key
+    - secretKey: STRIPE_WEBHOOK_SECRET
+      remoteKey: stripe-webhook-secret
+    - secretKey: STRIPE_USD_RAIL
+      remoteKey: stripe-usd-rail
+    - secretKey: WISE_API_KEY
+      remoteKey: wise-api-key
+    - secretKey: WISE_PROFILE_ID
+      remoteKey: wise-profile-id
+    - secretKey: WISE_ENV
+      remoteKey: wise-env
+    - secretKey: WISE_IBAN
+      remoteKey: wise-iban
+    - secretKey: WISE_SORT_CODE
+      remoteKey: wise-sort-code
+    - secretKey: WISE_ACCOUNT_NUMBER
+      remoteKey: wise-account-number
+    - secretKey: FACEBOOK_CLIENT_ID
+      remoteKey: facebook-client-id
+    - secretKey: FACEBOOK_CLIENT_SECRET
+      remoteKey: facebook-client-secret
+    - secretKey: FACEBOOK_CALLBACK_URL
+      remoteKey: facebook-callback-url

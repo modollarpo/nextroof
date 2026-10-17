@@ -102,6 +102,13 @@ These were discovered the hard way while standing up the staging environment and
 - The repo's `scripts/deploy-azure.sh` assumes **bash + `envsubst` + `helm`** (none present on the Windows runner by default). On Windows, install the `helm` binary to PATH and replicate the steps in PowerShell (substitute the `${VAR}` placeholders in `infra/k8s/azure/*.yaml` with `-replace`).
 - cert-manager / ingress-nginx / external-secrets: use **current chart versions** (not the script's pinned `cert-manager v1.14.4`) on k8s `1.33`.
 
+### Cloudflare ↔ origin timeouts (504/524)
+- Intermittent Cloudflare `504`/`524` with `originResponseStatus=0` (origin never answered) — while the origin is otherwise healthy — points at the **Cloudflare edge → Azure LoadBalancer** path, not the app. Confirm with: (a) nginx controller access log has no 5xx / `upstream` errors, (b) direct `curl --resolve <host>:443:<ingress-ip>` is 100% OK, (c) Cloudflare GraphQL `httpRequestsAdaptiveGroups` filtered on `edgeResponseStatus:504` grouped by `coloCode` (failures often cluster on one colo, e.g. `AMS`).
+- Root cause seen here: **single-replica `ingress-nginx-controller` on one node** with `externalTrafficPolicy=Local`. Fix: runner replicas ≥3 spread across nodes + longer Azure LB idle timeout:
+  `kubectl -n ingress-nginx patch deploy ingress-nginx-controller --type merge -p '{"spec":{"replicas":3,"template":{"spec":{"topologySpreadConstraints":[{"maxSkew":1,"topologyKey":"kubernetes.io/hostname","whenUnsatisfiable":"ScheduleAnyway","labelSelector":{"matchLabels":{"app.kubernetes.io/name":"ingress-nginx","app.kubernetes.io/component":"controller","app.kubernetes.io/instance":"ingress-nginx"}}}]}}}}'`
+  `kubectl -n ingress-nginx annotate svc ingress-nginx-controller --overwrite service.beta.kubernetes.io/azure-load-balancer-tcp-idle-timeout=30`
+- **Do NOT put a Cloudflare Page Rule with `cache_everything` + long `edge_cache_ttl` on the site root.** It freezes SSR HTML between deploys; after a manual `kubectl set image` (which skips the script's `cf_purge`) Cloudflare serves stale HTML referencing deleted `/_next/static/chunks/*` → `Failed to find Server Action` + `/login` request storms → timeouts. Always purge the zone after a frontend deploy.
+
 ### Secrets
 - `scripts/deploy-azure.sh secrets` syncs `.env.deploy` → Key Vault (keys lowercased/dashed, e.g. `DATABASE_URL` → `database-url`). The Helm `ExternalSecret` pulls these via a `ClusterSecretStore` (`nextroof-azure-kv`).
 - TLS: `cert-manager` `ClusterIssuer` `letsencrypt-staging` needs DNS for `api.staging.nextroof.co.uk` / `staging.nextroof.co.uk` pointed at the ingress public IP (HTTP01 challenge) or the cert stays `Pending`.

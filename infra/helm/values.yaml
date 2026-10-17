@@ -136,6 +136,12 @@ externalSecrets:
       remoteKey: kafka-sasl-password
     - secretKey: GOOGLE_CLIENT_SECRET
       remoteKey: google-client-secret
+    - secretKey: FACEBOOK_CLIENT_ID
+      remoteKey: facebook-client-id
+    - secretKey: FACEBOOK_CLIENT_SECRET
+      remoteKey: facebook-client-secret
+    - secretKey: FACEBOOK_CALLBACK_URL
+      remoteKey: facebook-callback-url
     - secretKey: STRIPE_SECRET_KEY
       remoteKey: stripe-secret-key
     - secretKey: STRIPE_WEBHOOK_SECRET

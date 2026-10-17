@@ -11,6 +11,7 @@ import { Public } from '../common/decorators/public.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { GoogleOAuthGuard } from './google-oauth.guard';
 import { LinkedInOAuthGuard } from './linkedin-oauth.guard';
+import { FacebookOAuthGuard } from './facebook-oauth.guard';
 import { ConfigService } from '@nestjs/config';
 import { StorageService } from '../common/storage/storage.interface';
 import { RegisterDto, LoginDto } from '../common/dto';
@@ -168,6 +169,28 @@ export class AuthController {
       accessToken:  tokens.accessToken,
       refreshToken: tokens.refreshToken,
       method:       'linkedin',
+    });
+    res.redirect(`${appUrl}/auth/callback?${params}`);
+  }
+
+  // ── Facebook OAuth ────────────────────────────────────────
+  @Get('facebook')
+  @Public()
+  @UseGuards(FacebookOAuthGuard)
+  @ApiOperation({ summary: 'Initiate Facebook OAuth login' })
+  facebookAuth() {}
+
+  @Get('facebook/callback')
+  @Public()
+  @UseGuards(FacebookOAuthGuard)
+  @ApiOperation({ summary: 'Facebook OAuth callback' })
+  async facebookCallback(@Req() req: any, @Res({ passthrough: true }) res: Response, @Ip() ip: string) {
+    const tokens = await this.authService.facebookLogin(req.user, ip);
+    const appUrl  = this.config.get('APP_URL', 'https://app.nextroof.co.uk');
+    const params  = new URLSearchParams({
+      accessToken:  tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      method:       'facebook',
     });
     res.redirect(`${appUrl}/auth/callback?${params}`);
   }

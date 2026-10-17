@@ -32,6 +32,11 @@ export class EntitlementService {
    * "starter" plan when no subscription row exists.
    */
   async getEffectivePlan(agencyId: string): Promise<EffectivePlan> {
+    // No tenant context (e.g. a user without an agency) — return the free
+    // starter plan rather than querying with an empty string, which Postgres
+    // rejects for a uuid column (`invalid input syntax for type uuid: ""`).
+    if (!agencyId) return this.build('', 'starter', 'GB', 'none', null, null, false);
+
     const sub = await this.subs.findOne({ where: { agencyId } });
     if (!sub) return this.build('', 'starter', 'GB', 'none', null, null, false);
 

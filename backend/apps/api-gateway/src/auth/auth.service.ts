@@ -793,6 +793,76 @@ export class AuthService {
     return this.generateTokenPair(user);
   }
 
+  // ── Facebook OAuth — find or create user ───────────────────
+  async validateFacebookUser(facebookProfile: {
+    facebookId: string; email: string;
+    firstName?: string; lastName?: string; avatarUrl?: string;
+  }): Promise<any> {
+    const { facebookId, email, firstName, lastName, avatarUrl } = facebookProfile;
+
+    // 1. Check if user with this email exists
+    let user = await this.users.findOne({ where: { email } });
+
+    if (user) {
+      const updates: Record<string, unknown> = {};
+      if (!(user as unknown as Record<string, unknown>).facebookId) updates.facebookId = facebookId;
+      if (avatarUrl && !(user as unknown as Record<string, unknown>).avatarUrl) updates.avatarUrl = avatarUrl;
+      if (Object.keys(updates).length) await this.users.update(user.id, updates);
+      return user;
+    }
+
+    // 2. New user — create personal agency + account (same pattern as Google)
+    const agencySlug = `${email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36)}`;
+
+    const agency = await this.agencies.save(
+      this.agencies.create({
+        name:   firstName ? `${firstName}${lastName ? ' ' + lastName : ''}'s Account` : email,
+        slug:   agencySlug,
+        plan:   'starter' as any,
+        status: 'active',
+        settings: { facebookSignup: true },
+      }),
+    );
+
+    await this.entitlement.startTrial(agency.id, 'GB').catch(() => null);
+
+    user = await this.users.save(
+      this.users.create({
+        agencyId:     agency.id,
+        email,
+        passwordHash: '',
+        role:         'pending',
+        firstName:    firstName ?? '',
+        lastName:     lastName ?? '',
+        facebookId,
+        avatarUrl,
+        status:       'active',
+      }),
+    );
+
+    return user;
+  }
+
+  async facebookLogin(facebookUser: {
+    facebookId: string; email: string; firstName?: string; lastName?: string;
+    avatarUrl?: string; accessToken?: string;
+  }, ipAddress: string): Promise<TokenPair> {
+    const user = await this.validateFacebookUser({
+      facebookId: facebookUser.facebookId,
+      email:      facebookUser.email,
+      firstName:  facebookUser.firstName,
+      lastName:   facebookUser.lastName,
+      avatarUrl:  facebookUser.avatarUrl,
+    });
+
+    // Update last login
+    await this.users.update(user.id, { lastLoginAt: new Date(), lastLoginIp: ipAddress });
+    await this.redis.lpush(`audit:logins:${user.id}`, JSON.stringify({ ip: ipAddress, method: 'facebook', at: new Date() }));
+    await this.redis.ltrim(`audit:logins:${user.id}`, 0, 49);
+
+    return this.generateTokenPair(user);
+  }
+
   // ── LinkedIn Posting ───────────────────────────────────────
   async postToLinkedIn(
     userId: string,

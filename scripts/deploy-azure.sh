@@ -648,10 +648,16 @@ cmd_deploy() {
   step "Ensuring ingress-nginx..."
   run "$HELM repo add ingress-nginx https://kubernetes.github.io/ingress-nginx 2>/dev/null || true"
   run "$HELM repo update 2>/dev/null || true"
+  # Hardened for production: >=3 controller replicas + longer Azure LB TCP idle timeout
+  # (a single-replica ingress on one node caused intermittent origin=0 Cloudflare 504s).
+  # Pod anti-affinity / topology-spread are applied via kubectl; the chart has no flag for them.
   $HELM status ingress-nginx -n ingress-nginx &>/dev/null || \
     run "$HELM upgrade --install ingress-nginx ingress-nginx/ingress-nginx \
       --namespace ingress-nginx --create-namespace \
-      --set controller.service.externalTrafficPolicy=Local --wait --timeout 5m"
+      --set controller.service.externalTrafficPolicy=Local \
+      --set controller.replicaCount=3 \
+      --set controller.service.annotations.service\\.beta\\.kubernetes\\.io/azure-load-balancer-tcp-idle-timeout=30 \
+      --wait --timeout 5m"
 
   step "Ensuring External Secrets Operator..."
   run "$HELM repo add external-secrets https://charts.external-secrets.io 2>/dev/null || true"

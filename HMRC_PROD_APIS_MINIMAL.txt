@@ -1,0 +1,11 @@
+HMRC APIs to subscribe to (production) - only what's actually used
+- Agent Authorisation - 2.0
+- VAT (MTD) - 1.0
+- Business Details (MTD) - 2.0
+- Self Assessment Individual Details (MTD) - 2.0
+- Individual Calculations (MTD) - 8.0
+- Self Assessment Accounts (MTD) - 4.0
+- Obligations (MTD) - 3.0
+- Individual Income - 1.2
+- Property Business (MTD) - 6.0
+- Individual Losses (MTD) - 7.0

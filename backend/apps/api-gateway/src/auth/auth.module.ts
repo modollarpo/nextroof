@@ -20,6 +20,7 @@ import { UsersController } from './users.controller';
 
 import { GoogleStrategy } from './google.strategy';
 import { LinkedInStrategy } from './linkedin.strategy';
+import { FacebookStrategy } from './facebook.strategy';
 
 import { KafkaModule } from '../kafka/kafka.module';
 
@@ -34,9 +35,10 @@ class StrategyInitializer implements OnModuleInit {
   constructor(
     private readonly google: GoogleStrategy,
     private readonly linkedin: LinkedInStrategy,
+    private readonly facebook: FacebookStrategy,
   ) {}
   onModuleInit() {
-    this.logger.log('Passport strategies registered: google, linkedin');
+    this.logger.log('Passport strategies registered: google, linkedin, facebook');
   }
 }
 
@@ -58,7 +60,7 @@ class StrategyInitializer implements OnModuleInit {
     NotificationsModule,
   ],
   controllers: [AuthController, GdprController, UsersController],
-  providers: [AuthService, GdprService, GoogleStrategy, LinkedInStrategy, StrategyInitializer],
+  providers: [AuthService, GdprService, GoogleStrategy, LinkedInStrategy, FacebookStrategy, StrategyInitializer],
   exports: [AuthService, JwtModule],
 })
 export class AuthModule {}

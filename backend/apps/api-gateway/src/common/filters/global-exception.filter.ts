@@ -6,6 +6,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const ctx = host.switchToHttp();
     const res = ctx.getResponse();
     const req = ctx.getRequest();
+    // A guard may already have written the response (e.g. an OAuth failure
+    // redirect). Don't attempt to send a second one.
+    if (res.headersSent) return;
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let message: any = 'Internal server error';
     let error = 'InternalServerError';

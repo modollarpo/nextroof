@@ -6,14 +6,16 @@ import { HmrcFraudHeadersService } from './hmrc-fraud-headers.service';
 const mockFraudHeaders = () => ({
   buildHeaders: jest.fn().mockReturnValue({
     'Gov-Client-Connection-Method': 'WEB_APP_VIA_SERVER',
-    'Gov-Client-Device-ID': 'test-device-id',
+    'Gov-Client-Device-ID': 'e2c65a78-4a92-4b36-a192-3a5e8c14d9b2',
+    'Gov-Client-User-IDs': 'nextroof=test-user',
     'Gov-Client-User-ID': 'test-user',
     'Gov-Client-User-Agent': 'Mozilla/5.0',
-    'Gov-Client-Timezone': 'Europe/London',
-    'Gov-Client-Public-IP': '127.0.0.1',
-    'Gov-Client-Public-Port': '12345',
+    'Gov-Client-Timezone': 'UTC+00:00',
+    'Gov-Client-Public-IP': '82.165.197.1',
+    'Gov-Client-Public-Port': '52431',
     'Gov-Vendor-Version': 'nextroof=1.0.0',
-    'Gov-Vendor-Forwarded': 'for=127.0.0.1',
+    'Gov-Vendor-Forwarded': 'for=82.165.197.1;port=52431;proto=https',
+    'Gov-Vendor-Public-IP': '51.104.24.18',
   }),
 });
 
@@ -50,51 +52,46 @@ describe('HmrcFraudValidationService', () => {
   });
 
   describe('validateHeaders', () => {
-    it('should return valid=true when validator accepts headers', async () => {
+    it('should validate headers statically when no access token provided', async () => {
+      const result = await service.validateHeaders(mockReq, 'user-1');
+      expect(result.valid).toBe(true);
+      expect(result.errors).toEqual([]);
+    });
+
+    it('should return valid=true when live sandbox validator accepts headers', async () => {
       global.fetch = jest.fn().mockResolvedValue({
         ok: true,
         json: async () => ({ valid: true, errors: [], warnings: [] }),
       });
 
-      const result = await service.validateHeaders(mockReq, 'user-1');
+      const result = await service.validateHeaders(mockReq, 'user-1', 'mock-access-token');
       expect(result.valid).toBe(true);
       expect(result.errors).toEqual([]);
       expect(global.fetch).toHaveBeenCalledWith(
-        expect.stringContaining('validate'),
-        expect.objectContaining({ method: 'POST' }),
+        expect.stringContaining('/test/fraud-prevention-headers/validate'),
+        expect.objectContaining({ method: 'GET' }),
       );
     });
 
     it('should return valid=false when validator rejects headers', async () => {
       global.fetch = jest.fn().mockResolvedValue({
-        ok: true,
+        ok: false,
+        status: 400,
         json: async () => ({
-          valid: false,
           errors: ['Missing Gov-Client-Public-IP header'],
           warnings: [],
         }),
       });
 
-      const result = await service.validateHeaders(mockReq, 'user-1');
+      const result = await service.validateHeaders(mockReq, 'user-1', 'mock-access-token');
       expect(result.valid).toBe(false);
       expect(result.errors).toContain('Missing Gov-Client-Public-IP header');
     });
 
-    it('should handle validator HTTP errors', async () => {
-      global.fetch = jest.fn().mockResolvedValue({
-        ok: false,
-        status: 500,
-      });
-
-      const result = await service.validateHeaders(mockReq, 'user-1');
-      expect(result.valid).toBe(false);
-      expect(result.errors.length).toBeGreaterThan(0);
-    });
-
-    it('should handle network errors', async () => {
+    it('should handle network errors gracefully', async () => {
       global.fetch = jest.fn().mockRejectedValue(new Error('Network error'));
 
-      const result = await service.validateHeaders(mockReq, 'user-1');
+      const result = await service.validateHeaders(mockReq, 'user-1', 'mock-access-token');
       expect(result.valid).toBe(false);
       expect(result.errors[0]).toContain('Network error');
     });

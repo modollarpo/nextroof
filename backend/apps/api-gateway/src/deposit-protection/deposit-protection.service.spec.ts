@@ -3,10 +3,12 @@ import { DataSource } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 import { DepositProtectionService } from './deposit-protection.service';
+import { DpsClientService } from './dps/dps-client.service';
 
 describe('DepositProtectionService', () => {
   let service: DepositProtectionService;
   let mockQuery: jest.Mock;
+  let mockDpsClient: any;
 
   const mockTenancy = {
     id: 'tenancy-1',
@@ -39,11 +41,18 @@ describe('DepositProtectionService', () => {
 
   beforeEach(async () => {
     mockQuery = jest.fn();
+    mockDpsClient = {
+      isConfigured: false,
+      defaultAgentId: '1234567',
+      createTenancy: jest.fn(),
+      markForBankTransfer: jest.fn(),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DepositProtectionService,
         { provide: DataSource, useValue: { query: mockQuery } },
+        { provide: DpsClientService, useValue: mockDpsClient },
         {
           provide: ConfigService,
           useValue: {
@@ -112,6 +121,60 @@ describe('DepositProtectionService', () => {
       expect(mockQuery.mock.calls[0][0]).toContain('SELECT tn.*');
       expect(mockQuery.mock.calls[2][0]).toContain('INSERT INTO compliance.deposit_protections');
       expect(mockQuery.mock.calls[3][0]).toContain('UPDATE tenancy.tenancies');
+    });
+    it('should protect deposit successfully with configured DPS', async () => {
+      mockDpsClient.isConfigured = true;
+      mockDpsClient.createTenancy.mockResolvedValueOnce({ depositId: '87654321' });
+
+      mockQuery.mockResolvedValueOnce([mockTenancy]);
+      mockQuery.mockResolvedValueOnce([]); // no existing
+      mockQuery.mockResolvedValueOnce([{ ...mockProtection, depositReference: '87654321', status: 'awaiting_payment' }]);
+      mockQuery.mockResolvedValueOnce(undefined);
+
+      const result = await service.protectDeposit('agency-1', 'tenancy-1', 'dps');
+
+      expect(mockDpsClient.createTenancy).toHaveBeenCalled();
+      expect(result.depositReference).toBe('87654321');
+      expect(result.status).toBe('awaiting_payment');
+    });
+  });
+
+  describe('markForBankTransfer', () => {
+    it('should throw NotFoundException if deposit not found', async () => {
+      mockQuery.mockResolvedValueOnce([]);
+      await expect(
+        service.markForBankTransfer('agency-1', 'non-existent'),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('should throw BadRequestException if deposit has no DPS reference', async () => {
+      mockQuery.mockResolvedValueOnce([{ id: 'dp-1', depositReference: null }]);
+      await expect(
+        service.markForBankTransfer('agency-1', 'dp-1'),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('should mark deposit for bank transfer successfully', async () => {
+      mockQuery.mockResolvedValueOnce([{ id: 'dp-1', depositReference: '87654321' }]);
+      mockDpsClient.markForBankTransfer.mockResolvedValueOnce({
+        paymentReference: 'DP82770-38464',
+        requestId: 'req-123',
+      });
+      mockQuery.mockResolvedValueOnce([{
+        id: 'dp-1',
+        status: 'awaiting_bank_transfer',
+        paymentReference: 'DP82770-38464',
+        allocationReference: 'BATCH-001',
+      }]);
+
+      const result = await service.markForBankTransfer('agency-1', 'dp-1', 'BATCH-001');
+
+      expect(mockDpsClient.markForBankTransfer).toHaveBeenCalledWith({
+        DepositId: '87654321',
+        AllocationReference: 'BATCH-001',
+      });
+      expect(result.paymentReference).toBe('DP82770-38464');
+      expect(result.status).toBe('awaiting_bank_transfer');
     });
   });
 

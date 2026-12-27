@@ -2,6 +2,8 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ConfigService } from '@nestjs/config';
+import { DpsClientService } from './dps/dps-client.service';
+import { DpsMapper } from './dps/dps-mapper';
 
 interface DepositSchemeClient {
   configured: boolean;
@@ -80,6 +82,7 @@ export class DepositProtectionService {
   constructor(
     @InjectDataSource() private readonly ds: DataSource,
     private readonly config: ConfigService,
+    private readonly dpsClient: DpsClientService,
   ) {
     for (const scheme of ['dps', 'tds', 'mydeposits']) {
       const apiKey = this.config.get(`DEPOSIT_SCHEME_KEY_${scheme.toUpperCase()}`, '');
@@ -107,6 +110,8 @@ export class DepositProtectionService {
             scheme TEXT NOT NULL DEFAULT 'dps',
             "depositReference" TEXT,
             "certificateUrl" TEXT,
+            "paymentReference" TEXT,
+            "allocationReference" TEXT,
             status TEXT NOT NULL DEFAULT 'protected',
             "protectedAt" TIMESTAMPTZ DEFAULT NOW(),
             "repaymentStatus" TEXT,
@@ -120,6 +125,11 @@ export class DepositProtectionService {
           CREATE INDEX IF NOT EXISTS idx_dp_reference ON compliance.deposit_protections ("depositReference");
         `);
         this.logger.log('deposit_protections table created');
+      } else {
+        await this.ds.query(`
+          ALTER TABLE compliance.deposit_protections ADD COLUMN IF NOT EXISTS "paymentReference" TEXT;
+          ALTER TABLE compliance.deposit_protections ADD COLUMN IF NOT EXISTS "allocationReference" TEXT;
+        `).catch(() => {});
       }
     } catch (e) {
       this.logger.error(`ensureTable error: ${e.message}`);
@@ -130,12 +140,14 @@ export class DepositProtectionService {
     if (!tenancyId) throw new BadRequestException('tenancyId is required');
 
     const [tenancy] = await this.ds.query(
-      `SELECT tn.*, p."addressLine1", p.city, p.postcode,
+      `SELECT tn.*, p."addressLine1", p."addressLine2", p.city, p.county, p.postcode, p.type AS property_type, p.furnishing, p.bedrooms,
          (SELECT COALESCE(u."firstName",'') || ' ' || COALESCE(u."lastName",'')
             FROM tenancy.tenants tt JOIN auth.users u ON u.id = tt."userId"
             WHERE tt."tenancyId" = tn.id ORDER BY tt."isPrimary" DESC, tt."createdAt" LIMIT 1) AS tenant_name,
          (SELECT u.email FROM tenancy.tenants tt JOIN auth.users u ON u.id = tt."userId"
             WHERE tt."tenancyId" = tn.id ORDER BY tt."isPrimary" DESC, tt."createdAt" LIMIT 1) AS tenant_email,
+         (SELECT u.phone FROM tenancy.tenants tt JOIN auth.users u ON u.id = tt."userId"
+            WHERE tt."tenancyId" = tn.id ORDER BY tt."isPrimary" DESC, tt."createdAt" LIMIT 1) AS tenant_phone,
          (SELECT tt."userId" FROM tenancy.tenants tt
             WHERE tt."tenancyId" = tn.id ORDER BY tt."isPrimary" DESC, tt."createdAt" LIMIT 1) AS tenant_id
        FROM tenancy.tenancies tn
@@ -144,37 +156,101 @@ export class DepositProtectionService {
       [tenancyId, agencyId],
     );
     if (!tenancy) throw new NotFoundException('Tenancy not found');
-    const depositAmt = Number(tenancy.deposit_amount);
+    const depositAmt = Number(tenancy.deposit_amount || tenancy.depositAmount);
     if (!depositAmt || depositAmt <= 0) throw new BadRequestException('Tenancy has no deposit amount set');
 
     const client = this.clients.get(scheme);
-    if (!client) throw new BadRequestException(`Unknown scheme: ${scheme}`);
+    if (!client && scheme !== 'dps') throw new BadRequestException(`Unknown scheme: ${scheme}`);
 
     const existing = await this.ds.query(
-      `SELECT id FROM compliance.deposit_protections WHERE "tenancyId" = $1 AND status = 'protected'`,
+      `SELECT id FROM compliance.deposit_protections WHERE "tenancyId" = $1 AND status IN ('protected', 'awaiting_payment', 'awaiting_bank_transfer')`,
       [tenancyId],
     );
-    if (existing.length > 0) throw new BadRequestException('Deposit already protected for this tenancy');
+    if (existing.length > 0) throw new BadRequestException('Deposit already protected or registered for this tenancy');
 
-    const result = await client.protectDeposit({
-      amount: depositAmt,
-      tenantName: tenancy.tenant_name,
-      propertyAddress: `${tenancy.addressLine1}, ${tenancy.city} ${tenancy.postcode}`,
-      tenancyRef: tenancyId,
-    }).catch(e => { throw new BadRequestException(`Deposit scheme error: ${e.message}`); });
+    let depositRef = '';
+    let certUrl = '';
+    let initialStatus = 'protected';
+
+    if (scheme === 'dps' && this.dpsClient.isConfigured) {
+      const dpsPayload = {
+        AgentLandlordId: this.dpsClient.defaultAgentId,
+        AddressLine1: (tenancy.addressLine1 || 'Property Address').substring(0, 50),
+        AddressLine2: tenancy.addressLine2 ? tenancy.addressLine2.substring(0, 50) : undefined,
+        Town: (tenancy.city || 'Town').substring(0, 50),
+        County: tenancy.county ? tenancy.county.substring(0, 60) : undefined,
+        Postcode: (tenancy.postcode || 'SW1A 1AA').trim().toUpperCase(),
+        PropertyType: DpsMapper.mapPropertyType(tenancy.property_type),
+        FurnishingType: DpsMapper.mapFurnishingType(tenancy.furnishing),
+        NumberOfBedrooms: Math.min(Number(tenancy.bedrooms) || 1, 255),
+        RentAmount: Number(tenancy.rent_amount || tenancy.rentAmount || 1000).toFixed(2),
+        RentFrequency: DpsMapper.mapRentFrequency(tenancy.rent_frequency || tenancy.rentFrequency),
+        TenancyStartDate: DpsMapper.formatDate(tenancy.startDate || tenancy.start_date),
+        TenancyLength: DpsMapper.calculateLengthMonths(tenancy.startDate || tenancy.start_date, tenancy.endDate || tenancy.end_date),
+        DepositAmount: depositAmt.toFixed(2),
+        DatePaid: DpsMapper.formatDate(tenancy.depositPaidDate || tenancy.startDate || tenancy.start_date),
+        TenancyReference: tenancyId.substring(0, 35),
+        Tenants: [
+          DpsMapper.mapTenant({
+            firstName: tenancy.tenant_name?.split(' ')[0] || 'Tenant',
+            lastName: tenancy.tenant_name?.split(' ').slice(1).join(' ') || 'Occupant',
+            email: tenancy.tenant_email,
+            phone: tenancy.tenant_phone,
+          }),
+        ],
+      };
+      const dpsRes = await this.dpsClient.createTenancy(dpsPayload);
+      depositRef = dpsRes.depositId;
+      initialStatus = 'awaiting_payment';
+    } else if (client) {
+      const result = await client.protectDeposit({
+        amount: depositAmt,
+        tenantName: tenancy.tenant_name,
+        propertyAddress: `${tenancy.addressLine1}, ${tenancy.city} ${tenancy.postcode}`,
+        tenancyRef: tenancyId,
+      }).catch(e => { throw new BadRequestException(`Deposit scheme error: ${e.message}`); });
+      depositRef = result.reference;
+      certUrl = result.certificateUrl;
+    }
 
     const [row] = await this.ds.query(
       `INSERT INTO compliance.deposit_protections
        ("agencyId", "tenancyId", "tenantId", "tenantName", amount, scheme, "depositReference", "certificateUrl", status, "protectedAt")
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'protected',NOW()) RETURNING *`,
-      [agencyId, tenancyId, tenancy.tenant_id, tenancy.tenant_name, tenancy.deposit_amount,
-       scheme, result.reference, result.certificateUrl],
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NOW()) RETURNING *`,
+      [agencyId, tenancyId, tenancy.tenant_id, tenancy.tenant_name, depositAmt,
+       scheme, depositRef, certUrl, initialStatus],
     );
 
     await this.ds.query(`UPDATE tenancy.tenancies SET "depositRef" = $1, "depositScheme" = $2 WHERE id = $3`,
-      [result.reference, scheme, tenancyId]);
+      [depositRef, scheme, tenancyId]).catch(() => {});
 
     return row;
+  }
+
+  async markForBankTransfer(agencyId: string, id: string, allocationReference?: string) {
+    const [deposit] = await this.ds.query(
+      `SELECT * FROM compliance.deposit_protections WHERE id = $1 AND "agencyId" = $2`,
+      [id, agencyId],
+    );
+    if (!deposit) throw new NotFoundException('Deposit protection record not found');
+    if (!deposit.depositReference) throw new BadRequestException('Deposit has no DPS reference ID');
+
+    const batchRef = (allocationReference || `NR-${Date.now().toString(36)}`).substring(0, 18).toUpperCase();
+    const res = await this.dpsClient.markForBankTransfer({
+      DepositId: deposit.depositReference,
+      AllocationReference: batchRef,
+    });
+
+    const [updated] = await this.ds.query(
+      `UPDATE compliance.deposit_protections
+       SET status = 'awaiting_bank_transfer',
+           "paymentReference" = $1,
+           "allocationReference" = $2,
+           "updatedAt" = NOW()
+       WHERE id = $3 RETURNING *`,
+      [res.paymentReference, batchRef, id],
+    );
+    return updated;
   }
 
   async releaseDeposit(id: string, agencyId: string, amount?: number) {
@@ -203,12 +279,13 @@ export class DepositProtectionService {
     return row;
   }
 
-  async list(agencyId: string, q: { page?: number; limit?: number; status?: string }) {
-    const { page = 1, limit = 20, status } = q;
+  async list(agencyId: string, q: { page?: number; limit?: number; status?: string; tenancyId?: string }) {
+    const { page = 1, limit = 20, status, tenancyId } = q;
     const offset = (page - 1) * limit;
     const params: any[] = [agencyId];
     let where = 'WHERE d."agencyId" = $1';
     if (status) { params.push(status); where += ` AND d.status = $${params.length}`; }
+    if (tenancyId) { params.push(tenancyId); where += ` AND d."tenancyId" = $${params.length}`; }
     params.push(limit, offset);
     let rows: any[] = [];
     let total = 0;

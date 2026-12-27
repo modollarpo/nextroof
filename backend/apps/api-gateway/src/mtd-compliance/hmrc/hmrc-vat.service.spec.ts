@@ -104,10 +104,10 @@ describe('HmrcVatService', () => {
   });
 
   describe('retrieveVatCustomerInformation', () => {
-    it('should call GET customer-information', async () => {
+    it('should call GET information', async () => {
       await service.retrieveVatCustomerInformation('100000001', agencyId, userId, mockReq);
       expect(hmrcClient.apiCall).toHaveBeenCalledWith(
-        'GET', '/organisations/vat/100000001/customer-information', agencyId, userId, mockReq,
+        'GET', '/organisations/vat/100000001/information', agencyId, userId, mockReq,
       );
     });
   });

@@ -45,4 +45,15 @@ export class DepositProtectionController {
   release(@Param('id', ParseUUIDPipe) id: string, @Body() dto: { amount?: number }, @AgencyId() agencyId: string) {
     return this.svc.releaseDeposit(id, agencyId, dto.amount);
   }
+
+  @Post(':id/bank-transfer')
+  @Roles('agent', 'property_manager', 'admin', 'super_admin')
+  @ApiOperation({ summary: 'Mark deposit for bank transfer (DPS bulk payment)' })
+  markForBankTransfer(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: { allocationReference?: string },
+    @AgencyId() agencyId: string,
+  ) {
+    return this.svc.markForBankTransfer(agencyId, id, dto?.allocationReference);
+  }
 }

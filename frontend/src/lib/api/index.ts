@@ -2943,6 +2943,9 @@ export async function releaseDeposit(id: string, dto?: { amount?: number }) {
 export async function getDepositProtectionStats() {
   const r = await api.get('/deposit-protection/stats'); return r.data;
 }
+export async function markDepositForBankTransfer(id: string, dto?: { allocationReference?: string }) {
+  const r = await api.post(`/deposit-protection/${id}/bank-transfer`, dto || {}); return r.data;
+}
 
 // ════════════════════════════════════════════════════════════════
 // PROFILE AVATAR

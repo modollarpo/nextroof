@@ -55,6 +55,6 @@ export class HmrcVatService {
   }
 
   async retrieveVatCustomerInformation(vrn: string, agencyId: string, userId: string, req: Request) {
-    return this.hmrcClient.apiCall('GET', `/organisations/vat/${vrn}/customer-information`, agencyId, userId, req);
+    return this.hmrcClient.apiCall('GET', `/organisations/vat/${vrn}/information`, agencyId, userId, req);
   }
 }

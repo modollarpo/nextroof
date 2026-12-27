@@ -4,10 +4,10 @@ import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
-import { Download, FileText, TrendingDown } from 'lucide-react';
+import { Download, FileText, TrendingDown, ShieldCheck, ArrowRightLeft } from 'lucide-react';
 import { DashboardShell } from '@/components/layout/Sidebar';
-import { Badge, Spinner, Alert, EmptyState, Tabs } from '@/components/ui/index';
-import { getTenancy, getRentSchedule, api } from '@/lib/api/index';
+import { Badge, Spinner, Alert, EmptyState, Tabs, Button, Modal, Input } from '@/components/ui/index';
+import { getTenancy, getRentSchedule, api, listDepositProtections, protectDeposit, markDepositForBankTransfer } from '@/lib/api/index';
 import { toast } from 'react-hot-toast';
 import { useState } from 'react';
 
@@ -23,6 +23,39 @@ export default function TenancyDetailPage() {
   const qc           = useQueryClient();
   const [activeTab, setActiveTab] = useState('payments');
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const [bankTransferOpen, setBankTransferOpen] = useState<any | null>(null);
+  const [allocationRef, setAllocationRef] = useState('');
+
+  const { data: depositProtectionsData } = useQuery({
+    queryKey: ['deposit-protections-tenancy', id],
+    queryFn: () => listDepositProtections({ tenancyId: id }),
+    enabled: !!id,
+    staleTime: 15_000,
+  });
+
+  const protectDepositMut = useMutation({
+    mutationFn: () => protectDeposit({ tenancyId: id, scheme: 'dps' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['deposit-protections-tenancy', id] });
+      qc.invalidateQueries({ queryKey: ['tenancy', id] });
+      toast.success('Deposit registered with DPS');
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to protect deposit'),
+  });
+
+  const bankTransferMut = useMutation({
+    mutationFn: () =>
+      markDepositForBankTransfer(bankTransferOpen?.id, {
+        allocationReference: allocationRef || undefined,
+      }),
+    onSuccess: (res: any) => {
+      qc.invalidateQueries({ queryKey: ['deposit-protections-tenancy', id] });
+      setBankTransferOpen(null);
+      setAllocationRef('');
+      toast.success(`Marked for bank transfer! Payment Reference: ${res.paymentReference || 'Generated'}`);
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Failed to mark for bank transfer'),
+  });
 
   const endTenancy = useMutation({
     mutationFn: () => api.post(`/tenancies/${id}/end`),
@@ -82,6 +115,7 @@ export default function TenancyDetailPage() {
 
   const TABS = [
     { id: 'payments',  label: 'Payments' },
+    { id: 'deposit',   label: 'Deposit Protection' },
     { id: 'documents', label: 'Documents' },
     { id: 'summary',   label: 'Summary' },
   ];
@@ -228,6 +262,125 @@ export default function TenancyDetailPage() {
           </div>
         )}
 
+        {/* Deposit Protection tab */}
+        {activeTab === 'deposit' && (
+          <div className="card p-5 animate-fade-in space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="section-title">Tenancy Deposit Protection</h3>
+                <p className="text-sm text-slate-500">Government custodial deposit protection records for this tenancy.</p>
+              </div>
+              {((depositProtectionsData as any)?.results ?? []).length === 0 && Number(t.depositAmount || 0) > 0 && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  leftIcon={<ShieldCheck className="w-4 h-4" />}
+                  onClick={() => protectDepositMut.mutate()}
+                  loading={protectDepositMut.isPending}
+                >
+                  Protect with DPS
+                </Button>
+              )}
+            </div>
+
+            {((depositProtectionsData as any)?.results ?? []).length === 0 ? (
+              <EmptyState
+                icon={<ShieldCheck className="w-12 h-12 text-slate-300" />}
+                title="Deposit not registered yet"
+                description={
+                  Number(t.depositAmount || 0) > 0
+                    ? `This tenancy requires a deposit of £${Number(t.depositAmount).toLocaleString()}. Register it with the Deposit Protection Service (DPS).`
+                    : 'No deposit amount was specified for this tenancy agreement.'
+                }
+                action={
+                  Number(t.depositAmount || 0) > 0
+                    ? {
+                        label: 'Register with DPS',
+                        onClick: () => protectDepositMut.mutate(),
+                      }
+                    : undefined
+                }
+              />
+            ) : (
+              <div className="space-y-3">
+                {((depositProtectionsData as any)?.results ?? []).map((dp: any) => (
+                  <div key={dp.id} className="p-4 rounded-xl border border-slate-200 bg-slate-50 space-y-3">
+                    <div className="flex items-center justify-between flex-wrap gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-sm text-slate-900">
+                          {dp.scheme?.toUpperCase()} Custodial Deposit
+                        </span>
+                        <Badge
+                          color={
+                            dp.status === 'protected'
+                              ? 'green'
+                              : dp.status === 'awaiting_bank_transfer'
+                              ? 'blue'
+                              : dp.status === 'awaiting_payment'
+                              ? 'amber'
+                              : 'slate'
+                          }
+                        >
+                          {dp.status?.replace(/_/g, ' ')}
+                        </Badge>
+                      </div>
+                      <span className="text-base font-bold text-slate-900">
+                        £{Number(dp.amount).toLocaleString()}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                      {dp.depositReference && (
+                        <div>
+                          <span className="text-slate-500 block">DPS Deposit ID</span>
+                          <span className="font-mono font-bold text-slate-800">{dp.depositReference}</span>
+                        </div>
+                      )}
+                      {dp.paymentReference && (
+                        <div>
+                          <span className="text-blue-600 block font-semibold">Payment Reference</span>
+                          <span className="font-mono font-bold text-blue-900">{dp.paymentReference}</span>
+                        </div>
+                      )}
+                      <div>
+                        <span className="text-slate-500 block">Protected Date</span>
+                        <span className="text-slate-800">
+                          {new Date(dp.protected_at || dp.protectedAt || dp.createdAt).toLocaleDateString('en-GB')}
+                        </span>
+                      </div>
+                    </div>
+
+                    {dp.status === 'awaiting_payment' && dp.scheme === 'dps' && (
+                      <div className="pt-2 border-t border-slate-200 flex items-center justify-between flex-wrap gap-2">
+                        <p className="text-xs text-amber-700">
+                          Registered with DPS. Mark for bank transfer to generate your bulk BACS payment reference.
+                        </p>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          leftIcon={<ArrowRightLeft className="w-3.5 h-3.5" />}
+                          onClick={() => {
+                            setBankTransferOpen(dp);
+                            setAllocationRef(`NR-${id.slice(0, 8)}`.toUpperCase());
+                          }}
+                        >
+                          Mark for Bank Transfer
+                        </Button>
+                      </div>
+                    )}
+
+                    {dp.paymentReference && (
+                      <div className="p-2.5 rounded bg-blue-50 border border-blue-200 text-xs text-blue-800">
+                        <strong>Bank Transfer Instruction:</strong> Please transfer £{Number(dp.amount).toLocaleString()} to the DPS custodial client account quoting reference <code className="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-blue-300">{dp.paymentReference}</code>.
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Documents tab */}
         {activeTab === 'documents' && (
           <div className="card p-5 animate-fade-in">
@@ -284,6 +437,45 @@ export default function TenancyDetailPage() {
           </div>
         )}
       </div>
+
+      {/* Mark for Bank Transfer Modal */}
+      <Modal
+        open={!!bankTransferOpen}
+        onClose={() => setBankTransferOpen(null)}
+        title="Mark Deposit for DPS Bank Transfer"
+        size="md"
+      >
+        {bankTransferOpen && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              Registering this deposit for bank transfer will notify DPS and generate a unique payment reference for your agency&apos;s bulk transfer.
+            </p>
+            <div className="bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs space-y-1">
+              <div><span className="font-semibold text-slate-700">DPS Deposit ID:</span> {bankTransferOpen.depositReference || 'Pending'}</div>
+              <div><span className="font-semibold text-slate-700">Amount:</span> £{Number(bankTransferOpen.amount || 0).toLocaleString()}</div>
+            </div>
+            <Input
+              label="Allocation Reference (Max 18 chars)"
+              value={allocationRef}
+              onChange={e => setAllocationRef(e.target.value.toUpperCase().slice(0, 18))}
+              placeholder="e.g. BATCH-2026-03"
+              hint="Your internal reference to match bank statements against DPS batch"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="secondary" onClick={() => setBankTransferOpen(null)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => bankTransferMut.mutate()}
+                loading={bankTransferMut.isPending}
+              >
+                Confirm Bank Transfer Request
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </DashboardShell>
   );
 }

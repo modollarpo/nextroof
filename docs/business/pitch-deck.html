@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=1200">
 <title>NextRoof — Enterprise Pitch Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* ─── Reset & Base ───────────────────────────────────── */
 *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
 html { font-size: 16px; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
-
-/* ─── Brand Font ─────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=DM+Mono:wght@400;500&display=swap');
 
 :root {
   --nr-navy: #0F2942;
@@ -435,11 +435,29 @@ tr:hover td { background: var(--slate-50); }
 }
 
 /* Print */
+@page {
+  size: 1200px 750px;
+  margin: 0;
+}
 @media print {
-  body { background: white; overflow: visible; }
-  .deck { box-shadow: none; transform: none; top: 0; margin: 0; width: 100%; height: auto; }
-  .slide { position: relative; opacity: 1 !important; visibility: visible !important; page-break-after: always; height: auto; min-height: 750px; }
-  .nav { display: none; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  html, body { background: white; overflow: visible; width: 1200px; height: auto; }
+  .deck { box-shadow: none; transform: none; top: 0; margin: 0; width: 1200px; height: auto; overflow: visible; }
+  .slide {
+    position: relative;
+    opacity: 1 !important;
+    visibility: visible !important;
+    page-break-after: always;
+    break-after: page;
+    width: 1200px;
+    height: 750px;
+    padding: 44px 64px;
+    overflow: hidden;
+  }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .slide-header { padding-bottom: 14px; margin-bottom: 20px; }
+  .slide-footer { padding-top: 12px; }
+  .nav { display: none !important; }
 }
 
 /* Key Icon Shapes */
@@ -467,17 +485,17 @@ tr:hover td { background: var(--slate-50); }
   <div class="slide title-slide active" data-slide="1">
     <div>
       <div class="logo-big">
-        <svg viewBox="0 0 460 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:200px">
+        <svg viewBox="0 0 460 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:220px">
           <g transform="translate(0,3) scale(0.158)">
-            <path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/>
+            <path fill="#2DD4BF" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/>
           </g>
           <text x="87" y="88" font-family="'DM Sans', system-ui, sans-serif" font-size="88" font-weight="800" letter-spacing="-3" fill="white">extroof</text>
         </svg>
       </div>
       <h1>The AI-powered OS for Global Property</h1>
       <p class="tagline">List · Let · Sell · Finance · Manage</p>
-      <p class="sub">Pre-Seed Fundraising · £350,000 · Q3 2026</p>
-      <p class="sub" style="margin-top:32px;font-size:13px;color:rgba(255,255,255,0.35)">Presented by Dolapo Ariyo · CEO &amp; Founder · Coventry, CV2 2FP</p>
+      <p class="sub">Pre-Seed Fundraising · £350,000 · SAFE (£2.5M Cap)</p>
+      <p class="sub" style="margin-top:32px;font-size:13px;color:rgba(255,255,255,0.45)">Dolapo Ariyo · CEO &amp; Founder · uknextroof@gmail.com · nextroof.co.uk · Coventry, CV2 2FP</p>
     </div>
   </div>
 
@@ -612,28 +630,29 @@ tr:hover td { background: var(--slate-50); }
       <span class="slide-label">Market Opportunity</span>
     </div>
     <div class="slide-content">
-      <h2>£8B TAM across 6 strategic markets</h2>
-      <p class="subtitle">58,000 agencies spending ~£5,500/yr each on fragmented software and services.</p>
-      <div class="stats-row">
-        <div class="stat-box"><div class="num">£8.0B</div><div class="lbl">Total TAM</div></div>
-        <div class="stat-box"><div class="num">58K</div><div class="lbl">Agencies</div></div>
-        <div class="stat-box"><div class="num">£5.5K</div><div class="lbl">Avg Annual Spend</div></div>
-        <div class="stat-box"><div class="num">30M+</div><div class="lbl">Diaspora Investors</div></div>
+      <h2>£8.0B agency revenue market — £452M addressable software spend</h2>
+      <p class="subtitle">58,000 agencies across 6 strategic markets spending ~£7,800/yr blended. Year 3 ARR target of £4.2M = &lt;1% of SAM.</p>
+      <div class="stats-row" style="margin-bottom:16px">
+        <div class="stat-box" style="padding:14px"><div class="num">£8.0B</div><div class="lbl">Agency TAM</div></div>
+        <div class="stat-box" style="padding:14px"><div class="num">£452M</div><div class="lbl">Software SAM</div></div>
+        <div class="stat-box" style="padding:14px"><div class="num">58,000</div><div class="lbl">Agencies</div></div>
+        <div class="stat-box" style="padding:14px"><div class="num">~£7.8K</div><div class="lbl">Blended Spend</div></div>
       </div>
       <div class="table-wrap">
         <table>
-          <tr><th>Market</th><th>TAM</th><th>Agencies</th><th>Avg Spend</th><th>Regulatory Moat</th></tr>
-          <tr><td><strong>UK</strong></td><td>£4.2B</td><td>25,000</td><td>£12,000</td><td class="check">CMP · FCA · AML · HMO</td></tr>
-          <tr><td><strong>Nigeria</strong></td><td>£1.8B</td><td>15,000</td><td>£5,000</td><td class="check">REDAN · NIESV · CBN</td></tr>
-          <tr><td><strong>Ghana</strong></td><td>£0.3B</td><td>3,000</td><td>£3,000</td><td class="check">GREDA · BoG</td></tr>
-          <tr><td><strong>Kenya</strong></td><td>£0.4B</td><td>4,000</td><td>£3,500</td><td class="check">EARB · CBK</td></tr>
-          <tr><td><strong>South Africa</strong></td><td>£0.6B</td><td>6,000</td><td>£4,000</td><td class="check">EAAB · PPRA · FICA</td></tr>
-          <tr><td><strong>UAE</strong></td><td>£0.7B</td><td>5,000</td><td>£6,000</td><td class="check">RERA · DLD · DIFC</td></tr>
+          <tr><th>Market</th><th>TAM (Revenue)</th><th>Agencies</th><th>Avg Spend/Agent</th><th>SAM (Software)</th><th>Regulatory Moat</th></tr>
+          <tr><td><strong>UK</strong></td><td>£4.2B</td><td>25,000</td><td>£12,000</td><td><strong>£300M</strong></td><td class="check">CMP · FCA · AML · HMO · MTD</td></tr>
+          <tr><td><strong>Nigeria</strong></td><td>£1.8B</td><td>15,000</td><td>£5,000</td><td><strong>£75M</strong></td><td class="check">REDAN · NIESV · CBN</td></tr>
+          <tr><td><strong>Ghana</strong></td><td>£0.3B</td><td>3,000</td><td>£3,000</td><td><strong>£9M</strong></td><td class="check">GREDA · BoG</td></tr>
+          <tr><td><strong>Kenya</strong></td><td>£0.4B</td><td>4,000</td><td>£3,500</td><td><strong>£14M</strong></td><td class="check">EARB · CBK</td></tr>
+          <tr><td><strong>South Africa</strong></td><td>£0.6B</td><td>6,000</td><td>£4,000</td><td><strong>£24M</strong></td><td class="check">EAAB · PPRA · FICA</td></tr>
+          <tr><td><strong>UAE</strong></td><td>£0.7B</td><td>5,000</td><td>£6,000</td><td><strong>£30M</strong></td><td class="check">RERA · DLD · DIFC</td></tr>
+          <tr style="background:var(--slate-100);font-weight:700"><td>Total</td><td>£8.0B</td><td>58,000</td><td>~£7,800 blended</td><td>£452M</td><td>6 regulatory regimes encoded</td></tr>
         </table>
       </div>
-      <div class="highlight" style="margin-top:16px">
-        <h4>Diaspora opportunity: £20B+</h4>
-        <p>Nigeria alone received £22B in diaspora remittances (2023). NextRoof is the only platform connecting diaspora buyers directly to home-country property — not just sending money, but completing the transaction.</p>
+      <div class="highlight" style="margin-top:12px;padding:14px 20px">
+        <h4>Diaspora opportunity: £20B+ annual investment flows</h4>
+        <p>NextRoof is the only platform connecting diaspora buyers directly to home-country property — not just sending remittances, but completing the compliant transaction.</p>
       </div>
     </div>
     <div class="slide-footer"><span>5</span><span>NextRoof Technologies Ltd</span></div>
@@ -652,37 +671,37 @@ tr:hover td { background: var(--slate-50); }
       <p class="subtitle">Deployed on Azure AKS · TypeScript monorepo · 30+ dashboards · Kiki AI live · Real Stripe payments</p>
       <div class="two-col">
         <div>
-          <div class="card" style="margin-bottom:12px">
+          <div class="card" style="margin-bottom:10px;padding:14px 18px">
             <h3>✅ Platform deployed on Azure AKS</h3>
-            <p>Kuberenetes cluster, multi-stage Docker builds, cert-manager TLS, Key Vault secrets, GitHub Actions CI/CD</p>
+            <p>Kubernetes cluster, multi-stage Docker builds, cert-manager TLS, Key Vault secrets, GitHub Actions CI/CD</p>
           </div>
-          <div class="card" style="margin-bottom:12px">
-            <h3>✅ 6 regions configured</h3>
-            <p>UK, Nigeria, Ghana, Kenya, South Africa, UAE — each with local currency, pricing, tax rates, and compliance rules</p>
+          <div class="card" style="margin-bottom:10px;padding:14px 18px">
+            <h3>✅ UK &amp; 6-Region Compliance Live</h3>
+            <p>HMRC Making Tax Digital (VAT), DPS Deposit Protection API, Right-to-Rent, plus local rules across NG, GH, KE, ZA &amp; UAE</p>
           </div>
-          <div class="card" style="margin-bottom:12px">
+          <div class="card" style="margin-bottom:10px;padding:14px 18px">
             <h3>✅ 30+ currencies via Stripe</h3>
             <p>Real Stripe integration (not stubbed). Multi-currency subscriptions, rent collection, deposits, and diaspora payments</p>
           </div>
-          <div class="card">
+          <div class="card" style="padding:14px 18px">
             <h3>✅ Kiki AI operational</h3>
             <p>AVM valuations, investor ROI modelling, tenant screening. RAG-ready architecture for document intelligence</p>
           </div>
         </div>
         <div>
-          <div class="card" style="margin-bottom:12px">
+          <div class="card" style="margin-bottom:10px;padding:14px 18px">
             <h3>✅ Mortgage DIP live</h3>
             <p>Affordability calculator, product comparison from 90+ lenders, instant Decision in Principle submission</p>
           </div>
-          <div class="card" style="margin-bottom:12px">
+          <div class="card" style="margin-bottom:10px;padding:14px 18px">
             <h3>✅ Blockchain contracts</h3>
             <p>Tamper-proof tenancy agreements with digital signatures, smart contract rent collection</p>
           </div>
-          <div class="card" style="margin-bottom:12px">
+          <div class="card" style="margin-bottom:10px;padding:14px 18px">
             <h3>✅ Mobile app (iOS + Android)</h3>
             <p>React Native app with 10+ screens — property search, dashboard, admin, tenant portal</p>
           </div>
-          <div class="card">
+          <div class="card" style="padding:14px 18px">
             <h3>✅ Enterprise security</h3>
             <p>RBAC (6 roles), JWT auth, DTO validation, audit trail, soft delete, ThrottlerGuard, rate limiting, Pino logging</p>
           </div>
@@ -870,15 +889,15 @@ tr:hover td { background: var(--slate-50); }
           <h3 style="font-size:14px;font-weight:700;color:var(--nr-navy);margin-top:12px;margin-bottom:8px">📋 Roadmap</h3>
           <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
             <div style="background:var(--slate-50);border-radius:8px;padding:10px;border-top:3px solid var(--nr-teal)">
-              <div style="font-size:11px;font-weight:600;color:var(--nr-teal);margin-bottom:4px">Q3 2026</div>
-              <div style="font-size:11px;color:var(--slate-500);line-height:1.5">Hire 2 BDRs · 5 pilot agencies · FCA authorisation · UK sales launch</div>
+              <div style="font-size:11px;font-weight:600;color:var(--nr-teal);margin-bottom:4px">Phase 1 · Launch</div>
+              <div style="font-size:11px;color:var(--slate-500);line-height:1.5">5 pilot UK agencies · HMRC MTD &amp; DPS live · Hire 2 BDRs</div>
             </div>
             <div style="background:var(--slate-50);border-radius:8px;padding:10px;border-top:3px solid var(--nr-teal-light)">
-              <div style="font-size:11px;font-weight:600;color:var(--nr-teal-light);margin-bottom:4px">Q4 2026</div>
+              <div style="font-size:11px;font-weight:600;color:var(--nr-teal-light);margin-bottom:4px">Phase 2 · Scale</div>
               <div style="font-size:11px;color:var(--slate-500);line-height:1.5">50 agencies · £10k MRR · Kiki AI standalone · Nigeria entry</div>
             </div>
             <div style="background:var(--slate-50);border-radius:8px;padding:10px;border-top:3px solid var(--nr-cyan)">
-              <div style="font-size:11px;font-weight:600;color:var(--nr-cyan);margin-bottom:4px">2027</div>
+              <div style="font-size:11px;font-weight:600;color:var(--nr-cyan);margin-bottom:4px">Phase 3 · Series A</div>
               <div style="font-size:11px;color:var(--slate-500);line-height:1.5">250 agencies · £75k MRR · 5 markets · Series A (£2M–£3M)</div>
             </div>
           </div>
@@ -982,59 +1001,51 @@ tr:hover td { background: var(--slate-50); }
       <span class="slide-label">The Ask</span>
     </div>
     <div class="slide-content" style="justify-content:center">
-      <div style="text-align:center;margin-bottom:32px">
-        <h2 style="font-size:40px;font-weight:700;color:var(--nr-navy);letter-spacing:-1.5px;margin-bottom:8px">£350,000 Pre-Seed</h2>
-        <p style="font-size:18px;color:var(--slate-500)">SAFE (YC Standard) · £2.5M Valuation Cap · MFN Clause</p>
+      <div style="text-align:center;margin-bottom:18px">
+        <h2 style="font-size:36px;font-weight:700;color:var(--nr-navy);letter-spacing:-1.5px;margin-bottom:4px">£350,000 Pre-Seed</h2>
+        <p style="font-size:16px;color:var(--slate-500)">SAFE (YC Standard) · £2.5M Valuation Cap · 20% Discount · MFN Clause</p>
       </div>
-      <div class="card-grid card-grid-3" style="margin-bottom:24px">
-        <div class="card">
-          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">👥</div>
+      <div class="card-grid card-grid-3" style="margin-bottom:16px">
+        <div class="card" style="padding:16px">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal);width:34px;height:34px;margin-bottom:8px">👥</div>
           <h3>Engineering (40% · £140k)</h3>
           <p>Hire 2 engineers to accelerate Kiki AI, scale infra, and build new integrations. 18-month runway.</p>
         </div>
-        <div class="card">
-          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">📢</div>
-          <h3>Sales & Marketing (30% · £105k)</h3>
+        <div class="card" style="padding:16px">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal);width:34px;height:34px;margin-bottom:8px">📢</div>
+          <h3>Sales &amp; Marketing (30% · £105k)</h3>
           <p>Hire 2 BDRs for outbound agency sales. Paid acquisition, content marketing, and proptech events.</p>
         </div>
-        <div class="card">
-          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal)">⚖️</div>
-          <h3>Compliance & Operations (30% · £105k)</h3>
+        <div class="card" style="padding:16px">
+          <div class="icon" style="background:rgba(14,116,144,0.1);color:var(--nr-teal);width:34px;height:34px;margin-bottom:8px">⚖️</div>
+          <h3>Compliance &amp; Operations (30% · £105k)</h3>
           <p>FCA authorisation, multi-region entity setup, AML compliance, legal, accounting, and 12-month contingency.</p>
         </div>
       </div>
-      <div style="background:linear-gradient(135deg,var(--nr-navy),var(--nr-navy-mid));border-radius:20px;padding:28px 36px;color:white;text-align:center">
-        <p style="font-size:14px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:2px;margin-bottom:8px">Use of Funds Summary</p>
-        <div style="display:flex;justify-content:center;gap:48px;font-size:14px">
-          <span>👥 Engineering <strong style="color:var(--nr-teal-light)">£140k</strong></span>
-          <span>📢 Sales <strong style="color:var(--nr-teal-light)">£105k</strong></span>
-          <span>⚖️ Compliance <strong style="color:var(--nr-teal-light)">£105k</strong></span>
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
-        <div style="background:linear-gradient(135deg,var(--nr-navy),var(--nr-navy-mid));border-radius:20px;padding:20px 28px;color:white">
-          <p style="font-size:12px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">Cap Table (Post-Money)</p>
-          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px">
-            <span style="color:rgba(255,255,255,0.7)">Dolapo Ariyo (Founder)</span>
-            <span><strong style="color:white">55%</strong> <span style="color:rgba(255,255,255,0.3);font-size:12px">(vested)</span></span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div style="background:linear-gradient(135deg,var(--nr-navy),var(--nr-navy-mid));border-radius:16px;padding:18px 24px;color:white">
+          <p style="font-size:12px;color:rgba(255,255,255,0.5);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">Cap Table (Post-Money at £2.5M Cap)</p>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px">
+            <span style="color:rgba(255,255,255,0.75)">Dolapo Ariyo (Founder)</span>
+            <span><strong style="color:white">66%</strong> <span style="color:rgba(255,255,255,0.4);font-size:12px">(vested)</span></span>
           </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px">
-            <span style="color:rgba(255,255,255,0.7)">Co-Founder Option Pool</span>
-            <span><strong style="color:#2DD4BF">20%</strong> <span style="color:rgba(255,255,255,0.3);font-size:12px">(unallocated)</span></span>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.08);font-size:14px">
+            <span style="color:rgba(255,255,255,0.75)">Co-Founder Option Pool</span>
+            <span><strong style="color:#2DD4BF">20%</strong> <span style="color:rgba(255,255,255,0.4);font-size:12px">(unallocated)</span></span>
           </div>
-          <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:14px">
-            <span style="color:rgba(255,255,255,0.7)">This Round (SAFE)</span>
-            <span><strong style="color:#2DD4BF">~25%</strong> <span style="color:rgba(255,255,255,0.3);font-size:12px">(£350k at £2.5M cap)</span></span>
+          <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:14px">
+            <span style="color:rgba(255,255,255,0.75)">This Round (SAFE)</span>
+            <span><strong style="color:#2DD4BF">14%</strong> <span style="color:rgba(255,255,255,0.4);font-size:12px">(£350k / £2.5M cap)</span></span>
           </div>
         </div>
-        <div style="background:var(--slate-50);border-radius:20px;padding:20px 28px;border:1px solid var(--slate-200)">
+        <div style="background:var(--slate-50);border-radius:16px;padding:18px 24px;border:1px solid var(--slate-200)">
           <p style="font-size:12px;color:var(--slate-500);text-transform:uppercase;letter-spacing:2px;margin-bottom:10px">Key Terms</p>
-          <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
             <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">Instrument</span><span style="font-weight:600;color:var(--nr-navy)">SAFE (YC Standard)</span></div>
             <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">Valuation Cap</span><span style="font-weight:600;color:var(--nr-navy)">£2,500,000</span></div>
             <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">Discount</span><span style="font-weight:600;color:var(--nr-navy)">20%</span></div>
             <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">MFN</span><span style="font-weight:600;color:var(--success)">Included</span></div>
-            <div style="display:flex;justify-content:space-between;padding-top:8px;border-top:1px solid var(--slate-200);margin-top:4px"><span style="color:var(--slate-500)">Runway at £350k</span><span style="font-weight:600;color:var(--nr-teal)">18 months</span></div>
+            <div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid var(--slate-200);margin-top:2px"><span style="color:var(--slate-500)">Runway at £350k</span><span style="font-weight:600;color:var(--nr-teal)">12–14 months (18 with Y1 revenue)</span></div>
             <div style="display:flex;justify-content:space-between"><span style="color:var(--slate-500)">Next Round Target</span><span style="font-weight:600;color:var(--nr-teal)">Series A (£2M–£3M)</span></div>
           </div>
         </div>
@@ -1049,18 +1060,18 @@ tr:hover td { background: var(--slate-50); }
   <div class="slide title-slide" data-slide="13">
     <div>
       <div class="logo-big">
-        <svg viewBox="0 0 460 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:200px">
+        <svg viewBox="0 0 460 100" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:220px">
           <g transform="translate(0,3) scale(0.158)">
-            <path fill="#14B8A6" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/>
+            <path fill="#2DD4BF" d="M 60 540 L 60 60 L 180 60 C 378 60 540 114 540 180 L 540 540 L 360 540 L 360 180 L 288 132 L 180 60 L 180 540 Z"/>
           </g>
           <text x="87" y="88" font-family="'DM Sans', system-ui, sans-serif" font-size="88" font-weight="800" letter-spacing="-3" fill="white">extroof</text>
         </svg>
       </div>
       <h2 style="font-size:36px;font-weight:700;letter-spacing:-1px;margin-bottom:32px">Let's build the OS for global property</h2>
-      <p style="font-size:18px;color:rgba(255,255,255,0.7);margin-bottom:8px">Dolapo Ariyo · CEO &amp; Founder</p>
-      <p style="font-size:15px;color:rgba(255,255,255,0.4);margin-bottom:4px">Coventry, CV2 2FP</p>
-      <p style="font-size:15px;color:rgba(255,255,255,0.4)">omodolatan@gmail.com</p>
-      <p style="margin-top:40px;font-size:13px;color:rgba(255,255,255,0.3);letter-spacing:1px">nextroof.co.uk</p>
+      <p style="font-size:18px;color:rgba(255,255,255,0.75);margin-bottom:8px">Dolapo Ariyo · CEO &amp; Founder</p>
+      <p style="font-size:15px;color:rgba(255,255,255,0.45);margin-bottom:4px">Coventry, CV2 2FP</p>
+      <p style="font-size:15px;color:rgba(255,255,255,0.45)">uknextroof@gmail.com</p>
+      <p style="margin-top:40px;font-size:13px;color:rgba(255,255,255,0.35);letter-spacing:1px">nextroof.co.uk</p>
     </div>
   </div>
 

@@ -90,7 +90,6 @@ import { WorkflowBuilderModule } from './workflow-builder/workflow-builder.modul
 import { ActivityModule } from './activity/activity.module';
 import { ContactModule } from './contact/contact.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
-import { JobsModule } from './jobs/jobs.module';
 import { ContentModule } from './content/content.module';
 import { GuestyModule } from './integrations/portals/guesty.module';
 import { MewsModule } from './integrations/portals/mews.module';
@@ -223,7 +222,6 @@ import { AiImagesModule } from './ai-images/ai-images.module';
     ActivityModule,
     ContactModule,
     NewsletterModule,
-    JobsModule,
     ContentModule,
     GuestyModule,
     MewsModule,

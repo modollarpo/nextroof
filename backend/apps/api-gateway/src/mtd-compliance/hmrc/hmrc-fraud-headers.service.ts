@@ -29,7 +29,7 @@ export class HmrcFraudHeadersService {
     const publicIp = this.extractPublicIp(req);
     const publicPort = this.extractPublicPort(req);
     const forwarded = this.buildForwarded(req);
-    const serverPublicIp = process.env.BACKEND_PUBLIC_IP ?? '51.104.24.18';
+    const serverPublicIp = process.env.BACKEND_PUBLIC_IP ?? '4.166.91.74';
     // Gov-Client-User-Agent is NOT valid for WEB_APP_VIA_SERVER — only Browser-JS-User-Agent is
     const browserJsUserAgent = (req.headers['user-agent'] as string)
       ?? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36';
@@ -116,7 +116,7 @@ export class HmrcFraudHeadersService {
 
   private buildForwarded(req: Request): string {
     const ip = this.extractPublicIp(req);
-    const serverPublicIp = process.env.BACKEND_PUBLIC_IP ?? '51.104.24.18';
+    const serverPublicIp = process.env.BACKEND_PUBLIC_IP ?? '4.166.91.74';
     return `by=${encodeURIComponent(serverPublicIp)}&for=${encodeURIComponent(ip)}`;
   }
 

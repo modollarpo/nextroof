@@ -260,6 +260,12 @@ export class DepositProtectionService {
     );
     if (!deposit) throw new NotFoundException('Protected deposit not found');
 
+    if (deposit.scheme === 'dps' && this.dpsClient.isConfigured) {
+      throw new BadRequestException(
+        'DPS custodial deposit release/repayment must be initiated via the DPS Landlord/Agent portal or once the DPS Repayment API spec is enabled.',
+      );
+    }
+
     const client = this.clients.get(deposit.scheme);
     if (!client) throw new BadRequestException(`Unknown scheme: ${deposit.scheme}`);
 

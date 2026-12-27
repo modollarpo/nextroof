@@ -49,7 +49,7 @@ jobs:
         run: |
           if [ "${{ matrix.service }}" == "frontend" ]; then
             docker build -f frontend/Dockerfile \
-              -t nextroof-frontend:scan .
+              -t nextroof-frontend:scan ./frontend
           else
             docker build -f backend/Dockerfile --target production \
               --build-arg APP_NAME=${{ matrix.service }} \
